@@ -5,6 +5,7 @@
 > Usuarios, Reservas o Comentarios/Publicaciones hay que leer este archivo, y
 > después de cualquier cambio significativo hay que actualizarlo.
 
+Nota 2026-11-11: añadida la sección 17 (ideas de integración con theCrag, sin implementar).
 Última auditoría/refactor: 2026-09-18 (índices de BD aplicados a nivel de esquema, ver sección 14).
 Auditoría anterior: 2026-09-15 (limpieza de errores de tipos reales, ver sección 13).
 Auditoría anterior: 2026-09-06 (fix de detección de idioma, ver sección 2.1).
@@ -831,6 +832,8 @@ estos paneles**, solo se documenta su estado:
   nueva sección `history` de `app/[locale]/el-lugar/page.tsx`. Pendiente:
   reemplazar los placeholders cuando se recopile la historia de origen y las
   fotos de archivo.
+- **Integración con theCrag:** solo ideas documentadas (2026-11-11), ningún
+  código implementado. Ver sección 17.
 - `app/[locale]/evento`: el sistema de eventos (`lib/eventos/*`) soporta un
   flag `esBorrador` por evento (`EventoBorradorAviso`) — es una funcionalidad
   completa, no un borrador de código, pero vale la pena saber que un evento
@@ -1551,6 +1554,154 @@ Notas:
 - Borrar una guía **no** elimina su logo de R2 (misma limitación ya aceptada en
   el inventario de equipos); queda como mejora futura.
 
+---
+
+## 17. Integración con theCrag — ideas pendientes (NO implementado)
+
+> **Estado (2026-11-11): solo investigación.** No existe ningún código ni
+> clave i18n de esta integración. Esta sección es el backlog para retomarlo.
+> Si se implementa algo, mover lo hecho fuera de "ideas" y actualizar la
+> sección 10 (glosario).
+
+### 17.1 Contexto encontrado
+
+- theCrag (`thecrag.com`) ya tiene el área **"Bendito Sea / Boulder Festival"**
+  dentro del crag Choachí (padre:
+  `https://www.thecrag.com/en/climbing/colombia/area/5727490440`).
+- Los nombres de las rutas coinciden con `MURO_ROUTES` (Jugo de sangre,
+  Pioneros, La Niebla, Gente buena, Perdidos en el Bosque, Permutante,
+  Payandesuno, China Town, Bendito sea, Destructor, Piscineitor, Chihiza, Los
+  Gnomos de Guayara…). theCrag lista unas 35 rutas/problemas y unos 70
+  ascensos; el sitio tiene 15 rutas + 8 problemas de boulder, así que allá
+  probablemente hay boulders del Boulder Festival 2025 que el sitio no tiene.
+- ⚠️ **Datos no verificados directamente:** `thecrag.com` responde 403 a
+  peticiones automáticas. Lo anterior viene de resultados de búsqueda y del
+  espejo de outdooractive (que republica datos de theCrag); pueden estar
+  desactualizados. Los ids de área y de cada ficha hay que sacarlos a mano
+  desde el navegador (pendiente: el dueño del proyecto pasará las URLs del
+  área y de las 23 fichas).
+- **Discrepancia detectada:** el texto de acceso en theCrag dice camping
+  "$150000COP"; el sitio dice camping $15.000 COP por persona
+  (`messages/es.json`, texto `importantText` del namespace `Reservas`). Parece error en
+  theCrag; conviene corregirlo allá.
+
+### 17.2 Vías técnicas
+
+| Vía | Estado | Sirve para |
+|---|---|---|
+| Enlaces profundos | Siempre disponible. Formato: `https://www.thecrag.com/en/climbing/colombia/route/<id>` y `https://www.thecrag.com/es/escalar/colombia/route/<id>` | Botón "Ver / registrar ascenso en theCrag" |
+| oEmbed (`https://www.thecrag.com/oembed?url=...`) | Marcado "under development" por theCrag. Acepta fotos, competencias, `.../ascents`, `.../stream`; devuelve iframe que requiere `iframe-resizer` | Widget de últimos ascensos del área |
+| API REST (`/api/area/id/...`, `/api/route/id/...`, `/api/node/id/...`) | **Cerrada a solicitudes no comerciales.** Requiere API key + acuerdo legal; un sitio promocional cuenta como comercial y se negocia; desarrollo obligatorio en `sandpit.thecrag.com` y aprobación previa a producción; ~10 llamadas/10 s; en beta (puede cambiar) | Ver 17.4 fase D |
+| API key personal (`/api/logbook/ascents`) | Solo supporters, solo lectura de su propio logbook | No aplica al sitio |
+| Scraping | Prohibido por los términos de uso de theCrag | Descartado |
+
+Endpoints de lectura documentados (la forma exacta del JSON de cada uno está
+**sin verificar**): `area/id/<id>?show=info|children|topo|tags|location`,
+`area/id/<id>/children|photos|topos|beta|search`, `area/ids?id=..&show=routeswithhistorysince&since=<año>`,
+`route/id/<id>`, `route/id/<id>/beta|ancestors`, `route/id/<id>/ascents/account/<cuenta>`,
+`climber/id/<id>/ascents`. El listado `route/id/<id>/ascents` está marcado por
+theCrag como "under review, don't use". Los datos privados y la escritura
+(incluido registrar ticks) requieren OAuth 1.0a (HMAC-SHA1).
+
+### 17.3 Licencia
+
+- Descripciones, topos, fotos y comentarios de theCrag son CC BY-NC-SA: un
+  sitio comercial **no debe copiarlos** al sitio sin permiso/acuerdo. Los
+  nombres de ruta y los datos factuales (grado, altura, chapas) no son
+  protegibles.
+- A la inversa sí: el contenido propio (topo `Rutas bendito sea.png`, fotos)
+  puede subirse a theCrag.
+
+### 17.4 Backlog de ideas por fase
+
+**Fase A — Enlaces profundos (recomendada; sin API, sin permisos, sin BD)**
+- `lib/thecrag.ts` (nuevo): id del área + helper `getTheCragUrl(nodeId, locale,
+  kind)` (`en/climbing` vs `es/escalar`).
+- `lib/muro/routes.ts`: `theCragId?: string` opcional en `MuroRouteMeta` y su
+  valor en `MURO_ROUTES`. `lib/boulder/boulders.ts`: lo mismo en
+  `BoulderProblemMeta` (y opcional por bloque).
+- `components/thecrag/thecrag-link.tsx` (nuevo): enlace externo
+  (`target="_blank"`, `rel="noopener noreferrer"`); no renderiza nada si falta
+  el id (nunca un botón roto).
+- UI: `components/muro/route-page-layout.tsx` (junto a equipadores + CTA cerca
+  de `AscentForm`), `components/boulder/boulder-page-layout.tsx` (en cada
+  tarjeta de problema), bloque "Encuéntranos en theCrag" en
+  `app/[locale]/muro/page.tsx`, `boulder/page.tsx` y `escalada/page.tsx`, y
+  enlace en `components/footer.tsx`.
+- i18n: namespace `TheCrag` en `messages/es.json` **y** `en.json` (next-intl
+  resuelve en runtime; una key faltante no la detecta lint/build).
+- Chatbot: mencionar en el prompt de `app/api/chat/route.ts` que las rutas
+  están en theCrag, con el enlace del área.
+
+**Fase B — theCrag en las publicaciones de visitantes**
+- `components/muro/social-embed.tsx`: `detectPlatform` reconoce `thecrag.com`
+  y muestra una tarjeta de enlace con marca (sin iframe) en vez del
+  `FallbackLink` genérico.
+- Textos de ayuda del campo de URL en `ascent-form.tsx` y
+  `boulder-post-form.tsx`: indicar que se puede pegar el ascenso de theCrag.
+- Revisar que `httpsUrlSchema` (`lib/posts/shared.ts`) no restrinja dominios.
+
+**Fase C — Widget de ascensos recientes (experimental)**
+- Componente cliente que pide el oEmbed de `.../area/<id>/ascents` y monta el
+  iframe con `iframe-resizer`. Probar primero en navegador que el endpoint
+  sigue activo; si no responde, se descarta sin afectar A/B.
+- Carga diferida con `hooks/use-in-viewport.ts` y fallback al enlace del área.
+
+**Fase D — API oficial (gestión primero, código después)**
+Gestión: escribir a theCrag como operador del predio y del sitio, declarar uso
+promocional (comercial), pedir lectura del área Bendito Sea (info, children,
+topos) y preguntar costo y si el acuerdo cubre mostrar topos/descripciones.
+Usos posibles si la aprueban (cada uno se decide por separado):
+1. **Estadísticas vivas por ruta** (ascensos, estrellas, grado comunitario) en
+   `/muro/[routeId]`, tarjetas de `/muro` y problemas de boulder. Una llamada
+   al área con `show=children`, caché 24 h en servidor, fallback al enlace de
+   la Fase A.
+2. **Catálogo sincronizado:** detectar rutas/boulders nuevos con
+   `routeswithhistorysince` y avisar al admin en vez de mantener `MURO_ROUTES`/
+   `BOULDERS` a mano; completar los "Por definir" (MBS01, MBS04, MBS15).
+3. **Topos:** `/topos` trae las líneas dibujadas sobre foto (hoy las 15 rutas
+   tienen `image` placeholder). Requiere que el acuerdo cubra uso comercial.
+4. **Registrar el ascenso en theCrag desde el sitio** (OAuth): `AscentForm`
+   publicaría además el tick en el logbook del visitante. Es lo más costoso
+   (OAuth 1.0a + vincular cuenta en `/cuenta`).
+5. **Recomendaciones personalizadas:** `getRouteRecommendations`/
+   `getBoulderRecommendations` ya aceptan `completedRouteIds`/
+   `completedBoulderIds` sin ningún caller (ver sección 7); con la cuenta
+   vinculada se alimentarían de `route/id/<id>/ascents/account/<cuenta>`.
+6. **Avisos de seguridad/cierres:** publicar en theCrag incidentes
+   `high`/`critical` ya moderados o cierres temporales.
+
+Lo que la API **no** resuelve bien: el feed de ascensos recientes por ruta
+(endpoint desaconsejado por theCrag; para eso es la Fase C).
+⚠️ Los usos 4 y 5 tocan el flujo de **Usuarios**: leer esta documentación y
+actualizarla antes de implementarlos. No diseñar nada que dependa de que la
+API sea aprobada.
+
+**Fase E — Mejoras fuera del código (en theCrag)**
+- Corregir la tarifa de camping y completar acceso/horarios/enlace a
+  `elhigueron.xyz` en la ficha del área.
+- Subir el topo (`Rutas bendito sea.png`) y fotos propias.
+- Igualar datos entre ambos lados: `height`/`anchors` en "Por definir" para
+  MBS01, MBS04 y MBS15 en el sitio; `image` placeholder en las 15 rutas.
+- Decidir si los boulders extra del Boulder Festival listados en theCrag se
+  añaden a `BOULDERS`.
+- Programa "Local business" de theCrag (banner en los crags de la zona y
+  listado de alojamiento; se gestiona por correo) y permisos de coordinador del
+  área para mantener acceso, tarifas y avisos.
+- Usar una "competition" de theCrag para el próximo Boulder Festival y
+  enlazarla desde `/evento`.
+
+### 17.5 Reglas para quien lo implemente
+
+- Los ids de theCrag son opcionales: sin id no se muestra botón.
+- Las claves `TheCrag.*` deben existir en `messages/es.json` y `en.json`.
+- Si se usa la API: `THECRAG_API_KEY` solo en servidor (`.env.local`), nunca en
+  componentes cliente; caché ~24 h; respetar ~10 llamadas/10 s; probar antes en
+  `sandpit.thecrag.com`.
+- No copiar descripciones ni fotos de theCrag al sitio (17.3).
+- Las fases A y B no requieren cambios de esquema de BD ni de Server Actions.
+
+---
 
 ## Rediseño del navbar de escritorio
 

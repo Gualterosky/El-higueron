@@ -5,6 +5,9 @@ import { assertSectionVisible } from "@/lib/site-settings"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { ReservationForm } from "@/components/reservation-form"
 
+// Tent price/availability come from the DB and change from the admin panel.
+export const dynamic = "force-dynamic"
+
 type Props = {
   params: Promise<{ locale: string }>
 }

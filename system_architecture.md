@@ -5,7 +5,7 @@
 > Usuarios, Reservas o Comentarios/Publicaciones hay que leer este archivo, y
 > después de cualquier cambio significativo hay que actualizarlo.
 
-Nota 2026-11-11: añadida la sección 17 (ideas de integración con theCrag, sin implementar).
+Nota 2026-11-11: añadida la sección 18 (Bitácora del Muro, admin) y la sección 17 (ideas de integración con theCrag, sin implementar).
 Última auditoría/refactor: 2026-09-18 (índices de BD aplicados a nivel de esquema, ver sección 14).
 Auditoría anterior: 2026-09-15 (limpieza de errores de tipos reales, ver sección 13).
 Auditoría anterior: 2026-09-06 (fix de detección de idioma, ver sección 2.1).
@@ -69,6 +69,7 @@ lib/
   auth/                     session.ts (guardas de página), guards.ts (guardas de
                             Server Actions), roles.ts, actions.ts, user-actions.ts
   db/                       schema.ts (Drizzle) + index.ts (cliente Neon)
+  muro/bitacora/            Bitácora de mantenimiento del muro (types, queries, actions; solo admin, sección 18)
   muro/, camping/, boulder/ post-actions.ts (mutaciones) + post-queries.ts (lecturas)
   replies/                  Comentarios/respuestas a publicaciones (todas las familias)
   reservas/                 actions.ts, queries.ts, types.ts, pricing.ts (precios y totales de camping)
@@ -147,6 +148,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `reservation` | Solicitud de reserva (camping/muro/boulder) | `type`, `status` (`pending`\|`confirmed`\|`cancelled`) |
 | `chatSession` / `chatMessage` | Historial del chatbot público | FK `chatMessage.sessionId → chatSession.id` (cascade) |
 | `guide` | Guía/agencia profesional de la sección "Guías Profesionales" de `/escalada` | `position` ordena; `logoUrl` vive en R2 (opcional); `phone` = WhatsApp |
+| `wallMaintenanceLog` | Bitácora de mantenimiento del muro (cambios en chapas por ruta) | `routeId` referencia lógica a `MURO_ROUTES`; `createdByUserId` → `user.id` (set null); ver sección 18 |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
 
 **Nota de diseño importante:** `climbPost`/`campingPost`/`boulderPost`/`postReply`
@@ -197,6 +199,8 @@ Hay **dos capas independientes** y ambas son necesarias:
 
 - Moderación de contenido (aprobar/ocultar/borrar publicaciones y respuestas):
   **administrador y staff** (`MODERATOR_ROLES` en `lib/auth/guards.ts`).
+- Bitácora del Muro (`lib/muro/bitacora/actions.ts`, sección 18): **solo
+  administrador** (`getAdminSession()`).
 - Gestión de usuarios (`lib/auth/user-actions.ts`) y configuración del sitio
   (`lib/site-settings/actions.ts`): **solo administrador**.
 - Historial del chatbot (`getChatMessagesAction`): **solo administrador**
@@ -1740,6 +1744,52 @@ API sea aprobada.
   `sandpit.thecrag.com`.
 - No copiar descripciones ni fotos de theCrag al sitio (17.3).
 - Las fases A y B no requieren cambios de esquema de BD ni de Server Actions.
+
+---
+
+## 18. Flujo de datos — Bitácora del Muro (añadido 2026-11)
+
+Historial de mantenimiento de las chapas del muro de escalada. **Solo
+administrador** (`/admin/bitacora-muro`; no existe versión staff ni pública).
+
+```
+components/admin/admin-wall-log-panel.tsx (client)
+   │ createWallLogEntryAction / updateWallLogEntryAction / deleteWallLogEntryAction
+   ▼
+lib/muro/bitacora/actions.ts ("use server")
+   │ getAdminSession() (solo administrador)
+   │ zod entrySchema: routeId ∈ MURO_ROUTES; boltNumbers enteros 1..60, sin
+   │   duplicados, mínimo 1, y ≤ cantidad de chapas si la ruta la tiene definida;
+   │   changeDate ISO válida entre WALL_INAUGURATION_DATE y hoy (zona America/Bogota);
+   │   anchorType opcional ∈ ANCHOR_TYPES; notes ≤ 1000 chars
+   ▼
+Neon Postgres: wall_maintenance_log
+   ▲
+   │ lib/muro/bitacora/queries.ts::getWallLogEntries() (changeDate desc, createdAt desc)
+   ▼
+app/[locale]/admin/bitacora-muro/page.tsx (server) → AdminWallLogPanel
+```
+
+- **Tabla `wallMaintenanceLog`**: `routeId` (id base de `MURO_ROUTES`, referencia
+  lógica sin FK), `boltNumbers integer[]` (chapas afectadas; id visible
+  `MBS02-C05` vía `formatBoltId`), `changeDate` (texto ISO, como
+  `equipmentItemRental.rentedAt`), `anchorType` (`acero_inoxidable` |
+  `acero_galvanizado`, nullable, validado solo en la app), `notes`,
+  `createdByUserId` (FK `user`, set null). Índices por `route_id` y `change_date`.
+  Migración `drizzle/0018_amused_microbe.sql`.
+- **Estado inicial** (constantes en `lib/muro/bitacora/types.ts`, no en BD):
+  inauguración 2024-09-14, chapa inicial acero inoxidable.
+- **Cantidad de chapas por ruta**: sale del campo `anchors` de
+  `lib/muro/routes.ts` (`getRouteBoltCount`). Si es "Por definir" (hoy MBS01,
+  MBS04, MBS15) el formulario acepta números libres (`1-3, 7`) en vez de chips.
+  Si se corrige `anchors` en el código, las entradas existentes no se revalidan.
+- MBS14/MBS15 tienen sub-niveles pero la bitácora los trata como una sola ruta
+  (un único conjunto de chapas).
+- Navegación: ítem `wallLog` en `ADMIN_ITEMS` (`panel-shell.tsx`), tarjeta en
+  `admin-home-panel.tsx`, textos en `Panel.wallLog.*` / `Panel.nav.wallLog` /
+  `Panel.home.categories.wallLog` (es/en).
+- Fuera de alcance por ahora: vista pública, calcular el "tipo de chazo actual"
+  por chapa a partir del historial, y reconciliar el conteo de chapas con la bitácora.
 
 ---
 

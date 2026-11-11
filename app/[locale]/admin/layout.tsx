@@ -31,6 +31,7 @@ export default async function AdminLayout({ children, params }: Props) {
       equipment: t("nav.equipment"),
       comunidad: t("nav.comunidad"),
       guides: t("nav.guides"),
+      wallLog: t("nav.wallLog"),
       content: t("nav.content"),
       chatbot: t("nav.chatbot"),
     },

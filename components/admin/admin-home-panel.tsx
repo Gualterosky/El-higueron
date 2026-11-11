@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 import {
   BotMessageSquare,
   CalendarDays,
+  ClipboardList,
   Compass,
   Contact,
   Newspaper,
@@ -43,6 +44,11 @@ const CATEGORIES = [
     href: "/admin/guias",
     labelKey: "guides",
     icon: Compass,
+  },
+  {
+    href: "/admin/bitacora-muro",
+    labelKey: "wallLog",
+    icon: ClipboardList,
   },
   {
     href: "/admin/contenido",

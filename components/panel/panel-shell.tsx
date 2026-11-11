@@ -3,6 +3,7 @@
 import {
   BotMessageSquare,
   CalendarDays,
+  ClipboardList,
   Compass,
   Contact,
   LayoutDashboard,
@@ -125,6 +126,12 @@ const ADMIN_ITEMS: NavItem[] = [
     href: "/admin/guias",
     labelKey: "guides",
     icon: Compass,
+    roles: ["administrador"],
+  },
+  {
+    href: "/admin/bitacora-muro",
+    labelKey: "wallLog",
+    icon: ClipboardList,
     roles: ["administrador"],
   },
   {

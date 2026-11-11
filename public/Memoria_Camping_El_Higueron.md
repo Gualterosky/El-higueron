@@ -89,7 +89,7 @@ Este documento contiene la información oficial y las directrices de control par
 * **Costo de Ingreso al Predio por 1 dia:** Todo el dia $8.000 COP (acceso a todas las actividades).
 * **Escalada deportiva:** Acceso al sector "Bendito Sea" con más de 15 rutas.
 * **Zona de Boulders:** Bloques de roca natural con diversos niveles de dificultad.
-* **Zona de Camping:** Espacios seguros para acampar con fogatas bajo las estrellas; precio persona por noche $15.000 COP.
+* **Zona de Camping:** Espacios seguros para acampar con fogatas bajo las estrellas; precio persona por noche $16.000 COP.
 * **Senderismo:** Recorridos que conectan con el Páramo de Cruz Verde, bosque alto andino, avistamiento de fauna y flora nativa (Pregunta para reservar, escribe al numero de whatsapp para que te brinden detalles ya que son temas aun en planeacion).
 * **Talleres al Aire Libre:** Espacios formativos e interactivos sobre técnicas de montaña y naturaleza (Próximamente, escribe al numero de whatsapp para que te brinden detalles).
 

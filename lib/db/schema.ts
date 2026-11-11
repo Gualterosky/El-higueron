@@ -201,6 +201,15 @@ export const reservation = pgTable("reservation", {
   notes: text("notes"),
   status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Camping form fields (null on legacy rows). `contactInfo` keeps email ?? phone.
+  nights: integer("nights"),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
+  tentCount: integer("tent_count").notNull().default(0),
+  entryPricePerPersonNight: integer("entry_price_per_person_night"),
+  // Snapshot of the tent price per night at booking time; null = to be confirmed.
+  tentPricePerNight: integer("tent_price_per_night"),
+  estimatedTotal: integer("estimated_total"),
 }, (table) => [
   index("reservation_status_idx").on(table.status),
 ])
@@ -331,6 +340,27 @@ export const equipmentItemRental = pgTable("equipment_item_rental", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("equipment_item_rental_item_id_idx").on(table.itemId),
+])
+
+/** Maintenance log ("Bitácora") of the climbing wall: one entry per change made
+ *  to the bolts (chapas) of a route. Admin-only; see lib/muro/bitacora. */
+export const wallMaintenanceLog = pgTable("wall_maintenance_log", {
+  id: text("id").primaryKey(),
+  // Base id of MURO_ROUTES (e.g. "MBS02"). Logical reference, no FK (routes live in code).
+  routeId: text("route_id").notNull(),
+  // Bolt (chapa) numbers within the route affected by this change; visible id = "MBS02-C05".
+  boltNumbers: integer("bolt_numbers").array().notNull(),
+  // ISO date (YYYY-MM-DD), same format as equipmentItemRental.rentedAt.
+  changeDate: text("change_date").notNull(),
+  // "acero_inoxidable" | "acero_galvanizado" | null (optional, app-level validation only).
+  anchorType: text("anchor_type"),
+  notes: text("notes").notNull().default(""),
+  createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  index("wall_maintenance_log_route_id_idx").on(table.routeId),
+  index("wall_maintenance_log_change_date_idx").on(table.changeDate),
 ])
 
 /** A professional guide or agency shown in the "Guías Profesionales" section

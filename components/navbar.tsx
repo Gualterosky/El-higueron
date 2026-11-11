@@ -130,7 +130,7 @@ export function Navbar({
   const visibleLinks = navHrefs.filter(
     (link) => !(isHideableSection(link.key) && hiddenSections?.[link.key]),
   )
-  const showVisitaCta = !hiddenSections?.visita
+  const showReservasCta = !hiddenSections?.reservas
 
   async function handleSignOut() {
     await signOut()
@@ -176,12 +176,12 @@ export function Navbar({
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 lg:flex xl:gap-3">
-          {showVisitaCta ? (
+          {showReservasCta ? (
             <Button
               asChild
               className="hidden bg-orange text-white hover:bg-orange/90 xl:inline-flex"
             >
-              <Link href="/visita">{t("cta")}</Link>
+              <Link href="/reservas">{t("cta")}</Link>
             </Button>
           ) : null}
           <DesktopUserMenu
@@ -252,9 +252,9 @@ export function Navbar({
                   </Link>
                 </Button>
               )}
-              {showVisitaCta ? (
+              {showReservasCta ? (
                 <Button asChild className="w-full bg-orange text-white hover:bg-orange/90">
-                  <Link href="/visita" onClick={() => setIsOpen(false)}>
+                  <Link href="/reservas" onClick={() => setIsOpen(false)}>
                     {t("cta")}
                   </Link>
                 </Button>

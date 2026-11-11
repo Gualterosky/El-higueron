@@ -30,7 +30,7 @@
       "galeria": "Gallery",
       "contacto": "Contact"
     },
-    "cta": "Plan your visit",
+    "cta": "Book camping",
     "login": "Sign in",
     "account": "My account",
     "signOut": "Sign out",
@@ -59,6 +59,7 @@
       "comunidad": "Community",
       "equipos": "Gear",
       "visita": "Visit",
+      "reservas": "Reservations",
       "galeria": "Gallery",
       "contacto": "Contact"
     },
@@ -73,6 +74,7 @@
       "title": "Climbing, camping, and a connection with nature in the heart of the mountains",
       "subtitle": "Live a unique experience at Camping El Higuerón, a natural refuge in the high Andean forest of Choachí.",
       "cta": "Plan your visit",
+      "reserve": "Book camping",
       "imageAlt": "Mountains and nature at Camping El Higuerón"
     },
     "experiences": {
@@ -262,7 +264,6 @@
     "cta": {
       "title": "Ready to climb?",
       "subtitle": "Explore the available routes or let us know about your visit.",
-      "reserve": "Reserve / Inform visit",
       "primary": "See Wall routes",
       "secondary": "Plan your visit"
     },
@@ -2253,67 +2254,61 @@
   },
   "Reservas": {
     "meta": {
-      "title": "Reservations | El Higuerón",
-      "description": "Book your visit to Camping El Higuerón. Climbing is optional; camping requires a prior booking at least 24 hours in advance."
+      "title": "Camping reservations | El Higuerón",
+      "description": "Book your camping at El Higuerón: choose dates, people and an optional tent, and get a cost summary. Bookings need at least 24 hours of notice."
     },
     "hero": {
-      "title": "Book your visit",
-      "subtitle": "Plan your experience at El Higuerón. Camping requires a prior booking; climbing is optional."
+      "title": "Book your camping",
+      "subtitle": "Choose your dates, how many people are coming and whether you need a tent. Climbing and gear rental do not require a booking."
     },
     "form": {
-      "heading": "Booking form",
-      "subheading": "Fill in the details to reserve or inform us of your visit.",
-      "type": "Activity type",
-      "types": {
-        "camping": "Camping",
-        "escalada": "Climbing"
-      },
-      "typesHint": {
-        "camping": "Booking required — at least 24 h in advance",
-        "escalada": "Optional booking — you can just let us know you're coming"
-      },
-      "modality": "Where will you climb?",
-      "modalities": {
-        "muro": "Muro Bendito Sea",
-        "boulder": "Boulder"
-      },
-      "modalitiesHint": {
-        "muro": "Sport routes on natural rock with pre-placed bolts",
-        "boulder": "Low-height bouldering without a rope"
-      },
-      "errorModalityRequired": "Please select a climbing modality",
+      "heading": "Camping booking form",
+      "subheading": "Fill in the details and review the cost summary before submitting.",
       "importantTitle": "Important",
-      "importantText": "Only the site entry fee is charged. Camping: $15,000 COP per person. Climbing: $8,000 COP per person. Everyone must bring their own equipment: tent, sleeping bag, sleeping pad, harness, rope, and any other items needed for the activity.",
-      "campingAdvanceNote": "Camping bookings must be made at least 24 hours in advance. You will receive confirmation via the contact method you provide.",
-      "escaladaOptionalNote": "A booking is not required for climbing. You can leave your details to let us know you're visiting and how many people are coming.",
+      "importantText": "Camping: $16,000 COP per person per night. Tent rental is optional and charged per night. Everyone must bring their own items: sleeping bag, sleeping pad and anything else needed to spend the night.",
+      "campingAdvanceNote": "Camping bookings must be made at least 24 hours in advance. We will confirm through the contact method you provide.",
       "name": "Full name",
       "namePlaceholder": "Your name",
-      "arrivalDate": "Arrival date",
-      "departureDate": "Departure date (optional)",
-      "departureDateHint": "If you don't have a departure date yet, you can leave this blank.",
-      "mayStayExtra": "I might stay an extra day",
-      "mayStayExtraHint": "Check this if you're unsure how many days you'll stay. It doesn't commit you to anything.",
+      "contactTitle": "Contact method",
+      "contactHint": "Leave your email, your phone or both. If you leave an email, we will send you your booking summary.",
+      "email": "Email",
+      "emailPlaceholder": "youremail@example.com",
+      "phone": "Phone",
+      "phonePlaceholder": "300 123 4567 or +57 300 123 4567",
+      "arrivalDate": "Visit date",
+      "nights": "Length of stay (nights)",
+      "departureDate": "Departure date (calculated)",
+      "departurePending": "Choose the visit date and length of stay",
       "numberOfPeople": "Number of people",
-      "priceEstimate": "Entry fee estimate",
-      "priceBreakdownCamping": "{people} person(s) × {nights} night(s) × {price}/person",
-      "priceBreakdownEscalada": "{people} person(s) × {price}/person",
-      "priceNote": "This is only the site entry cost. It does not include equipment or additional services.",
+      "tentNeed": "I need to rent a tent (optional)",
+      "tentHint": "{price} per tent per night.",
+      "tentPriceTbc": "Price to be confirmed.",
+      "tentQuantity": "Number of tents",
       "notes": "Additional notes (optional)",
       "notesPlaceholder": "Tell us more about your visit, any questions, or special requirements...",
-      "notesHint": "Optional. If you're unsure how many days you'll stay, mention it here.",
-      "contactInfo": "Contact method",
-      "contactInfoPlaceholder": "Email address or phone number",
-      "contactInfoHint": "We'll use this to confirm your booking.",
+      "summaryTitle": "Order summary",
+      "summaryEntry": "Camping entry: {people} person(s) × {nights} night(s) × {price}",
+      "summaryTent": "Tent rental: {count} × {nights} night(s) × {price}",
+      "summaryTentTbc": "Tent rental: {count} tent(s)",
+      "toBeConfirmed": "To be confirmed",
+      "summaryTotal": "Estimated total",
+      "summaryNote": "This is an estimate of the entry fee and tent rental. It does not include other services. We will confirm the final amount through the contact method you provide.",
       "submit": "Submit booking",
       "submitting": "Submitting…",
       "successTitle": "Booking received!",
-      "successBody": "We have received your request. We'll get in touch with you soon via the contact method you provided.",
+      "successBodyEmail": "We have received your request and sent the summary to your email. We will get in touch soon to confirm it.",
+      "successBodyPhone": "We have received your request. We will get in touch soon by phone to confirm it.",
       "errorGeneral": "Could not send the booking. Please try again.",
       "errorRequired": "Required field",
       "errorMin2": "Minimum 2 characters",
       "errorMin1": "Must be at least 1 person",
-      "errorCampingAdvance": "Camping requires a booking at least 24 hours in advance.",
-      "errorDepartureBeforeArrival": "The departure date cannot be before the arrival date."
+      "errorMaxPeople": "Maximum 50 people per booking",
+      "errorNights": "Enter between 1 and 30 nights",
+      "errorContactRequired": "Enter at least an email or a phone number",
+      "errorInvalidEmail": "Invalid email address",
+      "errorInvalidPhone": "Invalid phone. Use 10 digits (Colombian mobile) or include the country code with +",
+      "errorTentCount": "Enter between 1 and {max} tent(s)",
+      "errorCampingAdvance": "Camping requires a booking at least 24 hours in advance."
     }
   },
   "Form": {

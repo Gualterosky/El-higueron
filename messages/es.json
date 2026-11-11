@@ -30,7 +30,7 @@
       "galeria": "Galería",
       "contacto": "Contacto"
     },
-    "cta": "Planifica tu visita",
+    "cta": "Reservar camping",
     "login": "Iniciar sesión",
     "account": "Mi cuenta",
     "signOut": "Cerrar sesión",
@@ -59,6 +59,7 @@
       "comunidad": "Comunidad",
       "equipos": "Equipos",
       "visita": "Visita",
+      "reservas": "Reservas",
       "galeria": "Galería",
       "contacto": "Contacto"
     },
@@ -73,6 +74,7 @@
       "title": "Escalada, camping y conexión con la naturaleza en el corazón de la montaña",
       "subtitle": "Vive una experiencia única en Camping El Higuerón, un refugio natural en el bosque altoandino de Choachí.",
       "cta": "Planifica tu visita",
+      "reserve": "Reservar camping",
       "imageAlt": "Montañas y naturaleza en Camping El Higuerón"
     },
     "experiences": {
@@ -262,7 +264,6 @@
     "cta": {
       "title": "¿Listo para escalar?",
       "subtitle": "Explora las rutas disponibles o informa tu visita al sector de escalada.",
-      "reserve": "Reservar / Informar visita",
       "primary": "Ver rutas del Muro",
       "secondary": "Planifica tu visita"
     },
@@ -2253,67 +2254,61 @@
   },
   "Reservas": {
     "meta": {
-      "title": "Reservas | El Higuerón",
-      "description": "Reserva tu visita a Camping El Higuerón. Escalada opcional, camping con reserva previa mínimo 24 horas."
+      "title": "Reservas de camping | El Higuerón",
+      "description": "Reserva tu camping en El Higuerón: elige fechas, personas y carpa opcional, y recibe el resumen con los costos. Reserva con mínimo 24 horas de anticipación."
     },
     "hero": {
-      "title": "Reserva tu visita",
-      "subtitle": "Planifica tu experiencia en El Higuerón. El camping requiere reserva previa; la escalada es opcional."
+      "title": "Reserva tu camping",
+      "subtitle": "Elige tus fechas, cuántas personas son y si necesitas carpa. La escalada y la renta de equipos no requieren reserva."
     },
     "form": {
-      "heading": "Formulario de reserva",
-      "subheading": "Completa los datos para reservar o informar de tu visita.",
-      "type": "Tipo de actividad",
-      "types": {
-        "camping": "Camping",
-        "escalada": "Escalada"
-      },
-      "typesHint": {
-        "camping": "Reserva obligatoria — mínimo 24 h de anticipación",
-        "escalada": "Reserva opcional — puedes informar tu visita"
-      },
-      "modality": "¿Dónde vas a escalar?",
-      "modalities": {
-        "muro": "Muro Bendito Sea",
-        "boulder": "Búlder"
-      },
-      "modalitiesHint": {
-        "muro": "Rutas deportivas en roca natural con chapas instaladas",
-        "boulder": "Escalada en bloque, sin cuerda y a baja altura"
-      },
-      "errorModalityRequired": "Selecciona una modalidad de escalada",
+      "heading": "Formulario de reserva de camping",
+      "subheading": "Completa los datos y revisa el resumen de costos antes de enviar.",
       "importantTitle": "Importante",
-      "importantText": "Solo se paga el ingreso al lugar. Camping: $15.000 COP por persona. Escalada: $8.000 COP por persona. Cada persona debe traer sus propios equipos: carpa, sleeping bag, colchoneta, arnés, cuerda y demás elementos necesarios para la actividad.",
-      "campingAdvanceNote": "La reserva de camping debe hacerse con mínimo 24 horas de anticipación. Recibirás confirmación por el medio de contacto que indiques.",
-      "escaladaOptionalNote": "Para escalada no es obligatorio reservar. Puedes dejarnos tus datos para informarnos de tu visita y el número de personas que vienen.",
+      "importantText": "Camping: $16.000 COP por persona por noche. La renta de carpa es opcional y se cobra por noche. Cada persona debe traer sus propios elementos: sleeping bag, colchoneta y demás elementos necesarios para pasar la noche.",
+      "campingAdvanceNote": "La reserva de camping debe hacerse con mínimo 24 horas de anticipación. Te confirmaremos por el medio de contacto que indiques.",
       "name": "Nombre completo",
       "namePlaceholder": "Tu nombre",
-      "arrivalDate": "Fecha de llegada",
-      "departureDate": "Fecha de salida (opcional)",
-      "departureDateHint": "Si aún no tienes fecha de salida definida, puedes dejarlo en blanco.",
-      "mayStayExtra": "Es posible que me quede un día más",
-      "mayStayExtraHint": "Marca esta opción si tienes dudas sobre cuántos días te quedarás. No te compromete a nada.",
-      "numberOfPeople": "Número de personas",
-      "priceEstimate": "Estimado del ingreso",
-      "priceBreakdownCamping": "{people} persona(s) × {nights} noche(s) × {price}/persona",
-      "priceBreakdownEscalada": "{people} persona(s) × {price}/persona",
-      "priceNote": "Este es solo el costo de ingreso al lugar. No incluye equipos ni servicios adicionales.",
+      "contactTitle": "Medio de contacto",
+      "contactHint": "Deja tu correo, tu teléfono o ambos. Si dejas correo, te enviaremos el resumen de tu reserva.",
+      "email": "Correo electrónico",
+      "emailPlaceholder": "tucorreo@ejemplo.com",
+      "phone": "Teléfono",
+      "phonePlaceholder": "300 123 4567 o +57 300 123 4567",
+      "arrivalDate": "Fecha de visita",
+      "nights": "Días de estadía (noches)",
+      "departureDate": "Fecha de salida (calculada)",
+      "departurePending": "Elige la fecha de visita y los días de estadía",
+      "numberOfPeople": "Cantidad de personas",
+      "tentNeed": "Necesito alquilar carpa (opcional)",
+      "tentHint": "{price} por carpa por noche.",
+      "tentPriceTbc": "Precio por confirmar.",
+      "tentQuantity": "Cantidad de carpas",
       "notes": "Notas adicionales (opcional)",
       "notesPlaceholder": "Cuéntanos algo más sobre tu visita, dudas o requerimientos especiales...",
-      "notesHint": "Opcional. Si tienes dudas sobre cuántos días te quedarás, menciónalo aquí.",
-      "contactInfo": "Medio de contacto",
-      "contactInfoPlaceholder": "Correo electrónico o número de teléfono",
-      "contactInfoHint": "Te contactaremos por este medio para confirmar tu reserva.",
+      "summaryTitle": "Resumen del pedido",
+      "summaryEntry": "Ingreso camping: {people} persona(s) × {nights} noche(s) × {price}",
+      "summaryTent": "Renta de carpa: {count} × {nights} noche(s) × {price}",
+      "summaryTentTbc": "Renta de carpa: {count} carpa(s)",
+      "toBeConfirmed": "Por confirmar",
+      "summaryTotal": "Total estimado",
+      "summaryNote": "Es un estimado del ingreso y la renta de carpas. No incluye otros servicios. Te confirmaremos el valor final por el medio de contacto que indiques.",
       "submit": "Enviar reserva",
       "submitting": "Enviando…",
       "successTitle": "¡Reserva recibida!",
-      "successBody": "Hemos recibido tu solicitud. Nos comunicaremos contigo pronto por el medio de contacto que indicaste.",
+      "successBodyEmail": "Hemos recibido tu solicitud y te enviamos el resumen a tu correo. Nos comunicaremos contigo pronto para confirmarla.",
+      "successBodyPhone": "Hemos recibido tu solicitud. Nos comunicaremos contigo pronto por teléfono para confirmarla.",
       "errorGeneral": "No se pudo enviar la reserva. Intenta de nuevo.",
       "errorRequired": "Campo obligatorio",
       "errorMin2": "Mínimo 2 caracteres",
       "errorMin1": "Debe ser al menos 1 persona",
-      "errorCampingAdvance": "El camping requiere reserva con mínimo 24 horas de anticipación.",
-      "errorDepartureBeforeArrival": "La fecha de salida no puede ser anterior a la de llegada."
+      "errorMaxPeople": "Máximo 50 personas por reserva",
+      "errorNights": "Indica entre 1 y 30 noches",
+      "errorContactRequired": "Indica al menos un correo o un teléfono",
+      "errorInvalidEmail": "Correo electrónico no válido",
+      "errorInvalidPhone": "Teléfono no válido. Usa 10 dígitos (celular colombiano) o incluye el código de país con +",
+      "errorTentCount": "Indica entre 1 y {max} carpa(s)",
+      "errorCampingAdvance": "El camping requiere reserva con mínimo 24 horas de anticipación."
     }
   },
   "Form": {

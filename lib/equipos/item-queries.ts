@@ -76,6 +76,34 @@ export async function getEquipmentCategoryPriceRanges(): Promise<Map<string, Equ
   return ranges
 }
 
+export type CampingTentInfo = {
+  /** Cheapest defined daily price among tents; null = not defined yet. */
+  pricePerNight: number | null
+  /** Tents not in maintenance (reservation is a request, date availability is not checked). */
+  maxTents: number
+}
+
+/** Tent rental info for the camping reservation form. Null when there are no tents. */
+export async function getCampingTentInfo(): Promise<CampingTentInfo | null> {
+  try {
+    const rows = await db
+      .select({ price: equipmentItem.price, status: equipmentItem.status })
+      .from(equipmentItem)
+      .where(eq(equipmentItem.category, "carpa"))
+
+    const usable = rows.filter((row) => row.status !== "mantenimiento")
+    if (usable.length === 0) return null
+    const prices = rows.map((row) => row.price).filter((price): price is number => price != null)
+    return {
+      pricePerNight: prices.length ? Math.min(...prices) : null,
+      maxTents: usable.length,
+    }
+  } catch (error) {
+    console.error("[equipos] getCampingTentInfo failed:", error)
+    return null
+  }
+}
+
 export type AvailableEquipmentItem = {
   category: string
   name: string

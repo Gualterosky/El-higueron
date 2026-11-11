@@ -34,6 +34,7 @@ export function Footer({
   const moreLinks = [
     { href: "/equipos" as const, key: "equipos" as const, label: t("links.equipos") },
     { href: "/visita" as const, key: "visita" as const, label: t("links.visita") },
+    { href: "/reservas" as const, key: "reservas" as const, label: t("links.reservas") },
     { href: "/galeria" as const, key: "galeria" as const, label: t("links.galeria") },
     { href: "/contacto" as const, key: "contacto" as const, label: t("links.contacto") },
   ].filter((link) => !(isHideableSection(link.key) && hiddenSections?.[link.key]))

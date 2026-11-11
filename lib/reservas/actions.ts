@@ -5,7 +5,16 @@ import { z } from "zod"
 import { db } from "@/lib/db"
 import { reservation } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
-import { RESERVATION_TYPES, type ReservationType } from "@/lib/reservas/types"
+import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
+import { getCampingTentInfo } from "@/lib/equipos/item-queries"
+import { sendReservationNotifications } from "@/lib/email/reservation-notifications"
+import {
+  CAMPING_PRICE_PER_PERSON_NIGHT,
+  MAX_NIGHTS,
+  MAX_PEOPLE,
+  calcDepartureDate,
+  calcReservationTotals,
+} from "@/lib/reservas/pricing"
 
 /** ISO calendar date (YYYY-MM-DD) that the browser <input type="date"> produces. */
 const isoDateSchema = z
@@ -14,31 +23,36 @@ const isoDateSchema = z
   .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), "invalid_date")
 
 /**
- * Server-side contract for the booking form.
+ * Server-side contract for the camping booking form.
  * Mirrors the client schema in components/reservation-form.tsx — the client copy
  * exists for instant feedback, this one is the source of truth.
  */
 const reservationSchema = z
   .object({
-    type: z.enum(RESERVATION_TYPES),
     name: z.string().trim().min(2).max(100),
-    contactInfo: z.string().trim().min(5).max(200),
-    numberOfPeople: z.number().int().min(1).max(50),
+    contactEmail: z.string().trim().max(200).optional().nullable(),
+    contactPhone: z.string().trim().max(50).optional().nullable(),
+    numberOfPeople: z.number().int().min(1).max(MAX_PEOPLE),
     arrivalDate: isoDateSchema,
-    departureDate: isoDateSchema.optional().nullable(),
-    mayStayExtra: z.boolean().optional(),
+    nights: z.number().int().min(1).max(MAX_NIGHTS),
+    tentCount: z.number().int().min(0).max(MAX_PEOPLE).default(0),
     notes: z.string().trim().max(500).optional().nullable(),
+    locale: z.string().max(10).optional(),
   })
-  .refine(
-    (data) => !data.departureDate || data.departureDate >= data.arrivalDate,
-    { path: ["departureDate"], message: "departure_before_arrival" },
-  )
-  .refine((data) => data.arrivalDate >= todayIso(), {
-    path: ["arrivalDate"],
-    message: "arrival_in_the_past",
+  .superRefine((data, ctx) => {
+    const email = data.contactEmail ? normalizeEmail(data.contactEmail) : null
+    const phone = data.contactPhone ? normalizePhone(data.contactPhone) : null
+    if (data.contactEmail && !email) ctx.addIssue({ code: "custom", path: ["contactEmail"], message: "invalid_email" })
+    if (data.contactPhone && !phone) ctx.addIssue({ code: "custom", path: ["contactPhone"], message: "invalid_phone" })
+    if (!data.contactEmail && !data.contactPhone) {
+      ctx.addIssue({ code: "custom", path: ["contactEmail"], message: "contact_required" })
+    }
+    if (data.arrivalDate < todayIso()) {
+      ctx.addIssue({ code: "custom", path: ["arrivalDate"], message: "arrival_in_the_past" })
+    }
   })
 
-/** Today in UTC as YYYY-MM-DD. Server and client may sit in different timezones,
+/** Yesterday in UTC as YYYY-MM-DD. Server and client may sit in different timezones,
  *  so we only reject dates that are unambiguously in the past. */
 function todayIso(): string {
   const now = new Date()
@@ -47,18 +61,19 @@ function todayIso(): string {
 }
 
 export type ReservationInput = {
-  type: ReservationType
   name: string
-  contactInfo: string
+  contactEmail?: string
+  contactPhone?: string
   numberOfPeople: number
   arrivalDate: string
-  departureDate?: string
-  mayStayExtra?: boolean
+  nights: number
+  tentCount?: number
   notes?: string
+  locale?: string
 }
 
 export type SubmitReservationResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; emailSent: boolean }
   | { ok: false; error: "validation" | "failed" }
 
 export async function submitReservationAction(
@@ -68,30 +83,67 @@ export async function submitReservationAction(
   if (!parsed.success) return { ok: false, error: "validation" }
 
   const data = parsed.data
+  const email = data.contactEmail ? normalizeEmail(data.contactEmail) : null
+  const phone = data.contactPhone ? normalizePhone(data.contactPhone) : null
+  const departureDate = calcDepartureDate(data.arrivalDate, data.nights)
+  if (!departureDate || (!email && !phone)) return { ok: false, error: "validation" }
+
+  const tentInfo = data.tentCount > 0 ? await getCampingTentInfo() : null
+  if (data.tentCount > 0 && (!tentInfo || data.tentCount > Math.min(tentInfo.maxTents, data.numberOfPeople))) {
+    return { ok: false, error: "validation" }
+  }
+  const tentPricePerNight = tentInfo?.pricePerNight ?? null
+  const totals = calcReservationTotals({
+    people: data.numberOfPeople,
+    nights: data.nights,
+    tents: data.tentCount,
+    tentPricePerNight,
+  })
 
   try {
     const id = randomUUID()
-    const contactId = await upsertContactFromSubmission({
-      raw: data.contactInfo,
-      name: data.name,
-      source: "reserva",
-    })
+    const [emailContactId, phoneContactId] = await Promise.all([
+      email ? upsertContactFromSubmission({ raw: email, name: data.name, source: "reserva" }) : null,
+      phone ? upsertContactFromSubmission({ raw: phone, name: data.name, source: "reserva" }) : null,
+    ])
 
     await db.insert(reservation).values({
       id,
-      type: data.type,
+      type: "camping",
       name: data.name,
-      contactInfo: data.contactInfo,
-      contactId,
+      contactInfo: email ?? phone ?? "",
+      contactId: emailContactId ?? phoneContactId,
+      contactEmail: email,
+      contactPhone: phone,
       numberOfPeople: data.numberOfPeople,
       arrivalDate: data.arrivalDate,
-      // Departure only applies to camping stays.
-      departureDate: data.type === "camping" ? (data.departureDate ?? null) : null,
-      mayStayExtra: data.type === "camping" && Boolean(data.mayStayExtra),
+      departureDate,
+      nights: data.nights,
+      mayStayExtra: false,
+      tentCount: data.tentCount,
+      entryPricePerPersonNight: CAMPING_PRICE_PER_PERSON_NIGHT,
+      tentPricePerNight: data.tentCount > 0 ? tentPricePerNight : null,
+      estimatedTotal: totals.total,
       notes: data.notes || null,
       status: "pending",
     })
-    return { ok: true, id }
+
+    // Never throws; a mail failure must not revert the saved reservation.
+    await sendReservationNotifications({
+      locale: data.locale,
+      name: data.name,
+      email,
+      phone,
+      people: data.numberOfPeople,
+      arrivalDate: data.arrivalDate,
+      departureDate,
+      nights: data.nights,
+      tents: data.tentCount,
+      tentPricePerNight: data.tentCount > 0 ? tentPricePerNight : null,
+      notes: data.notes || null,
+      totals,
+    })
+    return { ok: true, id, emailSent: Boolean(email) }
   } catch (error) {
     console.error("[reservas] submitReservationAction failed:", error)
     return { ok: false, error: "failed" }

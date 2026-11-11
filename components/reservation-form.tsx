@@ -4,153 +4,134 @@ import { useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { AlertTriangle, CheckCircle2, CalendarDays, Users, Info, Mountain, CircleDot } from "lucide-react"
-import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
+import { AlertTriangle, CalendarDays, CalendarCheck, CheckCircle2, Info, Mail, Phone, Tent, Users } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { ContactField } from "@/components/contact-field"
+import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { submitReservationAction } from "@/lib/reservas/actions"
 import {
-  ACTIVITY_CATEGORIES,
-  RESERVATION_TYPES,
-  type ActivityCategory,
-  type ReservationType,
-} from "@/lib/reservas/types"
-
-const PRICE_ESCALADA = 8000
-const PRICE_CAMPING = 15000
+  CAMPING_PRICE_PER_PERSON_NIGHT,
+  MAX_NIGHTS,
+  MAX_PEOPLE,
+  calcDepartureDate,
+  calcReservationTotals,
+  formatCop,
+} from "@/lib/reservas/pricing"
 
 type Props = {
-  defaultType?: ActivityCategory
+  /** null = no tents in inventory, so the rental option is hidden. */
+  tent: { pricePerNight: number | null; maxTents: number } | null
 }
 
-export function ReservationForm({ defaultType }: Props) {
+function isoToDmy(iso: string): string {
+  const [y, m, d] = iso.split("-")
+  return y && m && d ? `${d}/${m}/${y}` : iso
+}
+
+function FieldError({ message }: { message?: string }) {
+  return message ? (
+    <p className="text-xs text-destructive" role="alert">
+      {message}
+    </p>
+  ) : null
+}
+
+export function ReservationForm({ tent }: Props) {
   const t = useTranslations("Reservas.form")
-  const [submitted, setSubmitted] = useState(false)
+  const locale = useLocale() === "en" ? "en" : "es"
+  const [submitted, setSubmitted] = useState<{ emailSent: boolean } | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
 
-  // Top-level category chosen in the UI
-  const [category, setCategory] = useState<ActivityCategory>(
-    defaultType === "escalada" ? "escalada" : "camping",
-  )
-
-  // Min date for camping = tomorrow (24h advance). Computed once per mount so the
-  // schema identity stays stable across renders.
+  // Min date = tomorrow (24h advance). Computed once per mount so the schema identity stays stable.
   const minDate = useMemo(() => {
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
     return tomorrow.toISOString().split("T")[0]
   }, [])
 
+  const maxTentsFor = (people: number) => Math.max(0, Math.min(tent?.maxTents ?? 0, people))
+
   const schema = useMemo(
     () =>
       z
         .object({
-          type: z.enum(RESERVATION_TYPES),
-          name: z.string().min(2, t("errorMin2")).max(100),
-          contactInfo: z.string().min(5, t("errorRequired")).max(200),
-          numberOfPeople: z.coerce.number().int().min(1, t("errorMin1")).max(50),
+          name: z.string().trim().min(2, t("errorMin2")).max(100),
+          contactEmail: z.string().trim().max(200).optional(),
+          contactPhone: z.string().trim().max(50).optional(),
           arrivalDate: z.string().min(1, t("errorRequired")),
-          departureDate: z.string().optional(),
-          mayStayExtra: z.boolean().optional(),
+          nights: z.coerce.number({ invalid_type_error: t("errorNights") }).int(t("errorNights")).min(1, t("errorNights")).max(MAX_NIGHTS, t("errorNights")),
+          numberOfPeople: z.coerce.number().int().min(1, t("errorMin1")).max(MAX_PEOPLE, t("errorMaxPeople")),
+          needTent: z.boolean().optional(),
+          tentCount: z.coerce.number().int().min(0).optional(),
           notes: z.string().max(500).optional(),
         })
-        .refine(
-          (data) => data.type !== "camping" || data.arrivalDate >= minDate,
-          { message: t("errorCampingAdvance"), path: ["arrivalDate"] },
-        )
-        .refine(
-          (data) =>
-            !data.departureDate ||
-            !data.arrivalDate ||
-            data.departureDate >= data.arrivalDate,
-          { message: t("errorDepartureBeforeArrival"), path: ["departureDate"] },
-        ),
-    [t, minDate],
+        .superRefine((data, ctx) => {
+          if (!data.contactEmail && !data.contactPhone) {
+            ctx.addIssue({ code: "custom", path: ["contactEmail"], message: t("errorContactRequired") })
+          }
+          if (data.contactEmail && !normalizeEmail(data.contactEmail)) {
+            ctx.addIssue({ code: "custom", path: ["contactEmail"], message: t("errorInvalidEmail") })
+          }
+          if (data.contactPhone && !normalizePhone(data.contactPhone)) {
+            ctx.addIssue({ code: "custom", path: ["contactPhone"], message: t("errorInvalidPhone") })
+          }
+          if (data.arrivalDate && data.arrivalDate < minDate) {
+            ctx.addIssue({ code: "custom", path: ["arrivalDate"], message: t("errorCampingAdvance") })
+          }
+          if (data.needTent) {
+            const max = maxTentsFor(data.numberOfPeople)
+            if (!data.tentCount || data.tentCount < 1 || data.tentCount > max) {
+              ctx.addIssue({ code: "custom", path: ["tentCount"], message: t("errorTentCount", { max }) })
+            }
+          }
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, minDate, tent?.maxTents],
   )
 
   type FormValues = z.infer<typeof schema>
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: defaultType === "escalada" ? undefined : "camping",
-      numberOfPeople: 1,
-      mayStayExtra: false,
-    },
+    defaultValues: { nights: 1, numberOfPeople: 1, needTent: false, tentCount: 1 },
   })
 
-  const type = form.watch("type") as ReservationType | undefined
-  const numberOfPeople = form.watch("numberOfPeople") ?? 1
   const arrivalDate = form.watch("arrivalDate")
-  const departureDate = form.watch("departureDate")
+  const nights = Number(form.watch("nights"))
+  const people = Number(form.watch("numberOfPeople"))
+  const needTent = Boolean(form.watch("needTent"))
+  const tentCount = needTent ? Number(form.watch("tentCount")) || 0 : 0
 
-  const isCamping = type === "camping"
-  const isEscalada = type === "muro" || type === "boulder"
-
-  // Nights for camping price estimate
-  function calcNights() {
-    if (!arrivalDate) return 0
-    if (!departureDate) return 1
-    const diff = Math.round(
-      (new Date(departureDate).getTime() - new Date(arrivalDate).getTime()) /
-        (1000 * 60 * 60 * 24),
-    )
-    return diff > 0 ? diff : 1
-  }
-
-  const nights = isCamping ? calcNights() : 1
-  const pricePerPerson = isCamping ? PRICE_CAMPING : PRICE_ESCALADA
-  const totalPrice = (numberOfPeople > 0 ? numberOfPeople : 0) * pricePerPerson * nights
-
-  // Intl.NumberFormat is expensive to build; keep a single instance per mount.
-  const priceFormatter = useMemo(
-    () =>
-      new Intl.NumberFormat("es-CO", {
-        style: "currency",
-        currency: "COP",
-        maximumFractionDigits: 0,
-      }),
-    [],
-  )
-  const formatPrice = (n: number) => priceFormatter.format(n)
-
-  function handleCategoryChange(cat: ActivityCategory) {
-    setCategory(cat)
-    if (cat === "camping") {
-      form.setValue("type", "camping", { shouldValidate: false })
-    } else {
-      // Clear type so user must pick muro or boulder
-      form.setValue("type", undefined as unknown as ReservationType, { shouldValidate: false })
-    }
-    form.clearErrors("type")
-  }
-
-  function handleModalityChange(modality: "muro" | "boulder") {
-    form.setValue("type", modality, { shouldValidate: true })
-  }
+  const nightsValid = Number.isInteger(nights) && nights >= 1 && nights <= MAX_NIGHTS
+  const peopleValid = Number.isInteger(people) && people >= 1 && people <= MAX_PEOPLE
+  const departureDate = arrivalDate && nightsValid ? calcDepartureDate(arrivalDate, nights) : null
+  const totals = calcReservationTotals({
+    people: peopleValid ? people : 0,
+    nights: nightsValid ? nights : 0,
+    tents: tentCount,
+    tentPricePerNight: tent?.pricePerNight ?? null,
+  })
+  const showSummary = Boolean(arrivalDate && nightsValid && peopleValid)
 
   async function onSubmit(data: FormValues) {
     setServerError(null)
     try {
       const result = await submitReservationAction({
-        type: data.type,
         name: data.name,
-        contactInfo: data.contactInfo,
+        contactEmail: data.contactEmail || undefined,
+        contactPhone: data.contactPhone || undefined,
         numberOfPeople: data.numberOfPeople,
         arrivalDate: data.arrivalDate,
-        departureDate: data.departureDate,
-        mayStayExtra: data.mayStayExtra,
-        notes: data.notes,
+        nights: data.nights,
+        tentCount: data.needTent ? (data.tentCount ?? 0) : 0,
+        notes: data.notes || undefined,
+        locale,
       })
-      if (result.ok) {
-        setSubmitted(true)
-      } else {
-        setServerError(t("errorGeneral"))
-      }
+      if (result.ok) setSubmitted({ emailSent: result.emailSent })
+      else setServerError(t("errorGeneral"))
     } catch {
       setServerError(t("errorGeneral"))
     }
@@ -161,100 +142,17 @@ export function ReservationForm({ defaultType }: Props) {
       <div className="rounded-xl bg-forest/10 p-10 text-center">
         <CheckCircle2 className="mx-auto mb-4 h-14 w-14 text-forest" />
         <h3 className="mb-2 text-xl font-semibold text-forest">{t("successTitle")}</h3>
-        <p className="text-muted-foreground">{t("successBody")}</p>
+        <p className="text-muted-foreground">
+          {submitted.emailSent ? t("successBodyEmail") : t("successBodyPhone")}
+        </p>
       </div>
     )
   }
 
+  const errors = form.formState.errors
+
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-      {/* ── Step 1: Activity category ── */}
-      <div className="space-y-2">
-        <Label>
-          {t("type")} <span className="text-destructive">*</span>
-        </Label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {ACTIVITY_CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => handleCategoryChange(cat)}
-              className={cn(
-                "rounded-xl border-2 p-4 text-left transition-all",
-                category === cat
-                  ? "border-forest bg-forest/5"
-                  : "border-border hover:border-forest/40",
-              )}
-            >
-              <span className="block font-semibold text-foreground">
-                {t(`types.${cat}`)}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {t(`typesHint.${cat}`)}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Step 2: Escalada modality ── */}
-      {category === "escalada" && (
-        <div className="space-y-2">
-          <Label>
-            {t("modality")} <span className="text-destructive">*</span>
-          </Label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => handleModalityChange("muro")}
-              className={cn(
-                "flex items-start gap-3 rounded-xl border-2 p-4 text-left transition-all",
-                type === "muro"
-                  ? "border-orange bg-orange/5"
-                  : "border-border hover:border-orange/40",
-              )}
-            >
-              <Mountain className="mt-0.5 h-5 w-5 shrink-0 text-orange" aria-hidden />
-              <div>
-                <span className="block font-semibold text-foreground">
-                  {t("modalities.muro")}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {t("modalitiesHint.muro")}
-                </span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleModalityChange("boulder")}
-              className={cn(
-                "flex items-start gap-3 rounded-xl border-2 p-4 text-left transition-all",
-                type === "boulder"
-                  ? "border-orange bg-orange/5"
-                  : "border-border hover:border-orange/40",
-              )}
-            >
-              <CircleDot className="mt-0.5 h-5 w-5 shrink-0 text-orange" aria-hidden />
-              <div>
-                <span className="block font-semibold text-foreground">
-                  {t("modalities.boulder")}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {t("modalitiesHint.boulder")}
-                </span>
-              </div>
-            </button>
-          </div>
-          {form.formState.errors.type && (
-            <p className="text-xs text-destructive" role="alert">
-              {t("errorModalityRequired")}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* ── Important note ── */}
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" noValidate>
       <div className="flex gap-3 rounded-xl border border-orange/30 bg-orange/10 p-4">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange" aria-hidden />
         <div>
@@ -263,39 +161,64 @@ export function ReservationForm({ defaultType }: Props) {
         </div>
       </div>
 
-      {/* ── Contextual notices ── */}
-      {isCamping && (
-        <div className="flex gap-3 rounded-xl border border-forest/30 bg-forest/5 p-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden />
-          <p className="text-sm text-muted-foreground">{t("campingAdvanceNote")}</p>
-        </div>
-      )}
-      {isEscalada && (
-        <div className="flex gap-3 rounded-xl border border-forest/30 bg-forest/5 p-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden />
-          <p className="text-sm text-muted-foreground">{t("escaladaOptionalNote")}</p>
-        </div>
-      )}
+      <div className="flex gap-3 rounded-xl border border-forest/30 bg-forest/5 p-4">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden />
+        <p className="text-sm text-muted-foreground">{t("campingAdvanceNote")}</p>
+      </div>
 
-      {/* ── Name ── */}
       <div className="space-y-1.5">
         <Label htmlFor="name">
           {t("name")} <span className="text-destructive">*</span>
         </Label>
-        <Input
-          id="name"
-          placeholder={t("namePlaceholder")}
-          suppressHydrationWarning
-          {...form.register("name")}
-        />
-        {form.formState.errors.name && (
-          <p className="text-xs text-destructive" role="alert">
-            {form.formState.errors.name.message}
-          </p>
-        )}
+        <Input id="name" placeholder={t("namePlaceholder")} suppressHydrationWarning {...form.register("name")} />
+        <FieldError message={errors.name?.message} />
       </div>
 
-      {/* ── Dates ── */}
+      <div className="space-y-3">
+        <div>
+          <p className="text-sm font-medium text-foreground">
+            {t("contactTitle")} <span className="text-destructive">*</span>
+          </p>
+          <p className="text-xs text-muted-foreground">{t("contactHint")}</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="contactEmail">
+              <span className="flex items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 text-forest" />
+                {t("email")}
+              </span>
+            </Label>
+            <Input
+              id="contactEmail"
+              type="email"
+              autoComplete="email"
+              placeholder={t("emailPlaceholder")}
+              suppressHydrationWarning
+              {...form.register("contactEmail")}
+            />
+            <FieldError message={errors.contactEmail?.message} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="contactPhone">
+              <span className="flex items-center gap-1.5">
+                <Phone className="h-3.5 w-3.5 text-forest" />
+                {t("phone")}
+              </span>
+            </Label>
+            <Input
+              id="contactPhone"
+              type="tel"
+              autoComplete="tel"
+              placeholder={t("phonePlaceholder")}
+              suppressHydrationWarning
+              {...form.register("contactPhone")}
+            />
+            <FieldError message={errors.contactPhone?.message} />
+          </div>
+        </div>
+      </div>
+
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="arrivalDate">
@@ -304,64 +227,32 @@ export function ReservationForm({ defaultType }: Props) {
               {t("arrivalDate")} <span className="text-destructive">*</span>
             </span>
           </Label>
-          <Input
-            id="arrivalDate"
-            type="date"
-            min={isCamping ? minDate : undefined}
-            suppressHydrationWarning
-            {...form.register("arrivalDate")}
-          />
-          {form.formState.errors.arrivalDate && (
-            <p className="text-xs text-destructive" role="alert">
-              {form.formState.errors.arrivalDate.message}
-            </p>
-          )}
+          <Input id="arrivalDate" type="date" min={minDate} suppressHydrationWarning {...form.register("arrivalDate")} />
+          <FieldError message={errors.arrivalDate?.message} />
         </div>
 
-        {isCamping && (
-          <div className="space-y-1.5">
-            <Label htmlFor="departureDate">
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="h-3.5 w-3.5 text-forest" />
-                {t("departureDate")}
-              </span>
-            </Label>
-            <Input
-              id="departureDate"
-              type="date"
-              min={arrivalDate || minDate}
-              suppressHydrationWarning
-              {...form.register("departureDate")}
-            />
-            <p className="text-xs text-muted-foreground">{t("departureDateHint")}</p>
-            {form.formState.errors.departureDate && (
-              <p className="text-xs text-destructive" role="alert">
-                {form.formState.errors.departureDate.message}
-              </p>
-            )}
-          </div>
-        )}
+        <div className="space-y-1.5">
+          <Label htmlFor="nights">
+            <span className="flex items-center gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5 text-forest" />
+              {t("nights")} <span className="text-destructive">*</span>
+            </span>
+          </Label>
+          <Input id="nights" type="number" min={1} max={MAX_NIGHTS} suppressHydrationWarning {...form.register("nights")} />
+          <FieldError message={errors.nights?.message} />
+        </div>
       </div>
 
-      {/* ── May stay extra day (camping only) ── */}
-      {isCamping && (
-        <div className="flex items-start gap-3">
-          <input
-            id="mayStayExtra"
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 rounded border-border accent-forest"
-            {...form.register("mayStayExtra")}
-          />
-          <div>
-            <Label htmlFor="mayStayExtra" className="cursor-pointer">
-              {t("mayStayExtra")}
-            </Label>
-            <p className="text-xs text-muted-foreground">{t("mayStayExtraHint")}</p>
-          </div>
+      <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
+        <CalendarCheck className="h-5 w-5 shrink-0 text-forest" aria-hidden />
+        <div>
+          <p className="text-xs text-muted-foreground">{t("departureDate")}</p>
+          <p className="text-sm font-semibold text-foreground">
+            {departureDate ? isoToDmy(departureDate) : t("departurePending")}
+          </p>
         </div>
-      )}
+      </div>
 
-      {/* ── Number of people ── */}
       <div className="space-y-1.5">
         <Label htmlFor="numberOfPeople">
           <span className="flex items-center gap-1.5">
@@ -373,64 +264,96 @@ export function ReservationForm({ defaultType }: Props) {
           id="numberOfPeople"
           type="number"
           min={1}
-          max={50}
+          max={MAX_PEOPLE}
           suppressHydrationWarning
           {...form.register("numberOfPeople")}
         />
-        {form.formState.errors.numberOfPeople && (
-          <p className="text-xs text-destructive" role="alert">
-            {form.formState.errors.numberOfPeople.message}
-          </p>
-        )}
+        <FieldError message={errors.numberOfPeople?.message} />
       </div>
 
-      {/* ── Price estimate (shown once type is fully resolved) ── */}
-      {(isCamping || isEscalada) && numberOfPeople > 0 && arrivalDate && (
-        <div className="rounded-xl border border-border bg-muted/30 px-5 py-4">
-          <p className="mb-1 text-sm font-medium text-foreground">{t("priceEstimate")}</p>
-          <p className="text-2xl font-bold text-forest">{formatPrice(totalPrice)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {isCamping
-              ? t("priceBreakdownCamping", {
-                  people: numberOfPeople,
-                  nights,
-                  price: formatPrice(pricePerPerson),
-                })
-              : t("priceBreakdownEscalada", {
-                  people: numberOfPeople,
-                  price: formatPrice(pricePerPerson),
-                })}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">{t("priceNote")}</p>
+      {tent ? (
+        <div className="space-y-3 rounded-xl border border-border p-4">
+          <div className="flex items-start gap-3">
+            <input
+              id="needTent"
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-border accent-forest"
+              {...form.register("needTent")}
+            />
+            <div>
+              <Label htmlFor="needTent" className="flex cursor-pointer items-center gap-1.5">
+                <Tent className="h-3.5 w-3.5 text-forest" />
+                {t("tentNeed")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {tent.pricePerNight != null
+                  ? t("tentHint", { price: formatCop(tent.pricePerNight, locale) })
+                  : t("tentPriceTbc")}
+              </p>
+            </div>
+          </div>
+          {needTent ? (
+            <div className="space-y-1.5 sm:max-w-[200px]">
+              <Label htmlFor="tentCount">{t("tentQuantity")}</Label>
+              <Input
+                id="tentCount"
+                type="number"
+                min={1}
+                max={Math.max(1, maxTentsFor(peopleValid ? people : 1))}
+                suppressHydrationWarning
+                {...form.register("tentCount")}
+              />
+              <FieldError message={errors.tentCount?.message} />
+            </div>
+          ) : null}
         </div>
-      )}
+      ) : null}
 
-      {/* ── Notes ── */}
       <div className="space-y-1.5">
         <Label htmlFor="notes">{t("notes")}</Label>
-        <Textarea
-          id="notes"
-          placeholder={t("notesPlaceholder")}
-          rows={3}
-          {...form.register("notes")}
-        />
-        <p className="text-xs text-muted-foreground">{t("notesHint")}</p>
+        <Textarea id="notes" placeholder={t("notesPlaceholder")} rows={3} {...form.register("notes")} />
       </div>
 
-      {/* ── Contact ── */}
-      <ContactField
-        control={form.control}
-        name="contactInfo"
-        label={`${t("contactInfo")} *`}
-        placeholder={t("contactInfoPlaceholder")}
-        hint={t("contactInfoHint")}
-      />
+      {showSummary ? (
+        <div className="rounded-xl border border-forest/30 bg-forest/5 px-5 py-4">
+          <p className="mb-3 text-sm font-semibold text-forest">{t("summaryTitle")}</p>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">
+                {t("summaryEntry", {
+                  people,
+                  nights,
+                  price: formatCop(CAMPING_PRICE_PER_PERSON_NIGHT, locale),
+                })}
+              </dt>
+              <dd className="shrink-0 font-medium text-foreground">{formatCop(totals.entryTotal, locale)}</dd>
+            </div>
+            {tentCount > 0 ? (
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">
+                  {tent?.pricePerNight != null
+                    ? t("summaryTent", { count: tentCount, nights, price: formatCop(tent.pricePerNight, locale) })
+                    : t("summaryTentTbc", { count: tentCount })}
+                </dt>
+                <dd className="shrink-0 font-medium text-foreground">
+                  {totals.tentTotal != null ? formatCop(totals.tentTotal, locale) : t("toBeConfirmed")}
+                </dd>
+              </div>
+            ) : null}
+            <div className="flex justify-between gap-4 border-t border-forest/20 pt-2">
+              <dt className="font-semibold text-foreground">{t("summaryTotal")}</dt>
+              <dd className="text-xl font-bold text-forest">{formatCop(totals.total, locale)}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">{t("summaryNote")}</p>
+        </div>
+      ) : null}
 
-      {serverError && (
+      {serverError ? (
         <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
           {serverError}
         </p>
-      )}
+      ) : null}
 
       <Button
         type="submit"

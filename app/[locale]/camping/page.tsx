@@ -81,6 +81,13 @@ export default async function CampingPage({ params }: Props) {
           <p className="animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
             {t("hero.subtitle")}
           </p>
+          {!hidden.reservas ? (
+            <div className="animate-fade-in-up animation-delay-200 mt-8">
+              <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
+                <Link href="/reservas">{t("cta.reserve")}</Link>
+              </Button>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -414,7 +421,7 @@ export default async function CampingPage({ params }: Props) {
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             {!hidden.reservas ? (
               <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-                <Link href="/reservas?type=camping">{t("cta.reserve")}</Link>
+                <Link href="/reservas">{t("cta.reserve")}</Link>
               </Button>
             ) : (
               <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">

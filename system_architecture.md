@@ -71,12 +71,12 @@ lib/
   db/                       schema.ts (Drizzle) + index.ts (cliente Neon)
   muro/, camping/, boulder/ post-actions.ts (mutaciones) + post-queries.ts (lecturas)
   replies/                  Comentarios/respuestas a publicaciones (todas las familias)
-  reservas/                 actions.ts, queries.ts, types.ts
+  reservas/                 actions.ts, queries.ts, types.ts, pricing.ts (precios y totales de camping)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
   site-settings*.ts         Modo mantenimiento + secciones ocultas del sitio
   chat/                     Server actions/queries del historial del chatbot
   eventos/                  Sistema de eventos configurable para /evento
-  email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts y reply-notifications.ts
+  email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts, reply-notifications.ts y reservation-notifications.ts
   storage/r2.ts             Cliente de Cloudflare R2 (imágenes estáticas del sitio, sección 15)
   media/gallery.ts          Lista dinámicamente las fotos de /galeria desde R2 (sección 15.6)
   media/next-image-url.ts   URL del Image Optimizer de Next para fetch manual con progreso (15.7)
@@ -236,30 +236,70 @@ Neon Postgres: tabla `user` (+ `session`/`account` en cascade)
 
 ## 6. Flujo de datos — Reservas
 
+**Desde 2026-11 `/reservas` es SOLO camping** (la escalada y la renta de equipos
+no requieren reserva; se eliminó el selector de escalada/muro/boulder y el CTA
+`/reservas?type=escalada`).
+
 ```
-components/reservation-form.tsx (client, usado en /reservas y como CTA en /camping)
-   │ react-hook-form + zod (validación instantánea en el navegador)
+app/[locale]/reservas/page.tsx (server)
+   │ assertSectionVisible("reservas") + getCampingTentInfo() (lib/equipos/item-queries.ts)
+   ▼
+components/reservation-form.tsx (client)
+   │ react-hook-form + zod. Campos: nombre, correo y/o teléfono (al menos uno),
+   │ fecha de visita (mínimo mañana), noches (1–30), personas, carpa opcional
+   │ (checkbox + cantidad), notas. Fecha de salida = calcDepartureDate(llegada, noches)
+   │ solo de lectura. Resumen del pedido en vivo (calcReservationTotals).
    │ submitReservationAction(input)
    ▼
 lib/reservas/actions.ts ("use server")
-   │ reservationSchema (zod) — MISMA fuente de verdad de validación, no confía
-   │ en lo que ya validó el cliente. Verifica:
-   │   - tipo ∈ RESERVATION_TYPES, fechas ISO válidas, fecha de llegada no pasada,
-   │     salida >= llegada, límites de longitud/cantidad de personas
-   │ db.insert(reservation) con status="pending"
+   │ reservationSchema (zod) — fuente de verdad, no confía en el cliente:
+   │   fechas ISO válidas, llegada no pasada, noches/personas acotadas,
+   │   contacto con normalizeEmail/normalizePhone, tentCount <= min(carpas en
+   │   inventario, personas). Recalcula salida y TOTALES en el servidor
+   │   (precio de carpa leído de la BD, nunca del cliente).
+   │ upsertContactFromSubmission (email y teléfono) + db.insert(reservation) status="pending"
+   │ sendReservationNotifications(...)  — nunca lanza ni revierte la reserva
    ▼
 Neon Postgres: tabla `reservation`
+   │
+   ├─▶ lib/email/reservation-notifications.ts → Resend
+   │     · Admin (ADMIN_NOTIFICATION_EMAIL): SIEMPRE. Si el cliente solo dejó
+   │       teléfono, el correo lleva badge "SOLO TELÉFONO", aviso destacado y
+   │       enlace a WhatsApp. `replyTo` = correo del cliente si existe.
+   │     · Cliente: solo si dejó correo (resumen con desglose y total).
+   │     · Plantillas puras es/en: lib/email/templates.ts::buildReservationEmails.
    ▲
    │ lib/reservas/queries.ts::getAllReservations() (solo lectura, sin paginar)
    │
 app/[locale]/admin/reservas/page.tsx → components/admin/admin-reservations-panel.tsx
    (tabla de solo lectura; los botones "confirmar"/"cancelar" están deshabilitados
-    — ver sección "Borradores" más abajo)
+    — ver sección "Borradores" más abajo; aún no muestra noches/carpas/total)
 ```
 
-- `lib/reservas/types.ts` centraliza `RESERVATION_TYPES`, `ACTIVITY_CATEGORIES`
-  y `RESERVATION_STATUSES` — es el único lugar que hay que tocar si se agrega
-  un nuevo tipo de reserva o estado.
+- **Precios** (`lib/reservas/pricing.ts`, única fuente de verdad compartida por
+  formulario, server action y emails): ingreso `CAMPING_PRICE_PER_PERSON_NIGHT =
+  16000` COP por persona por noche (antes 15.000; actualizado también en
+  `messages/*.json` → `Reservas.form.importantText` y en la base de conocimiento
+  del chatbot `public/Memoria_Camping_El_Higueron*.md`). Renta de carpa:
+  `getCampingTentInfo()` toma el **precio mínimo definido** entre los items
+  `category="carpa"` y `maxTents` = carpas que no están en `mantenimiento`; si no
+  hay precio definido se muestra/envía "por confirmar" y el total lo excluye; si
+  no hay carpas la opción se oculta. No se valida disponibilidad por fecha: la
+  reserva es una solicitud que el admin confirma.
+- Columnas nuevas de `reservation` (migración `drizzle/0017_lying_blindfold.sql`,
+  aditiva): `nights`, `contactEmail`, `contactPhone`, `tentCount`,
+  `entryPricePerPersonNight`, `tentPricePerNight` (snapshot; null = por
+  confirmar), `estimatedTotal`. `contactInfo` (legacy NOT NULL) = `email ?? phone`;
+  `mayStayExtra` queda en `false` (ya no se pregunta). Filas históricas tienen
+  esas columnas en null y pueden ser de tipo `muro`/`boulder`.
+- **Pendiente:** la migración 0017 debe aplicarse a Neon (`pnpm db:push`, requiere
+  autorización explícita del usuario) antes de usar el formulario en producción.
+- Botones de acceso a `/reservas` (respetan `siteSettings.hideReservas`): navbar
+  (botón naranja `Nav.cta`, reemplazó a "Planifica tu visita"), hero del Inicio,
+  hero y CTA final de `/camping`, y footer.
+- `lib/reservas/types.ts` centraliza `RESERVATION_TYPES` (se conservan `muro` y
+  `boulder` solo para filas antiguas) y `RESERVATION_STATUSES` — es el único lugar
+  que hay que tocar si se agrega un nuevo tipo de reserva o estado.
 - `staff/reservas` y `cuenta/reservas` son **paneles de borrador** (tablas
   esqueleto, sin conexión a `getAllReservations`) — ver sección 9.
 
@@ -338,8 +378,8 @@ post original ya no existe, solo se omite el contexto.
 
 **Límites conocidos:** no hay rate limit en formularios públicos, por lo que alguien
 podría usar el formulario/respuestas para disparar emails a un tercero o gastar cuota de
-Resend (mejora pendiente: límite por IP/correo o captcha). Las reservas aún no envían
-emails; `sendEmail` queda listo para reutilizarse allí.
+Resend (mejora pendiente: límite por IP/correo o captcha). Las reservas de camping SÍ envían
+emails desde 2026-11 (ver sección 6) y comparten la misma limitación de rate limit.
 
 Moderación (solo administrador/staff, ver sección 4):
 
@@ -1581,9 +1621,9 @@ Notas:
   desde el navegador (pendiente: el dueño del proyecto pasará las URLs del
   área y de las 23 fichas).
 - **Discrepancia detectada:** el texto de acceso en theCrag dice camping
-  "$150000COP"; el sitio dice camping $15.000 COP por persona
-  (`messages/es.json`, texto `importantText` del namespace `Reservas`). Parece error en
-  theCrag; conviene corregirlo allá.
+  "$150000COP"; el sitio dice camping $16.000 COP por persona por noche
+  (`CAMPING_PRICE_PER_PERSON_NIGHT` en `lib/reservas/pricing.ts`; texto `importantText`
+  del namespace `Reservas`). Parece error en theCrag; conviene corregirlo allá.
 
 ### 17.2 Vías técnicas
 

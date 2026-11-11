@@ -5,6 +5,8 @@
  * ./post-notifications.ts and ./reply-notifications.ts.
  */
 
+import { CAMPING_PRICE_PER_PERSON_NIGHT, formatCop, type ReservationTotals } from "@/lib/reservas/pricing"
+
 export type EmailLocale = "es" | "en"
 
 /** Which message the email delivers. Categories of muro/camping/boulder posts
@@ -362,6 +364,140 @@ export function buildPostEmails(d: PostEmailData): { admin: RenderedEmail; visit
   return {
     admin: { subject: adminSubject(d), html: adminHtml },
     visitor: { subject: v.subject, html: visitorHtml },
+  }
+}
+
+export type ReservationEmailData = {
+  locale: EmailLocale
+  siteUrl: string
+  name: string
+  /** Normalized email, null when the visitor only left a phone. */
+  email: string | null
+  /** Normalized E.164 phone, null when not provided. */
+  phone: string | null
+  people: number
+  arrivalDate: string
+  departureDate: string
+  nights: number
+  tents: number
+  /** null with tents > 0 = price not defined yet ("to be confirmed"). */
+  tentPricePerNight: number | null
+  notes: string | null
+  totals: ReservationTotals
+}
+
+function isoToDmy(iso: string): string {
+  const [y, m, d] = iso.split("-")
+  return y && m && d ? `${d}/${m}/${y}` : iso
+}
+
+function reservationRows(d: ReservationEmailData) {
+  const l = d.locale
+  const tbc = pick(l, "Por confirmar", "To be confirmed")
+  const rows: { label: string; value: string; html?: boolean }[] = [
+    { label: pick(l, "Fecha de ingreso", "Arrival date"), value: isoToDmy(d.arrivalDate) },
+    { label: pick(l, "Fecha de salida", "Departure date"), value: isoToDmy(d.departureDate) },
+    { label: pick(l, "Días de estadía", "Nights"), value: String(d.nights) },
+    { label: pick(l, "Personas", "People"), value: String(d.people) },
+    {
+      label: pick(l, "Ingreso camping", "Camping entry"),
+      value: `${d.people} × ${d.nights} × ${formatCop(CAMPING_PRICE_PER_PERSON_NIGHT, l)} = ${formatCop(d.totals.entryTotal, l)}`,
+    },
+  ]
+  if (d.tents > 0) {
+    rows.push({
+      label: pick(l, "Renta de carpas", "Tent rental"),
+      value:
+        d.tentPricePerNight != null && d.totals.tentTotal != null
+          ? `${d.tents} × ${d.nights} × ${formatCop(d.tentPricePerNight, l)} = ${formatCop(d.totals.tentTotal, l)}`
+          : `${d.tents} (${tbc})`,
+    })
+  }
+  rows.push({
+    label: pick(l, "Total estimado", "Estimated total"),
+    value: `<strong>${escapeHtml(formatCop(d.totals.total, l))}</strong>${
+      d.totals.tentPriceKnown ? "" : escapeHtml(` + ${pick(l, "renta de carpas por confirmar", "tent rental to be confirmed")}`)
+    }`,
+    html: true,
+  })
+  return rows
+}
+
+export function buildReservationEmails(d: ReservationEmailData): { admin: RenderedEmail; customer: RenderedEmail | null } {
+  const l = d.locale
+  const summaryRows = reservationRows(d)
+  const siteFooter = footer(l)
+  const noteLabel = pick(l, "Notas del cliente", "Customer notes")
+
+  const contactRows: { label: string; value: string; html?: boolean }[] = []
+  if (d.email) contactRows.push({ label: pick(l, "Correo", "Email"), value: d.email })
+  if (d.phone) contactRows.push({ label: pick(l, "Teléfono", "Phone"), value: d.phone })
+
+  const onlyPhoneWarning =
+    !d.email && d.phone
+      ? [
+          {
+            label: pick(l, "⚠ Atención", "⚠ Notice"),
+            value: `<span style="color:${COLORS.incidentDefault};font-weight:bold">${escapeHtml(
+              pick(
+                l,
+                "El cliente NO dejó correo: no recibió confirmación por email. Contáctalo por teléfono / WhatsApp.",
+                "The customer did NOT leave an email: they received no email confirmation. Contact them by phone / WhatsApp.",
+              ),
+            )}</span> <a href="https://wa.me/${escapeHtml(d.phone.replace(/\D/g, ""))}" style="color:${COLORS.forest}">WhatsApp</a>`,
+            html: true,
+          },
+        ]
+      : []
+
+  const admin = renderLayout({
+    accent: COLORS.forest,
+    badge: !d.email ? pick(l, "SOLO TELÉFONO", "PHONE ONLY") : undefined,
+    title: pick(l, "Nueva reserva de camping", "New camping reservation"),
+    intro: pick(
+      l,
+      `${d.name} solicitó una reserva de camping. Revísala y confírmala por su medio de contacto.`,
+      `${d.name} requested a camping reservation. Review it and confirm through their contact method.`,
+    ),
+    rows: [{ label: pick(l, "Nombre", "Name"), value: d.name }, ...onlyPhoneWarning, ...contactRows, ...summaryRows],
+    messageLabel: noteLabel,
+    message: d.notes ?? undefined,
+    button: { label: pick(l, "Abrir panel de reservas", "Open reservations panel"), url: `${d.siteUrl}/${l}/admin/reservas` },
+    footer: siteFooter,
+  })
+
+  const customer = d.email
+    ? renderLayout({
+        accent: COLORS.forest,
+        title: pick(l, `¡Recibimos tu solicitud, ${d.name}!`, `We received your request, ${d.name}!`),
+        intro: pick(
+          l,
+          "Este es el resumen de tu reserva de camping en El Higuerón. Nos pondremos en contacto contigo para confirmarla. El valor es un estimado del ingreso y la renta de carpas; no incluye otros servicios.",
+          "This is the summary of your camping reservation at El Higuerón. We will contact you to confirm it. The amount is an estimate of the entry fee and tent rental; it does not include other services.",
+        ),
+        rows: summaryRows,
+        messageLabel: pick(l, "Tus notas", "Your notes"),
+        message: d.notes ?? undefined,
+        button: { label: pick(l, "Ver Camping", "View Camping"), url: `${d.siteUrl}/${l}/camping` },
+        footer: siteFooter,
+      })
+    : null
+
+  return {
+    admin: {
+      subject: pick(
+        l,
+        `Nueva reserva de camping de ${oneLine(d.name)}${d.email ? "" : " (solo teléfono)"} · ${isoToDmy(d.arrivalDate)}`,
+        `New camping reservation from ${oneLine(d.name)}${d.email ? "" : " (phone only)"} · ${isoToDmy(d.arrivalDate)}`,
+      ),
+      html: admin,
+    },
+    customer: customer
+      ? {
+          subject: pick(l, "Resumen de tu reserva de camping en El Higuerón", "Your camping reservation summary at El Higuerón"),
+          html: customer,
+        }
+      : null,
   }
 }
 

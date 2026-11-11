@@ -92,6 +92,7 @@ export default async function HomePage({
   const showEquipos = !hidden.equipos
   const showGaleria = !hidden.galeria
   const showVisita = !hidden.visita
+  const showReservas = !hidden.reservas
 
   return (
     <>
@@ -116,11 +117,23 @@ export default async function HomePage({
           <p className="animate-fade-in-up animation-delay-100 mx-auto mb-8 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
             {t('hero.subtitle')}
           </p>
-          {showVisita ? (
-            <div className="animate-fade-in-up animation-delay-200">
-              <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-                <Link href="/visita">{t('hero.cta')}</Link>
-              </Button>
+          {showVisita || showReservas ? (
+            <div className="animate-fade-in-up animation-delay-200 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              {showReservas ? (
+                <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
+                  <Link href="/reservas">{t('hero.reserve')}</Link>
+                </Button>
+              ) : null}
+              {showVisita ? (
+                <Button
+                  asChild
+                  size="lg"
+                  className={showReservas ? "border-white bg-transparent text-white hover:bg-white hover:text-forest" : "bg-orange text-white hover:bg-orange/90"}
+                  variant={showReservas ? "outline" : "default"}
+                >
+                  <Link href="/visita">{t('hero.cta')}</Link>
+                </Button>
+              ) : null}
             </div>
           ) : null}
           <p className="animate-fade-in-up animation-delay-300 mt-6 text-xs font-medium tracking-wide text-white/80">

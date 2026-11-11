@@ -2,11 +2,11 @@ import type { Metadata } from "next"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { CalendarCheck } from "lucide-react"
 import { assertSectionVisible } from "@/lib/site-settings"
+import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { ReservationForm } from "@/components/reservation-form"
 
 type Props = {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ type?: string }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -18,14 +18,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ReservasPage({ params, searchParams }: Props) {
+export default async function ReservasPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await assertSectionVisible("reservas", locale)
-  const t = await getTranslations("Reservas")
-  const { type } = await searchParams
-
-  const defaultType = type === "escalada" ? "escalada" : "camping"
+  const [t, tent] = await Promise.all([getTranslations("Reservas"), getCampingTentInfo()])
 
   return (
     <div className="flex flex-col">
@@ -54,7 +51,7 @@ export default async function ReservasPage({ params, searchParams }: Props) {
                 <p className="mt-1 text-sm text-muted-foreground">{t("form.subheading")}</p>
               </div>
               <div className="px-8 py-8">
-                <ReservationForm defaultType={defaultType} />
+                <ReservationForm tent={tent} />
               </div>
             </div>
           </div>

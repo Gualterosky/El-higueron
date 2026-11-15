@@ -7,8 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProfessionalGuides } from "@/components/guias/professional-guides"
 import { getAllGuides } from "@/lib/guias/queries"
-import { assertSectionVisible, getHiddenSections } from "@/lib/site-settings"
+import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
 import { R2_BASE_URL } from "@/lib/media/r2-url"
+
+// Entry rates are edited from the admin panel and must not be baked into HTML.
+export const dynamic = "force-dynamic"
 
 export default async function EscaladaPage({
   params,
@@ -19,7 +22,7 @@ export default async function EscaladaPage({
   setRequestLocale(locale)
   await assertSectionVisible("escalada", locale)
   const t = await getTranslations('Escalada')
-  const hidden = await getHiddenSections()
+  const { hiddenSections: hidden, prices } = await getSiteSettings()
   const guides = await getAllGuides()
 
   const climbingModalities = [
@@ -159,7 +162,9 @@ export default async function EscaladaPage({
 
               <div className="mb-8 rounded-2xl bg-white p-8 shadow-sm">
                 <div className="mb-6 flex items-baseline gap-2">
-                  <span className="text-5xl font-bold text-forest">{t('pricing.price')}</span>
+                  <span className="text-5xl font-bold text-forest">
+                    ${new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CO").format(prices.climbing)}
+                  </span>
                   <span className="text-muted-foreground">{t('pricing.unit')}</span>
                 </div>
 

@@ -90,10 +90,10 @@ Este documento contiene la informaciÃ³n oficial y las directrices de control p
 
 ### General
 
-* **Costo de Ingreso al Predio por 1 dia:** Todo el dia $8.000 COP (acceso a todas las actividades).
+* **Costo de ingreso para escalada:** Tarifa por persona por día; el valor vigente lo proporciona el sistema en cada consulta (acceso al muro y a boulder).
 * **Escalada deportiva:** Acceso al sector "Bendito Sea" con mÃ¡s de 15 rutas.
 * **Zona de Boulders:** Bloques de roca natural con diversos niveles de dificultad.
-* **Zona de Camping:** Espacios seguros para acampar con fogatas bajo las estrellas; precio persona por noche $16.000 COP.
+* **Zona de Camping:** Espacios seguros para acampar con fogatas bajo las estrellas; tarifa por persona por noche (valor vigente proporcionado por el sistema en cada consulta).
 * **Senderismo:** Recorridos que conectan con el PÃ¡ramo de Cruz Verde, bosque alto andino, avistamiento de fauna y flora nativa (Pregunta para reservar, escribe al numero de whatsapp para que te brinden detalles ya que son temas aun en planeacion).
 * **Talleres al Aire Libre:** Espacios formativos e interactivos sobre tÃ©cnicas de montaÃ±a y naturaleza (PrÃ³ximamente, escribe al numero de whatsapp para que te brinden detalles).
 
@@ -156,4 +156,3 @@ El nombre **HiguerÃ³n** proviene del Ã¡rbol *Oreopanax bogotensis*, algunos 
 * **Sitio Web:** [elhigueron.xyz](https://elhigueron.xyz/)
 * **Correo:** kevinleonardogm01@gmail.com
 * **UbicaciÃ³n:** Aguadulce, ChoachÃ­, Cundinamarca
-

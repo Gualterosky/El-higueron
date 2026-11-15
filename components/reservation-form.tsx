@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { AlertTriangle, CalendarDays, CalendarCheck, CheckCircle2, Info, Mail, Phone, Tent, Users } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
+import { useRouter } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { submitReservationAction } from "@/lib/reservas/actions"
 import {
-  CAMPING_PRICE_PER_PERSON_NIGHT,
   MAX_NIGHTS,
   MAX_PEOPLE,
   calcDepartureDate,
@@ -24,6 +24,7 @@ import {
 type Props = {
   /** null = no tents in inventory, so the rental option is hidden. */
   tent: { pricePerNight: number | null; maxTents: number } | null
+  campingPricePerNight: number
 }
 
 function isoToDmy(iso: string): string {
@@ -39,8 +40,9 @@ function FieldError({ message }: { message?: string }) {
   ) : null
 }
 
-export function ReservationForm({ tent }: Props) {
+export function ReservationForm({ tent, campingPricePerNight }: Props) {
   const t = useTranslations("Reservas.form")
+  const router = useRouter()
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState<{ emailSent: boolean } | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -112,6 +114,7 @@ export function ReservationForm({ tent }: Props) {
     people: peopleValid ? people : 0,
     nights: nightsValid ? nights : 0,
     tents: tentCount,
+    entryPricePerPersonNight: campingPricePerNight,
     tentPricePerNight: tent?.pricePerNight ?? null,
   })
   const showSummary = Boolean(arrivalDate && nightsValid && peopleValid)
@@ -127,10 +130,15 @@ export function ReservationForm({ tent }: Props) {
         arrivalDate: data.arrivalDate,
         nights: data.nights,
         tentCount: data.needTent ? (data.tentCount ?? 0) : 0,
+        quotedCampingPricePerNight: campingPricePerNight,
         notes: data.notes || undefined,
         locale,
       })
       if (result.ok) setSubmitted({ emailSent: result.emailSent })
+      else if (result.error === "price_changed") {
+        setServerError(t("errorPriceChanged"))
+        router.refresh()
+      }
       else setServerError(t("errorGeneral"))
     } catch {
       setServerError(t("errorGeneral"))
@@ -157,7 +165,9 @@ export function ReservationForm({ tent }: Props) {
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange" aria-hidden />
         <div>
           <p className="mb-1 text-sm font-semibold text-foreground">{t("importantTitle")}</p>
-          <p className="text-sm text-muted-foreground">{t("importantText")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("importantText", { price: formatCop(campingPricePerNight, locale) })}
+          </p>
         </div>
       </div>
 
@@ -323,7 +333,7 @@ export function ReservationForm({ tent }: Props) {
                 {t("summaryEntry", {
                   people,
                   nights,
-                  price: formatCop(CAMPING_PRICE_PER_PERSON_NIGHT, locale),
+                  price: formatCop(campingPricePerNight, locale),
                 })}
               </dt>
               <dd className="shrink-0 font-medium text-foreground">{formatCop(totals.entryTotal, locale)}</dd>

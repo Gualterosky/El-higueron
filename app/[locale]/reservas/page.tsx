@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { CalendarCheck } from "lucide-react"
-import { assertSectionVisible } from "@/lib/site-settings"
+import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { ReservationForm } from "@/components/reservation-form"
 
@@ -25,7 +25,11 @@ export default async function ReservasPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await assertSectionVisible("reservas", locale)
-  const [t, tent] = await Promise.all([getTranslations("Reservas"), getCampingTentInfo()])
+  const [t, tent, settings] = await Promise.all([
+    getTranslations("Reservas"),
+    getCampingTentInfo(),
+    getSiteSettings(),
+  ])
 
   return (
     <div className="flex flex-col">
@@ -54,7 +58,7 @@ export default async function ReservasPage({ params }: Props) {
                 <p className="mt-1 text-sm text-muted-foreground">{t("form.subheading")}</p>
               </div>
               <div className="px-8 py-8">
-                <ReservationForm tent={tent} />
+                <ReservationForm tent={tent} campingPricePerNight={settings.prices.camping} />
               </div>
             </div>
           </div>

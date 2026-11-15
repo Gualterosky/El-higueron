@@ -134,6 +134,13 @@
       "when": 1794423722938,
       "tag": "0018_amused_microbe",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794750249519,
+      "tag": "0019_worthless_hobgoblin",
+      "breakpoints": true
     }
   ]
 }

@@ -218,7 +218,6 @@
     "pricing": {
       "eyebrow": "Rates",
       "title": "Entry to the climbing area",
-      "price": "$8.000",
       "unit": "COP / person",
       "includesTitle": "Entry includes:",
       "includes": {
@@ -1975,7 +1974,7 @@
     },
     "content": {
       "title": "Content management",
-      "description": "Temporarily hide site sections and enable the maintenance notice.",
+      "description": "Manage entry fees, section visibility and site announcements.",
       "sectionsTitle": "Site sections",
       "sectionsDescription": "Turn the switch on to show a section in the menu, its page, and related links. Turn it off to hide it.",
       "sectionHidden": "Hidden on the public site",
@@ -1992,6 +1991,21 @@
         "galeria": "Gallery",
         "reservas": "Booking form",
         "comunidad": "Community / Matchmaking"
+      },
+      "prices": {
+        "title": "Entry fees",
+        "description": "Edit entry fees in COP. Prices update across the public site, reservations, emails and chatbot. Tent rental prices are managed under Inventory.",
+        "climbing": "Climbing (COP)",
+        "climbingHint": "Per person, per day. Covers wall and boulder.",
+        "camping": "Camping (COP)",
+        "campingHint": "Per person, per night.",
+        "current": "Saved rates: climbing {climbing} · camping {camping}",
+        "save": "Save rates",
+        "saving": "Saving…",
+        "saved": "Rates updated.",
+        "invalid": "Enter whole amounts between 0 and 1,000,000 COP.",
+        "unauthorized": "You are not allowed to change rates.",
+        "failed": "Could not save rates. Please try again."
       },
       "maintenanceTitle": "Maintenance mode",
       "maintenanceDescription": "Hides the public site and shows the maintenance notice. Only login (and the admin panel after signing in) remain accessible.",
@@ -2337,7 +2351,7 @@
       "heading": "Camping booking form",
       "subheading": "Fill in the details and review the cost summary before submitting.",
       "importantTitle": "Important",
-      "importantText": "Camping: $16,000 COP per person per night. Tent rental is optional and charged per night. Everyone must bring their own items: sleeping bag, sleeping pad and anything else needed to spend the night.",
+      "importantText": "Camping: {price} per person per night. Tent rental is optional and charged per night. Everyone must bring their own items: sleeping bag, sleeping pad and anything else needed to spend the night.",
       "campingAdvanceNote": "Camping bookings must be made at least 24 hours in advance. We will confirm through the contact method you provide.",
       "name": "Full name",
       "namePlaceholder": "Your name",
@@ -2371,6 +2385,7 @@
       "successBodyEmail": "We have received your request and sent the summary to your email. We will get in touch soon to confirm it.",
       "successBodyPhone": "We have received your request. We will get in touch soon by phone to confirm it.",
       "errorGeneral": "Could not send the booking. Please try again.",
+      "errorPriceChanged": "The entry fee changed while you filled out the form. Review the updated total and submit again.",
       "errorRequired": "Required field",
       "errorMin2": "Minimum 2 characters",
       "errorMin1": "Must be at least 1 person",

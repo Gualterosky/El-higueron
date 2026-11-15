@@ -7,6 +7,7 @@ import { Construction } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { AdminAnnouncementSection } from "@/components/admin/admin-announcement-section"
+import { AdminPricesSection } from "@/components/admin/admin-prices-section"
 import {
   setHiddenSectionAction,
   setMaintenanceModeAction,
@@ -20,6 +21,7 @@ import {
   DEFAULT_HIDDEN_SECTIONS,
   type ContentSection,
   type HiddenSections,
+  type SitePrices,
 } from "@/lib/site-settings/types"
 
 const DEFAULT_HIDDEN = DEFAULT_HIDDEN_SECTIONS
@@ -28,10 +30,12 @@ export function AdminContentPanel({
   initialMaintenance = false,
   initialHidden = DEFAULT_HIDDEN,
   initialAnnouncement = DEFAULT_ANNOUNCEMENT,
+  initialPrices,
 }: {
   initialMaintenance?: boolean
   initialHidden?: HiddenSections
   initialAnnouncement?: AnnouncementConfig
+  initialPrices: SitePrices
 }) {
   const t = useTranslations("Panel.content")
   const router = useRouter()
@@ -124,6 +128,8 @@ export function AdminContentPanel({
           </p>
         ) : null}
       </section>
+
+      <AdminPricesSection initialPrices={initialPrices} />
 
       <AdminAnnouncementSection initialConfig={initialAnnouncement} />
 

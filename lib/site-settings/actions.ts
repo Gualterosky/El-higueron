@@ -1,12 +1,24 @@
 "use server"
 
+import { z } from "zod"
 import { getSession } from "@/lib/auth/session"
 import {
   isContentSection,
   setHiddenSection,
   setMaintenanceMode,
+  setSitePrices,
   type ContentSection,
 } from "@/lib/site-settings"
+import type { SitePrices } from "@/lib/site-settings/types"
+
+const sitePricesSchema = z.object({
+  climbing: z.number().int().min(0).max(1_000_000),
+  camping: z.number().int().min(0).max(1_000_000),
+})
+
+export type SetSitePricesResult =
+  | { ok: true; prices: SitePrices }
+  | { ok: false; error: "unauthorized" | "invalid_price" | "failed" }
 
 export type SetMaintenanceModeResult =
   | { ok: true; maintenanceMode: boolean }
@@ -26,6 +38,21 @@ async function requireAdmin() {
     return null
   }
   return session
+}
+
+export async function setSitePricesAction(input: SitePrices): Promise<SetSitePricesResult> {
+  if (!(await requireAdmin())) return { ok: false, error: "unauthorized" }
+
+  const parsed = sitePricesSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "invalid_price" }
+
+  try {
+    await setSitePrices(parsed.data)
+    return { ok: true, prices: parsed.data }
+  } catch (error) {
+    console.error("[site-settings] setSitePricesAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
 }
 
 export async function setMaintenanceModeAction(

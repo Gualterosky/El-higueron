@@ -218,7 +218,6 @@
     "pricing": {
       "eyebrow": "Tarifas",
       "title": "Ingreso a la zona de escalada",
-      "price": "$8.000",
       "unit": "COP / persona",
       "includesTitle": "El ingreso incluye:",
       "includes": {
@@ -1975,7 +1974,7 @@
     },
     "content": {
       "title": "Gestión de contenido",
-      "description": "Oculta temporalmente secciones del sitio y activa el aviso de mantenimiento.",
+      "description": "Administra tarifas, visibilidad de secciones y avisos del sitio.",
       "sectionsTitle": "Secciones del sitio",
       "sectionsDescription": "Activa el interruptor para mostrar una sección del menú, la página y los enlaces relacionados. Desactívalo para ocultarla.",
       "sectionHidden": "Oculta en el sitio público",
@@ -1992,6 +1991,21 @@
         "galeria": "Galería",
         "reservas": "Formulario de reservas",
         "comunidad": "Comunidad / Matchmaking"
+      },
+      "prices": {
+        "title": "Tarifas de ingreso",
+        "description": "Edita los precios de ingreso en COP. Se actualizan en el sitio público, las reservas, los correos y el chatbot. El precio de las carpas se gestiona en Inventario.",
+        "climbing": "Escalada (COP)",
+        "climbingHint": "Por persona, por día. Incluye muro y boulder.",
+        "camping": "Camping (COP)",
+        "campingHint": "Por persona, por noche.",
+        "current": "Tarifas guardadas: escalada {climbing} · camping {camping}",
+        "save": "Guardar tarifas",
+        "saving": "Guardando…",
+        "saved": "Tarifas actualizadas.",
+        "invalid": "Ingresa valores enteros entre 0 y 1.000.000 COP.",
+        "unauthorized": "No tienes permisos para cambiar las tarifas.",
+        "failed": "No se pudieron guardar las tarifas. Intenta de nuevo."
       },
       "maintenanceTitle": "Modo mantenimiento",
       "maintenanceDescription": "Oculta el sitio público y muestra el aviso de mantenimiento. Solo el login (y el panel admin tras iniciar sesión) permanecen accesibles.",
@@ -2337,7 +2351,7 @@
       "heading": "Formulario de reserva de camping",
       "subheading": "Completa los datos y revisa el resumen de costos antes de enviar.",
       "importantTitle": "Importante",
-      "importantText": "Camping: $16.000 COP por persona por noche. La renta de carpa es opcional y se cobra por noche. Cada persona debe traer sus propios elementos: sleeping bag, colchoneta y demás elementos necesarios para pasar la noche.",
+      "importantText": "Camping: {price} por persona por noche. La renta de carpa es opcional y se cobra por noche. Cada persona debe traer sus propios elementos: sleeping bag, colchoneta y demás elementos necesarios para pasar la noche.",
       "campingAdvanceNote": "La reserva de camping debe hacerse con mínimo 24 horas de anticipación. Te confirmaremos por el medio de contacto que indiques.",
       "name": "Nombre completo",
       "namePlaceholder": "Tu nombre",
@@ -2371,6 +2385,7 @@
       "successBodyEmail": "Hemos recibido tu solicitud y te enviamos el resumen a tu correo. Nos comunicaremos contigo pronto para confirmarla.",
       "successBodyPhone": "Hemos recibido tu solicitud. Nos comunicaremos contigo pronto por teléfono para confirmarla.",
       "errorGeneral": "No se pudo enviar la reserva. Intenta de nuevo.",
+      "errorPriceChanged": "La tarifa cambió mientras completabas el formulario. Revisa el nuevo total y vuelve a enviarlo.",
       "errorRequired": "Campo obligatorio",
       "errorMin2": "Mínimo 2 caracteres",
       "errorMin1": "Debe ser al menos 1 persona",

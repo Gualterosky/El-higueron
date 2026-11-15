@@ -19,6 +19,7 @@ export default async function AdminContentPage({ params }: Props) {
     <AdminContentPanel
       initialMaintenance={settings.maintenanceMode}
       initialHidden={settings.hiddenSections}
+      initialPrices={settings.prices}
       initialAnnouncement={announcement}
     />
   )

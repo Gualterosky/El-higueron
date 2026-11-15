@@ -5,9 +5,11 @@ import { db } from "@/lib/db"
 import { siteSettings } from "@/lib/db/schema"
 import {
   DEFAULT_HIDDEN_SECTIONS,
+  DEFAULT_SITE_PRICES,
   type AppSiteSettings,
   type ContentSection,
   type HiddenSections,
+  type SitePrices,
 } from "@/lib/site-settings/types"
 
 export const SITE_SETTINGS_ID = "default"
@@ -53,11 +55,13 @@ function rowToSettings(
     return {
       maintenanceMode: false,
       hiddenSections: { ...DEFAULT_HIDDEN_SECTIONS },
+      prices: { ...DEFAULT_SITE_PRICES },
     }
   }
 
   return {
     maintenanceMode: Boolean(row.maintenanceMode),
+    prices: { climbing: row.climbingPrice, camping: row.campingPrice },
     hiddenSections: {
       escalada: Boolean(row.hideEscalada),
       muro: Boolean(row.hideMuro),
@@ -73,28 +77,31 @@ function rowToSettings(
 }
 
 async function readSiteSettings(): Promise<AppSiteSettings> {
-  try {
-    const [row] = await db
-      .select()
-      .from(siteSettings)
-      .where(eq(siteSettings.id, SITE_SETTINGS_ID))
-      .limit(1)
+  const [row] = await db
+    .select()
+    .from(siteSettings)
+    .where(eq(siteSettings.id, SITE_SETTINGS_ID))
+    .limit(1)
 
-    return rowToSettings(row)
-  } catch (error) {
-    console.error("[site-settings] getSiteSettings failed:", error)
-    return {
-      maintenanceMode: false,
-      hiddenSections: { ...DEFAULT_HIDDEN_SECTIONS },
-    }
-  }
+  return rowToSettings(row)
 }
 
-export const getSiteSettings = unstable_cache(
+const cachedSiteSettings = unstable_cache(
   readSiteSettings,
   ["site-settings"],
   { tags: [SITE_SETTINGS_TAG] },
 )
+
+export async function getSiteSettings(): Promise<AppSiteSettings> {
+  try {
+    return await cachedSiteSettings()
+  } catch (error) {
+    console.error("[site-settings] getSiteSettings failed:", error)
+    // Do not cache fallback values: a temporary DB error or pending migration
+    // must not hide the real settings indefinitely once the DB is available.
+    return rowToSettings(undefined)
+  }
+}
 
 export async function getMaintenanceMode(): Promise<boolean> {
   const settings = await getSiteSettings()
@@ -104,6 +111,26 @@ export async function getMaintenanceMode(): Promise<boolean> {
 export async function getHiddenSections(): Promise<HiddenSections> {
   const settings = await getSiteSettings()
   return settings.hiddenSections
+}
+
+/** Saves entry fees without changing visibility or maintenance settings. */
+export async function setSitePrices(prices: SitePrices): Promise<void> {
+  await db
+    .insert(siteSettings)
+    .values({
+      id: SITE_SETTINGS_ID,
+      climbingPrice: prices.climbing,
+      campingPrice: prices.camping,
+    })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: {
+        climbingPrice: prices.climbing,
+        campingPrice: prices.camping,
+        updatedAt: new Date(),
+      },
+    })
+  invalidateSiteSettingsCache()
 }
 
 function invalidateSiteSettingsCache() {

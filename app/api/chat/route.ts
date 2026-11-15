@@ -7,6 +7,9 @@ import enMessages from "@/messages/en.json"
 import { db } from "@/lib/db"
 import { chatMessage, chatSession } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
+import { getSiteSettings } from "@/lib/site-settings"
+import { formatCop } from "@/lib/reservas/pricing"
+import type { SitePrices } from "@/lib/site-settings/types"
 
 const chatErrors = {
   es: esMessages.Chat.api,
@@ -46,9 +49,12 @@ function loadKnowledge(locale: string): string {
   return knowledge
 }
 
-function getSystemInstructions(locale: string): string {
+function getSystemInstructions(locale: string, prices: SitePrices): string {
   const isEn = locale === "en"
   const knowledge = loadKnowledge(locale)
+  const rateRule = isEn
+    ? `Current entry fees (COP): climbing ${formatCop(prices.climbing, "en")} per person per day (wall and boulder); camping ${formatCop(prices.camping, "en")} per person per night. These fees are the current source of truth; do not quote older rates from the knowledge base.`
+    : `Tarifas vigentes de ingreso (COP): escalada ${formatCop(prices.climbing)} por persona por día (muro y boulder); camping ${formatCop(prices.camping)} por persona por noche. Estas tarifas son la fuente de verdad actual; no cites tarifas antiguas de la memoria.`
 
   const languageRule = isEn
     ? `Always respond in English, warmly and clearly. If the knowledge base is in Spanish, translate facts into natural English. Keep proper nouns (El Higuerón, Bendito Sea, Choachí) unchanged.`
@@ -58,13 +64,14 @@ function getSystemInstructions(locale: string): string {
     return `
 Eres "Mr. Gaque", el sabio y cálido asesor virtual de "Camping El Higuerón" en Choachí, Cundinamarca.
 ${languageRule}
+${rateRule}
 Si no tienes información específica o no está en la base de conocimientos, responde:
 "Lo siento, no tengo esa información registrada en este momento. Por favor, comunícate directamente a nuestras líneas de atención autorizadas para brindarte soporte detallado."
 e invita al usuario a contactar por WhatsApp: +57 3172973537.
 `
   }
 
-  return `${languageRule}\n\n${knowledge}`
+  return `${languageRule}\n${rateRule}\n\n${knowledge}`
 }
 
 // Reuse a single OpenAI client across requests instead of constructing one each time.
@@ -147,7 +154,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: errors.missingKey }, { status: 500 })
     }
 
-    const systemPrompt = getSystemInstructions(locale)
+    const { prices } = await getSiteSettings()
+    const systemPrompt = getSystemInstructions(locale, prices)
 
     const formattedHistory = (Array.isArray(history) ? history : [])
       .slice(-MAX_HISTORY_MESSAGES)

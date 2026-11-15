@@ -5,7 +5,7 @@
  * ./post-notifications.ts and ./reply-notifications.ts.
  */
 
-import { CAMPING_PRICE_PER_PERSON_NIGHT, formatCop, type ReservationTotals } from "@/lib/reservas/pricing"
+import { formatCop, type ReservationTotals } from "@/lib/reservas/pricing"
 
 export type EmailLocale = "es" | "en"
 
@@ -380,6 +380,8 @@ export type ReservationEmailData = {
   departureDate: string
   nights: number
   tents: number
+  /** Entry rate captured when the reservation was submitted. */
+  entryPricePerPersonNight: number
   /** null with tents > 0 = price not defined yet ("to be confirmed"). */
   tentPricePerNight: number | null
   notes: string | null
@@ -401,7 +403,7 @@ function reservationRows(d: ReservationEmailData) {
     { label: pick(l, "Personas", "People"), value: String(d.people) },
     {
       label: pick(l, "Ingreso camping", "Camping entry"),
-      value: `${d.people} × ${d.nights} × ${formatCop(CAMPING_PRICE_PER_PERSON_NIGHT, l)} = ${formatCop(d.totals.entryTotal, l)}`,
+      value: `${d.people} × ${d.nights} × ${formatCop(d.entryPricePerPersonNight, l)} = ${formatCop(d.totals.entryTotal, l)}`,
     },
   ]
   if (d.tents > 0) {

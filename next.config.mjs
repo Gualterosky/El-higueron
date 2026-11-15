@@ -11,9 +11,6 @@ const r2Hostname = process.env.R2_PUBLIC_URL
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
     // El contenido del Muro (subido por visitantes) vive en Cloudinary y se
     // renderiza con <img> plano (components/muro/post-media-gallery.tsx), no

@@ -13,6 +13,7 @@ export type ReservationNotificationInput = {
   departureDate: string
   nights: number
   tents: number
+  entryPricePerPersonNight: number
   tentPricePerNight: number | null
   notes: string | null
   totals: ReservationTotals

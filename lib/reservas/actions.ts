@@ -8,8 +8,8 @@ import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { sendReservationNotifications } from "@/lib/email/reservation-notifications"
+import { getSiteSettings } from "@/lib/site-settings"
 import {
-  CAMPING_PRICE_PER_PERSON_NIGHT,
   MAX_NIGHTS,
   MAX_PEOPLE,
   calcDepartureDate,
@@ -36,6 +36,7 @@ const reservationSchema = z
     arrivalDate: isoDateSchema,
     nights: z.number().int().min(1).max(MAX_NIGHTS),
     tentCount: z.number().int().min(0).max(MAX_PEOPLE).default(0),
+    quotedCampingPricePerNight: z.number().int().min(0).max(1_000_000),
     notes: z.string().trim().max(500).optional().nullable(),
     locale: z.string().max(10).optional(),
   })
@@ -68,13 +69,14 @@ export type ReservationInput = {
   arrivalDate: string
   nights: number
   tentCount?: number
+  quotedCampingPricePerNight: number
   notes?: string
   locale?: string
 }
 
 export type SubmitReservationResult =
   | { ok: true; id: string; emailSent: boolean }
-  | { ok: false; error: "validation" | "failed" }
+  | { ok: false; error: "validation" | "price_changed" | "failed" }
 
 export async function submitReservationAction(
   input: ReservationInput,
@@ -88,6 +90,11 @@ export async function submitReservationAction(
   const departureDate = calcDepartureDate(data.arrivalDate, data.nights)
   if (!departureDate || (!email && !phone)) return { ok: false, error: "validation" }
 
+  const { prices } = await getSiteSettings()
+  if (data.quotedCampingPricePerNight !== prices.camping) {
+    return { ok: false, error: "price_changed" }
+  }
+
   const tentInfo = data.tentCount > 0 ? await getCampingTentInfo() : null
   if (data.tentCount > 0 && (!tentInfo || data.tentCount > Math.min(tentInfo.maxTents, data.numberOfPeople))) {
     return { ok: false, error: "validation" }
@@ -97,8 +104,10 @@ export async function submitReservationAction(
     people: data.numberOfPeople,
     nights: data.nights,
     tents: data.tentCount,
+    entryPricePerPersonNight: prices.camping,
     tentPricePerNight,
   })
+  if (totals.total > 2_147_483_647) return { ok: false, error: "validation" }
 
   try {
     const id = randomUUID()
@@ -121,7 +130,7 @@ export async function submitReservationAction(
       nights: data.nights,
       mayStayExtra: false,
       tentCount: data.tentCount,
-      entryPricePerPersonNight: CAMPING_PRICE_PER_PERSON_NIGHT,
+      entryPricePerPersonNight: prices.camping,
       tentPricePerNight: data.tentCount > 0 ? tentPricePerNight : null,
       estimatedTotal: totals.total,
       notes: data.notes || null,
@@ -139,6 +148,7 @@ export async function submitReservationAction(
       departureDate,
       nights: data.nights,
       tents: data.tentCount,
+      entryPricePerPersonNight: prices.camping,
       tentPricePerNight: data.tentCount > 0 ? tentPricePerNight : null,
       notes: data.notes || null,
       totals,

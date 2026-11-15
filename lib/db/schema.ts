@@ -1,4 +1,5 @@
 import { boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
 
 /**
  * Better Auth core tables + app roles.
@@ -98,6 +99,8 @@ export const verification = pgTable("verification", {
 export const siteSettings = pgTable("site_settings", {
   id: text("id").primaryKey(),
   maintenanceMode: boolean("maintenance_mode").notNull().default(false),
+  climbingPrice: integer("climbing_price").notNull().default(DEFAULT_SITE_PRICES.climbing),
+  campingPrice: integer("camping_price").notNull().default(DEFAULT_SITE_PRICES.camping),
   hideEscalada: boolean("hide_escalada").notNull().default(false),
   hideMuro: boolean("hide_muro").notNull().default(false),
   hideBoulder: boolean("hide_boulder").notNull().default(false),

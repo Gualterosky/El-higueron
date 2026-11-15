@@ -72,9 +72,9 @@ lib/
   muro/bitacora/            Bitácora de mantenimiento del muro (types, queries, actions; solo admin, sección 18)
   muro/, camping/, boulder/ post-actions.ts (mutaciones) + post-queries.ts (lecturas)
   replies/                  Comentarios/respuestas a publicaciones (todas las familias)
-  reservas/                 actions.ts, queries.ts, types.ts, pricing.ts (precios y totales de camping)
+  reservas/                 actions.ts, queries.ts, types.ts, pricing.ts (cálculos puros de camping)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
-  site-settings*.ts         Modo mantenimiento + secciones ocultas del sitio
+  site-settings*.ts         Modo mantenimiento, secciones ocultas y tarifas de ingreso
   chat/                     Server actions/queries del historial del chatbot
   eventos/                  Sistema de eventos configurable para /evento
   email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts, reply-notifications.ts y reservation-notifications.ts
@@ -139,7 +139,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `session` | Sesión activa (Better Auth) | FK `userId → user.id` (cascade) |
 | `account` | Credenciales por proveedor (Better Auth) | FK `userId → user.id` (cascade) |
 | `verification` | Tokens de verificación (Better Auth) | — |
-| `siteSettings` | Fila única (`id = "default"`) con `maintenanceMode` y flags `hide*` por sección | — |
+| `siteSettings` | Fila única (`id = "default"`) con `maintenanceMode`, flags `hide*` y tarifas `climbingPrice` (COP/persona/día), `campingPrice` (COP/persona/noche) | — |
 | `siteAnnouncement` | Fila única (`id = "default"`) con el pop-up de noticias: `enabled`, textos es/en (título, subtítulo, cuerpo, CTA), `ctaUrl`/`ctaNewTab`, `imageUrl`/`imageAlt`, ventana `startsAt`/`endsAt`, `frequency`, `delaySeconds`, `version` | `version` se auto-incrementa al cambiar el contenido para volver a mostrar el pop-up a quien ya lo cerró |
 | `climbPost` | Publicación de ascenso en el Muro | `routeId` referencia lógica a `MURO_ROUTES` (no FK real) |
 | `campingPost` | Publicación de experiencia de camping | — |
@@ -246,13 +246,15 @@ no requieren reserva; se eliminó el selector de escalada/muro/boulder y el CTA
 
 ```
 app/[locale]/reservas/page.tsx (server)
-   │ assertSectionVisible("reservas") + getCampingTentInfo() (lib/equipos/item-queries.ts)
+   │ assertSectionVisible("reservas") + getSiteSettings().prices.camping
+   │ + getCampingTentInfo() (lib/equipos/item-queries.ts)
    ▼
 components/reservation-form.tsx (client)
    │ react-hook-form + zod. Campos: nombre, correo y/o teléfono (al menos uno),
    │ fecha de visita (mínimo mañana), noches (1–30), personas, carpa opcional
    │ (checkbox + cantidad), notas. Fecha de salida = calcDepartureDate(llegada, noches)
-   │ solo de lectura. Resumen del pedido en vivo (calcReservationTotals).
+   │ solo de lectura. Resumen del pedido en vivo (calcReservationTotals usando
+   │ la tarifa actual proporcionada por el servidor).
    │ submitReservationAction(input)
    ▼
 lib/reservas/actions.ts ("use server")
@@ -260,7 +262,10 @@ lib/reservas/actions.ts ("use server")
    │   fechas ISO válidas, llegada no pasada, noches/personas acotadas,
    │   contacto con normalizeEmail/normalizePhone, tentCount <= min(carpas en
    │   inventario, personas). Recalcula salida y TOTALES en el servidor
-   │   (precio de carpa leído de la BD, nunca del cliente).
+   │   (precio de carpa leído de la BD, tarifa camping leída de site_settings;
+   │   nunca se confía en un precio enviado por el cliente). Compara la tarifa
+   │   mostrada por el formulario con la vigente: si cambió, no inserta y
+   │   solicita revisar el nuevo total antes de volver a enviar.
    │ upsertContactFromSubmission (email y teléfono) + db.insert(reservation) status="pending"
    │ sendReservationNotifications(...)  — nunca lanza ni revierte la reserva
    ▼
@@ -280,11 +285,16 @@ app/[locale]/admin/reservas/page.tsx → components/admin/admin-reservations-pan
     — ver sección "Borradores" más abajo; aún no muestra noches/carpas/total)
 ```
 
-- **Precios** (`lib/reservas/pricing.ts`, única fuente de verdad compartida por
-  formulario, server action y emails): ingreso `CAMPING_PRICE_PER_PERSON_NIGHT =
-  16000` COP por persona por noche (antes 15.000; actualizado también en
-  `messages/*.json` → `Reservas.form.importantText` y en la base de conocimiento
-  del chatbot `public/Memoria_Camping_El_Higueron*.md`). Renta de carpa:
+- **Precios:** la única fuente de verdad de las tarifas vigentes de ingreso es
+  `site_settings` (`climbing_price`, `camping_price`, en COP). Los valores por
+  defecto (8.000 escalada/persona/día, 16.000 camping/persona/noche) están en
+  `lib/site-settings/types.ts::DEFAULT_SITE_PRICES`, pero el administrador puede
+  modificarlos (ver sección 6.1). `lib/reservas/pricing.ts::calcReservationTotals`
+  es pura: recibe la tarifa explícitamente, la multiplica por personas y noches
+  y devuelve el desglose. Al enviar se vuelve a leer la tarifa de la BD;
+  `reservation.entryPricePerPersonNight` y `estimatedTotal` conservan el precio
+  vigente al solicitar la reserva, y los correos usan ese mismo valor capturado,
+  no la tarifa que pueda regir después. Renta de carpa:
   `getCampingTentInfo()` toma el **precio mínimo definido** entre los items
   `category="carpa"` y `maxTents` = carpas que no están en `mantenimiento`; si no
   hay precio definido se muestra/envía "por confirmar" y el total lo excluye; si
@@ -296,8 +306,7 @@ app/[locale]/admin/reservas/page.tsx → components/admin/admin-reservations-pan
   confirmar), `estimatedTotal`. `contactInfo` (legacy NOT NULL) = `email ?? phone`;
   `mayStayExtra` queda en `false` (ya no se pregunta). Filas históricas tienen
   esas columnas en null y pueden ser de tipo `muro`/`boulder`.
-- **Pendiente:** la migración 0017 debe aplicarse a Neon (`pnpm db:push`, requiere
-  autorización explícita del usuario) antes de usar el formulario en producción.
+- Migración 0017 aplicada a Neon en la solicitud anterior del usuario (2026-11).
 - Botones de acceso a `/reservas` (respetan `siteSettings.hideReservas`): navbar
   (botón naranja `Nav.cta`, reemplazó a "Planifica tu visita"), hero del Inicio,
   hero y CTA final de `/camping`, y footer.
@@ -306,6 +315,71 @@ app/[locale]/admin/reservas/page.tsx → components/admin/admin-reservations-pan
   que hay que tocar si se agrega un nuevo tipo de reserva o estado.
 - `staff/reservas` y `cuenta/reservas` son **paneles de borrador** (tablas
   esqueleto, sin conexión a `getAllReservations`) — ver sección 9.
+
+### 6.1 Tarifas de ingreso editables (2026-11)
+
+```
+app/[locale]/admin/contenido/page.tsx → getSiteSettings()
+   ▼
+components/admin/admin-content-panel.tsx → admin-prices-section.tsx (client)
+   │ setSitePricesAction({ climbing, camping })  [solo administrador]
+   ▼
+lib/site-settings/actions.ts (getSession + zod: COP enteros 0..1.000.000)
+   │ lib/site-settings.ts::setSitePrices (upsert que no altera los flags hide*)
+   ▼
+Neon: site_settings (fila id="default", climbing_price, camping_price)
+   │ updateTag("site-settings") + revalidatePath("/", "layout")
+   ▼
+getSiteSettings() → /escalada, /reservas, submitReservationAction,
+                    /api/chat y /admin/contenido
+```
+
+- `/admin/configuracion` redirige a `/admin/contenido`; los precios se editan
+  ahí, **solo admin**, no en el panel staff ni desde el navegador público.
+  La Server Action verifica la sesión y los límites aunque se la llame sin UI.
+- La fila antigua conserva flags de visibilidad y modo mantenimiento; las nuevas
+  columnas son aditivas, `NOT NULL` con defaults 8000/16000.
+  `drizzle/0019_worthless_hobgoblin.sql` aplicada a Neon en 2026-11 a petición
+  del usuario: se ejecutaron exclusivamente los dos `ALTER TABLE ... ADD COLUMN`
+  de la migración en una transacción. Verificación posterior: ambas columnas
+  `NOT NULL`, con defaults 8000/16000, y la fila `id="default"` conserva ambos
+  valores.
+- `/escalada` y `/reservas` son rutas dinámicas; leen las tarifas cacheadas
+  (`getSiteSettings`, tag `site-settings`) y se invalidan al editar. Las
+  traducciones `messages/es.json` / `en.json` contienen textos y unidades,
+  **no números de tarifa**. `/reservas` pasa `prices.camping` al formulario;
+  el servidor rechaza un envío si cambió respecto al precio mostrado y recalcula
+  el importe con la tarifa nueva, sin confiar en el navegador.
+- Si falla la lectura de BD (p. ej., por interrupción de conexión),
+  `getSiteSettings()` devuelve defaults temporalmente **sin cachear el fallback**
+  para que la lectura normal se recupere al estar disponible el esquema.
+- `lib/email/templates.ts::buildReservationEmails` usa la tarifa histórica
+  capturada en la reserva, no una constante ni el precio actualizado después.
+  La renta de carpa sigue teniendo precio propio en `equipment_item.price`.
+- `public/Memoria_Camping_El_Higueron*.md` ya no contiene cifras para ingreso
+  escalada/camping; `/api/chat` inserta ambas tarifas actuales de
+  `getSiteSettings()` en las instrucciones del sistema por cada consulta. La
+  memoria en archivo se sigue cacheando; **nunca cachear en ella los precios**.
+
+**Verificación para publicación (2026-11):** comparadas las columnas de las
+22 tablas declaradas por Drizzle contra Neon (`information_schema.columns`),
+sin tablas ni columnas faltantes; confirmados por lectura `climbing_price=8000`
+y `camping_price=16000` en la fila `default`. `next.config.mjs` ya no usa
+`typescript.ignoreBuildErrors`: `pnpm build` valida TypeScript y compila con
+la BD sincronizada. `pnpm exec tsc --noEmit`, pruebas puras de tarifas/correos y
+`pnpm lint` pasan (lint conserva warnings ajenos a tarifas). En servidor local
+con `next start`, `/es` y `/en` de escalada/reservas devuelven HTTP 200 con sus
+tarifas; `/es/admin/contenido` sin sesión redirige al login.
+
+En Vercel (Production y, si se usa, Preview) configurar según `.env.example`:
+`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y
+`NEXT_PUBLIC_APP_URL` con el dominio real, `RESEND_API_KEY` + dominio remitente
+verificado y `ADMIN_NOTIFICATION_EMAIL` para que lleguen los avisos; para
+imágenes `R2_PUBLIC_URL` (también al construir `next/image`) y
+`NEXT_PUBLIC_R2_PUBLIC_URL` con **el mismo host**. `OPENAI_API_KEY` es necesaria
+si el chatbot debe responder. Las claves locales no indican qué secretos hay
+configurados en Vercel: comprobar allí antes del despliegue. No se envían
+emails de prueba reales ni se modifica la configuración remota desde este repo.
 
 ---
 
@@ -820,8 +894,10 @@ components/chat-bot.tsx (client) → POST /api/chat
 app/api/chat/route.ts
    │ valida longitud de mensaje y recorta el historial (MAX_MESSAGE_LENGTH,
    │ MAX_HISTORY_MESSAGES)
-   │ getSystemInstructions(locale) — lee public/Memoria_Camping_El_Higueron*.md
-   │   una sola vez por locale y lo cachea en memoria (knowledgeCache)
+   │ getSystemInstructions(locale, prices) — lee public/Memoria_Camping_El_Higueron*.md
+   │   una sola vez por locale y lo cachea en memoria (knowledgeCache);
+   │   consulta tarifas actuales con getSiteSettings() por petición y las
+   │   agrega al prompt (ver sección 6.1), nunca cachea tarifas en el archivo
    │ getOpenAiClient() — cliente OpenAI singleton (no se recrea por request)
    │ openai.chat.completions.create(...)
    │ logChatMessage() — best-effort, nunca rompe la respuesta al usuario
@@ -1625,9 +1701,10 @@ Notas:
   desde el navegador (pendiente: el dueño del proyecto pasará las URLs del
   área y de las 23 fichas).
 - **Discrepancia detectada:** el texto de acceso en theCrag dice camping
-  "$150000COP"; el sitio dice camping $16.000 COP por persona por noche
-  (`CAMPING_PRICE_PER_PERSON_NIGHT` en `lib/reservas/pricing.ts`; texto `importantText`
-  del namespace `Reservas`). Parece error en theCrag; conviene corregirlo allá.
+  "$150000COP"; el sitio arrancó con $16.000 COP por persona por noche
+  (`DEFAULT_SITE_PRICES.camping`) pero la tarifa vigente ahora es editable en
+  `/admin/contenido` (ver sección 6.1). Verificar el importe vigente antes de
+  corregir el dato externo en theCrag.
 
 ### 17.2 Vías técnicas
 

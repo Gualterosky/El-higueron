@@ -3,6 +3,7 @@
 import Script from "next/script"
 import { ExternalLink } from "lucide-react"
 import { useEffect } from "react"
+import { ExternalContentGate } from "@/components/external-media-consent"
 
 export type SocialPlatform =
   | "youtube"
@@ -52,6 +53,16 @@ type Props = { url: string; className?: string }
 
 export function SocialEmbed({ url, className = "" }: Props) {
   const platform = detectPlatform(url)
+  if (platform === "unknown") return <FallbackLink url={url} />
+  return (
+    <ExternalContentGate provider={platform} href={url} className={className}>
+      <SocialEmbedContent url={url} className={className} />
+    </ExternalContentGate>
+  )
+}
+
+function SocialEmbedContent({ url, className = "" }: Props) {
+  const platform = detectPlatform(url)
 
   if (platform === "youtube") {
     const id = getYoutubeId(url)
@@ -91,6 +102,7 @@ export function SocialEmbed({ url, className = "" }: Props) {
       <div className={`aspect-video w-full overflow-hidden rounded-lg ${className}`}>
         <iframe
           src={`https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&width=560`}
+          title="Facebook video"
           className="h-full w-full border-0"
           allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
           allowFullScreen

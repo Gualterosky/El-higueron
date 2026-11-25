@@ -66,7 +66,12 @@
     "whatsapp": "WhatsApp",
     "copyright": "© {year} Camping El Higuerón. All rights reserved.",
     "legal": {
-      "line": "{razonSocial} · NIT {nit} · RNT {rnt}"
+      "line": "{razonSocial} · NIT {nit} · RNT {rnt}",
+      "navigation": "Legal documents",
+      "privacy": "Privacy",
+      "terms": "Terms and conditions",
+      "cookies": "Cookies and preferences",
+      "refunds": "Cancellations and refunds"
     }
   },
   "Home": {
@@ -2400,7 +2405,8 @@
   },
   "Form": {
     "iframeTitle": "Mountain and Adventure Gear Rental Study",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "privacyNote": "An external survey hosted by Google. Allowing it to load shares connection data with Google; review the notice inside the form before sending your answers."
   },
   "WhatsApp": {
     "aria": "Contact via WhatsApp",
@@ -2436,6 +2442,7 @@
       "connection": "Could not connect to the server. Please check your connection."
     },
     "api": {
+      "privacyRequired": "Authorize data processing before sending your message.",
       "missingKey": "OpenAI API key not configured. Please add OPENAI_API_KEY to your environment variables.",
       "unavailable": "The chat service is not available at this time.",
       "quota": "You have exhausted your OpenAI quota. Please check your plan and billing.",
@@ -2709,5 +2716,237 @@
   "Legal": {
     "badge": "RNT {rnt}",
     "hero": "RNT {rnt} · National Tourism Registry"
+  },
+  "PrivacyConsent": {
+    "authorization": "I authorize the processing of my data to {purpose} under the",
+    "policyLink": "Privacy Policy",
+    "and": "and the",
+    "termsLink": "Terms and Conditions",
+    "refundsLink": "Refund Policy",
+    "publicContact": "I also authorize my email or phone number to be displayed publicly on my Community plan so other visitors can contact me, under the",
+    "required": "You must authorize this purpose to continue.",
+    "uploadFirst": "Authorize data processing before uploading photos or videos to Cloudinary.",
+    "purposes": {
+      "registro": "create my account and link my interactions",
+      "reserva": "process my reservation request and contact me",
+      "publicacion": "manage and moderate my post",
+      "respuesta": "manage and moderate my comment",
+      "comunidad": "manage and moderate my plan",
+      "chat": "send my message to OpenAI and store the conversation"
+    }
+  },
+  "ExternalContent": {
+    "bannerTitle": "Third-party content and privacy",
+    "bannerDescription": "Maps, the Google form, and social posts may use cookies and send data to their providers. They stay blocked until you allow them. The site and reservation requests work if you reject them.",
+    "title": "{provider} content",
+    "description": "This external content may send data and use the provider's cookies. Choose to load it or open it in a new tab.",
+    "load": "Allow external content",
+    "openExternal": "Open outside this site",
+    "learnMore": "Read the Cookie Policy",
+    "allow": "Allow external content",
+    "reject": "Reject external content",
+    "manage": "Manage preferences",
+    "status": "Current setting: {choice}",
+    "allowed": "allowed",
+    "rejected": "rejected",
+    "undecided": "not selected",
+    "revocationNote": "Switching to Reject prevents future external loads here but does not delete third-party cookies already set. You can clear them in your browser."
+  },
+  "LegalPages": {
+    "common": {
+      "eyebrow": "El Higuerón · Legal documents",
+      "updated": "Last updated: November 25, 2026",
+      "navigation": "Legal documents",
+      "sources": "Legislation and official sources",
+      "contactTitle": "Contact for requests and complaints",
+      "links": {
+        "privacy": "Privacy Policy",
+        "terms": "Terms and Conditions",
+        "cookies": "Cookie Policy",
+        "refunds": "Cancellations and refunds"
+      }
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "description": "How we handle your data when you create an account, request camping, post content, chat, or take part in our surveys.",
+      "sections": [
+        {
+          "heading": "Controller and scope",
+          "paragraphs": [
+            "EL HIGUERON CHOACHI S.A.S., operator of CAMPING EL HIGUERON, is responsible for personal information it collects directly through this site. Its identification and contact details appear at the end of this page.",
+            "This policy covers visitors, account holders, and people who request bookings, submit posts or replies, or use the assistant. External services such as Google Forms have their own privacy terms."
+          ]
+        },
+        {
+          "heading": "Data and purposes",
+          "items": [
+            "Accounts: name, email or phone, protected credentials, and technical session data to identify you, maintain access, and link previous interactions matching your contact information.",
+            "Camping requests: name, email and/or phone, dates, number of guests, tent needs, displayed price, and notes to process your request, contact you, and email a summary if you provided an address.",
+            "Posts, reviews, plans, and replies: author name, contact details, content, dates, and any media you choose to upload for administration, moderation, and replies. On Community plans, contact details may be shown to other visitors only with separate authorization; historical contacts with no such authorization on record remain hidden.",
+            "Chatbot: your message, history supplied with each message, session identifier, and user agent to generate an answer using OpenAI and, when possible, save the conversation for administrative follow-up.",
+            "Browsing: technical cookies and preferences described in the Cookie Policy; Vercel Web Analytics provides aggregated metrics without tracking cookies according to its documentation."
+          ]
+        },
+        {
+          "heading": "Authorization and disclosure",
+          "paragraphs": [
+            "Before submitting forms we ask you to authorize the stated purposes and retain a record of your choice, its purpose, notice version, and date. Displaying your contact details on Community requires separate authorization. We do not use this information for direct marketing without a different authorization.",
+            "If you upload posts or media identifying others, make sure you have the necessary permissions. Avoid entering sensitive or children's information in free-text fields or the chatbot."
+          ]
+        },
+        {
+          "heading": "External providers",
+          "paragraphs": [
+            "We use Neon for application data, Vercel for hosting and aggregated analytics, Resend for notification emails, OpenAI to answer chats, and Cloudinary for files you voluntarily upload directly from your browser. Site images are served from Cloudflare R2. Providers' infrastructure may involve access or processing from other countries; these operations are reviewed under Colombian law.",
+            "Google Maps, the external Google form, and embedded social content are only loaded after you allow external content. If you open them in a new tab, their providers' policies apply. Before answering the survey hosted by Google, read and accept the notice its owners must include inside that form as well."
+          ]
+        },
+        {
+          "heading": "Retention and security",
+          "paragraphs": [
+            "We retain data as long as needed for the stated purposes, to handle requests, and to meet applicable legal duties; there is no universal automatic deletion of booking, post, or chat records. Administrative access is restricted and technical authentication controls apply.",
+            "Deleting or anonymizing a contact profile does not necessarily erase an email or phone retained in historical bookings or posts. If you request erasure, we will review and process each relevant record and any retention obligations."
+          ]
+        },
+        {
+          "heading": "Your rights and how to exercise them",
+          "paragraphs": [
+            "You may access, update, and correct your data; request evidence of authorization and information about its use; request erasure or withdrawal when applicable; and complain to Colombia's Superintendencia de Industria y Comercio after the relevant procedure. Send your request to the email or phone below, identifying the data or activity and a way to reply.",
+            "Under Colombia's Law 1581 of 2012, initial maximum response periods are 10 working days for consultations and 15 working days for claims, subject to the statutory extensions notified when needed. We may ask for sufficient information to verify identity before releasing or changing personal data."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "Law 1581 of 2012 — personal data protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
+        { "label": "Decree 1377 of 2013 — authorization and data policies", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
+        { "label": "SIC — processing personal data through cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" }
+      ]
+    },
+    "terms": {
+      "title": "Terms and Conditions",
+      "description": "Information about tourism services, reservation requests, and conditions for using this site.",
+      "sections": [
+        {
+          "heading": "Provider and services",
+          "paragraphs": [
+            "EL HIGUERON CHOACHI S.A.S. operates Camping El Higuerón in Choachí, Cundinamarca, as a tourism provider registered with Colombia's National Tourism Registry. The site provides information about camping, climbing, bouldering, equipment, and community activities. Mentioning an activity does not mean it is included in the camping rate."
+          ]
+        },
+        {
+          "heading": "Reservation requests",
+          "paragraphs": [
+            "The camping form sends a REQUEST: it does not collect a payment, automatically confirm availability, or reserve a place outright. An email summary also does not mean a booking is confirmed. Our team checks availability and confirms conditions using the contact details you provided.",
+            "The form displays an estimated total in Colombian pesos based on current rates, guests, nights, and selected tents. If a tent rental has no listed price yet, we will inform you separately before agreeing to it. If a rate changes while you complete the form, you must review the new total and submit again."
+          ]
+        },
+        {
+          "heading": "Cancellations, payments, and complaints",
+          "paragraphs": [
+            "We currently do not accept payments or deposits through this site. If you cannot come, please let us know preferably at least 24 hours in advance so we can release the space; rescheduling depends on availability. This website does not automatically charge a cancellation penalty.",
+            "Any payment or deposit conditions agreed later must be made clear before collecting funds. Statutory withdrawal, guarantees, and refunds cannot be excluded by these terms. Read the Refund Policy and contact us to submit a request or complaint."
+          ]
+        },
+        {
+          "heading": "Your visit and shared space",
+          "paragraphs": [
+            "Follow safety guidance, look after the forest, respect other visitors, and use appropriate mountain gear. Climbing and bouldering involve inherent risks; these recommendations do not limit consumers' statutory rights or guarantees.",
+            "The guest information required by tourism rules will be requested at the appropriate time for lodging. Sexual exploitation and abuse of children and adolescents are prohibited and punishable under Colombian law."
+          ]
+        },
+        {
+          "heading": "User content and accounts",
+          "paragraphs": [
+            "You may submit reviews, comments, plans, and your own media, subject to moderation; avoid unlawful, misleading content or third-party materials without permission. On Community, contact details are shared only after separate authorization. Submitting content does not itself create a booking or lodging contract.",
+            "Protect your login details and tell us about unauthorized access. Your data is handled under the Privacy Policy; external content preferences are described in the Cookie Policy."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "Law 1480 of 2011 — Consumer Statute", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
+        { "label": "Law 300 of 1996 — tourism and visitors' rights", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
+        { "label": "Law 2068 of 2020 — lodging contracts", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=172558" },
+        { "label": "Law 679 of 2001 — protection of minors", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18309" }
+      ]
+    },
+    "cookies": {
+      "title": "Cookie Policy",
+      "description": "What your browser stores and how you decide whether to load maps, surveys, and third-party posts.",
+      "sections": [
+        {
+          "heading": "What they are and when we ask",
+          "paragraphs": [
+            "Cookies are small pieces of data your browser sends to a website; localStorage and sessionStorage store data on your device in different ways. When a technology can identify a person, Colombian data protection law applies. The site can function without external content, which remains blocked until you expressly choose to load it.",
+            "You do not need to allow external content to browse, sign in, or request camping. You may refuse and change your choice here at any time."
+          ]
+        },
+        {
+          "heading": "First-party technologies",
+          "items": [
+            "Better Auth session: authentication and security cookies used when signing in; their lifetime follows session configuration. Without them your account cannot remain signed in.",
+            "USER_LOCALE: saves your manually selected language for one year. It is not set when the language is automatically detected; this site disables next-intl's NEXT_LOCALE.",
+            "sidebar_state: an interface preference of up to seven days, written only if the sidebar component is used; it is not part of the usual public navigation.",
+            "higueron:announcement:v… in localStorage: remembers dismissal of an announcement until its version changes or, when configured daily, for 24 hours.",
+            "chat_session_id in sessionStorage: identifies the assistant conversation for the browser session, starting when you send a message.",
+            "higueron:external-media:v1 in localStorage: stores your decision to allow or reject external content until you change it or clear browser data."
+          ]
+        },
+        {
+          "heading": "Analytics and third-party services",
+          "paragraphs": [
+            "According to its documentation, Vercel Web Analytics measures aggregated visits without analytics cookies or tracking a person across days or websites. This code does not use Google Analytics or advertising pixels.",
+            "If you allow external content, Google Maps, Google Forms, YouTube, Vimeo, Facebook, Instagram, and TikTok may load. These providers may receive technical data and use their own cookies, with names and durations that can change under their policies. Until you allow them we show only a notice and a link you may open in a new tab instead."
+          ]
+        },
+        {
+          "heading": "Changing or withdrawing your choice",
+          "paragraphs": [
+            "Use the preference buttons on this page to allow or reject new external loads. Rejecting after you have accepted stops embedded content from rendering here and prevents new loads initiated by this site, but it does not delete cookies a third party has already set in your browser; you can clear them in browser settings. Disabling technical cookies can prevent features such as signing in from working."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "SIC — processing personal data through cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
+        { "label": "Vercel — Web Analytics privacy", "url": "https://vercel.com/docs/analytics/privacy-policy" }
+      ]
+    },
+    "refunds": {
+      "title": "Cancellations and refunds",
+      "description": "How to let us know your plans have changed and your rights if a payment must be returned.",
+      "sections": [
+        {
+          "heading": "Requests without website payments",
+          "paragraphs": [
+            "The camping form only requests availability: it collects no payment or deposit and does not automatically confirm a booking. If you have paid nothing, there is no money to refund. An email summary acknowledges receipt of the request, not a confirmed space.",
+            "If your request is pending or your space was confirmed and you cannot attend, contact us using the email or phone below, with your name and arrival date."
+          ]
+        },
+        {
+          "heading": "Cancellation notice and rescheduling",
+          "paragraphs": [
+            "Please let us know at least 24 hours ahead if you can, so the space can be offered to someone else. A new date may be arranged if available. This notice is an operational request, not an automatic cancellation fee.",
+            "If a payment or deposit was agreed through another channel, request and keep the conditions in writing. We do not impose made-up percentages or deductions here; any no-show charge depends on the circumstances and agreement required by Article 65 of Colombia's Law 300 of 1996."
+          ]
+        },
+        {
+          "heading": "Non-performance and consumer rights",
+          "paragraphs": [
+            "If the provider fails to deliver an agreed tourism service in whole or part, Article 63 of Law 300 of 1996 lets the visitor choose an equivalent service or reimbursement or compensation for the undelivered service as applicable. Overbooking is also subject to specific protections.",
+            "Distance contracts may grant statutory withdrawal rights subject to the requirements and exceptions in Article 47 of Law 1480 of 2011; the general statutory period is five working days from the service contract, where applicable. Where e-commerce withdrawal applies, Law 2439 of 2024 provides up to 15 calendar days for returning the money, subject to its conditions. The 24-hour notice request is not a withdrawal deadline."
+          ]
+        },
+        {
+          "heading": "How to request a refund",
+          "paragraphs": [
+            "If you actually made an agreed payment outside the website, contact us with your name, booking date, proof of payment, payment method, and reason for your request. We will review the agreement, the service, and the applicable legal rights and reply through your chosen channel. We will not ask for passwords or full card details.",
+            "If we add a deposit or online payment gateway in the future, we will publish clear, specific conditions before collecting payment. New conditions do not replace existing statutory rights."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "Law 300 of 1996 — Articles 63-65", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
+        { "label": "Law 1480 of 2011 — withdrawal and consumer protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
+        { "label": "Law 2439 of 2024 — e-commerce refunds", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" }
+      ]
+    }
   }
 }

@@ -18,7 +18,11 @@ const AUTH_ROUTES = ["/login", "/registro", "/cambiar-contrasena"]
 const PANEL_PREFIXES = ["/admin", "/staff", "/cuenta"]
 
 /** Routes reachable while the public site is in maintenance mode. */
-const MAINTENANCE_ALLOWED = ["/login", "/admin", "/cambiar-contrasena"] as const
+const MAINTENANCE_ALLOWED = [
+  "/login", "/admin", "/cambiar-contrasena",
+  "/politica-de-privacidad", "/terminos-y-condiciones",
+  "/politica-de-cookies", "/politica-de-reembolsos",
+] as const
 
 function isMaintenanceAllowed(pathname: string) {
   return MAINTENANCE_ALLOWED.some(

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ContactField } from "@/components/contact-field"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import { submitReplyAction } from "@/lib/replies/reply-actions"
 import type { PostReply } from "@/lib/db/schema"
 import type { PostType } from "@/lib/posts/shared"
@@ -124,6 +125,7 @@ type ReplyFormProps = {
 
 function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
   const t = useTranslations("PostReply")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale() === "en" ? "en" : "es"
   const [serverError, setServerError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -132,12 +134,14 @@ function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
     authorName: z.string().min(2, t("errorMin2")).max(100),
     comment: z.string().min(5, t("errorMin5")).max(2000),
     contactInfo: z.string().min(3, t("errorRequired")).max(200),
+    privacyConsent: z.boolean().refine(Boolean, tConsent("required")),
   })
 
   type FormValues = z.infer<typeof schema>
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
+    defaultValues: { privacyConsent: false },
   })
 
   async function onSubmit(data: FormValues) {
@@ -228,6 +232,14 @@ function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
           </p>
         )}
       </div>
+
+      <PrivacyConsentField
+        id={`replyPrivacyConsent-${postId}`}
+        purpose="respuesta"
+        checked={Boolean(form.watch("privacyConsent"))}
+        onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
+        error={form.formState.errors.privacyConsent?.message}
+      />
 
       {serverError && (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">

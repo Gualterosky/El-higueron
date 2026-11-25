@@ -66,7 +66,12 @@
     "whatsapp": "WhatsApp",
     "copyright": "© {year} Camping El Higuerón. Todos los derechos reservados.",
     "legal": {
-      "line": "{razonSocial} · NIT {nit} · RNT {rnt}"
+      "line": "{razonSocial} · NIT {nit} · RNT {rnt}",
+      "navigation": "Documentos legales",
+      "privacy": "Privacidad",
+      "terms": "Términos y condiciones",
+      "cookies": "Cookies y preferencias",
+      "refunds": "Cancelaciones y reembolsos"
     }
   },
   "Home": {
@@ -2400,7 +2405,8 @@
   },
   "Form": {
     "iframeTitle": "Estudio de Alquiler de Equipo para Montaña y Aventura",
-    "loading": "Cargando…"
+    "loading": "Cargando…",
+    "privacyNote": "Encuesta externa alojada en Google. Al permitir su carga se compartirán datos de conexión con Google; revisa su aviso dentro del formulario antes de enviar respuestas."
   },
   "WhatsApp": {
     "aria": "Contactar por WhatsApp",
@@ -2436,6 +2442,7 @@
       "connection": "No se pudo conectar con el servidor. Por favor revisa tu conexión."
     },
     "api": {
+      "privacyRequired": "Autoriza el tratamiento de datos antes de enviar el mensaje.",
       "missingKey": "API Key de OpenAI no configurada. Por favor, añade OPENAI_API_KEY a tus variables de entorno.",
       "unavailable": "El servicio de chat no está disponible en este momento.",
       "quota": "Has agotado tu cuota de OpenAI. Por favor, revisa tu plan y facturación.",
@@ -2709,5 +2716,237 @@
   "Legal": {
     "badge": "RNT {rnt}",
     "hero": "RNT {rnt} · Registro Nacional de Turismo"
+  },
+  "PrivacyConsent": {
+    "authorization": "Autorizo el tratamiento de mis datos para {purpose} conforme a la",
+    "policyLink": "Política de privacidad",
+    "and": "y los",
+    "termsLink": "Términos y condiciones",
+    "refundsLink": "política de reembolsos",
+    "publicContact": "Autorizo, además, que mi correo o teléfono se muestre públicamente en mi plan de Comunidad para que otros visitantes puedan contactarme, conforme a la",
+    "required": "Debes autorizar esta finalidad para continuar.",
+    "uploadFirst": "Autoriza el tratamiento de datos antes de subir fotos o videos a Cloudinary.",
+    "purposes": {
+      "registro": "crear mi cuenta y vincular mis interacciones",
+      "reserva": "tramitar mi solicitud de reserva y contactarme",
+      "publicacion": "gestionar y moderar mi publicación",
+      "respuesta": "gestionar y moderar mi comentario",
+      "comunidad": "gestionar y moderar mi plan",
+      "chat": "enviar mi mensaje a OpenAI y guardar la conversación"
+    }
+  },
+  "ExternalContent": {
+    "bannerTitle": "Contenido de terceros y privacidad",
+    "bannerDescription": "Los mapas, el formulario de Google y las publicaciones de redes pueden usar cookies y enviar datos a sus proveedores. Están bloqueados hasta que los autorices. El sitio y las reservas funcionan si los rechazas.",
+    "title": "Contenido de {provider}",
+    "description": "Este contenido externo puede enviar datos y usar cookies de su proveedor. Elige cargarlo o ábrelo en una pestaña nueva.",
+    "load": "Permitir contenido externo",
+    "openExternal": "Abrir fuera del sitio",
+    "learnMore": "Leer la política de cookies",
+    "allow": "Permitir externos",
+    "reject": "Rechazar externos",
+    "manage": "Administrar preferencias",
+    "status": "Estado actual: {choice}",
+    "allowed": "permitidos",
+    "rejected": "rechazados",
+    "undecided": "sin decidir",
+    "revocationNote": "Cambiar a «Rechazar» impide nuevas cargas externas en este sitio, pero no borra cookies ya instaladas por terceros. Puedes borrarlas desde tu navegador."
+  },
+  "LegalPages": {
+    "common": {
+      "eyebrow": "El Higuerón · Documentos legales",
+      "updated": "Última actualización: 25 de noviembre de 2026",
+      "navigation": "Documentos legales",
+      "sources": "Normativa y fuentes oficiales",
+      "contactTitle": "Contacto para solicitudes y reclamaciones",
+      "links": {
+        "privacy": "Política de privacidad",
+        "terms": "Términos y condiciones",
+        "cookies": "Política de cookies",
+        "refunds": "Cancelaciones y reembolsos"
+      }
+    },
+    "privacy": {
+      "title": "Política de privacidad",
+      "description": "Cómo tratamos tus datos al crear una cuenta, solicitar camping, publicar, conversar o participar en nuestras encuestas.",
+      "sections": [
+        {
+          "heading": "Responsable y alcance",
+          "paragraphs": [
+            "EL HIGUERON CHOACHI S.A.S., operadora de CAMPING EL HIGUERON, es responsable del tratamiento de la información personal que recopila directamente a través de este sitio. Sus datos de identificación y canales de atención aparecen al final de esta página.",
+            "Esta política se aplica a los visitantes, usuarios registrados y personas que solicitan reservas, dejan publicaciones, responden comentarios o utilizan el asistente. Algunos servicios externos, como Google Forms, tienen sus propias condiciones de privacidad."
+          ]
+        },
+        {
+          "heading": "Datos y finalidades",
+          "items": [
+            "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto.",
+            "Reservas de camping: nombre, correo y/o teléfono, fechas, número de personas, necesidades de carpa, tarifa mostrada y notas para tramitar tu solicitud, comunicarnos contigo y enviarte el resumen si diste correo.",
+            "Publicaciones, reseñas, planes y respuestas: nombre de autor, contacto, contenidos, fechas y medios que decidas subir; los usamos para gestión, moderación y respuesta. En Comunidad el contacto se puede mostrar a otros visitantes solo con autorización específica; los contactos históricos sin constancia de esa autorización no se muestran.",
+            "Chatbot: texto de tus consultas, historial enviado en cada mensaje, identificador de sesión y agente de usuario para generar respuestas con OpenAI y, cuando es posible, guardar el historial para seguimiento administrativo.",
+            "Navegación: cookies técnicas y preferencias descritas en la Política de cookies; Vercel Web Analytics genera métricas agregadas sin cookies de seguimiento según su documentación."
+          ]
+        },
+        {
+          "heading": "Autorización y divulgación",
+          "paragraphs": [
+            "Antes de enviar formularios solicitamos tu autorización para las finalidades indicadas y conservamos una constancia de la elección, su finalidad, versión del aviso y fecha. La divulgación del contacto en Comunidad requiere una segunda autorización diferenciada. No utilizamos estos datos para mensajes publicitarios directos sin una autorización distinta.",
+            "Si publicas comentarios, contenido o medios que identifiquen a otras personas, asegúrate de contar con las autorizaciones necesarias. Evita enviar datos sensibles o información de menores en campos libres y en el chatbot."
+          ]
+        },
+        {
+          "heading": "Prestadores externos",
+          "paragraphs": [
+            "Usamos Neon para datos de la aplicación, Vercel para alojamiento y analítica agregada, Resend para correos de notificación, OpenAI para responder en el chat y Cloudinary para los archivos que voluntariamente subes desde tu navegador. Las imágenes del sitio se sirven desde Cloudflare R2. Según la infraestructura de cada proveedor, puede existir acceso o tratamiento desde otros países; revisamos estas operaciones conforme a la normativa colombiana.",
+            "Google Maps, el formulario externo de Google y contenido incrustado de redes sociales solo se cargan tras permitir contenidos externos. Si decides abrirlos en otra pestaña, aplican las políticas del proveedor. Para responder la encuesta alojada en Google, lee y acepta también el aviso que sus responsables deben incorporar dentro de ese formulario."
+          ]
+        },
+        {
+          "heading": "Conservación y seguridad",
+          "paragraphs": [
+            "Conservamos los datos mientras sean necesarios para las finalidades informadas, atender solicitudes y cumplir deberes legales aplicables; no existe un borrado automático universal de registros de reservas, publicaciones o chat. Limitamos el acceso administrativo a los datos y aplicamos controles técnicos de autenticación.",
+            "La eliminación o anonimización de la ficha de contacto no borra necesariamente el correo o teléfono preservado en reservas y publicaciones históricas. Si solicitas supresión, evaluaremos y tramitaremos cada registro pertinente y las obligaciones de conservación."
+          ]
+        },
+        {
+          "heading": "Tus derechos y cómo ejercerlos",
+          "paragraphs": [
+            "Puedes conocer, acceder, actualizar y rectificar tus datos; consultar la prueba de la autorización, pedir información sobre su uso, solicitar supresión o revocación cuando proceda y presentar una queja ante la Superintendencia de Industria y Comercio después del trámite correspondiente. Envía tu solicitud al correo o teléfono indicados abajo, identificando el dato o actividad y cómo podemos responderte.",
+            "De acuerdo con la Ley 1581 de 2012, las consultas se atienden en un máximo inicial de 10 días hábiles y los reclamos en 15 días hábiles, con las prórrogas legales informadas cuando sean necesarias. Podemos pedir información suficiente para verificar la identidad antes de entregar o modificar datos."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "Ley 1581 de 2012 — protección de datos personales", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
+        { "label": "Decreto 1377 de 2013 — autorización y políticas de tratamiento", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
+        { "label": "SIC — tratamiento de datos a través de cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" }
+      ]
+    },
+    "terms": {
+      "title": "Términos y condiciones",
+      "description": "Información sobre los servicios turísticos, solicitudes de reserva y condiciones de uso del sitio.",
+      "sections": [
+        {
+          "heading": "Prestador y servicios",
+          "paragraphs": [
+            "EL HIGUERON CHOACHI S.A.S. opera Camping El Higuerón en Choachí, Cundinamarca, como prestador de servicios turísticos inscrito en el Registro Nacional de Turismo. El sitio informa sobre camping, escalada, boulder, equipos y actividades de la comunidad; ofrecer información sobre una actividad no implica que esté incluida en la tarifa de camping."
+          ]
+        },
+        {
+          "heading": "Solicitudes de reserva",
+          "paragraphs": [
+            "El formulario de camping envía una SOLICITUD, no cobra, no confirma cupos automáticamente y registra la reserva en estado pendiente. Recibir un correo con el resumen tampoco significa que el cupo esté confirmado. El equipo verifica disponibilidad y confirma las condiciones por los canales de contacto indicados.",
+            "El resumen del formulario muestra el precio estimado en pesos colombianos según las tarifas vigentes al solicitar, las personas, noches y carpas elegidas. Si la carpa aún no tiene precio definido, este se informa por separado antes de acordar su renta. Si las tarifas cambian mientras completas el formulario, tendrás que revisar el nuevo total y volver a enviar la solicitud."
+          ]
+        },
+        {
+          "heading": "Cancelaciones, pagos y reclamaciones",
+          "paragraphs": [
+            "Actualmente no recibimos pagos ni anticipos a través de este sitio. Te pedimos avisar si no podrás asistir, preferiblemente con al menos 24 horas de antelación, para liberar el cupo; la reprogramación depende de la disponibilidad. No se aplica una penalidad automática por cancelar desde esta web.",
+            "Cualquier condición de pago o anticipo acordada posteriormente debe informarse de forma clara antes de aceptar el cobro. El derecho de retracto, las garantías y las devoluciones que correspondan por ley no pueden excluirse por estos términos. Consulta la Política de reembolsos y escríbenos para tramitar una solicitud o reclamación."
+          ]
+        },
+        {
+          "heading": "Visita y convivencia",
+          "paragraphs": [
+            "Sigue las indicaciones de seguridad, cuida el bosque, respeta la convivencia y usa el equipo adecuado para las actividades de montaña. La escalada y el boulder implican riesgos inherentes; estas recomendaciones no limitan los derechos ni las garantías que la ley otorga al consumidor.",
+            "Para el alojamiento se solicitará la información de registro de huéspedes exigida por la normativa turística en el momento correspondiente. Está prohibida la explotación y el abuso sexual de niños, niñas y adolescentes; la legislación colombiana sanciona estas conductas."
+          ]
+        },
+        {
+          "heading": "Contenido aportado y cuenta",
+          "paragraphs": [
+            "Puedes enviar reseñas, comentarios, planes y medios propios sujetos a moderación; evita información ilícita, engañosa o de terceros sin permiso. En Comunidad, el contacto solo se publica después de autorizar específicamente esa divulgación. El envío de contenido no crea por sí mismo una reserva ni un contrato de hospedaje.",
+            "Protege tus credenciales y comunícanos accesos no autorizados. Tus datos se tratan según la Política de privacidad y las preferencias de contenido externo se explican en la Política de cookies."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "Ley 1480 de 2011 — Estatuto del Consumidor", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
+        { "label": "Ley 300 de 1996 — turismo y derechos de los usuarios", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
+        { "label": "Ley 2068 de 2020 — contrato de hospedaje", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=172558" },
+        { "label": "Ley 679 de 2001 — protección de menores", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18309" }
+      ]
+    },
+    "cookies": {
+      "title": "Política de cookies",
+      "description": "Qué guardamos en el navegador y cómo decides si cargar mapas, encuestas y publicaciones de terceros.",
+      "sections": [
+        {
+          "heading": "Qué son y cuándo pedimos permiso",
+          "paragraphs": [
+            "Las cookies son pequeños datos que el navegador envía a un sitio; localStorage y sessionStorage son formas distintas de almacenamiento en el dispositivo. Cuando una tecnología permite identificar a una persona, se aplica la protección de datos colombiana. El sitio puede funcionar sin contenido externo, que permanece bloqueado hasta tu elección expresa.",
+            "No necesitas permitir contenido externo para navegar, iniciar sesión o solicitar camping. Puedes rechazarlo y cambiar tu preferencia aquí en cualquier momento."
+          ]
+        },
+        {
+          "heading": "Tecnologías propias",
+          "items": [
+            "Sesión de Better Auth: cookies de autenticación y seguridad utilizadas al iniciar sesión, con vigencia determinada por la configuración de la sesión. Sin ellas, no funciona el acceso a la cuenta.",
+            "USER_LOCALE: guarda durante un año el idioma seleccionado manualmente. No se escribe al detectar automáticamente el idioma; next-intl no utiliza NEXT_LOCALE en este sitio.",
+            "sidebar_state: una preferencia de interfaz de hasta siete días que solo se escribiría si se utilizara el componente de barra lateral; no forma parte de la navegación pública habitual.",
+            "higueron:announcement:v… en localStorage: recuerda que cerraste una novedad; hasta que cambie su versión o, para la opción diaria, durante 24 horas.",
+            "chat_session_id en sessionStorage: identifica la conversación del asistente durante la sesión del navegador, desde que envías un mensaje.",
+            "higueron:external-media:v1 en localStorage: conserva tu elección de permitir o rechazar contenidos externos hasta que la cambies o borres los datos del navegador."
+          ]
+        },
+        {
+          "heading": "Analítica y servicios externos",
+          "paragraphs": [
+            "Vercel Web Analytics mide visitas de forma agregada y, según su documentación, no instala cookies de analítica ni permite rastrear a una persona entre días o sitios. No usamos en este código Google Analytics ni píxeles publicitarios.",
+            "Si permites contenido externo, pueden cargarse Google Maps, Google Forms, YouTube, Vimeo, Facebook, Instagram o TikTok. Estos proveedores pueden recibir datos técnicos, usar sus propias cookies y cambiar sus nombres o duración según sus políticas. Antes de permitirlos solo mostramos un aviso y un enlace que puedes abrir en una pestaña externa si lo prefieres."
+          ]
+        },
+        {
+          "heading": "Cambiar o retirar tu elección",
+          "paragraphs": [
+            "Usa los botones de preferencias de esta página para permitir o rechazar nuevas cargas. Rechazar después de haber aceptado deja de renderizar los contenidos incrustados y evita nuevas cargas desde aquí, pero no elimina cookies que un tercero ya haya escrito en tu navegador; puedes borrarlas en la configuración del navegador. Si desactivas cookies técnicas, algunas funciones, como el inicio de sesión, dejarán de funcionar."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "SIC — tratamiento de datos a través de cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
+        { "label": "Vercel — privacidad de Web Analytics", "url": "https://vercel.com/docs/analytics/privacy-policy" }
+      ]
+    },
+    "refunds": {
+      "title": "Cancelaciones y reembolsos",
+      "description": "Cómo comunicar un cambio de planes y qué derechos te asisten si corresponde devolver un pago.",
+      "sections": [
+        {
+          "heading": "Solicitudes sin cobro en el sitio",
+          "paragraphs": [
+            "El formulario de camping únicamente solicita disponibilidad: no cobra, no exige anticipo y no confirma automáticamente. Por tanto, si no has pagado ninguna suma, no hay dinero que reembolsar. El resumen por correo acredita la recepción de la solicitud, no una confirmación de cupo.",
+            "Si tu solicitud está pendiente o tu cupo ya fue confirmado y no podrás asistir, avísanos al correo o teléfono que aparecen al final de esta página, indicando tu nombre y fecha de llegada."
+          ]
+        },
+        {
+          "heading": "Aviso de cancelación y reprogramación",
+          "paragraphs": [
+            "Te pedimos avisar con al menos 24 horas de antelación si puedes, para ofrecer el cupo a otra persona. Podemos considerar una nueva fecha según la disponibilidad. Este aviso es una recomendación operativa, no una multa automática por cancelar.",
+            "Si en otro canal se acordó un anticipo o un pago, solicita y conserva por escrito las condiciones de ese acuerdo. No aplicaremos aquí porcentajes o retenciones inventados; cualquier cobro por no presentación requiere que se cumplan los supuestos y pactos previstos en el artículo 65 de la Ley 300 de 1996."
+          ]
+        },
+        {
+          "heading": "Incumplimiento y derechos del consumidor",
+          "paragraphs": [
+            "Si el prestador incumple total o parcialmente un servicio turístico pactado, el artículo 63 de la Ley 300 de 1996 reconoce al turista la elección entre un servicio equivalente o el reembolso o compensación del precio del servicio incumplido, según corresponda. Una sobreventa también tiene reglas de protección propias.",
+            "En los contratos a distancia pueden existir derechos de retracto bajo los requisitos y excepciones del artículo 47 de la Ley 1480 de 2011; el plazo legal general es de cinco días hábiles contados desde la celebración del contrato de servicios, siempre que proceda. En los casos de comercio electrónico en que aplique, la Ley 2439 de 2024 establece hasta 15 días calendario para devolver el dinero conforme a sus condiciones. No confundimos retracto con la recomendación de avisar 24 horas antes."
+          ]
+        },
+        {
+          "heading": "Cómo solicitar una devolución",
+          "paragraphs": [
+            "Si efectivamente realizaste un pago acordado fuera del sitio, escríbenos con tu nombre, fecha de reserva, comprobante, medio de pago y motivo de la solicitud. Revisaremos el acuerdo, el servicio y los derechos legales aplicables y te responderemos por el canal indicado. No te pediremos contraseñas ni datos completos de tarjetas.",
+            "Si se incorpora un anticipo o una pasarela en el futuro, publicaremos condiciones claras y específicas antes de cobrar; las condiciones nuevas no sustituyen los derechos que ya reconoce la ley."
+          ]
+        }
+      ],
+      "sources": [
+        { "label": "Ley 300 de 1996 — artículos 63 a 65", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
+        { "label": "Ley 1480 de 2011 — retracto y protección al consumidor", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
+        { "label": "Ley 2439 de 2024 — devoluciones en comercio electrónico", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" }
+      ]
+    }
   }
 }

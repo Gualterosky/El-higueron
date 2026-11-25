@@ -4,10 +4,11 @@ import { eq } from "drizzle-orm"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { user } from "@/lib/db/schema"
+import { privacyConsent, user } from "@/lib/db/schema"
 import { homePathForRole, isRole } from "@/lib/auth/roles"
 import { normalizeContact } from "@/lib/contacts/normalize"
 import { linkContactsToUser } from "@/lib/contacts/link"
+import { consentInsert } from "@/lib/privacy/consent"
 
 export type ChangePasswordResult =
   | { ok: true; redirectTo: string }
@@ -70,9 +71,10 @@ export async function registerWithEmailOrPhone(input: {
   name: string
   identifier: string
   password: string
+  privacyConsent: boolean
 }): Promise<RegisterResult> {
   const contact = normalizeContact(input.identifier)
-  if (!contact || !input.name.trim() || input.password.length < 8) {
+  if (!contact || !input.name.trim() || input.password.length < 8 || input.privacyConsent !== true) {
     return { ok: false, error: "validation" }
   }
 
@@ -80,6 +82,8 @@ export async function registerWithEmailOrPhone(input: {
 
   try {
     if (contact.kind === "email") {
+      const attemptId = crypto.randomUUID()
+      await consentInsert("registro", attemptId)
       const result = (await auth.api.signUpEmail({
         body: {
           name,
@@ -88,6 +92,7 @@ export async function registerWithEmailOrPhone(input: {
         },
       })) as { user: { id: string } }
 
+      await db.update(privacyConsent).set({ subjectId: result.user.id }).where(eq(privacyConsent.subjectId, attemptId))
       await linkContactsToUser({ userId: result.user.id, email: contact.value })
 
       return { ok: true, method: "email", identifier: contact.value }
@@ -108,6 +113,8 @@ export async function registerWithEmailOrPhone(input: {
     const digits = contact.value.replace(/\D/g, "")
     const placeholderEmail = `phone-${digits}@phone.elhigueron.xyz`
 
+    const attemptId = crypto.randomUUID()
+    await consentInsert("registro", attemptId)
     const result = (await auth.api.signUpEmail({
       body: {
         name,
@@ -116,6 +123,7 @@ export async function registerWithEmailOrPhone(input: {
       },
     })) as { user: { id: string } }
 
+    await db.update(privacyConsent).set({ subjectId: result.user.id }).where(eq(privacyConsent.subjectId, attemptId))
     await db
       .update(user)
       .set({

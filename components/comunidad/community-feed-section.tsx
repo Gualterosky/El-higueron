@@ -35,7 +35,7 @@ export async function CommunityFeedSection() {
       authorName: post.authorName,
       // Blanked out server-side (not just hidden with CSS) once the plan is
       // cancelled or its date has passed — see system_architecture.md.
-      contactInfo: contactVisible ? post.contactInfo : null,
+      contactInfo: contactVisible && post.publicContactConsentAt ? post.contactInfo : null,
       replies: (
         <PostRepliesSection
           postId={post.id}

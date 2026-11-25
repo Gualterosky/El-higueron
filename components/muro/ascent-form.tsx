@@ -17,6 +17,7 @@ import { submitClimbPostAction } from "@/lib/muro/post-actions"
 import { MultiSelectPopover } from "@/components/posts/multi-select-popover"
 import { detectPlatform } from "@/components/muro/social-embed"
 import { MediaUploader } from "@/components/muro/media-uploader"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import { PostCategoryField, UrgencyLevelField } from "@/components/posts/post-category-field"
 import {
   CATEGORY_REQUIRES_RATING,
@@ -44,10 +45,12 @@ type AscentFormValues = {
   rating: number
   urgencyLevel?: UrgencyLevel
   socialMediaUrl?: string
+  privacyConsent: boolean
 }
 
 export function AscentForm({ defaultRouteIds = [] }: Props) {
   const t = useTranslations("MuroRoute")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -67,6 +70,7 @@ export function AscentForm({ defaultRouteIds = [] }: Props) {
       category: z.enum(["incident", "review", "tip", "question"]),
       comment: z.string().min(5, t("ascentForm.errorMin5")).max(2000),
       contactInfo: z.string().min(3, t("ascentForm.errorRequired")).max(200),
+      privacyConsent: z.boolean().refine(Boolean, tConsent("required")),
       rating: z.number().int().min(0).max(5),
       urgencyLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
       socialMediaUrl: z
@@ -99,6 +103,7 @@ export function AscentForm({ defaultRouteIds = [] }: Props) {
       routeIds: defaultRouteIds,
       category: "review",
       rating: 0,
+      privacyConsent: false,
     },
   })
 
@@ -310,8 +315,18 @@ export function AscentForm({ defaultRouteIds = [] }: Props) {
         </div>
 
         {showSocialInput && <SocialUrlField form={form} t={t} />}
-        {showUploadInput && <MediaUploader onUrlsChange={setUploadedUrls} />}
+        {showUploadInput && (form.watch("privacyConsent")
+          ? <MediaUploader onUrlsChange={setUploadedUrls} />
+          : <p className="text-sm text-muted-foreground">{tConsent("uploadFirst")}</p>)}
       </div>
+
+      <PrivacyConsentField
+        id="muroPrivacyConsent"
+        purpose="publicacion"
+        checked={Boolean(form.watch("privacyConsent"))}
+        onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
+        error={form.formState.errors.privacyConsent?.message}
+      />
 
       {serverError && (
         <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">

@@ -141,6 +141,13 @@
       "when": 1794750249519,
       "tag": "0019_worthless_hobgoblin",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795627314314,
+      "tag": "0020_wakeful_wasp",
+      "breakpoints": true
     }
   ]
 }

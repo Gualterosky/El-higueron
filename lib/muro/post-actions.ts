@@ -8,6 +8,7 @@ import { db } from "@/lib/db"
 import { climbPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
+import { consentInsert } from "@/lib/privacy/consent"
 import {
   httpsUrlSchema,
   mediaUrlsSchema,
@@ -34,6 +35,7 @@ const submitSchema = z
     socialMediaUrl: httpsUrlSchema,
     mediaUrls: mediaUrlsSchema,
     locale: z.enum(["es", "en"]).optional(),
+    privacyConsent: z.boolean().refine(Boolean),
   })
   .superRefine((data, ctx) => {
     if (data.category === CATEGORY_REQUIRES_RATING && (data.rating < 1 || data.rating > 5)) {
@@ -62,8 +64,9 @@ export async function submitClimbPostAction(
       source: "muro",
     })
 
-    await db.insert(climbPost).values({
-      id: crypto.randomUUID(),
+    const id = crypto.randomUUID()
+    await db.batch([db.insert(climbPost).values({
+      id,
       authorName: parsed.data.authorName,
       ascentDate: parsed.data.ascentDate,
       // routeId kept for backward compatibility (see schema.ts note): mirrors
@@ -79,7 +82,7 @@ export async function submitClimbPostAction(
       socialMediaUrl: parsed.data.socialMediaUrl?.trim() || null,
       mediaUrls: parsed.data.mediaUrls?.length ? parsed.data.mediaUrls : null,
       status: "pending",
-    })
+    }), consentInsert("muro", id)])
     await sendPostCreatedNotifications({
       type: "muro",
       authorName: parsed.data.authorName,

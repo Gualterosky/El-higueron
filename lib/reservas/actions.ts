@@ -9,6 +9,7 @@ import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { sendReservationNotifications } from "@/lib/email/reservation-notifications"
 import { getSiteSettings } from "@/lib/site-settings"
+import { consentInsert } from "@/lib/privacy/consent"
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
@@ -39,6 +40,7 @@ const reservationSchema = z
     quotedCampingPricePerNight: z.number().int().min(0).max(1_000_000),
     notes: z.string().trim().max(500).optional().nullable(),
     locale: z.string().max(10).optional(),
+    privacyConsent: z.boolean().refine(Boolean),
   })
   .superRefine((data, ctx) => {
     const email = data.contactEmail ? normalizeEmail(data.contactEmail) : null
@@ -72,6 +74,7 @@ export type ReservationInput = {
   quotedCampingPricePerNight: number
   notes?: string
   locale?: string
+  privacyConsent: boolean
 }
 
 export type SubmitReservationResult =
@@ -116,7 +119,7 @@ export async function submitReservationAction(
       phone ? upsertContactFromSubmission({ raw: phone, name: data.name, source: "reserva" }) : null,
     ])
 
-    await db.insert(reservation).values({
+    await db.batch([db.insert(reservation).values({
       id,
       type: "camping",
       name: data.name,
@@ -135,7 +138,7 @@ export async function submitReservationAction(
       estimatedTotal: totals.total,
       notes: data.notes || null,
       status: "pending",
-    })
+    }), consentInsert("reserva", id)])
 
     // Never throws; a mail failure must not revert the saved reservation.
     await sendReservationNotifications({

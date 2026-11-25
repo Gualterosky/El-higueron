@@ -8,6 +8,7 @@ import { db } from "@/lib/db"
 import { communityPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
+import { consentInsert } from "@/lib/privacy/consent"
 import { postStatusSchema, type PostStatus } from "@/lib/posts/shared"
 import {
   communityActivitySchema,
@@ -31,6 +32,8 @@ const submitSchema = z
     maxParticipants: z.number().int().min(1).max(50).optional().nullable(),
     notes: z.string().trim().max(2000).optional().nullable(),
     locale: z.enum(["es", "en"]).optional(),
+    privacyConsent: z.boolean().refine(Boolean),
+    publicContactConsent: z.boolean().refine(Boolean),
   })
   .superRefine((data, ctx) => {
     if (data.eventDate < todayIsoDate()) {
@@ -55,11 +58,13 @@ export async function submitCommunityPostAction(
 
     const logisticsTags = filterLogisticsTags(parsed.data.activity, parsed.data.logisticsTags)
 
-    await db.insert(communityPost).values({
-      id: crypto.randomUUID(),
+    const id = crypto.randomUUID()
+    await db.batch([db.insert(communityPost).values({
+      id,
       authorName: parsed.data.authorName,
       contactInfo: parsed.data.contactInfo,
       contactId,
+      publicContactConsentAt: new Date(),
       activity: parsed.data.activity,
       eventDate: parsed.data.eventDate,
       locationText: parsed.data.locationText,
@@ -70,7 +75,7 @@ export async function submitCommunityPostAction(
       notes: parsed.data.notes?.trim() || null,
       status: "pending",
       eventStatus: "open",
-    })
+    }), consentInsert("comunidad", id), consentInsert("comunidad", id, "public_contact")])
     await sendPostCreatedNotifications({
       type: "comunidad",
       authorName: parsed.data.authorName,

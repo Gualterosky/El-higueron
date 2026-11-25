@@ -8,6 +8,7 @@ import { db } from "@/lib/db"
 import { postReply } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendReplyCreatedNotifications } from "@/lib/email/reply-notifications"
+import { consentInsert } from "@/lib/privacy/consent"
 import { postStatusSchema, postTypeSchema, type PostStatus } from "@/lib/posts/shared"
 
 const submitSchema = z.object({
@@ -17,6 +18,7 @@ const submitSchema = z.object({
   comment: z.string().trim().min(5).max(2000),
   contactInfo: z.string().trim().min(3).max(200),
   locale: z.enum(["es", "en"]).optional(),
+  privacyConsent: z.boolean().refine(Boolean),
 })
 
 export type ReplyInput = z.infer<typeof submitSchema>
@@ -34,8 +36,9 @@ export async function submitReplyAction(
       source: "reply",
     })
 
-    await db.insert(postReply).values({
-      id: crypto.randomUUID(),
+    const id = crypto.randomUUID()
+    await db.batch([db.insert(postReply).values({
+      id,
       postType: parsed.data.postType,
       postId: parsed.data.postId,
       authorName: parsed.data.authorName,
@@ -43,7 +46,7 @@ export async function submitReplyAction(
       contactInfo: parsed.data.contactInfo,
       contactId,
       status: "pending",
-    })
+    }), consentInsert("reply", id)])
     await sendReplyCreatedNotifications({
       postType: parsed.data.postType,
       postId: parsed.data.postId,

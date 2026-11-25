@@ -13,9 +13,11 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ContactField } from "@/components/contact-field"
 import { submitEquipmentPostAction } from "@/lib/equipos/post-actions"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 
 export function EquipmentPostForm() {
   const t = useTranslations("EquipmentPost")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -25,6 +27,7 @@ export function EquipmentPostForm() {
     authorName: z.string().min(2, t("form.errorMin2")).max(100),
     comment: z.string().min(5, t("form.errorMin5")).max(2000),
     contactInfo: z.string().min(3, t("form.errorRequired")).max(200),
+    privacyConsent: z.boolean().refine(Boolean, tConsent("required")),
     rating: z.number().int().min(1, t("form.errorRating")).max(5),
   })
 
@@ -34,6 +37,7 @@ export function EquipmentPostForm() {
     resolver: zodResolver(schema),
     defaultValues: {
       rating: 0,
+      privacyConsent: false,
     },
   })
 
@@ -138,6 +142,14 @@ export function EquipmentPostForm() {
         label={`${t("form.contactInfo")} *`}
         placeholder={t("form.contactInfoPlaceholder")}
         hint={t("form.contactInfoHint")}
+      />
+
+      <PrivacyConsentField
+        id="equipmentPrivacyConsent"
+        purpose="publicacion"
+        checked={Boolean(form.watch("privacyConsent"))}
+        onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
+        error={form.formState.errors.privacyConsent?.message}
       />
 
       {serverError && (

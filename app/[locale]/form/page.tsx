@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { getTranslations, setRequestLocale } from "next-intl/server"
+import { ExternalContentGate } from "@/components/external-media-consent"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -24,6 +25,14 @@ export default async function FormPage({ params }: Props) {
     <section className="min-h-screen bg-beige py-16 lg:py-24">
       <div className="container mx-auto px-4 lg:px-8">
         <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl bg-white shadow-md">
+          <div className="border-b border-border px-6 py-5">
+            <h1 className="text-2xl font-bold text-forest">{t("iframeTitle")}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{t("privacyNote")}</p>
+          </div>
+          <ExternalContentGate
+            provider="Google Forms"
+            href="https://docs.google.com/forms/d/e/1FAIpQLSdZ5dywE09D_xcrcbpfr1GeKaozagYXcpr8tNywqrqJ_Aubig/viewform"
+          >
           <iframe
             src="https://docs.google.com/forms/d/e/1FAIpQLSdZ5dywE09D_xcrcbpfr1GeKaozagYXcpr8tNywqrqJ_Aubig/viewform?embedded=true"
             width="100%"
@@ -36,6 +45,7 @@ export default async function FormPage({ params }: Props) {
           >
             {t("loading")}
           </iframe>
+          </ExternalContentGate>
         </div>
       </div>
     </section>

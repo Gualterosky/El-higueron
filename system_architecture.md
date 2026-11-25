@@ -934,11 +934,11 @@ estos paneles**, solo se documenta su estado:
   `getModeratorSession()`/`getAdminSession()` según a quién se le quiera dar
   permiso).
 - ~~`corporate-ai-chatbot/`~~: eliminado el 2026-09-15 (ver secciones 1 y 13).
-- Página de **aviso legal** (`/aviso-legal`): solicitada como **borrador
-  pendiente**. Los datos del prestador ya están centralizados en
-  `lib/legal-info.ts` y exhibidos en el footer (`Footer.legal.line`) y en
-  `/contacto` (`Contacto.legal`); falta crear la página legal y enlazarla
-  desde el footer.
+- Página de **aviso legal** (`/aviso-legal`): borrador **todavía pendiente**,
+  independiente de las cuatro páginas de privacidad, términos, cookies y
+  reembolsos implementadas posteriormente (sección 19). Los datos del prestador
+  están centralizados en `lib/legal-info.ts` y exhibidos en el footer y en
+  `/contacto`. No crear el aviso legal adicional sin confirmar su alcance.
 - Página de **historia** (`app/[locale]/historia/page.tsx`, namespace
   `Historia` en `messages/*.json`): **borrador/en construcción a propósito**.
   El Higuerón tiene más de 70 años de historia que todavía no está
@@ -1883,3 +1883,116 @@ app/[locale]/admin/bitacora-muro/page.tsx (server) → AdminWallLogPanel
   `components/language-switcher.tsx` (misma cookie `USER_LOCALE`); el menú móvil
   (`<lg`) conserva el `LanguageSwitcher` segmentado y los botones apilados.
 - Claves i18n nuevas en `Nav`: `language` y `aria.userMenu` (es/en).
+
+---
+
+## 19. Documentos legales y autorizaciones (2026-11-25)
+
+### Rutas y normativa
+
+- `/[locale]/politica-de-privacidad`, `/terminos-y-condiciones`,
+  `/politica-de-cookies`, `/politica-de-reembolsos`: documentos en ES/EN
+  (`components/legal-document.tsx`, `messages/{es,en}.json` bajo `LegalPages`).
+  Enlaces en el footer y desde los formularios; accesibles incluso en modo
+  mantenimiento. Los datos del responsable (razón social, NIT, RNT, domicilio
+  de atención, teléfono y correo) se centralizan en `lib/legal-info.ts`.
+- Marco colombiano: Ley 1581/2012 y Decreto 1377/2013 (datos, autorización y
+  derechos), Ley 1480/2011 y Ley 2439/2024 (consumidores/comercio electrónico),
+  Ley 300/1996 arts. 63-65 y Ley 2068/2020 (turismo/hospedaje), Ley 679/2001
+  (protección de menores). Cada página enlaza a las fuentes oficiales.
+- La reserva sigue siendo **solicitud pendiente sin cobro online**; no se crea
+  un contrato ni se asegura disponibilidad al enviar el formulario. El aviso
+  de cancelación de 24 h es de cortesía, sin multa automática. No se inventaron
+  porcentajes ni retenciones para pagos en otros canales. Si empiezan a exigir
+  anticipos o cobros electrónicos, actualizar documentos y flujos **antes**
+  de cobrar; verificar derechos de retracto y plazos de devolución aplicables.
+
+### Autorización en formularios y prueba
+
+```
+Formularios públicos (registro, reserva, posts, replies, chat)
+  -> aviso específico + checkbox desmarcado (Comunidad exige además autorizar
+     explícitamente la publicación de su correo/teléfono)
+  -> acciones /api/chat o lib/**/actions.ts validan boolean === true
+  -> consentInsert() escribe finalidad, versión del aviso (lib/privacy/policy.ts),
+     fecha servidor y referencia lógica al envío en privacy_consent
+  -> posts/reservas: db.batch([insert original, insert consentimiento])
+     -> correo de notificación solo después de que termine el lote
+  -> registro Better Auth: evidencia antes de signUp, asociada a user.id después
+     (NO es transacción entre la API de auth y privacy_consent)
+     -> app/api/auth/[...all]/route.ts bloquea POST directo a
+        /api/auth/sign-up/email: el alta pública solo ocurre a través de
+        registerWithEmailOrPhone, que valida y registra la autorización
+  -> chat: evidencia antes de transmitir el mensaje a OpenAI; log del chat
+     posterior en modo best-effort como ya ocurría.
+```
+
+- `lib/db/schema.ts::privacyConsent` (migración aditiva
+  `drizzle/0020_wakeful_wasp.sql`) registra elecciones por finalidad, sin copiar
+  nombre/correo del titular. `communityPost.publicContactConsentAt` es nulo en
+  publicaciones anteriores: `components/comunidad/community-feed-section.tsx`
+  NO divulga datos de contacto de esos registros (no existe prueba de
+  autorización pública anterior). Nuevos planes guardan la fecha y dos
+  constancias independientes. Los datos históricos siguen en la BD para
+  gestión y solicitudes de supresión/rectificación.
+- `lib/db/index.ts` usa `drizzle-orm/neon-http`. Este driver no soporta
+  `db.transaction(callback)`; `db.batch` usa la transacción HTTP de Neon para
+  el lote de inserción, pero el `upsertContactFromSubmission` previo y el
+  registro Better Auth no forman parte del mismo lote. La migración
+  `0020_wakeful_wasp.sql` **se aplicó a la base configurada en `.env.local`**
+  el 2026-11-25: se verificó la presencia de la tabla, columna e índice.
+  Se ejecutaron solo sus tres sentencias aditivas dentro de una transacción
+  Neon HTTP; no se modificaron publicaciones históricas.
+- **Historial de Drizzle no inicializado:** la tabla
+  `drizzle.__drizzle_migrations` existe pero no tiene entradas, aunque el
+  esquema histórico ya estaba aplicado por otros medios. Además falta `ws`,
+  requerido por `drizzle-kit migrate` en este entorno. Por eso NO se ejecutó
+  `pnpm db:migrate`: habría intentado repetir desde `0000`. La migración 0020
+  está aplicada pero no anotada en el historial de Drizzle. Antes de volver
+  a usar `db:migrate` se debe conciliar el historial con el esquema real;
+  no marcar migraciones anteriores como aplicadas sin verificarlas.
+- `components/muro/media-uploader.tsx` envía directamente a Cloudinary: las
+  interfaces de Muro, Camping y Boulder ocultan su carga hasta que se marque
+  el aviso y cancelan solicitudes activas al desmontarlo. No existe endpoint
+  propio que pueda controlar cargas directas fuera de la interfaz.
+- La plataforma Google Forms incrustada en `/form` es externa y está bajo
+  administración del operador: el sitio bloquea el iframe hasta elegir
+  contenido externo, **pero su aviso y autorización dentro del formulario
+  de Google deben configurarse por separado**. Esto no se puede hacer desde
+  este repositorio. Tampoco hay consentimiento para mercadeo directo: no
+  reutilizar los contactos para publicidad sin autorización diferenciada.
+
+### Cookies y contenido de terceros
+
+- `components/external-media-consent.tsx` gestiona elección funcional en
+  `localStorage` (`higueron:external-media:v1`), denegada por defecto: banner
+  «Rechazar/Permitir/Administrar» y botones para cambiar desde la política.
+  `ExternalContentGate` impide montar iframes/scripts de Google Maps/Forms y
+  YouTube, Vimeo, Facebook, Instagram y TikTok antes de autorizar; ofrece
+  alternativa de abrir enlace externo. Al revocar se impiden futuras cargas
+  desde la página pero el navegador conserva cookies previamente instaladas
+  por terceros hasta borrarlas manualmente. El preconnect global a
+  Cloudinary se eliminó; imágenes del sitio en R2 siguen cargando normalmente.
+- **No todo almacenamiento exige banner indiscriminado:** Better Auth usa
+  cookie de sesión al autenticarse; `USER_LOCALE` se crea solo por elección
+  manual (1 año); `sidebar_state` está en un componente no montado; la
+  novedad usa `localStorage`; `chat_session_id` se crea al primer mensaje en
+  `sessionStorage`. Vercel Web Analytics declara analítica agregada sin cookies;
+  ninguna decisión sobre contenido externo deshabilita autenticación, reservas
+  ni analítica sin cookies. Cookies de terceros, si las hay tras autorizar,
+  varían según proveedor; nunca prometer nombres o caducidades no verificados.
+
+### Auditoría y pendientes operativos
+
+- El responsable debe revisar los textos con asesoría legal colombiana,
+  confirmar domicilio de notificación judicial si difiere del de atención,
+  plazos reales de conservación y acuerdos internacionales con proveedores.
+  Si los activos totales de la sociedad superan 100.000 UVT, verificar
+  inscripción RNBD ante la SIC; el régimen de protección de datos aplica
+  también sin inscripción RNBD. Reevaluar RGPD/ePrivacy si se dirigen
+  ofertas activamente al EEE o se monitoriza a sus residentes: mostrar el
+  sitio en inglés no implica por sí mismo esa aplicación.
+- No prometer eliminación automática: borrar la ficha `contact` deja el
+  `contactInfo` histórico en reservas/posts, y los chats permanecen en BD.
+  Las solicitudes de titulares requieren revisar cada fuente y las
+  obligaciones de conservación antes de afirmar supresión completa.

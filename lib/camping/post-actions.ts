@@ -8,6 +8,7 @@ import { db } from "@/lib/db"
 import { campingPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
+import { consentInsert } from "@/lib/privacy/consent"
 import {
   httpsUrlSchema,
   mediaUrlsSchema,
@@ -31,6 +32,7 @@ const submitSchema = z
     socialMediaUrl: httpsUrlSchema,
     mediaUrls: mediaUrlsSchema,
     locale: z.enum(["es", "en"]).optional(),
+    privacyConsent: z.boolean().refine(Boolean),
   })
   .superRefine((data, ctx) => {
     if (data.category === CATEGORY_REQUIRES_RATING && (data.rating < 1 || data.rating > 5)) {
@@ -59,8 +61,9 @@ export async function submitCampingPostAction(
       source: "camping",
     })
 
-    await db.insert(campingPost).values({
-      id: crypto.randomUUID(),
+    const id = crypto.randomUUID()
+    await db.batch([db.insert(campingPost).values({
+      id,
       authorName: parsed.data.authorName,
       visitDate: parsed.data.visitDate,
       category: parsed.data.category,
@@ -72,7 +75,7 @@ export async function submitCampingPostAction(
       socialMediaUrl: parsed.data.socialMediaUrl?.trim() || null,
       mediaUrls: parsed.data.mediaUrls?.length ? parsed.data.mediaUrls : null,
       status: "pending",
-    })
+    }), consentInsert("camping", id)])
     await sendPostCreatedNotifications({
       type: "camping",
       authorName: parsed.data.authorName,

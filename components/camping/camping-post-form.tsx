@@ -15,11 +15,13 @@ import { ContactField } from "@/components/contact-field"
 import { submitCampingPostAction } from "@/lib/camping/post-actions"
 import { detectPlatform } from "@/components/muro/social-embed"
 import { MediaUploader } from "@/components/muro/media-uploader"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import { PostCategoryField, UrgencyLevelField } from "@/components/posts/post-category-field"
 import { CATEGORY_REQUIRES_RATING, CATEGORY_REQUIRES_URGENCY } from "@/lib/posts/shared"
 
 export function CampingPostForm() {
   const t = useTranslations("CampingPost")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -35,6 +37,7 @@ export function CampingPostForm() {
       category: z.enum(["incident", "review", "tip", "question"]),
       comment: z.string().min(5, t("form.errorMin5")).max(2000),
       contactInfo: z.string().min(3, t("form.errorRequired")).max(200),
+      privacyConsent: z.boolean().refine(Boolean, tConsent("required")),
       rating: z.number().int().min(0).max(5),
       urgencyLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
       socialMediaUrl: z
@@ -60,6 +63,7 @@ export function CampingPostForm() {
     defaultValues: {
       category: "review",
       rating: 0,
+      privacyConsent: false,
     },
   })
 
@@ -246,7 +250,7 @@ export function CampingPostForm() {
         </div>
 
         {showSocialInput && <SocialUrlField form={form} t={t} />}
-        {showUploadInput && (
+        {showUploadInput && form.watch("privacyConsent") && (
           <MediaUploader
             onUrlsChange={setUploadedUrls}
             labels={{
@@ -256,7 +260,18 @@ export function CampingPostForm() {
             }}
           />
         )}
+        {showUploadInput && !form.watch("privacyConsent") && (
+          <p className="text-sm text-muted-foreground">{tConsent("uploadFirst")}</p>
+        )}
       </div>
+
+      <PrivacyConsentField
+        id="campingPrivacyConsent"
+        purpose="publicacion"
+        checked={Boolean(form.watch("privacyConsent"))}
+        onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
+        error={form.formState.errors.privacyConsent?.message}
+      />
 
       {serverError && (
         <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">

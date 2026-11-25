@@ -16,6 +16,7 @@ import { submitBoulderPostAction } from "@/lib/boulder/post-actions"
 import { getBoulderProblemOptions } from "@/lib/boulder/boulders"
 import { detectPlatform } from "@/components/muro/social-embed"
 import { MediaUploader } from "@/components/muro/media-uploader"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import { MultiSelectPopover } from "@/components/posts/multi-select-popover"
 import { PostCategoryField, UrgencyLevelField } from "@/components/posts/post-category-field"
 import { CATEGORY_REQUIRES_RATING, CATEGORY_REQUIRES_URGENCY } from "@/lib/posts/shared"
@@ -29,6 +30,7 @@ type Props = {
 
 export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
   const t = useTranslations("BoulderPost")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale() === "en" ? "en" : "es"
   const tRoute = useTranslations("BoulderRoute")
   const [submitted, setSubmitted] = useState(false)
@@ -49,6 +51,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
       category: z.enum(["incident", "review", "tip", "question"]),
       comment: z.string().min(5, t("form.errorMin5")).max(2000),
       contactInfo: z.string().min(3, t("form.errorRequired")).max(200),
+      privacyConsent: z.boolean().refine(Boolean, tConsent("required")),
       rating: z.number().int().min(0).max(5),
       urgencyLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
       socialMediaUrl: z
@@ -75,6 +78,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
       problemIds: defaultProblemIds,
       category: "review",
       rating: 0,
+      privacyConsent: false,
     },
   })
 
@@ -290,7 +294,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
         </div>
 
         {showSocialInput && <SocialUrlField form={form} t={t} />}
-        {showUploadInput && (
+        {showUploadInput && form.watch("privacyConsent") && (
           <MediaUploader
             onUrlsChange={setUploadedUrls}
             labels={{
@@ -300,7 +304,18 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
             }}
           />
         )}
+        {showUploadInput && !form.watch("privacyConsent") && (
+          <p className="text-sm text-muted-foreground">{tConsent("uploadFirst")}</p>
+        )}
       </div>
+
+      <PrivacyConsentField
+        id="boulderPrivacyConsent"
+        purpose="publicacion"
+        checked={Boolean(form.watch("privacyConsent"))}
+        onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
+        error={form.formState.errors.privacyConsent?.message}
+      />
 
       {serverError && (
         <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">

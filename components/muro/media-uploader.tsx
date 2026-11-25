@@ -40,6 +40,7 @@ export function MediaUploader({ onUrlsChange, labels }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const onUrlsChangeRef = useRef(onUrlsChange)
   const entriesRef = useRef(entries)
+  const requestsRef = useRef(new Set<AbortController>())
 
   useEffect(() => {
     onUrlsChangeRef.current = onUrlsChange
@@ -56,7 +57,9 @@ export function MediaUploader({ onUrlsChange, labels }: Props) {
   // Revoke every remaining object URL when the uploader unmounts (e.g. form submitted
   // or cancelled) so previews don't leak memory for the rest of the page's lifetime.
   useEffect(() => {
+    const requests = requestsRef.current
     return () => {
+      requests.forEach((request) => request.abort())
       entriesRef.current.forEach((e) => URL.revokeObjectURL(e.previewUrl))
     }
   }, [])
@@ -65,6 +68,8 @@ export function MediaUploader({ onUrlsChange, labels }: Props) {
   const videoCount = entries.filter((e) => e.kind === "video").length
 
   const uploadEntry = useCallback(async (entry: FileEntry) => {
+    const request = new AbortController()
+    requestsRef.current.add(request)
     try {
       const fd = new FormData()
       fd.append("file", entry.file)
@@ -72,20 +77,25 @@ export function MediaUploader({ onUrlsChange, labels }: Props) {
 
       const res = await fetch(
         `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
-        { method: "POST", body: fd }
+        { method: "POST", body: fd, signal: request.signal }
       )
       if (!res.ok) throw new Error()
 
       const json = await res.json()
+      if (request.signal.aborted) return
       const cloudUrl: string = json.secure_url
 
       setEntries((prev) =>
         prev.map((e) => (e.id === entry.id ? { ...e, status: "done", cloudUrl } : e))
       )
     } catch {
-      setEntries((prev) =>
-        prev.map((e) => (e.id === entry.id ? { ...e, status: "error" } : e))
-      )
+      if (!request.signal.aborted) {
+        setEntries((prev) =>
+          prev.map((e) => (e.id === entry.id ? { ...e, status: "error" } : e))
+        )
+      }
+    } finally {
+      requestsRef.current.delete(request)
     }
   }, [])
 

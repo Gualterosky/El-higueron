@@ -9,6 +9,7 @@ import { chatMessage, chatSession } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
 import { getSiteSettings } from "@/lib/site-settings"
 import { formatCop } from "@/lib/reservas/pricing"
+import { consentInsert } from "@/lib/privacy/consent"
 import type { SitePrices } from "@/lib/site-settings/types"
 
 const chatErrors = {
@@ -138,10 +139,13 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json()
-    const { message, history, locale: bodyLocale, sessionId } = body
+    const { message, history, locale: bodyLocale, sessionId, privacyConsent } = body
     locale = bodyLocale === "en" ? "en" : "es"
     const errors = chatErrors[locale]
 
+    if (privacyConsent !== true) {
+      return NextResponse.json({ error: errors.privacyRequired }, { status: 400 })
+    }
     if (typeof message !== "string" || message.trim().length === 0) {
       return NextResponse.json({ error: errors.missingKey }, { status: 400 })
     }
@@ -154,6 +158,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: errors.missingKey }, { status: 500 })
     }
 
+    // Record the visitor's decision before sending their message to OpenAI.
+    await consentInsert("chat", typeof sessionId === "string" && sessionId.length <= 100 ? sessionId : crypto.randomUUID())
     const { prices } = await getSiteSettings()
     const systemPrompt = getSystemInstructions(locale, prices)
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { assertSectionVisible } from "@/lib/site-settings"
 import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { ExternalContentGate } from "@/components/external-media-consent"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -124,6 +125,7 @@ export default async function VisitaPage({ params }: Props) {
             </div>
 
             <div className="overflow-hidden rounded-2xl shadow-sm">
+              <ExternalContentGate provider="Google Maps" href="https://maps.app.goo.gl/TDdgkTqjRL3mNb816">
               <iframe
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1773.7359684558824!2d-73.9733160248513!3d4.563568754935271!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8e3f97004a994e65%3A0x456db2104dfe6214!2sCamping%20El%20Higuer%C3%B3n!5e0!3m2!1ses-419!2sco!4v1777846746167!5m2!1ses-419!2sco"
                 width="100%"
@@ -135,6 +137,7 @@ export default async function VisitaPage({ params }: Props) {
                 title={t("location.mapTitle")}
                 className="w-full"
               />
+              </ExternalContentGate>
             </div>
           </div>
         </div>

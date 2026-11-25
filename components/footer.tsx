@@ -112,7 +112,7 @@ export function Footer({
             <ul className="flex flex-col gap-3">
               <li>
                 <a
-                  href="https://wa.me/573172973537"
+                  href={`https://wa.me/${LEGAL_INFO.phone.replace(/\D/g, "")}`}
                   className="flex items-center gap-2 text-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground"
                 >
                   <Phone className="h-4 w-4" />
@@ -121,11 +121,11 @@ export function Footer({
               </li>
               <li>
                 <a
-                  href="mailto:kevinleonardogm01@gmail.com"
+                  href={`mailto:${LEGAL_INFO.email}`}
                   className="flex items-center gap-2 text-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground"
                 >
                   <Mail className="h-4 w-4" />
-                  <span>kevinleonardogm01@gmail.com</span>
+                  <span>{LEGAL_INFO.email}</span>
                 </a>
               </li>
             </ul>
@@ -133,6 +133,18 @@ export function Footer({
         </div>
 
         <div className="mt-12 border-t border-primary-foreground/20 pt-8 text-center">
+          <nav aria-label={t("legal.navigation")} className="mb-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+            {([
+              ["/politica-de-privacidad", "privacy"],
+              ["/terminos-y-condiciones", "terms"],
+              ["/politica-de-cookies", "cookies"],
+              ["/politica-de-reembolsos", "refunds"],
+            ] as const).map(([href, key]) => (
+              <Link key={href} href={href} className="text-primary-foreground/80 underline-offset-4 hover:text-white hover:underline">
+                {t(`legal.${key}`)}
+              </Link>
+            ))}
+          </nav>
           <p className="text-sm text-primary-foreground/60">
             {t("copyright", { year: new Date().getFullYear() })}
           </p>

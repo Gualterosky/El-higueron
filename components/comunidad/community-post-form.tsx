@@ -20,6 +20,7 @@ import {
 import { ContactField } from "@/components/contact-field"
 import { MultiSelectPopover } from "@/components/posts/multi-select-popover"
 import { submitCommunityPostAction } from "@/lib/comunidad/post-actions"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import {
   ACTIVITY_LOGISTICS_TAGS,
   COMMUNITY_ACTIVITIES,
@@ -40,6 +41,8 @@ type FormValues = {
   logisticsTags: string[]
   maxParticipants?: number
   notes?: string
+  privacyConsent: boolean
+  publicContactConsent: boolean
 }
 
 type Props = {
@@ -50,6 +53,7 @@ type Props = {
 
 export function CommunityPostForm({ defaultActivity }: Props) {
   const t = useTranslations("Comunidad.form")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale() === "en" ? "en" : "es"
   const tActivities = useTranslations("Comunidad.activities")
   const tLevels = useTranslations("Comunidad.levels")
@@ -61,6 +65,8 @@ export function CommunityPostForm({ defaultActivity }: Props) {
   const schema = z.object({
     authorName: z.string().min(2, t("errorMin2")).max(100),
     contactInfo: z.string().min(3, t("errorRequired")).max(200),
+    privacyConsent: z.boolean().refine(Boolean, tConsent("required")),
+    publicContactConsent: z.boolean().refine(Boolean, tConsent("required")),
     activity: z.enum(COMMUNITY_ACTIVITIES),
     eventDate: z.string().min(1, t("errorRequired")).refine((v) => v >= minDate, {
       message: t("errorDatePast"),
@@ -79,6 +85,8 @@ export function CommunityPostForm({ defaultActivity }: Props) {
       activity: defaultActivity ?? "escalada_deportiva",
       locationText: "",
       logisticsTags: [],
+      privacyConsent: false,
+      publicContactConsent: false,
     },
   })
 
@@ -265,6 +273,22 @@ export function CommunityPostForm({ defaultActivity }: Props) {
         label={`${t("contactInfo")} *`}
         placeholder={t("contactInfoPlaceholder")}
         hint={t("contactInfoHint")}
+      />
+
+      <PrivacyConsentField
+        id="communityPrivacyConsent"
+        purpose="comunidad"
+        checked={Boolean(form.watch("privacyConsent"))}
+        onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
+        error={form.formState.errors.privacyConsent?.message}
+      />
+      <PrivacyConsentField
+        id="communityPublicContactConsent"
+        purpose="comunidad"
+        publicContact
+        checked={Boolean(form.watch("publicContactConsent"))}
+        onChange={(checked) => form.setValue("publicContactConsent", checked, { shouldValidate: true })}
+        error={form.formState.errors.publicContactConsent?.message}
       />
 
       {serverError && (

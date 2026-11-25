@@ -15,6 +15,7 @@ import {
 import { useLocale, useTranslations } from "next-intl"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 
 interface Message {
   role: "user" | "model"
@@ -40,11 +41,14 @@ function getOrCreateSessionId(): string {
 
 export function ChatBot() {
   const t = useTranslations("Chat")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale()
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState("")
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [privacyConsent, setPrivacyConsent] = useState(false)
+  const [consentError, setConsentError] = useState<string | null>(null)
   const sessionIdRef = useRef<string | null>(null)
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -59,10 +63,6 @@ export function ChatBot() {
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
   }
-
-  useEffect(() => {
-    sessionIdRef.current = getOrCreateSessionId()
-  }, [])
 
   useEffect(() => {
     const checkHash = () => {
@@ -108,6 +108,12 @@ export function ChatBot() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!input.trim() || isLoading) return
+    if (!privacyConsent) {
+      setConsentError(tConsent("required"))
+      return
+    }
+    setConsentError(null)
+    sessionIdRef.current ??= getOrCreateSessionId()
 
     const userMessage = input.trim()
     setInput("")
@@ -125,6 +131,7 @@ export function ChatBot() {
           history: messages,
           locale,
           sessionId: sessionIdRef.current,
+          privacyConsent,
         }),
       })
 
@@ -271,6 +278,18 @@ export function ChatBot() {
           </div>
 
           <form onSubmit={handleSubmit} className="shrink-0 p-3.5 bg-white border-t border-stone-100">
+            <div className="mb-2 max-h-28 overflow-y-auto">
+              <PrivacyConsentField
+                id="chatPrivacyConsent"
+                purpose="chat"
+                checked={privacyConsent}
+                onChange={(checked) => {
+                  setPrivacyConsent(checked)
+                  if (checked) setConsentError(null)
+                }}
+                error={consentError ?? undefined}
+              />
+            </div>
             <div className="relative flex items-center">
               <input
                 ref={inputRef}

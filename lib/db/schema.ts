@@ -53,6 +53,19 @@ export const contactVerification = pgTable("contact_verification", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
 
+/** Versioned proof of an affirmative privacy choice, linked to the submitted row.
+ *  A logical reference is used because submissions live in several tables. */
+export const privacyConsent = pgTable("privacy_consent", {
+  id: text("id").primaryKey(),
+  subjectType: text("subject_type").notNull(),
+  subjectId: text("subject_id").notNull(),
+  purpose: text("purpose").notNull(),
+  policyVersion: text("policy_version").notNull(),
+  acceptedAt: timestamp("accepted_at").notNull().defaultNow(),
+}, (table) => [
+  index("privacy_consent_subject_idx").on(table.subjectType, table.subjectId),
+])
+
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
   expiresAt: timestamp("expires_at").notNull(),
@@ -411,6 +424,7 @@ export const communityPost = pgTable("community_post", {
   // Blanked out once the plan is cancelled or its date has passed.
   contactInfo: text("contact_info").notNull(),
   contactId: text("contact_id").references(() => contact.id, { onDelete: "set null" }),
+  publicContactConsentAt: timestamp("public_contact_consent_at"),
   // "escalada_deportiva" | "boulder" | "senderismo" | "camping" | "otro"
   activity: text("activity").notNull(),
   // ISO date (YYYY-MM-DD), required: the day this plan happens. The post is
@@ -436,6 +450,7 @@ export const communityPost = pgTable("community_post", {
 export type User = typeof user.$inferSelect
 export type Contact = typeof contact.$inferSelect
 export type ContactVerification = typeof contactVerification.$inferSelect
+export type PrivacyConsent = typeof privacyConsent.$inferSelect
 export type Session = typeof session.$inferSelect
 export type SiteSettings = typeof siteSettings.$inferSelect
 export type SiteAnnouncement = typeof siteAnnouncement.$inferSelect

@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { submitReservationAction } from "@/lib/reservas/actions"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
@@ -42,6 +43,7 @@ function FieldError({ message }: { message?: string }) {
 
 export function ReservationForm({ tent, campingPricePerNight }: Props) {
   const t = useTranslations("Reservas.form")
+  const tConsent = useTranslations("PrivacyConsent")
   const router = useRouter()
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState<{ emailSent: boolean } | null>(null)
@@ -69,6 +71,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
           needTent: z.boolean().optional(),
           tentCount: z.coerce.number().int().min(0).optional(),
           notes: z.string().max(500).optional(),
+          privacyConsent: z.boolean().refine(Boolean, tConsent("required")),
         })
         .superRefine((data, ctx) => {
           if (!data.contactEmail && !data.contactPhone) {
@@ -91,14 +94,14 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
           }
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, minDate, tent?.maxTents],
+    [t, tConsent, minDate, tent?.maxTents],
   )
 
   type FormValues = z.infer<typeof schema>
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { nights: 1, numberOfPeople: 1, needTent: false, tentCount: 1 },
+    defaultValues: { nights: 1, numberOfPeople: 1, needTent: false, tentCount: 1, privacyConsent: false },
   })
 
   const arrivalDate = form.watch("arrivalDate")
@@ -133,6 +136,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
         quotedCampingPricePerNight: campingPricePerNight,
         notes: data.notes || undefined,
         locale,
+        privacyConsent: data.privacyConsent,
       })
       if (result.ok) setSubmitted({ emailSent: result.emailSent })
       else if (result.error === "price_changed") {
@@ -358,6 +362,14 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
           <p className="mt-3 text-xs text-muted-foreground">{t("summaryNote")}</p>
         </div>
       ) : null}
+
+      <PrivacyConsentField
+        id="reservationPrivacyConsent"
+        purpose="reserva"
+        checked={Boolean(form.watch("privacyConsent"))}
+        onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
+        error={errors.privacyConsent?.message}
+      />
 
       {serverError ? (
         <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">

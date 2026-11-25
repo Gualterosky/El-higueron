@@ -10,12 +10,16 @@ import { Link, useRouter } from "@/i18n/navigation"
 import { signIn } from "@/lib/auth-client"
 import { registerWithEmailOrPhone } from "@/lib/auth/actions"
 import { homePathForRole, isRole } from "@/lib/auth/roles"
+import { PrivacyConsentField } from "@/components/privacy-consent-field"
 
 export function RegisterForm() {
   const t = useTranslations("Register")
+  const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [privacyConsent, setPrivacyConsent] = useState(false)
+  const [consentError, setConsentError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function navigateAfterAuth(path: string) {
@@ -25,6 +29,11 @@ export function RegisterForm() {
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    setConsentError(null)
+    if (!privacyConsent) {
+      setConsentError(tConsent("required"))
+      return
+    }
 
     const form = new FormData(event.currentTarget)
     const name = String(form.get("name") ?? "").trim()
@@ -47,6 +56,7 @@ export function RegisterForm() {
         name,
         identifier,
         password,
+        privacyConsent,
       })
 
       if (!registerResult.ok) {
@@ -131,6 +141,17 @@ export function RegisterForm() {
           className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
         />
       </div>
+
+      <PrivacyConsentField
+        id="registerPrivacyConsent"
+        purpose="registro"
+        checked={privacyConsent}
+        onChange={(checked) => {
+          setPrivacyConsent(checked)
+          if (checked) setConsentError(null)
+        }}
+        error={consentError ?? undefined}
+      />
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">

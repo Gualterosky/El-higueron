@@ -10,4 +10,7 @@ export const LEGAL_INFO = {
   nit: "902095612",
   rnt: "298927",
   rntVerificationUrl: "https://rnt.confecamaras.co/establecimientos",
+  address: "Vereda Aguadulce, vía Bogotá–Choachí km 23, Choachí, Cundinamarca, Colombia",
+  phone: "+57 317 297 3537",
+  email: "kevinleonardogm01@gmail.com",
 } as const

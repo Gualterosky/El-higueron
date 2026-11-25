@@ -8,6 +8,7 @@ import { db } from "@/lib/db"
 import { equipmentPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
+import { consentInsert } from "@/lib/privacy/consent"
 import { postStatusSchema, type PostStatus } from "@/lib/posts/shared"
 
 /**
@@ -21,6 +22,7 @@ const submitSchema = z.object({
   contactInfo: z.string().trim().min(3).max(200),
   rating: z.number().int().min(1).max(5),
   locale: z.enum(["es", "en"]).optional(),
+  privacyConsent: z.boolean().refine(Boolean),
 })
 
 export type EquipmentPostInput = z.infer<typeof submitSchema>
@@ -38,15 +40,16 @@ export async function submitEquipmentPostAction(
       source: "equipos",
     })
 
-    await db.insert(equipmentPost).values({
-      id: crypto.randomUUID(),
+    const id = crypto.randomUUID()
+    await db.batch([db.insert(equipmentPost).values({
+      id,
       authorName: parsed.data.authorName,
       comment: parsed.data.comment,
       contactInfo: parsed.data.contactInfo,
       contactId,
       rating: parsed.data.rating,
       status: "pending",
-    })
+    }), consentInsert("equipos", id)])
     await sendPostCreatedNotifications({
       type: "equipos",
       authorName: parsed.data.authorName,

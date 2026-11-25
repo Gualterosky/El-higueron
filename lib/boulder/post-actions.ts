@@ -8,6 +8,7 @@ import { db } from "@/lib/db"
 import { boulderPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
+import { consentInsert } from "@/lib/privacy/consent"
 import { getBoulderBaseId, getBoulderProblemId } from "@/lib/boulder/boulders"
 import {
   httpsUrlSchema,
@@ -35,6 +36,7 @@ const submitSchema = z
     socialMediaUrl: httpsUrlSchema,
     mediaUrls: mediaUrlsSchema,
     locale: z.enum(["es", "en"]).optional(),
+    privacyConsent: z.boolean().refine(Boolean),
   })
   .superRefine((data, ctx) => {
     if (data.category === CATEGORY_REQUIRES_RATING && (data.rating < 1 || data.rating > 5)) {
@@ -65,8 +67,9 @@ export async function submitBoulderPostAction(
       source: "boulder",
     })
 
-    await db.insert(boulderPost).values({
-      id: crypto.randomUUID(),
+    const id = crypto.randomUUID()
+    await db.batch([db.insert(boulderPost).values({
+      id,
       authorName: parsed.data.authorName,
       visitDate: parsed.data.visitDate,
       // Legacy fields kept for backward compatibility (see schema.ts note):
@@ -83,7 +86,7 @@ export async function submitBoulderPostAction(
       socialMediaUrl: parsed.data.socialMediaUrl?.trim() || null,
       mediaUrls: parsed.data.mediaUrls?.length ? parsed.data.mediaUrls : null,
       status: "pending",
-    })
+    }), consentInsert("boulder", id)])
     await sendPostCreatedNotifications({
       type: "boulder",
       authorName: parsed.data.authorName,

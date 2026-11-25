@@ -1601,8 +1601,8 @@
   "Panel": {
     "adminTitle": "Administration",
     "staffTitle": "Staff panel",
-    "adminWelcome": "Administrator panel",
-    "adminDescription": "Manage users, reservations, posts, and site content.",
+    "adminWelcome": "Administration hub",
+    "adminDescription": "Find every tool in the panel organized around the work you need to do.",
     "staffWelcome": "Team panel",
     "staffDescription": "Manage reservations, posts, and site content.",
     "draftBanner": "Draft — functionality under development, coming soon.",
@@ -1626,7 +1626,27 @@
       "wallLog": "Wall Log",
       "chatbot": "Chatbot"
     },
+    "adminNav": {
+      "dashboard": "Panel home",
+      "menuLabel": "Administration navigation",
+      "openMenu": "Open administration menu",
+      "closeMenu": "Close administration menu",
+      "menuDescription": "Browse panel tools by area.",
+      "publicHome": "Go to El Higuerón homepage",
+      "groups": {
+        "operations": "Operations",
+        "community": "Community",
+        "people": "People",
+        "site": "Site and communication"
+      }
+    },
     "home": {
+      "groups": {
+        "operations": "Reservations, inventory, and work on site.",
+        "community": "Posts, conversations, and reviews.",
+        "people": "Accounts and contacts for our visitors.",
+        "site": "What visitors see and hear about on the site."
+      },
       "categories": {
         "users": {
           "title": "User management",
@@ -1637,8 +1657,8 @@
           "description": "Review accumulated contacts and their account links."
         },
         "reservations": {
-          "title": "Reservation management",
-          "description": "Review and manage booking requests."
+          "title": "Reservation requests",
+          "description": "Browse camping reservation requests."
         },
         "posts": {
           "title": "Post management",
@@ -1646,7 +1666,11 @@
         },
         "content": {
           "title": "Content management",
-          "description": "Hide site sections and enable maintenance mode."
+          "description": "Adjust prices, announcements, visibility, and maintenance."
+        },
+        "reviews": {
+          "title": "Reviews and ratings",
+          "description": "Explore statistics; moderate reviews from Posts."
         },
         "equipment": {
           "title": "Equipment inventory",

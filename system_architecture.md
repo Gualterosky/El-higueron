@@ -206,6 +206,31 @@ Hay **dos capas independientes** y ambas son necesarias:
 - Historial del chatbot (`getChatMessagesAction`): **solo administrador**
   (puede contener datos de contacto de visitantes).
 
+### 4.1 Navegación y portada administrativa
+
+- `components/layout-shell.tsx` no monta el navbar público en `/admin`,
+  `/staff` ni `/cuenta`. El panel administrativo usa la variante
+  `panel="admin"` de `components/panel/panel-shell.tsx`, invocada desde
+  `app/[locale]/admin/layout.tsx` después de `requireRole`. Muestra el mismo
+  `Logo-verde.png` y nombre del navbar público; el logo enlaza a `/` mediante
+  `@/i18n/navigation` y conserva el idioma actual. `Inicio del panel` es un
+  enlace distinto a `/admin`.
+- `components/panel/admin-navigation.ts` es la fuente única de destinos y
+  agrupaciones: Operación (reservas, equipos, guías, bitácora), Comunidad
+  (publicaciones, comunidad, reseñas), Personas (usuarios, contactos) y Sitio
+  y comunicación (contenido, chatbot). Lo consumen tanto el menú lateral
+  (menú `Sheet` en móvil) como `components/admin/admin-home-panel.tsx`; no
+  mantener una segunda lista de enlaces en la portada. La ruta legacy
+  `/admin/configuracion` sigue redirigiendo a `/admin/contenido`.
+- La portada `/admin` es un directorio de las 11 secciones, sin contadores ni
+  consultas nuevas. Las traducciones de navegación y descripciones viven en
+  `messages/{es,en}.json` (`Panel.adminNav`, `Panel.home`).
+- La variante staff del `PanelShell` usa `STAFF_ITEMS` sin mezclar los enlaces
+  exclusivos de admin. La navegación no sustituye las guardas de página ni
+  añade permisos: las lecturas y acciones de cada subruta siguen protegidas
+  como antes (sección 4). Reservas mantiene confirmar/cancelar deshabilitados
+  (sección 9) y Reseñas es de solo lectura (sección 11.b).
+
 ---
 
 ## 5. Flujo de datos — Usuarios
@@ -842,9 +867,9 @@ se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
 
 - Rutas duplicadas admin/staff (`app/[locale]/admin/equipos/page.tsx` y
   `app/[locale]/staff/equipos/page.tsx`) reutilizan el mismo
-  `AdminEquipmentPanel`. Ítem de navegación "Equipos" en
-  `components/panel/panel-shell.tsx` (`ADMIN_ITEMS`/`STAFF_ITEMS`) y en los
-  home panels.
+  `AdminEquipmentPanel`. El destino admin "Equipos" se define en
+  `components/panel/admin-navigation.ts` y alimenta el menú y la portada;
+  el destino staff sigue en `STAFF_ITEMS`/`staff-home-panel.tsx`.
 - El flag `siteSettings.hideEquipos` sigue controlando la visibilidad de la
   sección pública (`assertSectionVisible("equipos", locale)` en
   `app/[locale]/equipos/page.tsx`).
@@ -1045,10 +1070,10 @@ components/reviews/public-reviews-client.tsx (client, filtros/orden/"ver más")
 Notas:
 - Sin paginación en BD (mismo patrón que el resto del proyecto, ver sección 3):
   el filtrado/orden se hace en memoria sobre el resultado ya traído.
-- Ítem de navegación "Reseñas" agregado en `components/panel/panel-shell.tsx`
-  (`ADMIN_ITEMS`, solo admin) y en `app/[locale]/admin/layout.tsx` (traducción
-  de nav). No se agregó a `STAFF_ITEMS` — es una vista analítica pensada para
-  administración, no para moderación diaria de staff.
+- Ítem "Reseñas" en `components/panel/admin-navigation.ts` (solo admin) y en
+  la portada que consume esa configuración; su etiqueta se traduce desde
+  `app/[locale]/admin/layout.tsx`. No se agregó a `STAFF_ITEMS` — es una
+  vista analítica pensada para administración, no para moderación diaria de staff.
 - Textos en `messages/{es,en}.json` bajo `Panel.reviews` (panel admin) y
   `Home.reviews` (sección pública).
 
@@ -1657,8 +1682,9 @@ Notas:
   (`isGuideLinkIcon`) falla de vuelta a `"web"` si aparece un valor inesperado.
 - Acceso admin + staff: la página duplicada `app/[locale]/admin/guias` y
   `app/[locale]/staff/guias` reutiliza `AdminGuidesPanel` (mismo patrón que
-  equipos). Ítem de navegación "Guías" (`Compass`) en `ADMIN_ITEMS`/`STAFF_ITEMS`
-  y en ambos home panels.
+  equipos). "Guías" (`Compass`) se define para admin en
+  `admin-navigation.ts` (menú y portada); staff conserva su propio ítem y
+  tarjeta en `STAFF_ITEMS`/`staff-home-panel.tsx`.
 - **Bug latente corregido de paso:** `app/[locale]/admin/layout.tsx` y
   `app/[locale]/staff/layout.tsx` no pasaban `nav.comunidad` al `PanelShell`,
   por lo que el ítem "Comunidad" se renderizaba con etiqueta vacía en ambos
@@ -1862,9 +1888,9 @@ app/[locale]/admin/bitacora-muro/page.tsx (server) → AdminWallLogPanel
   Si se corrige `anchors` en el código, las entradas existentes no se revalidan.
 - MBS14/MBS15 tienen sub-niveles pero la bitácora los trata como una sola ruta
   (un único conjunto de chapas).
-- Navegación: ítem `wallLog` en `ADMIN_ITEMS` (`panel-shell.tsx`), tarjeta en
-  `admin-home-panel.tsx`, textos en `Panel.wallLog.*` / `Panel.nav.wallLog` /
-  `Panel.home.categories.wallLog` (es/en).
+- Navegación: destino `wallLog` en `admin-navigation.ts`, representado tanto
+  en el menú como en `admin-home-panel.tsx`; textos en `Panel.wallLog.*` /
+  `Panel.nav.wallLog` / `Panel.home.categories.wallLog` (es/en).
 - Fuera de alcance por ahora: vista pública, calcular el "tipo de chazo actual"
   por chapa a partir del historial, y reconciliar el conteo de chapas con la bitácora.
 

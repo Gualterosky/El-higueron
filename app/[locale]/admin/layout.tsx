@@ -39,7 +39,7 @@ export default async function AdminLayout({ children, params }: Props) {
 
   return (
     <>
-      <PanelShell role="administrador" userName={session.user.name} translations={translations}>
+      <PanelShell role="administrador" panel="admin" userName={session.user.name} translations={translations}>
         {children}
       </PanelShell>
       <Toaster position="bottom-right" richColors />

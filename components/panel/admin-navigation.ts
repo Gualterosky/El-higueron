@@ -1,0 +1,53 @@
+import {
+  BotMessageSquare,
+  CalendarDays,
+  ClipboardList,
+  Compass,
+  Contact,
+  LayoutDashboard,
+  Newspaper,
+  Package,
+  PanelsTopLeft,
+  Star,
+  Users,
+  Users2,
+} from "lucide-react"
+
+export const ADMIN_HOME = {
+  href: "/admin",
+  icon: LayoutDashboard,
+} as const
+
+export const ADMIN_NAV_GROUPS = [
+  {
+    key: "operations",
+    items: [
+      { href: "/admin/reservas", labelKey: "reservations", icon: CalendarDays },
+      { href: "/admin/equipos", labelKey: "equipment", icon: Package },
+      { href: "/admin/guias", labelKey: "guides", icon: Compass },
+      { href: "/admin/bitacora-muro", labelKey: "wallLog", icon: ClipboardList },
+    ],
+  },
+  {
+    key: "community",
+    items: [
+      { href: "/admin/publicaciones", labelKey: "posts", icon: Newspaper },
+      { href: "/admin/comunidad", labelKey: "comunidad", icon: Users2 },
+      { href: "/admin/resenas", labelKey: "reviews", icon: Star },
+    ],
+  },
+  {
+    key: "people",
+    items: [
+      { href: "/admin/usuarios", labelKey: "users", icon: Users },
+      { href: "/admin/contactos", labelKey: "contacts", icon: Contact },
+    ],
+  },
+  {
+    key: "site",
+    items: [
+      { href: "/admin/contenido", labelKey: "content", icon: PanelsTopLeft },
+      { href: "/admin/chatbot", labelKey: "chatbot", icon: BotMessageSquare },
+    ],
+  },
+] as const

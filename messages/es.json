@@ -1601,8 +1601,8 @@
   "Panel": {
     "adminTitle": "Administración",
     "staffTitle": "Panel staff",
-    "adminWelcome": "Panel del administrador",
-    "adminDescription": "Gestiona usuarios, reservas, publicaciones y el contenido del sitio.",
+    "adminWelcome": "Centro de administración",
+    "adminDescription": "Encuentra cada herramienta del panel organizada según lo que necesitas gestionar.",
     "staffWelcome": "Panel del equipo",
     "staffDescription": "Administra reservas, publicaciones y el contenido del sitio.",
     "draftBanner": "Borrador — funcionalidad en desarrollo, próximamente disponible.",
@@ -1626,7 +1626,27 @@
       "wallLog": "Bitácora Muro",
       "chatbot": "Chatbot"
     },
+    "adminNav": {
+      "dashboard": "Inicio del panel",
+      "menuLabel": "Navegación de administración",
+      "openMenu": "Abrir menú de administración",
+      "closeMenu": "Cerrar menú de administración",
+      "menuDescription": "Explora las herramientas del panel por área.",
+      "publicHome": "Ir al inicio de El Higuerón",
+      "groups": {
+        "operations": "Operación",
+        "community": "Comunidad",
+        "people": "Personas",
+        "site": "Sitio y comunicación"
+      }
+    },
     "home": {
+      "groups": {
+        "operations": "Reservas, inventario y trabajo en el lugar.",
+        "community": "Publicaciones, conversaciones y reseñas.",
+        "people": "Cuentas y contactos de quienes nos visitan.",
+        "site": "Lo que se muestra y comunica en el sitio."
+      },
       "categories": {
         "users": {
           "title": "Gestión de usuarios",
@@ -1637,8 +1657,8 @@
           "description": "Revisa los contactos acumulados y su vínculo con cuentas."
         },
         "reservations": {
-          "title": "Gestión de reservas",
-          "description": "Revisar y administrar solicitudes de reserva."
+          "title": "Solicitudes de reserva",
+          "description": "Consulta las solicitudes de reserva de camping."
         },
         "posts": {
           "title": "Gestión de publicaciones",
@@ -1646,7 +1666,11 @@
         },
         "content": {
           "title": "Gestión de contenido",
-          "description": "Ocultar secciones del sitio y modo mantenimiento."
+          "description": "Ajusta tarifas, avisos, visibilidad y mantenimiento."
+        },
+        "reviews": {
+          "title": "Reseñas y valoraciones",
+          "description": "Consulta estadísticas; modera las reseñas desde Publicaciones."
         },
         "equipment": {
           "title": "Inventario de equipos",

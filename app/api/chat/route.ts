@@ -180,7 +180,8 @@ export async function POST(req: Request) {
     ]
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-6-luna",
+      reasoning_effort: "none",
       messages: messages as OpenAI.Chat.Completions.ChatCompletionMessageParam[],
     })
 

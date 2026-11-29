@@ -924,7 +924,17 @@ app/api/chat/route.ts
    │   consulta tarifas actuales con getSiteSettings() por petición y las
    │   agrega al prompt (ver sección 6.1), nunca cachea tarifas en el archivo
    │ getOpenAiClient() — cliente OpenAI singleton (no se recrea por request)
-   │ openai.chat.completions.create(...)
+   │ Promise.all([
+   │   chat.completions.create(CHAT_MODEL)         — respuesta en texto,
+   │   selectChatCards(...)                        — 2ª llamada con
+   │     response_format json_schema que elige ≤2 ids de tarjeta; si falla
+   │     (formato no soportado, error de red, JSON inválido) devuelve []
+   │     sin afectar la respuesta principal
+   │ ])
+   │ resolveChatCards() — convierte ids → {title, href, imageUrl, ctaLabel}
+   │   SOLO contra el catálogo curado; descarta ids desconocidos, duplicados
+   │   y secciones ocultas (site_settings.hiddenSections). El modelo nunca
+   │   puede inyectar URLs, imágenes ni HTML.
    │ logChatMessage() — best-effort, nunca rompe la respuesta al usuario
    ▼
 Neon Postgres: chatSession / chatMessage
@@ -934,6 +944,40 @@ Neon Postgres: chatSession / chatMessage
    ▼
 components/admin/admin-chat-panel.tsx
 ```
+
+**Tarjetas interactivas (añadido 2026-11-29):** cada respuesta puede llevar
+hasta `MAX_CHAT_CARDS` (2) tarjetas visuales — imagen de R2 + título + botón a
+la página del sitio — que el cliente renderiza dentro de la burbuja del bot.
+El modelo solo devuelve `cardIds` en una llamada de selección aparte
+(`selectChatCards` en `app/api/chat/route.ts`, con `response_format`
+json_schema y ejecutada en paralelo con la respuesta principal); todo se
+resuelve en el servidor contra el catálogo curado
+`lib/chat/interactive-content.ts`, que deriva nombres reales de
+`MURO_ROUTES`/`BOULDERS` + `messages/*.json` (`MuroRoute`, `BoulderRoute`,
+`Equipos.categories`, `Nav`/`Footer`) y fotos ya publicadas en R2:
+
+- `route-mbsXX` → `/muro/MBSXX` (15 fichas). Las rutas no tienen foto propia
+  (`MURO_ROUTES[].image` sigue siendo placeholder): usan una foto del sector
+  `Muro bendito sea/Img02.jpg`, no una foto atribuida a otra vía.
+- `boulder-bldrXX` → `/boulder/BLDRXX` (4 bloques, con su imagen real). Los
+  nombres de problemas (Mi Primer Pegue, Sálgale, etc.) también aparecen en el
+  listado del modelo para que "¿cómo es el problema X?" resuelva a su bloque.
+- `equipo-<cat>` → `/equipos` (casco, arnés, crashpad, gatos, botas, carpa;
+  imágenes compartidas con la página vía `lib/equipos/category-images.ts`).
+- `sec-*` → secciones públicas (escalada, muro, boulder, camping, equipos,
+  reservas, visita, galeria, comunidad, guías `/escalada#guias-profesionales`,
+  contacto, el-lugar). /historia está oculta (404, borrador) y /evento está en
+  borrador: no tienen tarjeta. Contacto/comunidad van sin imagen.
+
+Otras reglas: deduplicación por `href` (una tarjeta de categoría y la sección
+genérica no duplican `/equipos`), filtro por `hiddenSections` (las secciones
+ocultas tampoco aparecen en el listado que ve el modelo), el historial que se
+envía a OpenAI sigue siendo solo texto (las tarjetas son adornos de UI, no
+contexto) y `chatMessage.botResponse` guarda únicamente el texto — sin
+migración de BD. `ChatCard` (tipos compartidos API↔cliente) vive en
+`lib/chat/types.ts`; CTAs localizados en `messages/*.json::Chat.cards`. Tests
+de catálogo/resolución: `lib/chat/interactive-content.test.ts`
+(`pnpm exec tsx --test lib/chat/interactive-content.test.ts`).
 
 Los mensajes de error devueltos al navegador son genéricos (`chatErrors`
 localizados); no se reenvían mensajes internos de la API de OpenAI ni stack
@@ -973,10 +1017,16 @@ estos paneles**, solo se documenta su estado:
   Flash Festival 2024, Choachí Boulder Festival 2025 — mismos datos que
   `public/Memoria_Camping_El_Higueron.md`) y un grid de placeholders para
   fotos de archivo. **No tiene entrada en el navbar ni en el footer a
-  propósito** — solo se llega desde el botón "Conoce nuestra historia" en la
-  nueva sección `history` de `app/[locale]/el-lugar/page.tsx`. Pendiente:
-  reemplazar los placeholders cuando se recopile la historia de origen y las
-  fotos de archivo.
+  propósito**.
+  **OCULTA desde 2026-11-29:** la ruta devuelve 404 para el público
+  (`notFound()` al inicio de `HistoriaPage` en
+  `app/[locale]/historia/page.tsx`) y se eliminó el botón "Conoce nuestra
+  historia" de la sección `history` de `app/[locale]/el-lugar/page.tsx` (la
+  sección de texto se conserva). El código de la página sigue en el repo a
+  propósito como borrador: para volver a publicarla basta quitar el
+  `notFound()` y restaurar el botón en `el-lugar`. Pendiente: reemplazar los
+  placeholders cuando se recopile la historia de origen y las fotos de
+  archivo.
 - **Integración con theCrag:** solo ideas documentadas (2026-11-11), ningún
   código implementado. Ver sección 17.
 - `app/[locale]/evento`: el sistema de eventos (`lib/eventos/*`) soporta un

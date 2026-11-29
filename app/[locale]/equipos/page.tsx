@@ -10,6 +10,10 @@ import {
   type AvailableEquipmentItem,
 } from "@/lib/equipos/item-queries"
 import {
+  EQUIPMENT_CATEGORY_IMAGES,
+  PUBLIC_EQUIPMENT_CATEGORIES,
+} from "@/lib/equipos/category-images"
+import {
   EquipmentCategoryCard,
   type EquipmentCardItem,
   type EquipmentCardSize,
@@ -27,21 +31,6 @@ const CURRENCY_FORMATTER = new Intl.NumberFormat("es-CO", {
   currency: "COP",
   maximumFractionDigits: 0,
 })
-
-/** Categorías mostradas en el catálogo público, en orden. "otros" se omite. */
-const PUBLIC_EQUIPMENT_CATEGORIES = ["casco", "arnes", "crashpad", "gatos", "botas", "carpa"] as const
-
-type PublicEquipmentCategory = (typeof PUBLIC_EQUIPMENT_CATEGORIES)[number]
-
-/** Imagen representativa por categoría. */
-const CATEGORY_IMAGES: Record<PublicEquipmentCategory, string | null> = {
-  casco: `${R2_BASE_URL}/Equipos/Casco%201.png`,
-  arnes: `${R2_BASE_URL}/Equipos/arnes-black-diamond-azul-1793726151946.jpg`,
-  crashpad: `${R2_BASE_URL}/Equipos/crashpad-grande-doble-1793726205684.jpg`,
-  gatos: `${R2_BASE_URL}/Equipos/Gatos%20Full.png`,
-  botas: `${R2_BASE_URL}/Equipos/1000279163-1794342223883.jpg`,
-  carpa: `${R2_BASE_URL}/Equipos/carpa-simond-mt500-1793733232477.jpg`,
-}
 
 function parseSizeValue(size: string): number {
   return Number.parseFloat(size.replace(",", "."))
@@ -172,7 +161,7 @@ export default async function EquiposPage({ params }: Props) {
                 <EquipmentCategoryCard
                   key={category}
                   name={t(`categories.${category}`)}
-                  imageUrl={CATEGORY_IMAGES[category]}
+                  imageUrl={EQUIPMENT_CATEGORY_IMAGES[category]}
                   totalAvailable={totalAvailable}
                   sizes={sizes}
                   uniqueCount={uniqueCount}

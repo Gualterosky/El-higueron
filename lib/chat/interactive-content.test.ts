@@ -1,0 +1,79 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import {
+  buildCardsCatalogPrompt,
+  getChatCardsCatalog,
+  MAX_CHAT_CARDS,
+  resolveChatCards,
+} from "@/lib/chat/interactive-content"
+import { DEFAULT_HIDDEN_SECTIONS } from "@/lib/site-settings/types"
+
+const HIDE_MURO = { ...DEFAULT_HIDDEN_SECTIONS, muro: true }
+
+test("the catalog covers every public destination the chatbot can link to", () => {
+  const catalog = getChatCardsCatalog("es")
+  const ids = catalog.map((entry) => entry.id)
+
+  for (let n = 1; n <= 15; n++) {
+    assert.ok(ids.includes(`route-mbs${String(n).padStart(2, "0")}`), `missing route-mbs${n}`)
+  }
+  for (let n = 1; n <= 4; n++) {
+    assert.ok(ids.includes(`boulder-bldr${String(n).padStart(2, "0")}`), `missing boulder-bldr${n}`)
+  }
+  for (const category of ["casco", "arnes", "crashpad", "gatos", "botas", "carpa"]) {
+    assert.ok(ids.includes(`equipo-${category}`), `missing equipo-${category}`)
+  }
+  for (const section of ["escalada", "muro", "boulder", "camping", "equipos", "reservas", "visita", "galeria", "comunidad", "guias", "contacto", "el-lugar"]) {
+    assert.ok(ids.includes(`sec-${section}`), `missing sec-${section}`)
+  }
+
+  // Every card links to an internal route (locale prefix is added by the client).
+  assert.ok(catalog.every((entry) => entry.href.startsWith("/")))
+  // No card image is a placeholder: cards must show real published photos.
+  assert.ok(catalog.every((entry) => entry.imageUrl === null || !entry.imageUrl.includes("placeholder")))
+})
+
+test("a muro route card links to its own page and shows the wall, not a placeholder", () => {
+  const [card] = resolveChatCards(["route-mbs09"], "es")
+  assert.equal(card.title, "Bendito Sea")
+  assert.equal(card.href, "/muro/MBS09")
+  assert.ok(card.imageUrl?.includes("Muro%20bendito%20sea"))
+  assert.equal(card.ctaLabel, "Ver la ruta")
+})
+
+test("boulder and equipment cards resolve localized titles, ctas and real images", () => {
+  const [boulder] = resolveChatCards(["boulder-bldr01"], "en")
+  assert.equal(boulder.title, "Primer Paso")
+  assert.equal(boulder.href, "/boulder/BLDR01")
+  assert.ok(boulder.imageUrl?.includes("Boulders"))
+  assert.equal(boulder.ctaLabel, "View the block")
+
+  const [casco] = resolveChatCards(["equipo-casco"], "en")
+  assert.equal(casco.title, "Helmet")
+  assert.equal(casco.href, "/equipos")
+  assert.ok(casco.imageUrl?.includes("Equipos"))
+})
+
+test("selection is tolerant: unknown ids are dropped, ids dedupe by href, cap applies", () => {
+  const cards = resolveChatCards(
+    ["route-MBS09", "route-mbs09", "not-an-id", "equipo-casco", "sec-equipos", "sec-camping"],
+    "es",
+  )
+  // route-mbs09 once, then only one of the two /equipos cards, capped at MAX_CHAT_CARDS
+  assert.equal(cards.length, MAX_CHAT_CARDS)
+  assert.deepEqual(cards.map((c) => c.id), ["route-mbs09", "equipo-casco"])
+})
+
+test("hidden sections are filtered from cards and from the model-facing catalog", () => {
+  assert.deepEqual(resolveChatCards(["route-mbs09", "sec-muro"], "es", HIDE_MURO), [])
+
+  const visible = resolveChatCards(["route-mbs09", "sec-boulder"], "es", HIDE_MURO)
+  assert.deepEqual(visible.map((c) => c.id), ["sec-boulder"])
+
+  const prompt = buildCardsCatalogPrompt("es", HIDE_MURO)
+  assert.doesNotMatch(prompt, /route-mbs|sec-muro/)
+  assert.match(prompt, /sec-boulder/)
+
+  // Non-hideable destinations (contacto, el-lugar) always survive.
+  assert.equal(resolveChatCards(["sec-contacto"], "es", HIDE_MURO).length, 1)
+})

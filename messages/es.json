@@ -2450,6 +2450,13 @@
       "Rutas de escalada disponibles",
       "¿Cómo llego a El Higuerón?"
     ],
+    "cards": {
+      "ctaRoute": "Ver la ruta",
+      "ctaBoulder": "Ver el bloque",
+      "ctaEquipos": "Ver equipos",
+      "ctaSection": "Explorar",
+      "ctaLink": "Ir a la página"
+    },
     "placeholder": "Conversa con Mr. Gaque...",
     "footer": "Camping El Higuerón",
     "tooltip": {

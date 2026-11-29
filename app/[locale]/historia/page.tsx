@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation"
 import Image from "next/image"
 import { Construction, ImageIcon, Trees, Sparkles } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
@@ -14,6 +15,10 @@ type Props = {
 export default async function HistoriaPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
+  // OCULTO (borrador en construccion): la pagina de historia aun no esta lista
+  // para el publico. Se devuelve 404 en todas las locales hasta que se recopile
+  // y verifique la memoria historica del lugar. Ver system_architecture.md.
+  notFound()
   const t = await getTranslations("Historia")
   const tPanel = await getTranslations("Panel")
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect, FormEvent } from "react"
+import Image from "next/image"
 import {
   Send,
   X,
@@ -11,15 +12,20 @@ import {
   Mountain,
   MapPin,
   CalendarCheck,
+  ArrowRight,
 } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import { Link } from "@/i18n/navigation"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
+import type { ChatCard } from "@/lib/chat/types"
 
 interface Message {
   role: "user" | "model"
   parts: { text: string }[]
+  /** Tarjetas visuales resueltas por el servidor para esta respuesta. */
+  cards?: ChatCard[]
 }
 
 const AUTO_OPEN_HASH = "gaque"
@@ -128,7 +134,8 @@ export function ChatBot() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: userMessage,
-          history: messages,
+          // History stays text-only; cards are display attachments, not context.
+          history: messages.map(({ role, parts }) => ({ role, parts })),
           locale,
           sessionId: sessionIdRef.current,
           privacyConsent,
@@ -137,7 +144,18 @@ export function ChatBot() {
 
       const data = await response.json()
       if (response.ok && data.text) {
-        setMessages((prev) => [...prev, { role: "model", parts: [{ text: data.text }] }])
+        const cards: ChatCard[] = Array.isArray(data.cards)
+          ? data.cards.filter(
+              (card: Partial<ChatCard>) =>
+                typeof card?.id === "string" &&
+                typeof card?.href === "string" &&
+                typeof card?.title === "string",
+            )
+          : []
+        setMessages((prev) => [
+          ...prev,
+          { role: "model", parts: [{ text: data.text }], cards },
+        ])
       } else {
         const errMsg = data.error || t("errors.unexpected")
         setMessages((prev) => [
@@ -257,6 +275,39 @@ export function ChatBot() {
                       {msg.parts[0].text}
                     </ReactMarkdown>
                   </div>
+                  {msg.role === "model" && msg.cards && msg.cards.length > 0 && (
+                    <div className="mt-3 space-y-2.5">
+                      {msg.cards.map((card) => (
+                        <Link
+                          key={card.id}
+                          href={card.href}
+                          aria-label={`${card.ctaLabel}: ${card.title}`}
+                          className="group block overflow-hidden rounded-xl border border-stone-100 bg-white shadow-sm transition-shadow hover:shadow-md"
+                        >
+                          {card.imageUrl ? (
+                            <div className="relative aspect-[16/9] w-full overflow-hidden">
+                              <Image
+                                src={card.imageUrl}
+                                alt={card.imageAlt}
+                                fill
+                                sizes="(min-width: 640px) 300px, calc(100vw - 7rem)"
+                                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                              />
+                            </div>
+                          ) : null}
+                          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                            <span className="min-w-0 truncate text-xs font-semibold text-stone-800">
+                              {card.title}
+                            </span>
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors group-hover:bg-emerald-700">
+                              {card.ctaLabel}
+                              <ArrowRight size={12} aria-hidden />
+                            </span>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

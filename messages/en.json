@@ -2450,6 +2450,13 @@
       "Available climbing routes",
       "How do I get to El Higuerón?"
     ],
+    "cards": {
+      "ctaRoute": "View the route",
+      "ctaBoulder": "View the block",
+      "ctaEquipos": "View gear",
+      "ctaSection": "Explore",
+      "ctaLink": "Open the page"
+    },
     "placeholder": "Chat with Mr. Gaque...",
     "footer": "Camping El Higuerón",
     "tooltip": {

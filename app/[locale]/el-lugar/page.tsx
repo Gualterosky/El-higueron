@@ -197,9 +197,6 @@ export default async function ElLugarPage({ params }: Props) {
               <p className="mb-8 text-lg leading-relaxed text-muted-foreground">
                 {t("history.description")}
               </p>
-              <Button asChild className="bg-forest text-white hover:bg-forest/90">
-                <Link href="/historia">{t("history.cta")}</Link>
-              </Button>
             </div>
           </div>
         </div>

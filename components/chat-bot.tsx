@@ -24,6 +24,7 @@ import type { ChatCard } from "@/lib/chat/types"
 interface Message {
   role: "user" | "model"
   parts: { text: string }[]
+  isError?: boolean
   /** Tarjetas visuales resueltas por el servidor para esta respuesta. */
   cards?: ChatCard[]
 }
@@ -135,7 +136,9 @@ export function ChatBot() {
         body: JSON.stringify({
           message: userMessage,
           // History stays text-only; cards are display attachments, not context.
-          history: messages.map(({ role, parts }) => ({ role, parts })),
+          history: messages
+            .filter((entry) => !entry.isError)
+            .map(({ role, parts }) => ({ role, parts })),
           locale,
           sessionId: sessionIdRef.current,
           privacyConsent,
@@ -159,9 +162,11 @@ export function ChatBot() {
       } else {
         const errMsg = data.error || t("errors.unexpected")
         setMessages((prev) => [
+          ...prev,
           {
             role: "model",
             parts: [{ text: `${t("errors.prefix")} ${errMsg}` }],
+            isError: true,
           },
         ])
       }
@@ -169,7 +174,7 @@ export function ChatBot() {
       console.error("Chat error:", error)
       setMessages((prev) => [
         ...prev,
-        { role: "model", parts: [{ text: t("errors.connection") }] },
+        { role: "model", parts: [{ text: t("errors.connection") }], isError: true },
       ])
     } finally {
       setIsLoading(false)
@@ -329,18 +334,20 @@ export function ChatBot() {
           </div>
 
           <form onSubmit={handleSubmit} className="shrink-0 p-3.5 bg-white border-t border-stone-100">
-            <div className="mb-2 max-h-28 overflow-y-auto">
-              <PrivacyConsentField
-                id="chatPrivacyConsent"
-                purpose="chat"
-                checked={privacyConsent}
-                onChange={(checked) => {
-                  setPrivacyConsent(checked)
-                  if (checked) setConsentError(null)
-                }}
-                error={consentError ?? undefined}
-              />
-            </div>
+            {messages.length === 0 && (
+              <div className="mb-2 max-h-28 overflow-y-auto">
+                <PrivacyConsentField
+                  id="chatPrivacyConsent"
+                  purpose="chat"
+                  checked={privacyConsent}
+                  onChange={(checked) => {
+                    setPrivacyConsent(checked)
+                    if (checked) setConsentError(null)
+                  }}
+                  error={consentError ?? undefined}
+                />
+              </div>
+            )}
             <div className="relative flex items-center">
               <input
                 ref={inputRef}
@@ -352,7 +359,7 @@ export function ChatBot() {
               />
               <button
                 type="submit"
-                disabled={!input.trim() || isLoading}
+                disabled={!input.trim() || isLoading || !privacyConsent}
                 className="absolute right-1.5 p-2 bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md active:scale-95 cursor-pointer"
               >
                 {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}

@@ -212,6 +212,29 @@ export function getChatCardsCatalog(locale: ChatLocale): CatalogEntry[] {
   return catalog
 }
 
+/** Up-to-date route facts for the answer prompt. The legacy memory file has
+ *  some lengths/bolt counts that disagree with the actual route pages. */
+export function buildChatClimbingFacts(locale: ChatLocale): string {
+  const msgs: Messages = locale === "en" ? enMessages : esMessages
+  const unknown = locale === "en" ? "not recorded" : "por definir"
+  const names = new Map(getChatCardsCatalog(locale).map(({ id, title }) => [id, title]))
+
+  const routes = MURO_ROUTES.map((route) => {
+    const title = names.get(`route-${route.id.toLowerCase()}`) ?? route.id
+    return `${route.id} ${title}: ${route.level}, ${route.height === "Por definir" ? unknown : route.height}, ${route.anchors === "Por definir" ? unknown : route.anchors} ${locale === "en" ? "bolts" : "chapas"}`
+  })
+  const blocks = BOULDERS.map((block) => {
+    const meta = at(msgs.BoulderRoute, block.id) as { problems?: { name?: string }[] } | undefined
+    const problems = block.problems.map((problem, i) => {
+      const name = str(meta?.problems?.[i]?.name) ?? problem.id
+      return `${name} (${problem.level})`
+    })
+    return `${block.id} ${names.get(`boulder-${block.id.toLowerCase()}`) ?? block.id}: ${problems.join(", ")}`
+  })
+
+  return [...routes, ...blocks].join("\n")
+}
+
 function ctaLabelFor(kind: CardKind, msgs: Messages): string {
   switch (kind) {
     case "route":

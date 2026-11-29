@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
+  buildChatClimbingFacts,
   buildCardsCatalogPrompt,
   getChatCardsCatalog,
   MAX_CHAT_CARDS,
@@ -76,4 +77,13 @@ test("hidden sections are filtered from cards and from the model-facing catalog"
 
   // Non-hideable destinations (contacto, el-lugar) always survive.
   assert.equal(resolveChatCards(["sec-contacto"], "es", HIDE_MURO).length, 1)
+})
+
+test("the answer prompt uses current route facts instead of outdated knowledge-file facts", () => {
+  const es = buildChatClimbingFacts("es")
+  const en = buildChatClimbingFacts("en")
+  assert.match(es, /MBS01 Jugo de Sangre: 5\.10c, por definir, por definir chapas/)
+  assert.match(en, /MBS01 Jugo de Sangre: 5\.10c, not recorded, not recorded bolts/)
+  assert.match(es, /BLDR01 Primer Paso: Mi Primer Pegue \(V0\), Gateo \(V0\)/)
+  assert.match(en, /BLDR04 El dado: .*Sálgale \(V8\)/)
 })

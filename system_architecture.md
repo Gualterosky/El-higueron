@@ -917,12 +917,16 @@ Notas:
 components/chat-bot.tsx (client) → POST /api/chat
    ▼
 app/api/chat/route.ts
-   │ valida longitud de mensaje y recorta el historial (MAX_MESSAGE_LENGTH,
-   │ MAX_HISTORY_MESSAGES)
+   │ lib/chat/request.ts::validateChatRequest valida consentimiento,
+   │ longitud/formato de mensaje, sesión e historial; descarta entradas
+   │ inválidas y roles no permitidos antes de llamar al proveedor
    │ getSystemInstructions(locale, prices) — lee public/Memoria_Camping_El_Higueron*.md
    │   una sola vez por locale y lo cachea en memoria (knowledgeCache);
    │   consulta tarifas actuales con getSiteSettings() por petición y las
    │   agrega al prompt (ver sección 6.1), nunca cachea tarifas en el archivo
+   │   + buildChatClimbingFacts(locale) añade grados/longitudes/chapas y
+   │     problemas de boulder vigentes desde lib/muro/routes.ts,
+   │     lib/boulder/boulders.ts y messages/*.json
    │ getOpenAiClient() — cliente OpenAI singleton (no se recrea por request)
    │ Promise.all([
    │   chat.completions.create(CHAT_MODEL)         — respuesta en texto,
@@ -935,7 +939,9 @@ app/api/chat/route.ts
    │   SOLO contra el catálogo curado; descarta ids desconocidos, duplicados
    │   y secciones ocultas (site_settings.hiddenSections). El modelo nunca
    │   puede inyectar URLs, imágenes ni HTML.
-   │ logChatMessage() — best-effort, nunca rompe la respuesta al usuario
+   │ await logChatMessage() — upsert de sesión + insert de mensaje,
+   │   best-effort, nunca rompe la respuesta al usuario; se espera antes
+   │   de cerrar la petición en serverless
    ▼
 Neon Postgres: chatSession / chatMessage
    ▲
@@ -972,8 +978,9 @@ resuelve en el servidor contra el catálogo curado
 Otras reglas: deduplicación por `href` (una tarjeta de categoría y la sección
 genérica no duplican `/equipos`), filtro por `hiddenSections` (las secciones
 ocultas tampoco aparecen en el listado que ve el modelo), el historial que se
-envía a OpenAI sigue siendo solo texto (las tarjetas son adornos de UI, no
-contexto) y `chatMessage.botResponse` guarda únicamente el texto — sin
+envía a OpenAI sigue siendo solo texto de mensajes reales (ni tarjetas ni
+mensajes de error locales se reenvían al modelo) y `chatMessage.botResponse`
+guarda únicamente el texto — sin
 migración de BD. `ChatCard` (tipos compartidos API↔cliente) vive en
 `lib/chat/types.ts`; CTAs localizados en `messages/*.json::Chat.cards`. Tests
 de catálogo/resolución: `lib/chat/interactive-content.test.ts`
@@ -982,6 +989,59 @@ de catálogo/resolución: `lib/chat/interactive-content.test.ts`
 Los mensajes de error devueltos al navegador son genéricos (`chatErrors`
 localizados); no se reenvían mensajes internos de la API de OpenAI ni stack
 traces al cliente.
+
+**Aviso de consentimiento en el chat:** `components/chat-bot.tsx` muestra
+`PrivacyConsentField` solo antes del primer mensaje de la conversación actual.
+El botón de envío permanece deshabilitado hasta marcar el check, y el
+`handleSubmit` también impide enviar mediante Enter sin autorización. Tras
+enviar el primer mensaje autorizado, el aviso se oculta; el estado
+`privacyConsent` permanece en `true` para los siguientes turnos (el cliente
+lo envía en cada petición y `validateChatRequest` lo exige siempre). Al
+recargar la página comienza una conversación visual nueva y el check vuelve
+a aparecer desmarcado. No se almacena el consentimiento en el navegador.
+
+### 8.1 Auditoría de bugs de ejecución (2026-11-29)
+
+- **Configuración no detectable con `lint`/`build`:** `OPENAI_API_KEY` puede
+  estar declarada pero vacía en `.env.local`. Si falta en el servidor,
+  `/api/chat` registra un aviso sin revelar el secreto y devuelve 503 con
+  mensaje público genérico. Se requiere una clave real en `.env.local` para
+  `pnpm dev` (reiniciar el servidor al cambiarla) y en las variables del
+  entorno correspondiente de Vercel; nunca `NEXT_PUBLIC_OPENAI_API_KEY` ni
+  una clave en el repositorio. No se prueba la autenticación del proveedor
+  con una clave real desde los tests.
+- **Errores que se confundían:** los mensajes vacíos, demasiado largos y
+  solicitudes inválidas no indican ya incorrectamente que falta una clave;
+  `lib/chat/request.ts` devuelve error/estado específico en ES/EN, limita el
+  historial y descarta entradas malformadas sin provocar un 500. La UI agrega
+  el error sin borrar los mensajes previos; estos errores no entran en el
+  historial enviado a OpenAI en el siguiente turno. El estado de la UI ya no
+  promete "en línea" si el proveedor está sin configurar.
+- **Errores del proveedor y tiempo de espera:** el chat público ya no muestra
+  detalles de cuota/facturación ni de credenciales inválidas (solo los logs
+  privados del servidor lo hacen). La selección secundaria de tarjetas tiene
+  timeout de 5 s sin reintentos para no retener la respuesta principal por
+  un servicio lento; la respuesta principal tiene timeout de 30 s y un
+  reintento como máximo. Una tarjeta que falle se omite sin perder el texto.
+- **Persistencia:** antes se hacía `select` de la sesión seguido de `insert`
+  sin conflicto y se lanzaba el log con `void`; dos mensajes concurrentes
+  podían competir por la misma PK y un proceso serverless podía terminar sin
+  esperar el log. Ahora hay un upsert de sesión con `onConflictDoUpdate`
+  seguido de la inserción de mensaje, y se espera el guardado best-effort
+  antes de responder. No son una transacción; un fallo entre ambos pasos
+  aún puede dejar una sesión sin mensaje. No cambia el esquema de datos.
+- **Hechos desactualizados en la memoria:** algunos largos/chapas de
+  `public/Memoria_Camping_El_Higueron*.md` difieren de las fichas de rutas
+  actuales (p. ej., MBS01 está "Por definir" en `MURO_ROUTES`). El prompt
+  coloca datos vigentes al final y aclara que prevalecen sobre los de la
+  memoria; tarifas de ingreso siguen viniendo de `site_settings` y el
+  precio/stock de renta no se promete desde la memoria. Tests puros:
+  `lib/chat/request.test.ts` y `lib/chat/interactive-content.test.ts`.
+- **Pendiente operativo:** el endpoint de chat es público y no tiene límite
+  de solicitudes persistente; con una clave configurada, puede consumir cuota
+  por abuso. No agregar un límite solo en memoria del proceso (no funciona
+  entre instancias serverless): requiere infraestructura compartida o una
+  política de rate limiting definida antes de implementarlo.
 
 ---
 

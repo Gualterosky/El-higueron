@@ -2439,7 +2439,7 @@
   },
   "Chat": {
     "name": "Mr. Gaque",
-    "status": "Asesor · en línea",
+    "status": "Asistente virtual",
     "welcome": {
       "title": "¡Hola! Soy Mr. Gaque",
       "body": "Tu asesor en Camping El Higuerón. ¿En qué rincón de la montaña te gustaría perderte hoy?"
@@ -2473,11 +2473,11 @@
       "connection": "No se pudo conectar con el servidor. Por favor revisa tu conexión."
     },
     "api": {
+      "invalidRequest": "No se pudo leer la solicitud. Inténtalo de nuevo.",
       "privacyRequired": "Autoriza el tratamiento de datos antes de enviar el mensaje.",
-      "missingKey": "API Key de OpenAI no configurada. Por favor, añade OPENAI_API_KEY a tus variables de entorno.",
-      "unavailable": "El servicio de chat no está disponible en este momento.",
-      "quota": "Has agotado tu cuota de OpenAI. Por favor, revisa tu plan y facturación.",
-      "invalidKey": "La API Key de OpenAI no es válida o ha expirado."
+      "invalidMessage": "Escribe un mensaje antes de enviarlo.",
+      "tooLong": "Tu mensaje es demasiado largo (máximo 2000 caracteres).",
+      "unavailable": "El servicio de chat no está disponible en este momento."
     }
   },
   "PostReply": {

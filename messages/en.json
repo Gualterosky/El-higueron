@@ -2439,7 +2439,7 @@
   },
   "Chat": {
     "name": "Mr. Gaque",
-    "status": "Advisor · online",
+    "status": "Virtual assistant",
     "welcome": {
       "title": "Hi! I'm Mr. Gaque",
       "body": "Your advisor at Camping El Higuerón. Which corner of the mountain would you like to get lost in today?"
@@ -2473,11 +2473,11 @@
       "connection": "Could not connect to the server. Please check your connection."
     },
     "api": {
+      "invalidRequest": "We couldn't read your request. Please try again.",
       "privacyRequired": "Authorize data processing before sending your message.",
-      "missingKey": "OpenAI API key not configured. Please add OPENAI_API_KEY to your environment variables.",
-      "unavailable": "The chat service is not available at this time.",
-      "quota": "You have exhausted your OpenAI quota. Please check your plan and billing.",
-      "invalidKey": "The OpenAI API key is invalid or has expired."
+      "invalidMessage": "Write a message before sending it.",
+      "tooLong": "Your message is too long (maximum 2000 characters).",
+      "unavailable": "The chat service is not available at this time."
     }
   },
   "PostReply": {

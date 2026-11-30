@@ -3068,40 +3068,50 @@
     "refunds": {
       "title": "Cancellations and refunds",
       "description": "How to let us know your plans have changed and your rights if a payment must be returned.",
+      "updated": "Last updated: November 30, 2026",
       "sections": [
         {
           "heading": "Requests without website payments",
           "paragraphs": [
-            "The camping form only requests availability: it collects no payment or deposit and does not automatically confirm a booking. If you have paid nothing, there is no money to refund. An email summary acknowledges receipt of the request, not a confirmed space.",
+            "The camping form only requests availability: it collects no payment or deposit and does not automatically conclude or confirm a lodging contract. If you have paid nothing, there is no money to refund. A pre-booking email acknowledges receipt of the request, not a confirmed space. A pending request alone does not give rise to a statutory withdrawal right, which applies to contracts in the circumstances set by law.",
             "If your request is pending or your space was confirmed and you cannot attend, contact us using the email or phone below, with your name and arrival date."
           ]
         },
         {
           "heading": "Cancellation notice and rescheduling",
           "paragraphs": [
-            "Please let us know at least 24 hours ahead if you can, so the space can be offered to someone else. A new date may be arranged if available. This notice is an operational request, not an automatic cancellation fee.",
-            "If a payment or deposit was agreed through another channel, request and keep the conditions in writing. We do not impose made-up percentages or deductions here; any no-show charge depends on the circumstances and agreement required by Article 65 of Colombia's Law 300 of 1996."
+            "Please let us know at least 24 hours ahead if you can, so the space can be offered to someone else. A new date may be considered subject to availability. This notice is an operational request, not a statutory deadline or an automatic cancellation fee.",
+            "If you agree to a deposit or payment through another channel, request and keep its terms in writing before contracting. This page does not set percentages or automatic deductions: any no-show, cancellation, or deposit charge must relate to an agreed service, be clearly disclosed, and comply with applicable law. Article 65 of Colombia's Law 300 of 1996 concerns no-shows for agreed services, not merely submitting a request."
           ]
         },
         {
-          "heading": "Non-performance and consumer rights",
+          "heading": "Non-performance and overbooking",
           "paragraphs": [
-            "If the provider fails to deliver an agreed tourism service in whole or part, Article 63 of Law 300 of 1996 lets the visitor choose an equivalent service or reimbursement or compensation for the undelivered service as applicable. Overbooking is also subject to specific protections.",
-            "Distance contracts may grant statutory withdrawal rights subject to the requirements and exceptions in Article 47 of Law 1480 of 2011; the general statutory period is five working days from the service contract, where applicable. Where e-commerce withdrawal applies, Law 2439 of 2024 provides up to 15 calendar days for returning the money, subject to its conditions. The 24-hour notice request is not a withdrawal deadline."
+            "If the provider fails to deliver an offered or agreed tourism service in whole or part, Articles 63 and 64 of Colombia's Law 300 of 1996 give the tourist, including in cases of overbooking, the choice of another service of the same quality or reimbursement or compensation for the agreed price of the undelivered service. If the provider cannot deliver an equivalent service itself, the law requires it to contract one from a third party at its expense.",
+            "If we cannot provide a service already agreed, we will inform you without delay to address the applicable legal options. A request still pending, without a contract or payment, is not the same as a confirmed and paid service and does not by itself create an amount to refund."
+          ]
+        },
+        {
+          "heading": "Withdrawal rights and time limits",
+          "paragraphs": [
+            "The withdrawal right in Article 47 of Colombia's Law 1480 of 2011 applies only to contracts made under the circumstances specified there, subject to its exceptions; for example, it does not apply if the service has already begun with the consumer's agreement. A specified lodging date alone is not a listed exception. Where withdrawal applies to services, the general period to exercise it is five working days from the conclusion of the contract. The request for 24 hours' cancellation notice does not shorten that period.",
+            "If you validly exercise withdrawal and have paid, Article 3 of Law 2439 of 2024, as interpreted by Colombia's Constitutional Court in Decision C-192 of 2026, sets a maximum of 15 calendar days to refund the money from when you exercised the right and fulfilled the applicable obligations, such as providing the information needed for a refund. That time limit covers every contracting method under Article 47, not just e-commerce.",
+            "For e-commerce transactions that actually take place, Law 2439 of 2024 also provides, where the conditions of its Article 4 are met, a refund within 15 calendar days if the contract is terminated because the purchased product is unavailable or its delivery deadline is exceeded. This does not automatically apply to an initial request without a contract. For refunds covered by that law, Article 5 requires using the payment method you prefer."
           ]
         },
         {
           "heading": "How to request a refund",
           "paragraphs": [
-            "If you actually made an agreed payment outside the website, contact us with your name, booking date, proof of payment, payment method, and reason for your request. We will review the agreement, the service, and the applicable legal rights and reply through your chosen channel. We will not ask for passwords or full card details.",
+            "If you made an agreed payment outside the website, contact us with your name, booking date, proof of payment, payment method, and reason for your request; state your preferred refund method where applicable. We will review the agreement, the service, and the applicable legal rights and reply through your chosen channel. We will not ask for passwords or full card details.",
             "If we add a deposit or online payment gateway in the future, we will publish clear, specific conditions before collecting payment. New conditions do not replace existing statutory rights."
           ]
         }
       ],
       "sources": [
-        { "label": "Law 300 of 1996 — Articles 63-65", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
+        { "label": "Law 300 of 1996 — Articles 63-65 (Foreign Ministry)", "url": "https://www.cancilleria.gov.co/normograma/compilacion/docs/ley_0300_1996.htm" },
         { "label": "Law 1480 of 2011 — withdrawal and consumer protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
-        { "label": "Law 2439 of 2024 — e-commerce refunds", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" }
+        { "label": "Law 2439 of 2024 — e-commerce refunds", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" },
+        { "label": "Decision C-192 of 2026 — withdrawal refund deadline", "url": "https://www.corteconstitucional.gov.co/relatoria/2026/C-192-26.htm" }
       ]
     }
   }

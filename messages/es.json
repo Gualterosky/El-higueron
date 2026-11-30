@@ -3068,40 +3068,50 @@
     "refunds": {
       "title": "Cancelaciones y reembolsos",
       "description": "Cómo comunicar un cambio de planes y qué derechos te asisten si corresponde devolver un pago.",
+      "updated": "Última actualización: 30 de noviembre de 2026",
       "sections": [
         {
           "heading": "Solicitudes sin cobro en el sitio",
           "paragraphs": [
-            "El formulario de camping únicamente solicita disponibilidad: no cobra, no exige anticipo y no confirma automáticamente. Por tanto, si no has pagado ninguna suma, no hay dinero que reembolsar. El resumen por correo acredita la recepción de la solicitud, no una confirmación de cupo.",
+            "El formulario de camping únicamente solicita disponibilidad: no cobra ni exige anticipo y no celebra ni confirma automáticamente un contrato de hospedaje. Si no has pagado ninguna suma, no hay dinero que reembolsar. El correo de pre-reserva acredita la recepción de la solicitud, no una confirmación de cupo. Una solicitud pendiente no da lugar por sí sola al derecho de retracto, que se refiere a contratos en los supuestos previstos por la ley.",
             "Si tu solicitud está pendiente o tu cupo ya fue confirmado y no podrás asistir, avísanos al correo o teléfono que aparecen al final de esta página, indicando tu nombre y fecha de llegada."
           ]
         },
         {
           "heading": "Aviso de cancelación y reprogramación",
           "paragraphs": [
-            "Te pedimos avisar con al menos 24 horas de antelación si puedes, para ofrecer el cupo a otra persona. Podemos considerar una nueva fecha según la disponibilidad. Este aviso es una recomendación operativa, no una multa automática por cancelar.",
-            "Si en otro canal se acordó un anticipo o un pago, solicita y conserva por escrito las condiciones de ese acuerdo. No aplicaremos aquí porcentajes o retenciones inventados; cualquier cobro por no presentación requiere que se cumplan los supuestos y pactos previstos en el artículo 65 de la Ley 300 de 1996."
+            "Te pedimos avisar con al menos 24 horas de antelación si puedes, para ofrecer el cupo a otra persona. Podemos considerar una nueva fecha según la disponibilidad. Este aviso es una recomendación operativa, no un plazo legal ni una multa automática por cancelar.",
+            "Si acuerdas un anticipo o pago por otro canal, solicita y conserva por escrito las condiciones antes de contratar. Esta página no fija porcentajes ni retenciones automáticas: cualquier cobro por no presentación, cancelación o anticipo debe corresponder a un servicio pactado, estar informado de forma clara y ajustarse a la ley aplicable. El artículo 65 de la Ley 300 de 1996 se refiere a la no presentación a servicios pactados, no al mero envío de una solicitud."
           ]
         },
         {
-          "heading": "Incumplimiento y derechos del consumidor",
+          "heading": "Incumplimiento y sobreventa",
           "paragraphs": [
-            "Si el prestador incumple total o parcialmente un servicio turístico pactado, el artículo 63 de la Ley 300 de 1996 reconoce al turista la elección entre un servicio equivalente o el reembolso o compensación del precio del servicio incumplido, según corresponda. Una sobreventa también tiene reglas de protección propias.",
-            "En los contratos a distancia pueden existir derechos de retracto bajo los requisitos y excepciones del artículo 47 de la Ley 1480 de 2011; el plazo legal general es de cinco días hábiles contados desde la celebración del contrato de servicios, siempre que proceda. En los casos de comercio electrónico en que aplique, la Ley 2439 de 2024 establece hasta 15 días calendario para devolver el dinero conforme a sus condiciones. No confundimos retracto con la recomendación de avisar 24 horas antes."
+            "Si el prestador incumple total o parcialmente un servicio turístico ofrecido o pactado, los artículos 63 y 64 de la Ley 300 de 1996 reconocen al turista, también ante una sobreventa, la elección entre otro servicio de la misma calidad o el reembolso o compensación del precio pactado por el servicio incumplido. Si no es posible prestar uno equivalente, la ley exige contratarlo con un tercero a cargo del prestador.",
+            "Si no podemos prestar un servicio ya acordado, te informaremos sin demora para tramitar las opciones legales que correspondan. Una solicitud aún pendiente, sin contrato ni pago, no equivale a un servicio confirmado y pagado ni genera por sí sola una suma que devolver."
+          ]
+        },
+        {
+          "heading": "Derecho de retracto y plazos",
+          "paragraphs": [
+            "El retracto del artículo 47 de la Ley 1480 de 2011 solo procede para contratos en las modalidades previstas por esa norma y con sus excepciones; por ejemplo, no procede si el servicio ya comenzó con el acuerdo del consumidor. Una fecha de alojamiento determinada no es, por sí sola, una excepción enumerada. Cuando proceda para servicios, el plazo general para ejercerlo es de cinco días hábiles desde la celebración del contrato. La recomendación de avisar 24 horas antes no reduce ese plazo.",
+            "Si ejerciste válidamente el retracto y pagaste, el artículo 3 de la Ley 2439 de 2024, conforme a la Sentencia C-192 de 2026 de la Corte Constitucional, fija un máximo de 15 días calendario para devolver el dinero desde que ejerciste el derecho y cumpliste las obligaciones aplicables, como aportar los datos necesarios para la devolución. Ese plazo cubre todas las modalidades de contratación del artículo 47, no solo el comercio electrónico.",
+            "En las transacciones de comercio electrónico que sí se concreten, la Ley 2439 de 2024 también prevé, cuando se cumplan los supuestos de su artículo 4, la devolución en un máximo de 15 días calendario si se termina el contrato por falta de disponibilidad del producto adquirido o por superar el plazo de entrega. Esto no aplica automáticamente a una solicitud inicial sin contrato. Para las devoluciones cobijadas por esa ley, el artículo 5 dispone que se utilice el medio de pago que prefieras."
           ]
         },
         {
           "heading": "Cómo solicitar una devolución",
           "paragraphs": [
-            "Si efectivamente realizaste un pago acordado fuera del sitio, escríbenos con tu nombre, fecha de reserva, comprobante, medio de pago y motivo de la solicitud. Revisaremos el acuerdo, el servicio y los derechos legales aplicables y te responderemos por el canal indicado. No te pediremos contraseñas ni datos completos de tarjetas.",
+            "Si realizaste un pago acordado fuera del sitio, escríbenos con tu nombre, fecha de reserva, comprobante, medio de pago y motivo de la solicitud; indica el medio de devolución que prefieres cuando corresponda. Revisaremos el acuerdo, el servicio y los derechos legales aplicables y te responderemos por el canal indicado. No te pediremos contraseñas ni datos completos de tarjetas.",
             "Si se incorpora un anticipo o una pasarela en el futuro, publicaremos condiciones claras y específicas antes de cobrar; las condiciones nuevas no sustituyen los derechos que ya reconoce la ley."
           ]
         }
       ],
       "sources": [
-        { "label": "Ley 300 de 1996 — artículos 63 a 65", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
+        { "label": "Ley 300 de 1996 — artículos 63 a 65 (Cancillería)", "url": "https://www.cancilleria.gov.co/normograma/compilacion/docs/ley_0300_1996.htm" },
         { "label": "Ley 1480 de 2011 — retracto y protección al consumidor", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
-        { "label": "Ley 2439 de 2024 — devoluciones en comercio electrónico", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" }
+        { "label": "Ley 2439 de 2024 — devoluciones en comercio electrónico", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" },
+        { "label": "Sentencia C-192 de 2026 — plazo de devolución por retracto", "url": "https://www.corteconstitucional.gov.co/relatoria/2026/C-192-26.htm" }
       ]
     }
   }

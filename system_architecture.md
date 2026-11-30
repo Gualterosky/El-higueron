@@ -2173,6 +2173,34 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   usuarios existe en paneles de admin/staff, pero estas condiciones no
   implementan un sistema nuevo de reportes ni de control de credenciales.
 
+### Cancelaciones y reembolsos (auditoría 2026-11-30)
+
+- `LegalPages.refunds` en `messages/{es,en}.json` tiene fecha propia. El
+  formulario solo crea solicitudes pendientes sin pago, anticipo ni contrato
+  automático; la cancelación de la reserva libera cupo, pero el código no
+  gestiona cobros, devoluciones ni alternativas comerciales. Si se recibe un
+  pago por otro canal, las condiciones pactadas y los derechos deben atenderse
+  manualmente. No presentar la recomendación de avisar con 24 h como plazo de
+  retracto ni como penalidad por sí misma.
+- Los artículos 63, 64 y 65 de la Ley 300/1996 se contrastaron con la
+  compilación oficial de Cancillería: 63 regula incumplimiento de servicios
+  ofrecidos o pactados, 64 la sobreventa y 65 la no presentación a servicios
+  pactados. No extender el 65 a una solicitud aún no contratada ni afirmar
+  que todo cobro por cancelación nace automáticamente de esa norma.
+- El artículo 47 de la Ley 1480/2011 contempla retracto solo bajo sus
+  supuestos y excepciones; la fecha específica de alojamiento NO es por sí
+  sola una excepción enumerada. El plazo general para ejercerlo en servicios
+  es de cinco días hábiles desde el contrato, cuando proceda. La Sentencia
+  C-192/2026 interpretó el artículo 3 de la Ley 2439/2024: el máximo de 15
+  días calendario para devolver dinero tras un retracto válido y las
+  obligaciones correspondientes cubre **todas** las modalidades del
+  artículo 47, no solo comercio electrónico. Para un contrato electrónico
+  efectivo, el artículo 4 prevé otro supuesto de devolución en 15 días por
+  falta de disponibilidad o retraso de la entrega; el artículo 5 reconoce la
+  preferencia del consumidor sobre el medio de devolución dentro de su
+  ámbito. Ni la solicitud sin contrato ni la ausencia de pago generan
+  automáticamente un derecho a recibir un importe.
+
 ### Cookies y contenido de terceros
 
 - `components/external-media-consent.tsx` gestiona elección funcional en
@@ -2204,9 +2232,9 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   almacenamiento, y las afirmaciones sobre terceros, no se validan con
   `pnpm lint` ni con `pnpm build`. Al cambiar cookies, componentes externos o
   analítica, contrastar `messages/{es,en}.json` (`LegalPages.cookies`) con el
-  código y con la documentación vigente de los proveedores. Cookies,
-  privacidad y términos tienen fecha propia; reembolsos conserva la fecha
-  común del 25 de noviembre de 2026.
+  código y con la documentación vigente de los proveedores. Los cuatro
+  documentos legales tienen fecha propia; la fecha común del 25 de noviembre
+  de 2026 solo permanece como respaldo para documentos sin fecha particular.
 
 ### Auditoría y pendientes operativos
 

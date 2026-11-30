@@ -2973,39 +2973,41 @@
     "terms": {
       "title": "Términos y condiciones",
       "description": "Información sobre los servicios turísticos, solicitudes de reserva y condiciones de uso del sitio.",
+      "updated": "Última actualización: 30 de noviembre de 2026",
       "sections": [
         {
           "heading": "Prestador y servicios",
           "paragraphs": [
-            "EL HIGUERON CHOACHI S.A.S. opera Camping El Higuerón en Choachí, Cundinamarca, como prestador de servicios turísticos inscrito en el Registro Nacional de Turismo. El sitio informa sobre camping, escalada, boulder, equipos y actividades de la comunidad; ofrecer información sobre una actividad no implica que esté incluida en la tarifa de camping."
+            "EL HIGUERON CHOACHI S.A.S. opera Camping El Higuerón en Choachí, Cundinamarca, como prestador de servicios turísticos inscrito en el Registro Nacional de Turismo. La tarifa de camping se calcula por persona y noche; la renta de carpa, si se solicita, se cotiza aparte. El sitio también informa sobre escalada, boulder, equipos y actividades de la comunidad, pero esas actividades, el equipo de escalada y otros servicios no están incluidos en el precio de camping salvo indicación expresa. Su disponibilidad y condiciones se informan por separado."
           ]
         },
         {
           "heading": "Solicitudes de reserva",
           "paragraphs": [
             "El formulario de camping envía una SOLICITUD y no cobra ni confirma el alojamiento automáticamente. Si se ha configurado el aforo nocturno, el sistema retiene internamente las plazas mientras la solicitud está pendiente o confirmada; al cancelarla las libera. La retención no es una confirmación comercial ni un contrato: el equipo verifica las condiciones y te confirma por los canales de contacto indicados. Un correo de pre-reserva solo acredita la recepción de la solicitud.",
-            "El resumen del formulario muestra el precio estimado en pesos colombianos según las tarifas vigentes al solicitar, las personas, noches y carpas elegidas. Si la carpa aún no tiene precio definido, este se informa por separado antes de acordar su renta. Si las tarifas cambian mientras completas el formulario, tendrás que revisar el nuevo total y volver a enviar la solicitud."
+            "El resumen muestra un precio estimado en pesos colombianos (COP) para las personas y noches indicadas, y desglosa la renta de carpa si se solicitó y su precio está definido. Si figura «por confirmar», el costo de la carpa no está incluido en el total estimado: no constituye un precio final ni una aceptación de ese costo. La tarifa de ingreso vigente se verifica al enviar la solicitud y queda registrada con ella; si cambia mientras completas el formulario, tendrás que revisar el nuevo total y volver a enviarla.",
+            "Antes de acordar el alojamiento o cualquier cobro, el equipo debe informarte por un canal verificable el precio final en COP, incluidos los impuestos y costos aplicables, qué servicios están incluidos o excluidos, el precio de la carpa si corresponde y las condiciones de pago, cambios y cancelación. Si la carpa figura «por confirmar», su precio debe definirse y aceptarse antes de acordar su renta. La confirmación humana y las condiciones comunicadas son distintas del total estimado mostrado al solicitar."
           ]
         },
         {
           "heading": "Cancelaciones, pagos y reclamaciones",
           "paragraphs": [
-            "Actualmente no recibimos pagos ni anticipos a través de este sitio. Te pedimos avisar si no podrás asistir, preferiblemente con al menos 24 horas de antelación, para liberar el cupo; la reprogramación depende de la disponibilidad. No se aplica una penalidad automática por cancelar desde esta web.",
-            "Cualquier condición de pago o anticipo acordada posteriormente debe informarse de forma clara antes de aceptar el cobro. El derecho de retracto, las garantías y las devoluciones que correspondan por ley no pueden excluirse por estos términos. Consulta la Política de reembolsos y escríbenos para tramitar una solicitud o reclamación."
+            "Actualmente no recibimos pagos ni anticipos a través de este sitio. Si no podrás asistir, te pedimos avisar preferiblemente con al menos 24 horas de antelación para liberar el cupo; es una recomendación, no un plazo legal para cancelar. La reprogramación depende de la disponibilidad. Esta web no cobra automáticamente penalidades por cancelación.",
+            "Toda condición futura de pago, anticipo, reembolso, penalidad o cambio de reserva debe comunicarse de forma clara y verificable antes de que aceptes la contratación; no se aplicará unilateralmente a una solicitud previa. El retracto, las garantías y las devoluciones proceden según los requisitos y excepciones de la ley. El artículo 47 de la Ley 1480 de 2011 no excluye el retracto por el solo hecho de que el alojamiento tenga una fecha definida; debe evaluarse el caso, incluida la modalidad de contratación y si el servicio ya comenzó con tu acuerdo. Consulta la Política de reembolsos y escríbenos para tramitar una solicitud o reclamación."
           ]
         },
         {
           "heading": "Visita y convivencia",
           "paragraphs": [
-            "Sigue las indicaciones de seguridad, cuida el bosque, respeta la convivencia y usa el equipo adecuado para las actividades de montaña. La escalada y el boulder implican riesgos inherentes; estas recomendaciones no limitan los derechos ni las garantías que la ley otorga al consumidor.",
-            "Para el alojamiento se solicitará la información de registro de huéspedes exigida por la normativa turística en el momento correspondiente. Está prohibida la explotación y el abuso sexual de niños, niñas y adolescentes; la legislación colombiana sanciona estas conductas."
+            "Sigue las indicaciones de seguridad, cuida el bosque y respeta la convivencia. La escalada, el boulder y otras actividades de montaña implican riesgos: evalúa tu condición física, experiencia, equipo y condiciones climáticas. Según la actividad, puede ser necesario contar con guía, autorización o cumplir normas específicas; la información de este sitio no garantiza supervisión, disponibilidad ni resultados. Ninguna recomendación o exclusión de responsabilidad limita los derechos y garantías imperativos del consumidor.",
+            "Para alojarte se diligenciará la Tarjeta de Registro de Alojamiento y la información exigida por la normativa turística vigente, en el sistema dispuesto por el Gobierno; esos datos no se piden en la solicitud inicial de esta web. Está prohibida la explotación y el abuso sexual de niños, niñas y adolescentes; la legislación colombiana sanciona estas conductas."
           ]
         },
         {
           "heading": "Contenido aportado y cuenta",
           "paragraphs": [
-            "Puedes enviar reseñas, comentarios, planes y medios propios sujetos a moderación; evita información ilícita, engañosa o de terceros sin permiso. En Comunidad, el contacto solo se publica después de autorizar específicamente esa divulgación. El envío de contenido no crea por sí mismo una reserva ni un contrato de hospedaje.",
-            "Protege tus credenciales y comunícanos accesos no autorizados. Tus datos se tratan según la Política de privacidad y las preferencias de contenido externo se explican en la Política de cookies."
+            "Puedes enviar reseñas, comentarios, planes y medios propios sujetos a moderación. Eres responsable de que el contenido sea veraz y lícito; no publiques material ilícito, difamatorio, discriminatorio, que vulnere derechos de terceros o que sexualice a menores. Podemos ocultar o retirar contenido que incumpla estas reglas, sin perjuicio de los derechos legales de sus autores. En Comunidad, el contacto solo se publica después de autorizar específicamente esa divulgación. Publicar contenido no crea una reserva ni un contrato de hospedaje.",
+            "La cuenta es personal e intransferible: mantén confidenciales tus credenciales e infórmanos de inmediato si detectas un acceso no autorizado. Tus datos se tratan según la Política de privacidad y las preferencias de contenido externo se explican en la Política de cookies."
           ]
         }
       ],

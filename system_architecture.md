@@ -2152,6 +2152,27 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   extremos. No presentar esta actualización de texto como prueba de su
   ejecución operativa.
 
+### Términos y condiciones (auditoría 2026-11-30)
+
+- `LegalPages.terms` en `messages/{es,en}.json` tiene fecha propia y distingue
+  solicitud, retención provisional de aforo y confirmación comercial. El
+  total de `calcReservationTotals` excluye carpas con precio por confirmar;
+  la tarifa de ingreso se captura al solicitar, pero ni el panel de
+  confirmación ni `change_camping_reservation` exigen registrar una oferta
+  final en COP con impuestos, extras y condiciones aceptadas. El operador
+  debe comunicarla antes de contratar o cobrar; el texto legal no sustituye
+  ese procedimiento, que sigue siendo un pendiente operativo.
+- **Retracto:** el artículo 47 de la Ley 1480/2011 no enumera la fecha
+  específica del alojamiento como excepción autónoma. Verificar la modalidad
+  de contratación, plazos y excepciones legales (p. ej. servicio ya iniciado
+  con acuerdo del consumidor) caso por caso; no prometer retracto universal
+  ni denegarlo automáticamente por la fecha. Las 24 h son solo una solicitud
+  operativa, no un plazo de retracto ni una multa de cancelación.
+- La Tarjeta de Registro de Alojamiento corresponde al hospedaje y no se
+  recopila en el formulario inicial. La moderación de contenido aportado por
+  usuarios existe en paneles de admin/staff, pero estas condiciones no
+  implementan un sistema nuevo de reportes ni de control de credenciales.
+
 ### Cookies y contenido de terceros
 
 - `components/external-media-consent.tsx` gestiona elección funcional en
@@ -2183,9 +2204,9 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   almacenamiento, y las afirmaciones sobre terceros, no se validan con
   `pnpm lint` ni con `pnpm build`. Al cambiar cookies, componentes externos o
   analítica, contrastar `messages/{es,en}.json` (`LegalPages.cookies`) con el
-  código y con la documentación vigente de los proveedores. Las políticas
-  de cookies y privacidad tienen fecha propia; términos y reembolsos conservan
-  la fecha común del 25 de noviembre de 2026.
+  código y con la documentación vigente de los proveedores. Cookies,
+  privacidad y términos tienen fecha propia; reembolsos conserva la fecha
+  común del 25 de noviembre de 2026.
 
 ### Auditoría y pendientes operativos
 

@@ -2973,39 +2973,41 @@
     "terms": {
       "title": "Terms and Conditions",
       "description": "Information about tourism services, reservation requests, and conditions for using this site.",
+      "updated": "Last updated: November 30, 2026",
       "sections": [
         {
           "heading": "Provider and services",
           "paragraphs": [
-            "EL HIGUERON CHOACHI S.A.S. operates Camping El Higuerón in Choachí, Cundinamarca, as a tourism provider registered with Colombia's National Tourism Registry. The site provides information about camping, climbing, bouldering, equipment, and community activities. Mentioning an activity does not mean it is included in the camping rate."
+            "EL HIGUERON CHOACHI S.A.S. operates Camping El Higuerón in Choachí, Cundinamarca, as a tourism provider registered with Colombia's National Tourism Registry. The camping rate is calculated per person per night; tent rental, if requested, is quoted separately. The site also describes climbing, bouldering, equipment, and community activities, but these activities, climbing gear, and other services are not included in the camping price unless expressly stated. Their availability and conditions are communicated separately."
           ]
         },
         {
           "heading": "Reservation requests",
           "paragraphs": [
             "The camping form sends a REQUEST: it does not collect payment or automatically confirm a stay. If nightly capacity has been configured, places are held internally while a request is pending or confirmed, and released on cancellation. This internal hold is neither a commercial confirmation nor a contract: our team checks conditions and contacts you to confirm. A pre-booking email only acknowledges receipt.",
-            "The form displays an estimated total in Colombian pesos based on current rates, guests, nights, and selected tents. If a tent rental has no listed price yet, we will inform you separately before agreeing to it. If a rate changes while you complete the form, you must review the new total and submit again."
+            "The summary shows an estimated price in Colombian pesos (COP) for the stated guests and nights, and itemizes tent rental if requested and priced. If it says 'to be confirmed', the tent cost is excluded from the estimated total: this is neither a final price nor acceptance of that cost. The current entry rate is checked when you submit the request and recorded with it; if it changes while you fill out the form, you must review the new total and submit again.",
+            "Before agreeing to lodging or any charge, our team must inform you through a verifiable channel of the final price in COP, including applicable taxes and costs, what services are included or excluded, the tent price if applicable, and payment, change, and cancellation terms. If the tent price is 'to be confirmed', it must be established and accepted before you agree to rent it. Human confirmation and the terms communicated are distinct from the estimate shown when requesting."
           ]
         },
         {
           "heading": "Cancellations, payments, and complaints",
           "paragraphs": [
-            "We currently do not accept payments or deposits through this site. If you cannot come, please let us know preferably at least 24 hours in advance so we can release the space; rescheduling depends on availability. This website does not automatically charge a cancellation penalty.",
-            "Any payment or deposit conditions agreed later must be made clear before collecting funds. Statutory withdrawal, guarantees, and refunds cannot be excluded by these terms. Read the Refund Policy and contact us to submit a request or complaint."
+            "We currently do not accept payments or deposits through this site. If you cannot come, please tell us preferably at least 24 hours ahead so we can release the space; this is a recommendation, not a statutory cancellation deadline. Rescheduling depends on availability. This website does not automatically charge cancellation penalties.",
+            "Any future payment, deposit, refund, penalty, or booking-change terms must be communicated clearly and verifiably before you agree to contract; they will not be imposed unilaterally on an earlier request. Withdrawal, guarantees, and refunds apply under the requirements and exceptions set by law. Article 47 of Colombia's Law 1480 of 2011 does not exclude withdrawal solely because lodging is booked for a specific date; each case must be assessed, including how the contract was made and whether the service has already begun with your agreement. Read the Refund Policy and contact us with any request or complaint."
           ]
         },
         {
           "heading": "Your visit and shared space",
           "paragraphs": [
-            "Follow safety guidance, look after the forest, respect other visitors, and use appropriate mountain gear. Climbing and bouldering involve inherent risks; these recommendations do not limit consumers' statutory rights or guarantees.",
-            "The guest information required by tourism rules will be requested at the appropriate time for lodging. Sexual exploitation and abuse of children and adolescents are prohibited and punishable under Colombian law."
+            "Follow safety guidance, look after the forest, and respect other visitors. Climbing, bouldering, and other mountain activities carry risks: assess your physical condition, experience, gear, and the weather. Depending on the activity, a guide, authorization, or specific rules may apply; this site's information does not guarantee supervision, availability, or outcomes. No recommendation or disclaimer limits mandatory consumer rights and guarantees.",
+            "For lodging, the Accommodation Registration Card (Tarjeta de Registro de Alojamiento) and information required by current tourism rules will be completed in the government-designated system; these details are not requested in this website's initial booking form. Sexual exploitation and abuse of children and adolescents are prohibited and punishable under Colombian law."
           ]
         },
         {
           "heading": "User content and accounts",
           "paragraphs": [
-            "You may submit reviews, comments, plans, and your own media, subject to moderation; avoid unlawful, misleading content or third-party materials without permission. On Community, contact details are shared only after separate authorization. Submitting content does not itself create a booking or lodging contract.",
-            "Protect your login details and tell us about unauthorized access. Your data is handled under the Privacy Policy; external content preferences are described in the Cookie Policy."
+            "You may submit reviews, comments, plans, and your own media, subject to moderation. You are responsible for the accuracy and legality of your content; do not post unlawful, defamatory, discriminatory material, content that infringes others' rights, or material sexualizing minors. We may hide or remove content that breaches these rules, subject to authors' legal rights. On Community, contact details are shared only after separate authorization. Posting content does not create a booking or lodging contract.",
+            "Your account is personal and non-transferable: keep your login details confidential and notify us immediately if you detect unauthorized access. Your data is handled under the Privacy Policy; external content preferences are described in the Cookie Policy."
           ]
         }
       ],

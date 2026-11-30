@@ -2521,9 +2521,13 @@ schedule se active en Production tras desplegar código y secreto. Google
 Calendar está deliberadamente apagado con `GOOGLE_CALENDAR_ENABLED=false` por defecto;
 las reservas nuevas figuran `skipped` aunque en el futuro se agreguen credenciales,
 hasta que el interruptor se active tras la validación controlada.
-`pnpm build` se repitió después de migrar y de fijar el aforo en 30:
-compiló, completó TypeScript y generó rutas sin los anteriores errores
-de columna ausente.
+`pnpm build` se repitió después de migrar, fijar el aforo en 30 y desactivar
+Calendar: compiló, completó TypeScript y generó las 132 páginas estáticas sin
+errores de columna, Resend, Calendar o prerender. Además se sirvió ese build
+localmente en puerto aislado: `/es` y `/es/reservas` respondieron 200 y
+`/api/cron/reservation-sync` respondió 401 sin `CRON_SECRET`, como corresponde.
+Esa verificación no sustituye configurar correctamente las variables de Vercel
+Production ni una prueba con datos reales controlados tras desplegar.
 Política/condiciones deben pasar revisión legal del responsable. La
 disponibilidad de carpas por fecha y protección antibots/rate limit del
 formulario siguen pendientes.

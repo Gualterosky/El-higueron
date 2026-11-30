@@ -6,6 +6,8 @@
  */
 
 import { formatCop, type ReservationTotals } from "@/lib/reservas/pricing"
+import esMessages from "@/messages/es.json"
+import enMessages from "@/messages/en.json"
 
 export type EmailLocale = "es" | "en"
 
@@ -97,6 +99,7 @@ type Layout = {
   links?: { label: string; url: string }[]
   button?: { label: string; url: string }
   footer: string
+  list?: { title: string; items: string[] }
 }
 
 function renderLayout(l: Layout): string {
@@ -126,6 +129,9 @@ function renderLayout(l: Layout): string {
   const badge = l.badge
     ? `<span style="display:inline-block;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:bold;letter-spacing:.04em">${escapeHtml(l.badge)}</span>`
     : ""
+  const list = l.list
+    ? `<section style="margin-top:18px"><h2 style="font-size:15px;color:#1f4d3a">${escapeHtml(l.list.title)}</h2><ul style="font-size:13px;line-height:1.7;padding-left:20px">${l.list.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>`
+    : ""
 
   return `<!doctype html><html><body style="margin:0;padding:24px;background:#f5f1e8;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden">
@@ -133,7 +139,7 @@ function renderLayout(l: Layout): string {
 <div style="padding:24px 28px">
 <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#374151">${escapeHtml(l.intro)}</p>
 ${rows ? `<table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb">${rows}</table>` : ""}
-${message}${links}${button}
+${message}${list}${links}${button}
 <p style="margin:28px 0 0;font-size:12px;color:#9ca3af">${escapeHtml(l.footer)}</p>
 </div></div></body></html>`
 }
@@ -386,6 +392,7 @@ export type ReservationEmailData = {
   tentPricePerNight: number | null
   notes: string | null
   totals: ReservationTotals
+  occupancy?: { date: string; booked: number; capacity: number | null; remaining: number | null }[]
 }
 
 function isoToDmy(iso: string): string {
@@ -451,6 +458,12 @@ export function buildReservationEmails(d: ReservationEmailData): { admin: Render
           },
         ]
       : []
+  const occupancyRows = (d.occupancy ?? []).map((night) => ({
+    label: pick(l, "Ocupación noche", "Night occupancy") + ` ${isoToDmy(night.date)}`,
+    value: night.capacity === null
+      ? `${night.booked} ${pick(l, "ocupadas · aforo sin configurar", "occupied · capacity not configured")}`
+      : `${night.booked}/${night.capacity} · ${night.remaining} ${pick(l, "libres", "remaining")}`,
+  }))
 
   const admin = renderLayout({
     accent: COLORS.forest,
@@ -461,7 +474,7 @@ export function buildReservationEmails(d: ReservationEmailData): { admin: Render
       `${d.name} solicitó una reserva de camping. Revísala y confírmala por su medio de contacto.`,
       `${d.name} requested a camping reservation. Review it and confirm through their contact method.`,
     ),
-    rows: [{ label: pick(l, "Nombre", "Name"), value: d.name }, ...onlyPhoneWarning, ...contactRows, ...summaryRows],
+    rows: [{ label: pick(l, "Nombre", "Name"), value: d.name }, ...onlyPhoneWarning, ...contactRows, ...summaryRows, ...occupancyRows],
     messageLabel: noteLabel,
     message: d.notes ?? undefined,
     button: { label: pick(l, "Abrir panel de reservas", "Open reservations panel"), url: `${d.siteUrl}/${l}/admin/reservas` },
@@ -474,10 +487,21 @@ export function buildReservationEmails(d: ReservationEmailData): { admin: Render
         title: pick(l, `¡Recibimos tu solicitud, ${d.name}!`, `We received your request, ${d.name}!`),
         intro: pick(
           l,
-          "Este es el resumen de tu reserva de camping en El Higuerón. Nos pondremos en contacto contigo para confirmarla. El valor es un estimado del ingreso y la renta de carpas; no incluye otros servicios.",
-          "This is the summary of your camping reservation at El Higuerón. We will contact you to confirm it. The amount is an estimate of the entry fee and tent rental; it does not include other services.",
+          "Recibimos tu pre-reserva de camping; aún requiere confirmación del equipo. El valor es un estimado del ingreso y la renta de carpas; no incluye otros servicios.",
+          "We received your camping request; our team still needs to confirm it. The amount is an estimate of the entry fee and tent rental; it excludes other services.",
         ),
         rows: summaryRows,
+        list: {
+          title: pick(l, "Reglas del bosque altoandino", "High Andean forest rules"),
+          items: Object.values((l === "en" ? enMessages : esMessages).Visita.rules)
+            .filter((rule): rule is { title: string; description: string } => typeof rule === "object" && rule !== null && "description" in rule)
+            .map((rule) => `${rule.title}: ${rule.description}`),
+        },
+        links: [
+          { label: pick(l, "Términos y condiciones", "Terms and conditions"), url: `${d.siteUrl}/${l}/terminos-y-condiciones` },
+          { label: pick(l, "Política de privacidad", "Privacy policy"), url: `${d.siteUrl}/${l}/politica-de-privacidad` },
+          { label: pick(l, "Cancelaciones y reembolsos", "Cancellations and refunds"), url: `${d.siteUrl}/${l}/politica-de-reembolsos` },
+        ],
         messageLabel: pick(l, "Tus notas", "Your notes"),
         message: d.notes ?? undefined,
         button: { label: pick(l, "Ver Camping", "View Camping"), url: `${d.siteUrl}/${l}/camping` },
@@ -500,6 +524,28 @@ export function buildReservationEmails(d: ReservationEmailData): { admin: Render
           html: customer,
         }
       : null,
+  }
+}
+
+export function buildReservationStatusEmail(
+  d: ReservationEmailData & { status: "confirmed" | "cancelled" },
+): RenderedEmail {
+  const l = d.locale
+  const confirmed = d.status === "confirmed"
+  return {
+    subject: confirmed
+      ? pick(l, "Tu reserva de camping fue confirmada", "Your camping booking is confirmed")
+      : pick(l, "Tu solicitud de camping fue cancelada", "Your camping request was cancelled"),
+    html: renderLayout({
+      accent: confirmed ? COLORS.forest : COLORS.orange,
+      title: confirmed ? pick(l, "Reserva confirmada", "Booking confirmed") : pick(l, "Reserva cancelada", "Booking cancelled"),
+      intro: confirmed
+        ? pick(l, "El equipo confirmó tu estancia. Conserva este correo y contáctanos si tienes dudas.", "Our team confirmed your stay. Keep this email and contact us if you have questions.")
+        : pick(l, "Tu solicitud fue cancelada y el cupo quedó liberado. Contáctanos si necesitas aclaraciones.", "Your request was cancelled and its places released. Contact us if you have questions."),
+      rows: reservationRows(d),
+      links: [{ label: pick(l, "Términos y condiciones", "Terms and conditions"), url: `${d.siteUrl}/${l}/terminos-y-condiciones` }],
+      footer: footer(l),
+    }),
   }
 }
 

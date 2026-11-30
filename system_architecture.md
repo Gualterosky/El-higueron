@@ -72,7 +72,8 @@ lib/
   muro/bitacora/            Bitácora de mantenimiento del muro (types, queries, actions; solo admin, sección 18)
   muro/, camping/, boulder/ post-actions.ts (mutaciones) + post-queries.ts (lecturas)
   replies/                  Comentarios/respuestas a publicaciones (todas las familias)
-  reservas/                 actions.ts, queries.ts, types.ts, pricing.ts (cálculos puros de camping)
+  reservas/                 actions.ts, queries.ts, jobs.ts, occupancy.ts (Neon), pricing.ts (puro)
+  calendar/                 Calendar institucional por OAuth o cuenta de servicio (solo servidor)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
   site-settings*.ts         Modo mantenimiento, secciones ocultas y tarifas de ingreso
   chat/                     Server actions/queries del historial del chatbot
@@ -291,23 +292,25 @@ lib/reservas/actions.ts ("use server")
    │   nunca se confía en un precio enviado por el cliente). Compara la tarifa
    │   mostrada por el formulario con la vigente: si cambió, no inserta y
    │   solicita revisar el nuevo total antes de volver a enviar.
-   │ upsertContactFromSubmission (email y teléfono) + db.insert(reservation) status="pending"
-   │ sendReservationNotifications(...)  — nunca lanza ni revierte la reserva
+   │ upsertContactFromSubmission (email y teléfono) + db.batch:
+   │ insert reservation pending + privacy_consent + claim_camping_nights(id)
+   │ + reservation_notification (admin y, si hay email, cliente)
+   │ Neon decide disponibilidad por NOCHE, no Google Calendar (ver sección 20).
+   │ processReservationJobs(id): Resend + Google Calendar después del commit
    ▼
 Neon Postgres: tabla `reservation`
    │
    ├─▶ lib/email/reservation-notifications.ts → Resend
-   │     · Admin (ADMIN_NOTIFICATION_EMAIL): SIEMPRE. Si el cliente solo dejó
+   │     · Admin (ADMIN_NOTIFICATION_EMAIL): solo si está configurado. Si el cliente solo dejó
    │       teléfono, el correo lleva badge "SOLO TELÉFONO", aviso destacado y
    │       enlace a WhatsApp. `replyTo` = correo del cliente si existe.
    │     · Cliente: solo si dejó correo (resumen con desglose y total).
    │     · Plantillas puras es/en: lib/email/templates.ts::buildReservationEmails.
    ▲
-   │ lib/reservas/queries.ts::getAllReservations() (solo lectura, sin paginar)
+   │ lib/reservas/queries.ts::getReservationsPage() (paginada, filtros e historial)
    │
-app/[locale]/admin/reservas/page.tsx → components/admin/admin-reservations-panel.tsx
-   (tabla de solo lectura; los botones "confirmar"/"cancelar" están deshabilitados
-    — ver sección "Borradores" más abajo; aún no muestra noches/carpas/total)
+app/[locale]/{admin,staff}/reservas/page.tsx → components/reservas/reservations-table.tsx
+   (confirmar/cancelar admin y staff, con guarda en Server Action; véase sección 20)
 ```
 
 - **Precios:** la única fuente de verdad de las tarifas vigentes de ingreso es
@@ -323,8 +326,9 @@ app/[locale]/admin/reservas/page.tsx → components/admin/admin-reservations-pan
   `getCampingTentInfo()` toma el **precio mínimo definido** entre los items
   `category="carpa"` y `maxTents` = carpas que no están en `mantenimiento`; si no
   hay precio definido se muestra/envía "por confirmar" y el total lo excluye; si
-  no hay carpas la opción se oculta. No se valida disponibilidad por fecha: la
-  reserva es una solicitud que el admin confirma.
+  no hay carpas la opción se oculta. No se valida disponibilidad por fecha
+  de *carpas*; el aforo de personas por noche sí se controla al configurarlo
+  (sección 20). La reserva sigue siendo una solicitud pendiente de confirmación.
 - Columnas nuevas de `reservation` (migración `drizzle/0017_lying_blindfold.sql`,
   aditiva): `nights`, `contactEmail`, `contactPhone`, `tentCount`,
   `entryPricePerPersonNight`, `tentPricePerNight` (snapshot; null = por
@@ -338,8 +342,8 @@ app/[locale]/admin/reservas/page.tsx → components/admin/admin-reservations-pan
 - `lib/reservas/types.ts` centraliza `RESERVATION_TYPES` (se conservan `muro` y
   `boulder` solo para filas antiguas) y `RESERVATION_STATUSES` — es el único lugar
   que hay que tocar si se agrega un nuevo tipo de reserva o estado.
-- `staff/reservas` y `cuenta/reservas` son **paneles de borrador** (tablas
-  esqueleto, sin conexión a `getAllReservations`) — ver sección 9.
+- `staff/reservas` ya comparte el panel real de admin. `cuenta/reservas`
+  consulta `getMyReservations` por contacto; permanece limitada a lectura.
 
 ### 6.1 Tarifas de ingreso editables (2026-11)
 
@@ -451,14 +455,15 @@ opcional `locale` que envían los formularios (`useLocale()`, default `es`).
 
 Capas (`lib/email/`):
 - `resend.ts`: cliente perezoso, `sendEmail` (no lanza), `getAdminNotificationEmail`
-  (`ADMIN_NOTIFICATION_EMAIL`, default `kevinleonardogm01@gmail.com`), `getSiteUrl`.
+  (`ADMIN_NOTIFICATION_EMAIL`, sin destino personal predeterminado), `getSiteUrl`.
 - `templates.ts`: plantillas **puras** (sin BD ni next-intl) `buildPostEmails` y
   `buildReplyEmails`. Todo texto del visitante se escapa; solo se enlazan URLs http(s).
 - `labels.ts`: resuelve etiquetas con `getTranslations` reutilizando los JSON
   (`PostCategories.*`, `MuroRoute.*.routeName`, `BoulderRoute.*.name`, `Comunidad.*`).
 - `post-notifications.ts` / `reply-notifications.ts`: orquestan datos + envío.
 
-**Posts:** siempre aviso al admin (con `replyTo` = email del visitante si lo dejó) y
+**Posts:** aviso al admin cuando `ADMIN_NOTIFICATION_EMAIL` está configurado
+(con `replyTo` = email del visitante si lo dejó) y
 copia al visitante solo si `contactInfo` es un email válido (`normalizeEmail`). El
 mensaje cambia según el tipo:
 
@@ -1050,18 +1055,16 @@ a aparecer desmarcado. No se almacena el consentimiento en el navegador.
 Detectado durante la auditoría — **no se ha tocado la lógica de negocio de
 estos paneles**, solo se documenta su estado:
 
-- `components/staff/staff-reservas-panel.tsx` y
-  `components/cuenta/cuenta-reservas-panel.tsx`: tablas 100% esqueleto
-  (`SKELETON_ROWS` hardcodeado), no leen `getAllReservations()`. Badge
-  "comingSoon" visible en la UI.
+- `components/staff/staff-reservas-panel.tsx` usa reservas reales, panel
+  compartido con admin. `components/cuenta/cuenta-reservas-panel.tsx` ya
+  consultaba `getMyReservations` (la documentación anterior lo describía
+  incorrectamente como esqueleto); su seguimiento detallado sigue pendiente.
 - `components/cuenta/cuenta-publicaciones-panel.tsx`: estado vacío estático,
   sin conexión a ninguna query real.
-- `components/admin/admin-reservations-panel.tsx`: los botones de
-  confirmar/cancelar reserva están con `disabled` — **no existe todavía**
-  `updateReservationStatusAction`. Si se implementa, debe seguir el mismo
-  patrón de guardas que `lib/replies/reply-actions.ts` (verificar
-  `getModeratorSession()`/`getAdminSession()` según a quién se le quiera dar
-  permiso).
+- `components/admin/admin-reservations-panel.tsx` ya no tiene botones
+  deshabilitados: la acción `updateReservationStatusAction` requiere
+  `getModeratorSession()` y la transacción SQL controla doble cancelación;
+  ver sección 20.
 - ~~`corporate-ai-chatbot/`~~: eliminado el 2026-09-15 (ver secciones 1 y 13).
 - Página de **aviso legal** (`/aviso-legal`): borrador **todavía pendiente**,
   independiente de las cuatro páginas de privacidad, términos, cookies y
@@ -2036,8 +2039,9 @@ app/[locale]/admin/bitacora-muro/page.tsx (server) → AdminWallLogPanel
   derechos), Ley 1480/2011 y Ley 2439/2024 (consumidores/comercio electrónico),
   Ley 300/1996 arts. 63-65 y Ley 2068/2020 (turismo/hospedaje), Ley 679/2001
   (protección de menores). Cada página enlaza a las fuentes oficiales.
-- La reserva sigue siendo **solicitud pendiente sin cobro online**; no se crea
-  un contrato ni se asegura disponibilidad al enviar el formulario. El aviso
+- La reserva sigue siendo **solicitud pendiente sin cobro online**; el aforo
+  configurado retiene plazas provisionalmente, pero no se crea un contrato ni
+  se confirma el alojamiento automáticamente. El aviso
   de cancelación de 24 h es de cortesía, sin multa automática. No se inventaron
   porcentajes ni retenciones para pagos en otros canales. Si empiezan a exigir
   anticipos o cobros electrónicos, actualizar documentos y flujos **antes**
@@ -2132,3 +2136,145 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   `contactInfo` histórico en reservas/posts, y los chats permanecen en BD.
   Las solicitudes de titulares requieren revisar cada fuente y las
   obligaciones de conservación antes de afirmar supresión completa.
+
+---
+
+## 20. Control de aforo y confirmación de camping (2026-11-29)
+
+### Datos y seguridad concurrente
+
+`drizzle/0021_useful_black_bolt.sql` añade
+`site_settings.camping_capacity_per_night` (nullable; NULL = control NO
+activado), `camping_night_occupancy(date, booked_people>=0)` y a
+`reservation` las columnas `occupancy_allocated_at`, `locale`,
+`calendar_event_id`, `calendar_sync_status`, intentos/error/fecha de sync.
+`reservation_status_history` registra actor, estados, motivo y fecha;
+`reservation_notification` es la cola duradera de correos. Índice compuesto
+en `reservation(type,status,arrival_date)`. La migración incluye tres funciones
+PL/pgSQL que Drizzle no genera automáticamente:
+
+1. `claim_camping_nights(id)` obtiene la fila de reserva con `FOR UPDATE`,
+   comparte bloqueo de `site_settings`, suma personas en orden cronológico
+   a cada fecha `[llegada,salida)` y lanza
+   `camping_capacity_exceeded` si alguna excede el límite. En
+   `submitReservationAction`, `db.batch` ejecuta insert reserva + autorización
+   + función + correos pendientes en una transacción HTTP Neon; si falla
+   una noche, se revierten TODAS. `upsertContactFromSubmission` ocurre antes,
+   fuera de la transacción (como antes). Para altas nuevas la función también
+   compara bajo el mismo bloqueo la tarifa de camping cotizada con
+   `site_settings.camping_price`: si cambió aborta el lote con
+   `camping_price_changed`. En backfill omite esa verificación para respetar
+   snapshots históricos.
+   El formulario conserva un `requestId` UUID durante el montaje: reintentos
+   de la misma solicitud leen la reserva ya creada y no vuelven a asignar
+   cupo; si ya fue cancelada se informa en vez de presentar otro acuse de
+   recepción. Un UUID reutilizado con datos distintos se rechaza. Navegar y abrir
+   un formulario nuevo genera otro UUID (no hay deduplicación entre sesiones).
+2. `change_camping_reservation(id,target,actor,reason,historyId)` serializa
+   dos acciones sobre una misma reserva; solo acepta `pending->confirmed`
+   o `pending|confirmed->cancelled`. Confirmar no suma plazas. Cancelar
+   resta una sola vez si `occupancy_allocated_at` no es null; si falta un
+   contador o quedaría negativo aborta toda la operación. Inserta historial
+   y, si hay correo, notificación del cambio. Reservas legacy no contabilizadas
+   se pueden cancelar, pero no se restan plazas inexistentes.
+3. `set_camping_capacity(value)` bloquea ajustes concurrentes y rechaza
+   activación si existen reservas futuras activas sin conciliar, rangos
+   históricos ambiguos o estados desconocidos que podrían estar activos, o el nuevo
+   valor es menor al máximo comprometido en alguna noche futura. Solo la
+   Server Action admin `setCampingCapacityAction` lo invoca. NULL permanece
+   como modo sin control: no inventar un aforo antes de conocerlo.
+
+`lib/reservas/pricing.ts` contiene `listCampingNights` y la fecha local
+`America/Bogota` puras; el cliente no importa `lib/db`. El formulario
+exige como mínimo *mañana por fecha de Colombia* (NO exactamente 24 horas:
+no se solicita hora de entrada). `lib/reservas/occupancy.ts` lee aforo
+directamente de Neon, sin `getSiteSettings()` cacheado/fallback, y muestra
+ocupación/restante por noche. La página admin de configuración permite editar
+aforo; admin y staff lo consultan pero staff no lo modifica.
+
+### Paneles y notificaciones
+
+`getReservationsPage` pagina en servidor (20 filas), filtra estado,
+busca contacto/nombre/ID, incluye avisos, historial y ocupación. El error de
+BD se propaga a `error.tsx` en ambas rutas (aviso con reintento, no tabla vacía
+al fallar Neon). Admin/staff
+comparten `components/reservas/reservations-table.tsx`: detalles de
+noches, carpas, total estimado, ocupación, estado correo/Calendar, botones
+confirmar/cancelar, contacto telefónico y reintento. La Server Action
+reverifica `getModeratorSession()`; tipos antiguos muro/boulder solo se
+muestran, sin modificar aforo.
+
+Al guardar, `processReservationJobs` intenta correo admin solo si se configuró
+`ADMIN_NOTIFICATION_EMAIL` (si falta, la tarea queda fallida y visible; no
+reenvía datos de visitantes a ningún buzón personal de fallback), correo cliente
+(solo si tiene email) y Calendar. Plantilla de pre-reserva incluye 4 reglas
+de `Visita.rules` + políticas legales ES/EN. Cambios de estado generan email
+de confirmación/cancelación. `sendEmail` usa idempotencyKey por reserva/tipo;
+Resend deduplica durante **24 horas**, no indefinidamente. La columna
+`emailSent` de respuesta indica aceptación por Resend (no entrega final);
+sin RESEND_API_KEY queda pendiente. Solo-teléfono exige contacto manual.
+La cola registra intentos, errores y reintentos (máximo 3; después manual).
+La ruta `GET /api/cron/reservation-sync` requiere `CRON_SECRET` y procesa
+pendientes; **programar el cron externamente** en el despliegue. Reintento
+manual protegido para admin y staff.
+
+`lib/calendar/google-calendar.ts` usa `google-auth-library` (nueva dependencia)
+para cuenta de servicio con acceso de edición al calendario **o** OAuth offline
+con refresh token. La elección depende del calendario institucional; aún no
+hay credenciales verificadas. Un evento all-day por reserva (fin exclusivo),
+opaco, con número de personas y referencia interna sin teléfono/correo/notas.
+El ID es el UUID sin guiones (válido para Google), para reintentos idempotentes
+y detección de 409 con propiedad privada `reservationId`. Al cancelar se
+comprueba esa propiedad antes de borrar. Si GET del evento devuelve 404,
+primero verifica con `events.list` que el calendario configurado siga
+existiendo y sea accesible, antes de interpretarlo como evento ausente.
+Tras crear, un worker vuelve a conciliar aunque el otro haya marcado `ok` al borrar un
+evento aún inexistente: evita el evento fantasma si alta/cancelación se cruzan.
+`calendar_sync_status` muestra `skipped`,
+`pending`, `ok` o `failed`. Ante caídas externas Neon no revierte reservas:
+Calendar NO controla el aforo. La política de privacidad ahora menciona
+este flujo servidor-servidor; no depende de cookies de Google en el navegador.
+
+### Puesta en marcha pendiente
+
+**Ningún SQL de 0021, backfill, correo o evento real se ha ejecutado contra
+producción durante esta implementación.** La migración 0020 se aplicó sin
+inicializar el historial de Drizzle: NO lanzar `pnpm db:migrate` o `db:push`
+a ciegas. Después de respaldo y revisión por el operador, aplicar 0021
+con estrategia consistente, conciliar registros legacy y ejecutar
+`scripts/backfill-camping-occupancy.sql` en una transacción (aborta si hay
+fechas ambiguas; además asigna IDs de evento a reservas UUID antiguas
+activas sin contactar a Google). Verificar que no queden futuras pendientes/confirmadas
+sin `occupancy_allocated_at`; fijar el aforo REAL en admin/contenido. Crear
+Google Cloud project, habilitar Calendar API, obtener calendarId y permisos,
+probar credenciales de `.env.example`, verificar Resend y programar cron.
+Antes de eso el aforo automático queda inactivo (NULL) y Calendar sin
+credenciales figura `skipped`. Política/condiciones deben pasar revisión
+legal del responsable. La disponibilidad de carpas por fecha y protección
+antibots/rate limit del formulario siguen pendientes.
+
+**Verificación local antes de migrar:** `pnpm build` compiló y generó rutas,
+pero el prerender consultó la Neon antigua y registró errores
+`column camping_capacity_per_night does not exist`; `getSiteSettings()` usa
+temporalmente sus tarifas de fallback, por lo que ese build NO sirve para
+publicación. Aplicar la migración y **reconstruir/desplegar de nuevo** antes
+de operar; no confundir exit code 0 con esquema sincronizado. Pruebas puras
+de reservas/plantillas, `tsc --noEmit` y lint pasan (lint conserva avisos
+preexistentes). No hubo prueba de concurrencia en base aislada ni envíos reales.
+
+**Hallazgos de auditoría de integración:** el SDK de Resend acepta la clave
+idempotente como *segundo argumento* de `emails.send(...)`, que construye el
+header `Idempotency-Key`; incluirla en el objeto de correo compila por un
+spread, pero no envía el header. Una prueba con `fetch` simulado lo verifica
+sin enviar mensajes. Los componentes cliente no deben importar
+`lib/reservas/occupancy.ts`, pues carga Neon en el navegador; cálculos puros
+de fechas viven en `pricing.ts` y `occupancy.ts` declara `server-only`.
+`getSiteUrl()` valida el origen para impedir enlaces a esquemas inseguros
+en los correos (HTTPS o HTTP solo en localhost).
+La antigua dirección personal predeterminada para alertas de admin se eliminó:
+en publicaciones y respuestas sin `ADMIN_NOTIFICATION_EMAIL` no hay envío a
+admin; en reservas el fallo queda pendiente de intervención. Definir el
+buzón institucional real al desplegar.
+`getSiteSettings()` al fallar Neon usa fallback de tarifas: en build con
+migración pendiente puede parecer que se generaron páginas válidas. Tratar
+las advertencias de esquema del build como bloqueo para publicar.

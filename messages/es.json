@@ -1771,10 +1771,69 @@
     "reservations": {
       "title": "Gestión de reservas",
       "description": "Consulta y administra las solicitudes de reserva recibidas.",
+      "loadErrorTitle": "No se pudieron cargar las reservas",
+      "loadErrorBody": "Falló la consulta a Neon. No se muestran resultados hasta recuperar la conexión; revisa el error del servidor.",
+      "retryLoad": "Volver a intentar",
       "confirm": "Confirmar",
       "cancel": "Cancelar",
       "noResults": "Aún no hay reservas registradas.",
       "notesTitle": "Notas de reservas",
+      "occupancyTitle": "Ocupación por noche · próximos 14 días",
+      "occupancyHint": "Las solicitudes pendientes y confirmadas ocupan cupo. La fecha de salida no cuenta como noche.",
+      "unconfigured": "Aforo sin configurar: no se impone un límite automático todavía.",
+      "unconfiguredShort": "Sin aforo",
+      "bookedWithoutCapacity": "{booked} ocupadas · sin aforo",
+      "nightCount": "{booked}/{capacity} · {remaining} libres",
+      "filterStatus": "Estado",
+      "filters": { "all": "Todas", "pending": "Pendientes", "upcoming": "Próximas", "confirmed": "Confirmadas", "cancelled": "Canceladas" },
+      "search": "Buscar",
+      "searchPlaceholder": "Nombre, contacto o ID",
+      "filter": "Filtrar",
+      "people": "personas",
+      "nights": "noches",
+      "unknownStatus": "Estado no reconocido",
+      "syncAttention": "Revisar envíos",
+      "details": "Detalles, ocupación e historial",
+      "contact": "Contacto",
+      "tents": "Carpas",
+      "total": "Total estimado",
+      "unknown": "Sin dato",
+      "tentTbc": "renta de carpas por confirmar",
+      "calendar": "Google Calendar",
+      "email": "Correo al cliente",
+      "notificationTitle": "Avisos por correo",
+      "adminEmail": "Aviso al equipo",
+      "customerEmail": "Pre-reserva al cliente",
+      "confirmationEmail": "Confirmación al cliente",
+      "cancellationEmail": "Cancelación al cliente",
+      "phoneOnly": "Solo teléfono; contactar manualmente",
+      "manualContact": "Contactar por teléfono",
+      "history": "Cambios de estado",
+      "confirmPrompt": "¿Confirmar la estancia de {name}? El cupo ya estaba retenido desde la solicitud.",
+      "cancelPrompt": "¿Cancelar la solicitud de {name}? Se liberará el cupo de todas las noches.",
+      "reasonPlaceholder": "Motivo interno (opcional)",
+      "back": "Volver",
+      "updated": "Estado actualizado. Revisa los avisos y Calendar si quedan pendientes.",
+      "retry": "Reintentar avisos",
+      "retryRequested": "Se intentó sincronizar; revisa el estado actualizado.",
+      "pagination": "Páginas de reservas",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageLabel": "Página {page} de {total}",
+      "sync": {
+        "pending": "Pendiente",
+        "failed": "Falló",
+        "skipped": "Sin configurar",
+        "ok": "Sincronizado",
+        "sent": "Aceptado por Resend",
+        "obsolete": "Ya no aplica"
+      },
+      "errors": {
+        "unauthorized": "No tienes permiso para cambiar reservas.",
+        "validation": "Datos inválidos.",
+        "invalid_transition": "La reserva cambió de estado; actualiza la página.",
+        "failed": "No se pudo completar la acción. Intenta de nuevo."
+      },
       "columns": {
         "guest": "Nombre",
         "dates": "Fechas",
@@ -2035,6 +2094,24 @@
         "invalid": "Ingresa valores enteros entre 0 y 1.000.000 COP.",
         "unauthorized": "No tienes permisos para cambiar las tarifas.",
         "failed": "No se pudieron guardar las tarifas. Intenta de nuevo."
+      },
+      "capacity": {
+        "title": "Aforo de camping por noche",
+        "description": "Al configurarlo se limitan las solicitudes nuevas; las pendientes y confirmadas consumen cupo hasta cancelación. Revisa y concilia antes las reservas antiguas.",
+        "label": "Personas por noche (1–500)",
+        "placeholder": "Aún sin configurar",
+        "current": "Aforo vigente: {capacity} personas por noche.",
+        "unconfigured": "Control de aforo no activo: falta definir el número real.",
+        "disableConfirm": "¿Desactivar el límite de aforo? Seguirán registrándose plazas ocupadas, pero no se rechazarán reservas por exceso de cupo.",
+        "booked": "ocupadas",
+        "save": "Guardar aforo",
+        "saving": "Guardando…",
+        "saved": "Aforo actualizado.",
+        "invalid_capacity": "Indica un número entero entre 1 y 500, o deja vacío para desactivar el límite.",
+        "reconcile_required": "Hay reservas antiguas activas sin conciliar. Revisa el historial antes de activar el aforo.",
+        "below_booked": "El aforo es menor que las plazas ya ocupadas en alguna noche.",
+        "unauthorized": "Solo administración puede modificar el aforo.",
+        "failed": "No se pudo actualizar el aforo."
       },
       "maintenanceTitle": "Modo mantenimiento",
       "maintenanceDescription": "Oculta el sitio público y muestra el aviso de mantenimiento. Solo el login (y el panel admin tras iniciar sesión) permanecen accesibles.",
@@ -2370,7 +2447,7 @@
   "Reservas": {
     "meta": {
       "title": "Reservas de camping | El Higuerón",
-      "description": "Reserva tu camping en El Higuerón: elige fechas, personas y carpa opcional, y recibe el resumen con los costos. Reserva con mínimo 24 horas de anticipación."
+      "description": "Solicita tu camping en El Higuerón: elige fechas, personas y carpa opcional, y recibe el resumen con los costos. Elige desde mañana (hora de Colombia)."
     },
     "hero": {
       "title": "Reserva tu camping",
@@ -2381,7 +2458,7 @@
       "subheading": "Completa los datos y revisa el resumen de costos antes de enviar.",
       "importantTitle": "Importante",
       "importantText": "Camping: {price} por persona por noche. La renta de carpa es opcional y se cobra por noche. Cada persona debe traer sus propios elementos: sleeping bag, colchoneta y demás elementos necesarios para pasar la noche.",
-      "campingAdvanceNote": "La reserva de camping debe hacerse con mínimo 24 horas de anticipación. Te confirmaremos por el medio de contacto que indiques.",
+      "campingAdvanceNote": "Elige como mínimo el día de mañana según la fecha de Colombia. Te confirmaremos por el medio de contacto que indiques.",
       "name": "Nombre completo",
       "namePlaceholder": "Tu nombre",
       "contactTitle": "Medio de contacto",
@@ -2412,7 +2489,16 @@
       "submitting": "Enviando…",
       "successTitle": "¡Reserva recibida!",
       "successBodyEmail": "Hemos recibido tu solicitud y te enviamos el resumen a tu correo. Nos comunicaremos contigo pronto para confirmarla.",
+      "successBodyEmailPending": "Recibimos tu solicitud, pero aún no pudimos confirmar el envío del correo. Contáctanos si no recibes el resumen; el equipo revisará la notificación.",
       "successBodyPhone": "Hemos recibido tu solicitud. Nos comunicaremos contigo pronto por teléfono para confirmarla.",
+      "forestRules": "Reglas del bosque altoandino",
+      "termsLink": "Términos y condiciones",
+      "privacyLink": "Política de privacidad",
+      "refundsLink": "Cancelaciones y reembolsos",
+      "pendingNotice": "Tu solicitud queda pendiente de confirmación humana. Si el aforo está configurado, retenemos internamente las plazas hasta que se cancele; esto no es un pago ni una confirmación del alojamiento.",
+      "errorUnavailable": "No hay plazas suficientes para estas noches: {dates}. Elige otras fechas o menos personas.",
+      "errorPreviouslyCancelled": "Esta solicitud ya fue cancelada. Contacta al equipo antes de realizar una nueva.",
+      "selectedNights": "las noches seleccionadas",
       "errorGeneral": "No se pudo enviar la reserva. Intenta de nuevo.",
       "errorPriceChanged": "La tarifa cambió mientras completabas el formulario. Revisa el nuevo total y vuelve a enviarlo.",
       "errorRequired": "Campo obligatorio",
@@ -2424,7 +2510,7 @@
       "errorInvalidEmail": "Correo electrónico no válido",
       "errorInvalidPhone": "Teléfono no válido. Usa 10 dígitos (celular colombiano) o incluye el código de país con +",
       "errorTentCount": "Indica entre 1 y {max} carpa(s)",
-      "errorCampingAdvance": "El camping requiere reserva con mínimo 24 horas de anticipación."
+      "errorCampingAdvance": "Elige como mínimo el día de mañana según la fecha de Colombia."
     }
   },
   "Form": {
@@ -2828,7 +2914,7 @@
         {
           "heading": "Prestadores externos",
           "paragraphs": [
-            "Usamos Neon para datos de la aplicación, Vercel para alojamiento y analítica agregada, Resend para correos de notificación, OpenAI para responder en el chat y Cloudinary para los archivos que voluntariamente subes desde tu navegador. Las imágenes del sitio se sirven desde Cloudflare R2. Según la infraestructura de cada proveedor, puede existir acceso o tratamiento desde otros países; revisamos estas operaciones conforme a la normativa colombiana.",
+            "Usamos Neon para datos de la aplicación, Vercel para alojamiento y analítica agregada, Resend para correos de notificación, OpenAI para responder en el chat y Cloudinary para los archivos que voluntariamente subes desde tu navegador. Las imágenes del sitio se sirven desde Cloudflare R2. Si habilitamos Google Calendar institucional para coordinar reservas, se envían al calendario las fechas, el número de personas y una referencia interna, sin contacto ni notas del visitante. Según la infraestructura de cada proveedor, puede existir acceso o tratamiento desde otros países; revisamos estas operaciones conforme a la normativa colombiana.",
             "Google Maps, el formulario externo de Google y contenido incrustado de redes sociales solo se cargan tras permitir contenidos externos. Si decides abrirlos en otra pestaña, aplican las políticas del proveedor. Para responder la encuesta alojada en Google, lee y acepta también el aviso que sus responsables deben incorporar dentro de ese formulario."
           ]
         },
@@ -2866,7 +2952,7 @@
         {
           "heading": "Solicitudes de reserva",
           "paragraphs": [
-            "El formulario de camping envía una SOLICITUD, no cobra, no confirma cupos automáticamente y registra la reserva en estado pendiente. Recibir un correo con el resumen tampoco significa que el cupo esté confirmado. El equipo verifica disponibilidad y confirma las condiciones por los canales de contacto indicados.",
+            "El formulario de camping envía una SOLICITUD y no cobra ni confirma el alojamiento automáticamente. Si se ha configurado el aforo nocturno, el sistema retiene internamente las plazas mientras la solicitud está pendiente o confirmada; al cancelarla las libera. La retención no es una confirmación comercial ni un contrato: el equipo verifica las condiciones y te confirma por los canales de contacto indicados. Un correo de pre-reserva solo acredita la recepción de la solicitud.",
             "El resumen del formulario muestra el precio estimado en pesos colombianos según las tarifas vigentes al solicitar, las personas, noches y carpas elegidas. Si la carpa aún no tiene precio definido, este se informa por separado antes de acordar su renta. Si las tarifas cambian mientras completas el formulario, tendrás que revisar el nuevo total y volver a enviar la solicitud."
           ]
         },

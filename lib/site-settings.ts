@@ -3,6 +3,7 @@ import { unstable_cache, revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { siteSettings } from "@/lib/db/schema"
+import { setCampingCapacityInDb } from "@/lib/reservas/occupancy"
 import {
   DEFAULT_HIDDEN_SECTIONS,
   DEFAULT_SITE_PRICES,
@@ -56,12 +57,14 @@ function rowToSettings(
       maintenanceMode: false,
       hiddenSections: { ...DEFAULT_HIDDEN_SECTIONS },
       prices: { ...DEFAULT_SITE_PRICES },
+      campingCapacityPerNight: null,
     }
   }
 
   return {
     maintenanceMode: Boolean(row.maintenanceMode),
     prices: { climbing: row.climbingPrice, camping: row.campingPrice },
+    campingCapacityPerNight: row.campingCapacityPerNight,
     hiddenSections: {
       escalada: Boolean(row.hideEscalada),
       muro: Boolean(row.hideMuro),
@@ -130,6 +133,11 @@ export async function setSitePrices(prices: SitePrices): Promise<void> {
         updatedAt: new Date(),
       },
     })
+  invalidateSiteSettingsCache()
+}
+
+export async function setCampingCapacity(capacity: number | null): Promise<void> {
+  await setCampingCapacityInDb(capacity)
   invalidateSiteSettingsCache()
 }
 

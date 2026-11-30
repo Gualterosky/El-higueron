@@ -43,7 +43,7 @@ function resolveKind(input: PostNotificationInput): PostEmailKind {
 }
 
 /**
- * Sends the "new post" emails: always one to the site admin and, when the
+ * Sends the "new post" emails: to the configured site admin and, when the
  * visitor's contact is a valid email, a copy to the visitor. The message is
  * different per kind (incident / review / tip / question / community plan),
  * in the visitor's language. Never throws — a mail failure must not block or
@@ -98,14 +98,16 @@ export async function sendPostCreatedNotifications(input: PostNotificationInput)
     const emails = buildPostEmails(data)
     const visitorEmail = normalizeEmail(input.contactInfo)
 
-    const jobs: Promise<boolean>[] = [
+    const jobs: Promise<boolean>[] = []
+    const adminEmail = getAdminNotificationEmail()
+    if (adminEmail) jobs.push(
       sendEmail({
-        to: getAdminNotificationEmail(),
+        to: adminEmail,
         subject: emails.admin.subject,
         html: emails.admin.html,
         ...(visitorEmail ? { replyTo: visitorEmail } : {}),
       }),
-    ]
+    )
     if (visitorEmail) {
       jobs.push(sendEmail({ to: visitorEmail, subject: emails.visitor.subject, html: emails.visitor.html }))
     }

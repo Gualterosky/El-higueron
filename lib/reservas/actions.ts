@@ -1,15 +1,21 @@
 "use server"
 
 import { randomUUID } from "crypto"
+import { and, eq, inArray, sql } from "drizzle-orm"
+import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { db } from "@/lib/db"
-import { reservation } from "@/lib/db/schema"
+import { reservation, reservationNotification } from "@/lib/db/schema"
+import { getModeratorSession } from "@/lib/auth/guards"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
-import { sendReservationNotifications } from "@/lib/email/reservation-notifications"
-import { getSiteSettings } from "@/lib/site-settings"
 import { consentInsert } from "@/lib/privacy/consent"
+import { hasCalendarCredentials } from "@/lib/calendar/google-calendar"
+import { processReservationJobs } from "@/lib/reservas/jobs"
+import { getNightOccupancy, listCampingNights } from "@/lib/reservas/occupancy"
+import { bogotaToday } from "@/lib/reservas/occupancy"
+import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
@@ -21,7 +27,10 @@ import {
 const isoDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date")
-  .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), "invalid_date")
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`)
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  }, "invalid_date")
 
 /**
  * Server-side contract for the camping booking form.
@@ -40,6 +49,7 @@ const reservationSchema = z
     quotedCampingPricePerNight: z.number().int().min(0).max(1_000_000),
     notes: z.string().trim().max(500).optional().nullable(),
     locale: z.string().max(10).optional(),
+    requestId: z.string().uuid().optional(),
     privacyConsent: z.boolean().refine(Boolean),
   })
   .superRefine((data, ctx) => {
@@ -50,18 +60,11 @@ const reservationSchema = z
     if (!data.contactEmail && !data.contactPhone) {
       ctx.addIssue({ code: "custom", path: ["contactEmail"], message: "contact_required" })
     }
-    if (data.arrivalDate < todayIso()) {
+    const minimum = calcDepartureDate(bogotaToday(), 1)
+    if (minimum && data.arrivalDate < minimum) {
       ctx.addIssue({ code: "custom", path: ["arrivalDate"], message: "arrival_in_the_past" })
     }
   })
-
-/** Yesterday in UTC as YYYY-MM-DD. Server and client may sit in different timezones,
- *  so we only reject dates that are unambiguously in the past. */
-function todayIso(): string {
-  const now = new Date()
-  now.setUTCDate(now.getUTCDate() - 1)
-  return now.toISOString().slice(0, 10)
-}
 
 export type ReservationInput = {
   name: string
@@ -74,12 +77,13 @@ export type ReservationInput = {
   quotedCampingPricePerNight: number
   notes?: string
   locale?: string
+  requestId?: string
   privacyConsent: boolean
 }
 
 export type SubmitReservationResult =
   | { ok: true; id: string; emailSent: boolean }
-  | { ok: false; error: "validation" | "price_changed" | "failed" }
+  | { ok: false; error: "validation" | "price_changed" | "unavailable" | "cancelled" | "failed"; fullNights?: string[] }
 
 export async function submitReservationAction(
   input: ReservationInput,
@@ -92,10 +96,35 @@ export async function submitReservationAction(
   const phone = data.contactPhone ? normalizePhone(data.contactPhone) : null
   const departureDate = calcDepartureDate(data.arrivalDate, data.nights)
   if (!departureDate || (!email && !phone)) return { ok: false, error: "validation" }
+  const bookingNights = listCampingNights(data.arrivalDate, data.nights)
+  if (bookingNights.length !== data.nights) return { ok: false, error: "validation" }
 
-  const { prices } = await getSiteSettings()
-  if (data.quotedCampingPricePerNight !== prices.camping) {
-    return { ok: false, error: "price_changed" }
+  async function existingSubmission(): Promise<SubmitReservationResult | null> {
+    if (!data.requestId) return null
+    const [saved] = await db.select().from(reservation).where(eq(reservation.id, data.requestId)).limit(1)
+    if (!saved) return null
+    if (saved.type !== "camping" || saved.name !== data.name ||
+      saved.contactEmail !== email || saved.contactPhone !== phone ||
+      saved.numberOfPeople !== data.numberOfPeople ||
+      saved.arrivalDate !== data.arrivalDate || saved.departureDate !== departureDate ||
+      saved.tentCount !== data.tentCount ||
+      saved.entryPricePerPersonNight !== data.quotedCampingPricePerNight ||
+      saved.notes !== (data.notes || null)) {
+      return { ok: false, error: "validation" }
+    }
+    if (saved.status === "cancelled") return { ok: false, error: "cancelled" }
+    const [notice] = await db.select({ status: reservationNotification.status })
+      .from(reservationNotification)
+      .where(eq(reservationNotification.id, `${saved.id}:pre_customer`)).limit(1)
+    return { ok: true, id: saved.id, emailSent: notice?.status === "sent" }
+  }
+
+  try {
+    const saved = await existingSubmission()
+    if (saved) return saved
+  } catch (error) {
+    console.error("[reservas] idempotency lookup failed:", error)
+    return { ok: false, error: "failed" }
   }
 
   const tentInfo = data.tentCount > 0 ? await getCampingTentInfo() : null
@@ -107,13 +136,13 @@ export async function submitReservationAction(
     people: data.numberOfPeople,
     nights: data.nights,
     tents: data.tentCount,
-    entryPricePerPersonNight: prices.camping,
+    entryPricePerPersonNight: data.quotedCampingPricePerNight,
     tentPricePerNight,
   })
   if (totals.total > 2_147_483_647) return { ok: false, error: "validation" }
 
   try {
-    const id = randomUUID()
+    const id = data.requestId ?? randomUUID()
     const [emailContactId, phoneContactId] = await Promise.all([
       email ? upsertContactFromSubmission({ raw: email, name: data.name, source: "reserva" }) : null,
       phone ? upsertContactFromSubmission({ raw: phone, name: data.name, source: "reserva" }) : null,
@@ -133,32 +162,108 @@ export async function submitReservationAction(
       nights: data.nights,
       mayStayExtra: false,
       tentCount: data.tentCount,
-      entryPricePerPersonNight: prices.camping,
+      entryPricePerPersonNight: data.quotedCampingPricePerNight,
       tentPricePerNight: data.tentCount > 0 ? tentPricePerNight : null,
       estimatedTotal: totals.total,
       notes: data.notes || null,
       status: "pending",
-    }), consentInsert("reserva", id)])
+      locale: data.locale === "en" ? "en" : "es",
+      calendarEventId: id.replace(/-/g, ""),
+      calendarSyncStatus: hasCalendarCredentials() ? "pending" : "skipped",
+    }), consentInsert("reserva", id),
+    db.execute(sql`select claim_camping_nights(${id}, true)`),
+    db.insert(reservationNotification).values({ id: `${id}:pre_admin`, reservationId: id, kind: "pre_admin" }),
+    ...(email
+      ? [db.insert(reservationNotification).values({ id: `${id}:pre_customer`, reservationId: id, kind: "pre_customer" })]
+      : []),
+    ])
 
-    // Never throws; a mail failure must not revert the saved reservation.
-    await sendReservationNotifications({
-      locale: data.locale,
-      name: data.name,
-      email,
-      phone,
-      people: data.numberOfPeople,
-      arrivalDate: data.arrivalDate,
-      departureDate,
-      nights: data.nights,
-      tents: data.tentCount,
-      entryPricePerPersonNight: prices.camping,
-      tentPricePerNight: data.tentCount > 0 ? tentPricePerNight : null,
-      notes: data.notes || null,
-      totals,
-    })
-    return { ok: true, id, emailSent: Boolean(email) }
+    revalidatePath("/", "layout")
+    // External services cannot roll back a committed Neon reservation.
+    let emailSent = false
+    try {
+      emailSent = (await processReservationJobs(id)).customerEmailSent
+    } catch (jobError) {
+      console.error("[reservas] notification/sync failed after commit:", jobError)
+    }
+    return { ok: true, id, emailSent }
   } catch (error) {
     console.error("[reservas] submitReservationAction failed:", error)
+    if (data.requestId && hasDatabaseError(error, "duplicate key")) {
+      try {
+        const saved = await existingSubmission()
+        if (saved) return saved
+      } catch (lookupError) {
+        console.error("[reservas] retry lookup failed:", lookupError)
+      }
+    }
+    if (hasDatabaseError(error, "camping_price_changed")) {
+      return { ok: false, error: "price_changed" }
+    }
+    if (hasDatabaseError(error, "camping_capacity_exceeded")) {
+      try {
+        const nights = await getNightOccupancy(bookingNights)
+        return {
+          ok: false, error: "unavailable",
+          fullNights: nights.filter((night) => night.remaining !== null && night.remaining < data.numberOfPeople).map((night) => night.date),
+        }
+      } catch {
+        return { ok: false, error: "unavailable" }
+      }
+    }
+    return { ok: false, error: "failed" }
+  }
+}
+
+export type ChangeReservationResult =
+  | { ok: true }
+  | { ok: false; error: "unauthorized" | "validation" | "invalid_transition" | "failed" }
+
+export async function updateReservationStatusAction(
+  id: string,
+  target: "confirmed" | "cancelled",
+  reason?: string,
+): Promise<ChangeReservationResult> {
+  const session = await getModeratorSession()
+  if (!session) return { ok: false, error: "unauthorized" }
+  if (!z.string().uuid().safeParse(id).success || !["confirmed", "cancelled"].includes(target) ||
+    (reason != null && (typeof reason !== "string" || reason.length > 500))) {
+    return { ok: false, error: "validation" }
+  }
+
+  try {
+    const result = await db.execute(sql<{ changed: boolean }>`
+      select change_camping_reservation(${id}, ${target}, ${session.user.id}, ${reason?.trim() || null}, ${randomUUID()}) as changed
+    `)
+    if (!result.rows[0]?.changed) return { ok: false, error: "invalid_transition" }
+    revalidatePath("/", "layout")
+    try {
+      await processReservationJobs(id)
+    } catch (jobError) {
+      console.error("[reservas] status changed but notifications failed:", jobError)
+    }
+    return { ok: true }
+  } catch (error) {
+    console.error("[reservas] updateReservationStatusAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export async function retryReservationJobsAction(id: string): Promise<ChangeReservationResult> {
+  if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
+  if (!z.string().uuid().safeParse(id).success) return { ok: false, error: "validation" }
+  try {
+    await db.update(reservationNotification)
+      .set({ status: "pending", attempts: 0, lockedUntil: null })
+      .where(and(eq(reservationNotification.reservationId, id),
+        inArray(reservationNotification.status, ["failed", "skipped"])))
+    await db.update(reservation).set({ calendarSyncStatus: "pending", calendarSyncAttempts: 0 })
+      .where(and(eq(reservation.id, id), eq(reservation.calendarSyncStatus, "failed")))
+    await processReservationJobs(id)
+    revalidatePath("/", "layout")
+    return { ok: true }
+  } catch (error) {
+    console.error("[reservas] retryReservationJobsAction failed:", error)
     return { ok: false, error: "failed" }
   }
 }

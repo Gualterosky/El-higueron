@@ -148,6 +148,13 @@
       "when": 1795627314314,
       "tag": "0020_wakeful_wasp",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795981070040,
+      "tag": "0021_useful_black_bolt",
+      "breakpoints": true
     }
   ]
 }

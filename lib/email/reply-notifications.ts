@@ -60,7 +60,7 @@ async function findOriginalPost(postType: PostType, postId: string): Promise<Ori
 }
 
 /**
- * Sends the "new reply" emails: the admin, the author of the original post
+ * Sends the "new reply" emails: the configured admin, the author of the original post
  * (only if their contact is an email; the replier's contact is never shared
  * with them) and a confirmation copy to the replier (if they left an email).
  * Never throws — a mail failure must not block or revert the reply.
@@ -87,14 +87,16 @@ export async function sendReplyCreatedNotifications(input: ReplyNotificationInpu
     const replierEmail = normalizeEmail(input.contactInfo)
     const authorEmail = original ? normalizeEmail(original.contactInfo) : null
 
-    const jobs: Promise<boolean>[] = [
+    const jobs: Promise<boolean>[] = []
+    const adminEmail = getAdminNotificationEmail()
+    if (adminEmail) jobs.push(
       sendEmail({
-        to: getAdminNotificationEmail(),
+        to: adminEmail,
         subject: emails.admin.subject,
         html: emails.admin.html,
         ...(replierEmail ? { replyTo: replierEmail } : {}),
       }),
-    ]
+    )
     if (authorEmail && authorEmail !== replierEmail) {
       jobs.push(sendEmail({ to: authorEmail, subject: emails.postAuthor.subject, html: emails.postAuthor.html }))
     }

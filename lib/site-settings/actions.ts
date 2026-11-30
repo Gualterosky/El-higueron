@@ -7,9 +7,11 @@ import {
   setHiddenSection,
   setMaintenanceMode,
   setSitePrices,
+  setCampingCapacity,
   type ContentSection,
 } from "@/lib/site-settings"
 import type { SitePrices } from "@/lib/site-settings/types"
+import { hasDatabaseError } from "@/lib/reservas/db-errors"
 
 const sitePricesSchema = z.object({
   climbing: z.number().int().min(0).max(1_000_000),
@@ -19,6 +21,10 @@ const sitePricesSchema = z.object({
 export type SetSitePricesResult =
   | { ok: true; prices: SitePrices }
   | { ok: false; error: "unauthorized" | "invalid_price" | "failed" }
+
+export type SetCampingCapacityResult =
+  | { ok: true; capacity: number | null }
+  | { ok: false; error: "unauthorized" | "invalid_capacity" | "reconcile_required" | "below_booked" | "failed" }
 
 export type SetMaintenanceModeResult =
   | { ok: true; maintenanceMode: boolean }
@@ -51,6 +57,22 @@ export async function setSitePricesAction(input: SitePrices): Promise<SetSitePri
     return { ok: true, prices: parsed.data }
   } catch (error) {
     console.error("[site-settings] setSitePricesAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export async function setCampingCapacityAction(capacity: number | null): Promise<SetCampingCapacityResult> {
+  if (!(await requireAdmin())) return { ok: false, error: "unauthorized" }
+  if (!z.number().int().min(1).max(500).nullable().safeParse(capacity).success) {
+    return { ok: false, error: "invalid_capacity" }
+  }
+  try {
+    await setCampingCapacity(capacity)
+    return { ok: true, capacity }
+  } catch (error) {
+    if (hasDatabaseError(error, "camping_legacy_unallocated")) return { ok: false, error: "reconcile_required" }
+    if (hasDatabaseError(error, "camping_capacity_below_booked")) return { ok: false, error: "below_booked" }
+    console.error("[reservas] setCampingCapacityAction failed:", error)
     return { ok: false, error: "failed" }
   }
 }

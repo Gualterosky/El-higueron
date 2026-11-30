@@ -26,6 +26,7 @@ export type AppSiteSettings = {
   maintenanceMode: boolean
   hiddenSections: HiddenSections
   prices: SitePrices
+  campingCapacityPerNight: number | null
 }
 
 export const DEFAULT_HIDDEN_SECTIONS: HiddenSections = {

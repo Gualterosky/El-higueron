@@ -1,4 +1,5 @@
-import { boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+import { boolean, check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 import { DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
 
 /**
@@ -114,6 +115,7 @@ export const siteSettings = pgTable("site_settings", {
   maintenanceMode: boolean("maintenance_mode").notNull().default(false),
   climbingPrice: integer("climbing_price").notNull().default(DEFAULT_SITE_PRICES.climbing),
   campingPrice: integer("camping_price").notNull().default(DEFAULT_SITE_PRICES.camping),
+  campingCapacityPerNight: integer("camping_capacity_per_night"),
   hideEscalada: boolean("hide_escalada").notNull().default(false),
   hideMuro: boolean("hide_muro").notNull().default(false),
   hideBoulder: boolean("hide_boulder").notNull().default(false),
@@ -226,8 +228,53 @@ export const reservation = pgTable("reservation", {
   // Snapshot of the tent price per night at booking time; null = to be confirmed.
   tentPricePerNight: integer("tent_price_per_night"),
   estimatedTotal: integer("estimated_total"),
+  locale: text("locale").notNull().default("es"),
+  occupancyAllocatedAt: timestamp("occupancy_allocated_at"),
+  calendarEventId: text("calendar_event_id"),
+  calendarSyncStatus: text("calendar_sync_status").notNull().default("skipped"),
+  calendarSyncAttempts: integer("calendar_sync_attempts").notNull().default(0),
+  calendarSyncError: text("calendar_sync_error"),
+  calendarSyncedAt: timestamp("calendar_synced_at"),
 }, (table) => [
   index("reservation_status_idx").on(table.status),
+  index("reservation_type_status_arrival_idx").on(table.type, table.status, table.arrivalDate),
+])
+
+/** Occupied people per camping night (departure day is never a night). */
+export const campingNightOccupancy = pgTable("camping_night_occupancy", {
+  date: text("date").primaryKey(),
+  bookedPeople: integer("booked_people").notNull().default(0),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  check("camping_night_occupancy_nonnegative", sql`${table.bookedPeople} >= 0`),
+])
+
+export const reservationStatusHistory = pgTable("reservation_status_history", {
+  id: text("id").primaryKey(),
+  reservationId: text("reservation_id").notNull().references(() => reservation.id),
+  actorUserId: text("actor_user_id").references(() => user.id, { onDelete: "set null" }),
+  previousStatus: text("previous_status").notNull(),
+  nextStatus: text("next_status").notNull(),
+  reason: text("reason"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  index("reservation_status_history_reservation_idx").on(table.reservationId),
+])
+
+/** Durable work items; Resend accepts stable idempotency keys per notification. */
+export const reservationNotification = pgTable("reservation_notification", {
+  id: text("id").primaryKey(),
+  reservationId: text("reservation_id").notNull().references(() => reservation.id),
+  kind: text("kind").notNull(),
+  status: text("status").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until"),
+  lastError: text("last_error"),
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  index("reservation_notification_status_idx").on(table.status),
+  index("reservation_notification_reservation_idx").on(table.reservationId),
 ])
 
 /** Camping experience posts submitted from the camping page. */

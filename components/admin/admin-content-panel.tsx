@@ -8,6 +8,8 @@ import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { AdminAnnouncementSection } from "@/components/admin/admin-announcement-section"
 import { AdminPricesSection } from "@/components/admin/admin-prices-section"
+import { AdminCampingCapacitySection } from "@/components/admin/admin-camping-capacity-section"
+import type { NightOccupancy } from "@/lib/reservas/occupancy"
 import {
   setHiddenSectionAction,
   setMaintenanceModeAction,
@@ -31,11 +33,15 @@ export function AdminContentPanel({
   initialHidden = DEFAULT_HIDDEN,
   initialAnnouncement = DEFAULT_ANNOUNCEMENT,
   initialPrices,
+  initialCampingCapacity,
+  upcomingOccupancy,
 }: {
   initialMaintenance?: boolean
   initialHidden?: HiddenSections
   initialAnnouncement?: AnnouncementConfig
   initialPrices: SitePrices
+  initialCampingCapacity: number | null
+  upcomingOccupancy: NightOccupancy[]
 }) {
   const t = useTranslations("Panel.content")
   const router = useRouter()
@@ -130,6 +136,7 @@ export function AdminContentPanel({
       </section>
 
       <AdminPricesSection initialPrices={initialPrices} />
+      <AdminCampingCapacitySection initialCapacity={initialCampingCapacity} upcoming={upcomingOccupancy} />
 
       <AdminAnnouncementSection initialConfig={initialAnnouncement} />
 

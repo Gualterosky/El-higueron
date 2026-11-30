@@ -7,6 +7,7 @@ import { z } from "zod"
 import { AlertTriangle, CalendarDays, CalendarCheck, CheckCircle2, Info, Mail, Phone, Tent, Users } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
+import { Link } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -17,6 +18,7 @@ import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
+  bogotaToday,
   calcDepartureDate,
   calcReservationTotals,
   formatCop,
@@ -41,19 +43,38 @@ function FieldError({ message }: { message?: string }) {
   ) : null
 }
 
+function ForestRules() {
+  const t = useTranslations("Reservas.form")
+  const rules = useTranslations("Visita.rules")
+  const keys = ["nature", "trash", "fire", "safety"] as const
+  return (
+    <aside className="rounded-xl border border-forest/20 bg-forest/5 p-4 text-sm">
+      <h3 className="font-semibold text-forest">{t("forestRules")}</h3>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+        {keys.map((key) => <li key={key}><strong>{rules(`${key}.title`)}:</strong> {rules(`${key}.description`)}</li>)}
+      </ul>
+      <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        <Link href="/terminos-y-condiciones" className="underline">{t("termsLink")}</Link>
+        <Link href="/politica-de-privacidad" className="underline">{t("privacyLink")}</Link>
+        <Link href="/politica-de-reembolsos" className="underline">{t("refundsLink")}</Link>
+      </p>
+    </aside>
+  )
+}
+
 export function ReservationForm({ tent, campingPricePerNight }: Props) {
   const t = useTranslations("Reservas.form")
   const tConsent = useTranslations("PrivacyConsent")
   const router = useRouter()
   const locale = useLocale() === "en" ? "en" : "es"
-  const [submitted, setSubmitted] = useState<{ emailSent: boolean } | null>(null)
+  const [submitted, setSubmitted] = useState<{ emailSent: boolean; hadEmail: boolean } | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
+  const [requestId] = useState(() => crypto.randomUUID())
 
-  // Min date = tomorrow (24h advance). Computed once per mount so the schema identity stays stable.
+  // The campsite's calendar operates in America/Bogota, not the visitor's timezone.
   const minDate = useMemo(() => {
-    const tomorrow = new Date()
-    tomorrow.setDate(tomorrow.getDate() + 1)
-    return tomorrow.toISOString().split("T")[0]
+    const today = bogotaToday()
+    return calcDepartureDate(today, 1) ?? today
   }, [])
 
   const maxTentsFor = (people: number) => Math.max(0, Math.min(tent?.maxTents ?? 0, people))
@@ -136,13 +157,18 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
         quotedCampingPricePerNight: campingPricePerNight,
         notes: data.notes || undefined,
         locale,
+        requestId,
         privacyConsent: data.privacyConsent,
       })
-      if (result.ok) setSubmitted({ emailSent: result.emailSent })
+      if (result.ok) setSubmitted({ emailSent: result.emailSent, hadEmail: Boolean(data.contactEmail) })
       else if (result.error === "price_changed") {
         setServerError(t("errorPriceChanged"))
         router.refresh()
       }
+      else if (result.error === "unavailable") {
+        setServerError(t("errorUnavailable", { dates: result.fullNights?.map(isoToDmy).join(", ") || t("selectedNights") }))
+      }
+      else if (result.error === "cancelled") setServerError(t("errorPreviouslyCancelled"))
       else setServerError(t("errorGeneral"))
     } catch {
       setServerError(t("errorGeneral"))
@@ -155,8 +181,9 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
         <CheckCircle2 className="mx-auto mb-4 h-14 w-14 text-forest" />
         <h3 className="mb-2 text-xl font-semibold text-forest">{t("successTitle")}</h3>
         <p className="text-muted-foreground">
-          {submitted.emailSent ? t("successBodyEmail") : t("successBodyPhone")}
+          {submitted.emailSent ? t("successBodyEmail") : submitted.hadEmail ? t("successBodyEmailPending") : t("successBodyPhone")}
         </p>
+        <div className="mt-6 text-left"><ForestRules /></div>
       </div>
     )
   }
@@ -362,6 +389,9 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
           <p className="mt-3 text-xs text-muted-foreground">{t("summaryNote")}</p>
         </div>
       ) : null}
+
+      <ForestRules />
+      <p className="text-sm text-muted-foreground">{t("pendingNotice")}</p>
 
       <PrivacyConsentField
         id="reservationPrivacyConsent"

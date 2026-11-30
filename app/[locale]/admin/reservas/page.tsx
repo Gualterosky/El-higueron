@@ -1,15 +1,22 @@
 import { setRequestLocale } from "next-intl/server"
 import { AdminReservationsPanel } from "@/components/admin/admin-reservations-panel"
-import { getAllReservations } from "@/lib/reservas/queries"
+import { getReservationsPage } from "@/lib/reservas/queries"
 
 type Props = {
   params: Promise<{ locale: string }>
+  searchParams: Promise<{ status?: string; q?: string; page?: string }>
 }
 
-export default async function AdminReservationsPage({ params }: Props) {
+export default async function AdminReservationsPage({ params, searchParams }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const reservations = await getAllReservations()
+  const { status = "pending", q = "", page = "1" } = await searchParams
+  const safeStatus = ["all", "pending", "confirmed", "cancelled", "upcoming"].includes(status) ? status : "pending"
+  const data = await getReservationsPage({
+    status: safeStatus as "pending" | "confirmed" | "cancelled" | "all" | "upcoming",
+    search: q,
+    page: Number(page),
+  })
 
-  return <AdminReservationsPanel reservations={reservations} />
+  return <AdminReservationsPanel data={data} status={safeStatus} search={q.slice(0, 100)} />
 }

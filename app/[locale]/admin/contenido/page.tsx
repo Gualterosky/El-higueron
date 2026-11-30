@@ -2,6 +2,7 @@ import { setRequestLocale } from "next-intl/server"
 import { AdminContentPanel } from "@/components/admin/admin-content-panel"
 import { getSiteSettings } from "@/lib/site-settings"
 import { getAnnouncement } from "@/lib/announcement/queries"
+import { getUpcomingOccupancy } from "@/lib/reservas/occupancy"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -10,9 +11,10 @@ type Props = {
 export default async function AdminContentPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const [settings, announcement] = await Promise.all([
+  const [settings, announcement, upcomingOccupancy] = await Promise.all([
     getSiteSettings(),
     getAnnouncement(),
+    getUpcomingOccupancy(7),
   ])
 
   return (
@@ -20,6 +22,8 @@ export default async function AdminContentPage({ params }: Props) {
       initialMaintenance={settings.maintenanceMode}
       initialHidden={settings.hiddenSections}
       initialPrices={settings.prices}
+      initialCampingCapacity={settings.campingCapacityPerNight}
+      upcomingOccupancy={upcomingOccupancy}
       initialAnnouncement={announcement}
     />
   )

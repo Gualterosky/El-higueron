@@ -1,50 +1,48 @@
-import type { ReservationTotals } from "@/lib/reservas/pricing"
-import { resolveEmailLocale } from "./labels"
+import type { ReservationRow } from "@/lib/reservas/queries"
+import { calcReservationTotals } from "@/lib/reservas/pricing"
+import type { NightOccupancy } from "@/lib/reservas/occupancy"
+import type { EmailLocale } from "./templates"
 import { getAdminNotificationEmail, getSiteUrl, sendEmail } from "./resend"
-import { buildReservationEmails } from "./templates"
+import { buildReservationEmails, buildReservationStatusEmail } from "./templates"
 
-export type ReservationNotificationInput = {
-  locale?: string
-  name: string
-  email: string | null
-  phone: string | null
-  people: number
-  arrivalDate: string
-  departureDate: string
-  nights: number
-  tents: number
-  entryPricePerPersonNight: number
-  tentPricePerNight: number | null
-  notes: string | null
-  totals: ReservationTotals
-}
+export type ReservationNotificationKind = "pre_admin" | "pre_customer" | "confirmed" | "cancelled"
 
-/**
- * Sends the camping reservation emails: always the admin (flagging when the
- * customer left only a phone) and a summary copy to the customer when they gave
- * an email. Never throws — a mail failure must not revert the reservation.
- */
-export async function sendReservationNotifications(input: ReservationNotificationInput): Promise<void> {
-  try {
-    const emails = buildReservationEmails({
-      ...input,
-      locale: resolveEmailLocale(input.locale),
-      siteUrl: getSiteUrl(),
-    })
-
-    const jobs: Promise<boolean>[] = [
-      sendEmail({
-        to: getAdminNotificationEmail(),
-        subject: emails.admin.subject,
-        html: emails.admin.html,
-        ...(input.email ? { replyTo: input.email } : {}),
-      }),
-    ]
-    if (input.email && emails.customer) {
-      jobs.push(sendEmail({ to: input.email, subject: emails.customer.subject, html: emails.customer.html }))
-    }
-    await Promise.allSettled(jobs)
-  } catch (error) {
-    console.error("[email] sendReservationNotifications failed:", error)
+export async function sendReservationNotification(
+  booking: ReservationRow,
+  kind: ReservationNotificationKind,
+  occupancy: NightOccupancy[],
+): Promise<boolean> {
+  if (!booking.departureDate || !booking.nights) return false
+  const locale: EmailLocale = booking.locale === "en" ? "en" : "es"
+  const entryPricePerPersonNight = booking.entryPricePerPersonNight ?? 0
+  const data = {
+    locale,
+    siteUrl: getSiteUrl(),
+    name: booking.name,
+    email: booking.contactEmail,
+    phone: booking.contactPhone,
+    people: booking.numberOfPeople,
+    arrivalDate: booking.arrivalDate,
+    departureDate: booking.departureDate,
+    nights: booking.nights,
+    tents: booking.tentCount,
+    entryPricePerPersonNight,
+    tentPricePerNight: booking.tentPricePerNight,
+    notes: booking.notes,
+    totals: calcReservationTotals({
+      people: booking.numberOfPeople, nights: booking.nights, tents: booking.tentCount,
+      entryPricePerPersonNight, tentPricePerNight: booking.tentPricePerNight,
+    }),
+    occupancy,
   }
+  const { admin, customer } = buildReservationEmails(data)
+  const rendered = kind === "pre_admin" ? admin : kind === "pre_customer" ? customer
+    : buildReservationStatusEmail({ ...data, status: kind })
+  const recipient = kind === "pre_admin" ? getAdminNotificationEmail() : booking.contactEmail
+  if (!rendered || !recipient) return false
+  return sendEmail({
+    to: recipient, subject: rendered.subject, html: rendered.html,
+    replyTo: kind === "pre_admin" ? booking.contactEmail ?? undefined : undefined,
+    idempotencyKey: `${booking.id}:${kind}`,
+  })
 }

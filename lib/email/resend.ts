@@ -2,8 +2,6 @@ import { Resend } from "resend"
 
 export const EMAIL_FROM = "El Higuerón <notificaciones@elhigueron.xyz>"
 
-const DEFAULT_ADMIN_NOTIFICATION_EMAIL = "kevinleonardogm01@gmail.com"
-
 let client: Resend | null = null
 
 /** Lazy Resend client. Returns null when RESEND_API_KEY is not configured so
@@ -18,11 +16,20 @@ export function getResend(): Resend | null {
 /** Public origin used to build links inside emails (no trailing slash). */
 export function getSiteUrl(): string {
   const url = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "https://elhigueron.xyz"
-  return url.replace(/\/+$/, "")
+  try {
+    const parsed = new URL(url)
+    const local = ["localhost", "127.0.0.1"].includes(parsed.hostname)
+    if (parsed.protocol === "https:" || (parsed.protocol === "http:" && local)) {
+      return parsed.origin
+    }
+  } catch {
+    // Invalid configuration must not create unsafe links in outgoing email.
+  }
+  return "https://elhigueron.xyz"
 }
 
-export function getAdminNotificationEmail(): string {
-  return process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || DEFAULT_ADMIN_NOTIFICATION_EMAIL
+export function getAdminNotificationEmail(): string | null {
+  return process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || null
 }
 
 export type SendEmailInput = {
@@ -30,10 +37,11 @@ export type SendEmailInput = {
   subject: string
   html: string
   replyTo?: string
+  idempotencyKey?: string
 }
 
 /** Sends one email. Never throws: failures are logged and reported as `false`. */
-export async function sendEmail({ to, subject, html, replyTo }: SendEmailInput): Promise<boolean> {
+export async function sendEmail({ to, subject, html, replyTo, idempotencyKey }: SendEmailInput): Promise<boolean> {
   const resend = getResend()
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set; skipping email:", subject)
@@ -41,13 +49,16 @@ export async function sendEmail({ to, subject, html, replyTo }: SendEmailInput):
   }
 
   try {
-    const { error } = await resend.emails.send({
-      from: EMAIL_FROM,
-      to,
-      subject,
-      html,
-      ...(replyTo ? { replyTo } : {}),
-    })
+    const { error } = await resend.emails.send(
+      {
+        from: EMAIL_FROM,
+        to,
+        subject,
+        html,
+        ...(replyTo ? { replyTo } : {}),
+      },
+      idempotencyKey ? { idempotencyKey } : undefined,
+    )
     if (error) {
       console.error("[email] Resend rejected email:", error)
       return false

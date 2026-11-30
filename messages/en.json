@@ -1771,10 +1771,69 @@
     "reservations": {
       "title": "Reservation management",
       "description": "View and manage received booking requests.",
+      "loadErrorTitle": "Could not load bookings",
+      "loadErrorBody": "The Neon query failed. Results are hidden until the connection recovers; check the server error.",
+      "retryLoad": "Try again",
       "confirm": "Confirm",
       "cancel": "Cancel",
       "noResults": "No reservations recorded yet.",
       "notesTitle": "Reservation notes",
+      "occupancyTitle": "Nightly occupancy · next 14 days",
+      "occupancyHint": "Pending and confirmed requests occupy places. The departure date is not a camping night.",
+      "unconfigured": "Capacity is not configured: no automatic limit is enforced yet.",
+      "unconfiguredShort": "No limit set",
+      "bookedWithoutCapacity": "{booked} occupied · no limit set",
+      "nightCount": "{booked}/{capacity} · {remaining} free",
+      "filterStatus": "Status",
+      "filters": { "all": "All", "pending": "Pending", "upcoming": "Upcoming", "confirmed": "Confirmed", "cancelled": "Cancelled" },
+      "search": "Search",
+      "searchPlaceholder": "Name, contact or ID",
+      "filter": "Filter",
+      "people": "people",
+      "nights": "nights",
+      "unknownStatus": "Unrecognized status",
+      "syncAttention": "Check notifications",
+      "details": "Details, occupancy and history",
+      "contact": "Contact",
+      "tents": "Tents",
+      "total": "Estimated total",
+      "unknown": "Not available",
+      "tentTbc": "tent rental to be confirmed",
+      "calendar": "Google Calendar",
+      "email": "Customer email",
+      "notificationTitle": "Email notifications",
+      "adminEmail": "Staff alert",
+      "customerEmail": "Customer pre-booking",
+      "confirmationEmail": "Customer confirmation",
+      "cancellationEmail": "Customer cancellation",
+      "phoneOnly": "Phone only; contact manually",
+      "manualContact": "Contact by phone",
+      "history": "Status changes",
+      "confirmPrompt": "Confirm the stay for {name}? Its places have been held since submission.",
+      "cancelPrompt": "Cancel {name}'s request? All nights' places will be released.",
+      "reasonPlaceholder": "Internal reason (optional)",
+      "back": "Back",
+      "updated": "Status updated. Check pending notifications and Calendar if needed.",
+      "retry": "Retry notifications",
+      "retryRequested": "Synchronization attempted; check the updated status.",
+      "pagination": "Reservation pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageLabel": "Page {page} of {total}",
+      "sync": {
+        "pending": "Pending",
+        "failed": "Failed",
+        "skipped": "Not configured",
+        "ok": "Synchronized",
+        "sent": "Accepted by Resend",
+        "obsolete": "No longer applicable"
+      },
+      "errors": {
+        "unauthorized": "You do not have permission to change bookings.",
+        "validation": "Invalid input.",
+        "invalid_transition": "This booking has changed; refresh the page.",
+        "failed": "Could not complete this action. Try again."
+      },
       "columns": {
         "guest": "Name",
         "dates": "Dates",
@@ -2035,6 +2094,24 @@
         "invalid": "Enter whole amounts between 0 and 1,000,000 COP.",
         "unauthorized": "You are not allowed to change rates.",
         "failed": "Could not save rates. Please try again."
+      },
+      "capacity": {
+        "title": "Camping capacity per night",
+        "description": "Once set, new requests are limited; pending and confirmed requests consume places until cancelled. Review and reconcile older bookings first.",
+        "label": "People per night (1–500)",
+        "placeholder": "Not configured yet",
+        "current": "Current capacity: {capacity} people per night.",
+        "unconfigured": "Capacity control is inactive: the real limit must be set.",
+        "disableConfirm": "Disable the capacity limit? Occupied places will still be recorded, but bookings will no longer be rejected for exceeding capacity.",
+        "booked": "booked",
+        "save": "Save capacity",
+        "saving": "Saving…",
+        "saved": "Capacity updated.",
+        "invalid_capacity": "Enter a whole number from 1 to 500, or leave blank to disable the limit.",
+        "reconcile_required": "There are active older bookings to reconcile before setting capacity.",
+        "below_booked": "Capacity is below the already occupied places on at least one night.",
+        "unauthorized": "Only administrators may change capacity.",
+        "failed": "Could not update capacity."
       },
       "maintenanceTitle": "Maintenance mode",
       "maintenanceDescription": "Hides the public site and shows the maintenance notice. Only login (and the admin panel after signing in) remain accessible.",
@@ -2370,7 +2447,7 @@
   "Reservas": {
     "meta": {
       "title": "Camping reservations | El Higuerón",
-      "description": "Book your camping at El Higuerón: choose dates, people and an optional tent, and get a cost summary. Bookings need at least 24 hours of notice."
+      "description": "Request camping at El Higuerón: choose dates, people and an optional tent, and get a cost summary. Choose tomorrow or later (Colombia time)."
     },
     "hero": {
       "title": "Book your camping",
@@ -2381,7 +2458,7 @@
       "subheading": "Fill in the details and review the cost summary before submitting.",
       "importantTitle": "Important",
       "importantText": "Camping: {price} per person per night. Tent rental is optional and charged per night. Everyone must bring their own items: sleeping bag, sleeping pad and anything else needed to spend the night.",
-      "campingAdvanceNote": "Camping bookings must be made at least 24 hours in advance. We will confirm through the contact method you provide.",
+      "campingAdvanceNote": "Choose tomorrow or later according to Colombia's calendar date. We will confirm through the contact method you provide.",
       "name": "Full name",
       "namePlaceholder": "Your name",
       "contactTitle": "Contact method",
@@ -2412,7 +2489,16 @@
       "submitting": "Submitting…",
       "successTitle": "Booking received!",
       "successBodyEmail": "We have received your request and sent the summary to your email. We will get in touch soon to confirm it.",
+      "successBodyEmailPending": "We received your request but could not confirm that the email was sent. Please contact us if the summary does not arrive; our team will check the notification.",
       "successBodyPhone": "We have received your request. We will get in touch soon by phone to confirm it.",
+      "forestRules": "High Andean forest rules",
+      "termsLink": "Terms and conditions",
+      "privacyLink": "Privacy policy",
+      "refundsLink": "Cancellations and refunds",
+      "pendingNotice": "Your request still needs human confirmation. If capacity has been set, places are held internally until cancellation; this is not a payment or a confirmed stay.",
+      "errorUnavailable": "Not enough places on these nights: {dates}. Choose different dates or fewer guests.",
+      "errorPreviouslyCancelled": "This request was already cancelled. Contact our team before submitting a new one.",
+      "selectedNights": "the selected nights",
       "errorGeneral": "Could not send the booking. Please try again.",
       "errorPriceChanged": "The entry fee changed while you filled out the form. Review the updated total and submit again.",
       "errorRequired": "Required field",
@@ -2424,7 +2510,7 @@
       "errorInvalidEmail": "Invalid email address",
       "errorInvalidPhone": "Invalid phone. Use 10 digits (Colombian mobile) or include the country code with +",
       "errorTentCount": "Enter between 1 and {max} tent(s)",
-      "errorCampingAdvance": "Camping requires a booking at least 24 hours in advance."
+      "errorCampingAdvance": "Choose at least tomorrow according to Colombia's calendar date."
     }
   },
   "Form": {
@@ -2828,7 +2914,7 @@
         {
           "heading": "External providers",
           "paragraphs": [
-            "We use Neon for application data, Vercel for hosting and aggregated analytics, Resend for notification emails, OpenAI to answer chats, and Cloudinary for files you voluntarily upload directly from your browser. Site images are served from Cloudflare R2. Providers' infrastructure may involve access or processing from other countries; these operations are reviewed under Colombian law.",
+            "We use Neon for application data, Vercel for hosting and aggregated analytics, Resend for notification emails, OpenAI to answer chats, and Cloudinary for files you voluntarily upload directly from your browser. Site images are served from Cloudflare R2. If institutional Google Calendar is enabled to coordinate bookings, the calendar receives dates, guest count and an internal reference, but no visitor contact details or notes. Providers' infrastructure may involve access or processing from other countries; these operations are reviewed under Colombian law.",
             "Google Maps, the external Google form, and embedded social content are only loaded after you allow external content. If you open them in a new tab, their providers' policies apply. Before answering the survey hosted by Google, read and accept the notice its owners must include inside that form as well."
           ]
         },
@@ -2866,7 +2952,7 @@
         {
           "heading": "Reservation requests",
           "paragraphs": [
-            "The camping form sends a REQUEST: it does not collect a payment, automatically confirm availability, or reserve a place outright. An email summary also does not mean a booking is confirmed. Our team checks availability and confirms conditions using the contact details you provided.",
+            "The camping form sends a REQUEST: it does not collect payment or automatically confirm a stay. If nightly capacity has been configured, places are held internally while a request is pending or confirmed, and released on cancellation. This internal hold is neither a commercial confirmation nor a contract: our team checks conditions and contacts you to confirm. A pre-booking email only acknowledges receipt.",
             "The form displays an estimated total in Colombian pesos based on current rates, guests, nights, and selected tents. If a tent rental has no listed price yet, we will inform you separately before agreeing to it. If a rate changes while you complete the form, you must review the new total and submit again."
           ]
         },

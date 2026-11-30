@@ -2044,7 +2044,7 @@
     },
     "chatbot": {
       "title": "Chatbot conversations",
-      "description": "Review the questions users ask the Mr. Gaque assistant. Each row is an anonymous session with its full question-and-answer history.",
+      "description": "Review the questions users ask the Mr. Gaque assistant. Each row groups a session with its full question-and-answer history; it may contain information the person chose to enter.",
       "noResults": "No conversations recorded yet.",
       "sessionLabel": "Session",
       "messagesLabel": "messages",
@@ -2849,7 +2849,7 @@
       "publicacion": "manage and moderate my post",
       "respuesta": "manage and moderate my comment",
       "comunidad": "manage and moderate my plan",
-      "chat": "send my message to OpenAI and store the conversation"
+      "chat": "send my message to OpenAI, store the conversation, and review frequent questions to improve support"
     }
   },
   "ExternalContent": {
@@ -2900,7 +2900,7 @@
             "Accounts: name, email or phone, protected credentials, and technical session data to identify you, maintain access, and link previous interactions matching your contact information.",
             "Camping requests: name, email and/or phone, dates, number of guests, tent needs, displayed price, and notes to process your request, contact you, and email a summary if you provided an address.",
             "Posts, reviews, plans, and replies: author name, contact details, content, dates, and any media you choose to upload for administration, moderation, and replies. On Community plans, contact details may be shown to other visitors only with separate authorization; historical contacts with no such authorization on record remain hidden.",
-            "Chatbot: we send the text of your inquiry and the conversation history included in the request to OpenAI to generate a response. The session identifier and browser user agent are used to record the conversation in our database when possible; they are not explicitly included in the content sent to the model.",
+            "Chatbot: we send the text of your inquiry and the conversation history included in the request to OpenAI to generate a response. We store the conversation for internal follow-up, troubleshooting, and review of frequent questions. The session identifier and browser user agent are used for that record when possible; they are not explicitly included in the content sent to the model.",
             "Browsing: technical cookies and preferences described in the Cookie Policy; Vercel Web Analytics processes technical data to produce aggregated statistics without third-party cookies, according to its documentation."
           ]
         },
@@ -2914,29 +2914,31 @@
         {
           "heading": "Providers and external content",
           "paragraphs": [
-            "Neon, Vercel, Resend, OpenAI, Cloudinary, and Cloudflare R2 provide technical services for the purposes described. When they process data on our behalf they act as processors; services opened directly by visitors, such as Google Forms or social networks, may act as independent controllers under their own policies:",
-            "Google Maps, Google Forms, and embedded posts from YouTube, Vimeo, Facebook, Instagram, or TikTok load on this site only after you allow external content. If you follow an external link or fill in the form hosted by Google, the policies of their controllers apply. Please also read the privacy notice that the owners of that form must provide there."
+            "We use technology providers to operate this site and deliver the services described. When they process personal data on our behalf, they may act as processors and are subject to applicable duties concerning security, confidentiality, and purpose. This does not make external services you choose to open our processors; their controllers may handle your data under their own policies.",
+            "Google Maps, Google Forms, and embedded posts from YouTube, Vimeo, Facebook, Instagram, or TikTok only load here after you allow external content. If you open those services outside this site or fill in a Google form, their own policies apply. Please also read the form owners' privacy notice."
           ],
           "items": [
-            "Neon: stores account, contact, booking, post, conversation, and authorization records in the application database.",
-            "Vercel: hosts the site, processes technical data to serve pages, and provides Web Analytics for aggregated statistics.",
-            "Resend: processes recipients' email addresses and the content needed for booking and post notification emails.",
-            "OpenAI: receives your inquiry and the history needed to answer via the chatbot; its data use and retention are described below.",
-            "Cloudinary: receives files you choose to upload to posts directly from your browser; their URLs may later appear in published content. Cloudflare R2 stores and serves public site images and other media managed by the administration.",
-            "Institutional Google Calendar: an optional integration. Only when configured does it receive booking dates, guest count, and an internal reference for coordination, without the visitor's name, email, phone, or notes. Before adding any new processing that requires further authorization, we will inform you and request it."
+            "Neon: storage and management of data needed to operate the application for the purposes described above.",
+            "Vercel: site hosting, technical data processing to serve pages, and aggregated usage metrics.",
+            "Resend: delivery of notification emails about requests, posts, and replies; it receives the recipient address and content needed for each message.",
+            "OpenAI: processing of your inquiries and the history sent to the assistant to generate replies and suggest related site content.",
+            "Cloudinary: storage and delivery of files you voluntarily upload when posting content.",
+            "Cloudflare R2: delivery of public site images and media managed by the administration.",
+            "Institutional Google Calendar: an optional integration. If enabled to coordinate bookings, it receives booking dates, guest count, and a booking reference, without the visitor's name, contact details, or notes. Before enabling new processing that requires further authorization, we will inform you and request it."
           ]
         },
         {
           "heading": "Processing outside Colombia",
           "paragraphs": [
-            "These providers' infrastructure may involve processing or access from other countries. The precise locations depend on each account's configuration and terms; this application's code does not set a single region or establish every country where a provider processes data. You can request current information on recipients and locations through our contact channels.",
-            "When a processor handles data on our behalf from another country, the rules for international transmission and the contractual obligations on security, confidentiality, and purpose in Articles 24 and 25 of Decree 1377 of 2013 apply. If a recipient acts as an independent controller, international transfers are subject to Article 26 of Law 1581 of 2012, including the data subject's express, unequivocal authorization or an applicable statutory exception, as appropriate. Consent to a booking alone does not authorize any subsequent use by a third party."
+            "Some technology providers may process data on servers or through teams located outside Colombia. This is common for hosting, database, email, and artificial intelligence services and does not mean your data is public or may be used for any purpose.",
+            "When a provider processes data on our behalf from another country, the security, confidentiality, and purpose-limitation rules required by law must be met. If a service acts as an independent controller, disclosure requires authorization or another legal basis, as applicable. Your authorization for a booking, post, or chat does not enable different uses we have not informed you about. You may ask for information about recipients and locations through our contact channels."
           ]
         },
         {
           "heading": "Chatbot and OpenAI",
           "paragraphs": [
-            "When you send an authorized message to the assistant, we send its text and the history supplied in the request to OpenAI's API to generate a reply; a second request may use the message and part of the history to select site content cards. We do not explicitly include the session identifier or your browser's user agent in those messages. Our database may store the identifier, user agent, your message, and the reply; only authorized administrators can consult this history for follow-up.",
+            "The assistant does not require an account or ask for your name, email, or phone number. To produce a reply, OpenAI processes the text of your messages and the history you submit; a second request may use part of that content to suggest related pages on this site. We do not explicitly include the session identifier or your browser's user agent in what is sent to the model, but that does not make the conversation anonymous: avoid entering personal, private, or sensitive data. If you include such data, it may also be processed and stored.",
+            "We store conversations for internal follow-up, troubleshooting, and review of frequent questions so we can improve support and make the information people look for easier to find. Only authorized administrative personnel can access them. We do not sell or share their content with third parties for advertising; OpenAI receives it to provide the assistant service and processes it under its API terms.",
             "According to OpenAI's API documentation, requests are not used to train its models by default unless the account holder voluntarily opts in. Abuse monitoring logs may contain content for up to 30 days by default, with possible legal or safety exceptions and subject to the service's configuration. This provider retention is separate from our local chat history, which has no scheduled automatic deletion. You may request access to or a review of erasure of your conversations through the contact channel below."
           ]
         },
@@ -3000,7 +3002,7 @@
           "heading": "Your visit and shared space",
           "paragraphs": [
             "Follow safety guidance, look after the forest, and respect other visitors. Climbing, bouldering, and other mountain activities carry risks: assess your physical condition, experience, gear, and the weather. Depending on the activity, a guide, authorization, or specific rules may apply; this site's information does not guarantee supervision, availability, or outcomes. No recommendation or disclaimer limits mandatory consumer rights and guarantees.",
-            "For lodging, the Accommodation Registration Card (Tarjeta de Registro de Alojamiento) and information required by current tourism rules will be completed in the government-designated system; these details are not requested in this website's initial booking form. Sexual exploitation and abuse of children and adolescents are prohibited and punishable under Colombian law."
+            "Sexual exploitation and abuse of children and adolescents are prohibited and punishable under Colombian law."
           ]
         },
         {
@@ -3102,7 +3104,7 @@
         {
           "heading": "How to request a refund",
           "paragraphs": [
-            "If you made an agreed payment outside the website, contact us with your name, booking date, proof of payment, payment method, and reason for your request; state your preferred refund method where applicable. We will review the agreement, the service, and the applicable legal rights and reply through your chosen channel. We will not ask for passwords or full card details.",
+            "If you made an agreed payment outside the website, contact us with your name, booking date, proof of payment, payment method, and reason for your request; state your preferred refund method where applicable. We will review the agreement, the service, and the applicable legal rights and reply through your chosen channel. We will not ask for passwords or full bank account details.",
             "If we add a deposit or online payment gateway in the future, we will publish clear, specific conditions before collecting payment. New conditions do not replace existing statutory rights."
           ]
         }

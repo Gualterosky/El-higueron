@@ -2122,9 +2122,11 @@ Formularios públicos (registro, reserva, posts, replies, chat)
 ### Política de privacidad (auditoría 2026-11-30)
 
 - `LegalPages.privacy` en `messages/{es,en}.json` declara su propia fecha de
-  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` se actualizó a
-  `2026-11-30` para las constancias **futuras** de autorización. No modifica las
-  constancias existentes ni implica un nuevo propósito de tratamiento.
+  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` quedó en
+  `2026-11-30.1` para las constancias **futuras** de autorización: la revisión
+  del chat explicitó seguimiento interno, solución de problemas y revisión de
+  preguntas frecuentes. No modifica las constancias existentes; evaluar si el
+  responsable debe informar el cambio a titulares.
   `components/legal-document.tsx` muestra `lib/legal-info.ts` como fuente única
   para domicilio, correo y teléfono de atención.
 - En `/api/chat` se envían a OpenAI el mensaje e historial validado para
@@ -2143,6 +2145,31 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   `eventBody()` envía fechas, número de personas e id interno, no contacto
   ni notas del visitante. Los cambios materiales del uso externo deben
   informarse antes de activarlos y obtener autorización adicional si aplica.
+- **Auditoría de exposición pública (2026-11-30):** se simplificó la sección
+  de proveedores y chat de `LegalPages.privacy` (ES/EN): publica nombre,
+  servicio, datos pertinentes y posible tratamiento internacional, sin
+  inventariar tablas, regiones, proyectos, buckets, endpoints ni configuración
+  de cuentas. Google Calendar queda descrito de forma condicional; la cuenta
+  de producción no se puede verificar desde este repo. En esa revisión no se
+  añadieron finalidades ni tratamientos; una precisión posterior del chat sí
+  elevó la versión de autorización a `2026-11-30.1`.
+  Se revisaron también términos, reembolsos y cookies: los primeros no
+  exponen detalles de infraestructura; las claves de almacenamiento que
+  aparecen en cookies son nombres visibles en el navegador, no credenciales,
+  y se conservan para que el visitante identifique y gestione sus datos
+  locales. La seguridad no debe depender de ocultar nombres de proveedores.
+- **Redacción de chat e internacionalización (2026-11-30):** la política no
+  puede afirmar que las conversaciones sean anónimas, que nunca contengan
+  datos sensibles ni que no salgan hacia terceros: el visitante puede escribir
+  datos personales, el texto se envía a OpenAI y el historial queda en Neon.
+  El texto actual distingue esa transmisión necesaria para operar el asistente
+  del uso interno de los registros. No existe agregación automática de preguntas
+  frecuentes ni publicación de analíticas del chat; la revisión es manual por
+  administradores autorizados; la descripción del panel evita llamarlas
+  anónimas porque pueden incluir datos escritos voluntariamente. No prometer
+  anonimización, exclusión absoluta
+  de terceros ni uso exclusivo para preguntas frecuentes sin implementar esos
+  controles.
 - **Pendiente de verificación operativa/legal:** designación real del área de
   atención de derechos, fecha de publicación, plazo concreto de vigencia por
   base y proceso de supresión (sin borrado automático), países/regiones
@@ -2169,7 +2196,11 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   ni denegarlo automáticamente por la fecha. Las 24 h son solo una solicitud
   operativa, no un plazo de retracto ni una multa de cancelación.
 - La Tarjeta de Registro de Alojamiento corresponde al hospedaje y no se
-  recopila en el formulario inicial. La moderación de contenido aportado por
+  recopila en el formulario inicial. Se retiró su mención pública porque el
+  procedimiento operativo aún no está implementado ni verificado. Pendiente:
+  confirmar el sistema gubernamental aplicable, responsables, accesos, momento
+  y canal de diligenciamiento, datos exigidos, custodia y aviso al huésped antes
+  de volver a publicar esa afirmación. La moderación de contenido aportado por
   usuarios existe en paneles de admin/staff, pero estas condiciones no
   implementan un sistema nuevo de reportes ni de control de credenciales.
 

@@ -2044,7 +2044,7 @@
     },
     "chatbot": {
       "title": "Conversaciones del chatbot",
-      "description": "Revisa las preguntas que hacen los usuarios al asistente Mr. Gaque. Cada fila es una sesión anónima con su historial completo de preguntas y respuestas.",
+      "description": "Revisa las preguntas que hacen los usuarios al asistente Mr. Gaque. Cada fila agrupa una sesión con su historial completo de preguntas y respuestas; puede contener datos que la persona haya escrito voluntariamente.",
       "noResults": "Aún no hay conversaciones registradas.",
       "sessionLabel": "Sesión",
       "messagesLabel": "mensajes",
@@ -2849,7 +2849,7 @@
       "publicacion": "gestionar y moderar mi publicación",
       "respuesta": "gestionar y moderar mi comentario",
       "comunidad": "gestionar y moderar mi plan",
-      "chat": "enviar mi mensaje a OpenAI y guardar la conversación"
+      "chat": "enviar mi mensaje a OpenAI, guardar la conversación y revisar preguntas frecuentes para mejorar la atención"
     }
   },
   "ExternalContent": {
@@ -2900,7 +2900,7 @@
             "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto.",
             "Reservas de camping: nombre, correo y/o teléfono, fechas, número de personas, necesidades de carpa, tarifa mostrada y notas para tramitar tu solicitud, comunicarnos contigo y enviarte el resumen si diste correo.",
             "Publicaciones, reseñas, planes y respuestas: nombre de autor, contacto, contenidos, fechas y medios que decidas subir; los usamos para gestión, moderación y respuesta. En Comunidad el contacto se puede mostrar a otros visitantes solo con autorización específica; los contactos históricos sin constancia de esa autorización no se muestran.",
-            "Chatbot: enviamos el texto de tu consulta y el historial de conversación incluido en la solicitud a OpenAI para generar la respuesta. El identificador de sesión y el agente de usuario del navegador se usan para registrar la conversación en nuestra base de datos cuando es posible; no se incluyen expresamente en el contenido enviado al modelo.",
+            "Chatbot: enviamos el texto de tu consulta y el historial de conversación incluido en la solicitud a OpenAI para generar la respuesta. Guardamos la conversación para seguimiento interno, solución de problemas y revisión de preguntas frecuentes. El identificador de sesión y el agente de usuario del navegador se usan para ese registro cuando es posible; no se incluyen expresamente en el contenido enviado al modelo.",
             "Navegación: cookies técnicas y preferencias descritas en la Política de cookies; Vercel Web Analytics procesa datos técnicos para generar estadísticas agregadas, sin cookies de terceros según su documentación."
           ]
         },
@@ -2914,29 +2914,31 @@
         {
           "heading": "Proveedores y contenido externo",
           "paragraphs": [
-            "Neon, Vercel, Resend, OpenAI, Cloudinary y Cloudflare R2 prestan servicios técnicos para las finalidades indicadas. Cuando tratan datos por nuestra cuenta, actúan como encargados; los servicios que el visitante abre directamente, como Google Forms o redes sociales, pueden actuar como responsables independientes sujetos a sus propias políticas:",
-            "Google Maps, Google Forms y las publicaciones incrustadas de YouTube, Vimeo, Facebook, Instagram o TikTok solo se cargan en este sitio cuando permites contenido externo. Si abres el enlace fuera del sitio o respondes el formulario alojado en Google, se aplican las políticas de sus responsables. Lee también el aviso de privacidad que los responsables de ese formulario deben incluir allí."
+            "Utilizamos proveedores tecnológicos para operar el sitio y prestar los servicios descritos. Cuando tratan datos personales por nuestra cuenta, pueden actuar como encargados y están sujetos a las obligaciones legales de seguridad, confidencialidad y finalidad. Esto no convierte en encargados a los servicios externos que decides abrir, cuyos responsables pueden tratar tus datos según sus propias políticas.",
+            "Google Maps, Google Forms y las publicaciones incrustadas de YouTube, Vimeo, Facebook, Instagram o TikTok solo se cargan aquí después de que permites contenido externo. Si abres esos servicios fuera del sitio o respondes un formulario de Google, se aplican sus propias políticas. Consulta también el aviso de privacidad de los responsables del formulario."
           ],
           "items": [
-            "Neon: almacena datos de cuentas, contactos, reservas, publicaciones, conversaciones y constancias de autorización en la base de datos de la aplicación.",
-            "Vercel: aloja el sitio, procesa datos técnicos para servir las páginas y proporciona Web Analytics para estadísticas agregadas.",
-            "Resend: procesa las direcciones de destino y el contenido necesario de correos de notificación que enviamos sobre reservas y publicaciones.",
-            "OpenAI: recibe el texto de las consultas y el historial necesario para responder en el chatbot; sus reglas de uso y conservación se detallan más adelante.",
-            "Cloudinary: recibe directamente desde tu navegador los archivos que decides subir a publicaciones; sus direcciones pueden aparecer después en contenido publicado. Cloudflare R2 almacena y sirve imágenes públicas del sitio y otros medios gestionados por la administración.",
-            "Google Calendar institucional: es una integración opcional. Solo cuando está configurada recibe fechas de la reserva, número de personas y una referencia interna para coordinarla, sin nombre, correo, teléfono ni notas del visitante. Antes de incorporar un tratamiento nuevo que requiera autorización adicional, te informaremos y la solicitaremos."
+            "Neon: almacenamiento y gestión de los datos necesarios para el funcionamiento de la aplicación, según las finalidades descritas arriba.",
+            "Vercel: alojamiento del sitio, procesamiento de datos técnicos para servirlo y métricas agregadas de uso.",
+            "Resend: envío de correos de notificación sobre solicitudes, publicaciones y respuestas; recibe el destinatario y el contenido necesario para cada aviso.",
+            "OpenAI: procesamiento del texto de tus consultas y del historial enviado al asistente para generar respuestas y sugerir contenido relacionado.",
+            "Cloudinary: almacenamiento y entrega de los archivos que subes voluntariamente para publicar contenido.",
+            "Cloudflare R2: entrega de imágenes públicas del sitio y de medios gestionados por la administración.",
+            "Google Calendar institucional: integración opcional. Si se habilita para coordinar reservas, recibe fechas, número de personas y una referencia de la reserva, sin nombre, contacto ni notas del visitante. Antes de habilitar un tratamiento nuevo que requiera autorización adicional, te informaremos y la solicitaremos."
           ]
         },
         {
           "heading": "Tratamiento fuera de Colombia",
           "paragraphs": [
-            "La infraestructura de estos proveedores puede implicar tratamiento o acceso a datos desde otros países. La ubicación concreta depende de la configuración y condiciones de cada cuenta; esta aplicación no fija una región única ni permite verificar desde su código todos los países en que cada proveedor trata los datos. Puedes pedir información actualizada sobre los destinatarios y ubicaciones a través de nuestros canales de atención.",
-            "Cuando un encargado trata datos por nuestra cuenta desde otro país, se aplican las reglas de transmisión internacional y las obligaciones contractuales de seguridad, confidencialidad y finalidad de los artículos 24 y 25 del Decreto 1377 de 2013. Si un receptor actúa como responsable independiente, la transferencia internacional está sujeta al artículo 26 de la Ley 1581 de 2012, incluida la autorización expresa e inequívoca del titular o una excepción legal aplicable, según corresponda. La sola autorización para una reserva no habilita cualquier uso posterior por un tercero."
+            "Algunos proveedores tecnológicos pueden tratar datos en servidores o con equipos ubicados fuera de Colombia. Esto es habitual en servicios de alojamiento, bases de datos, correo e inteligencia artificial y no significa que tus datos sean públicos ni que puedan usarse para cualquier finalidad.",
+            "Cuando un proveedor trate datos por nuestra cuenta desde otro país, deben cumplirse las reglas de seguridad, confidencialidad y finalidad previstas por la ley. Si un servicio actúa como responsable independiente, la entrega de datos requiere autorización u otra habilitación legal, según el caso. Tu autorización para una reserva, publicación o chat no habilita usos diferentes que no te hayamos informado. Puedes solicitar información sobre destinatarios y destinos por nuestros canales de atención."
           ]
         },
         {
           "heading": "Chatbot y OpenAI",
           "paragraphs": [
-            "Al enviar un mensaje autorizado al asistente, enviamos a la API de OpenAI el texto de la consulta y el historial aportado en la solicitud para producir la respuesta; una segunda solicitud puede usar el mensaje y parte del historial para elegir tarjetas de contenido del sitio. No incluimos expresamente el identificador de sesión ni el agente de usuario de tu navegador en esos mensajes. En nuestra base de datos se pueden guardar el identificador, el agente de usuario, tu mensaje y la respuesta; solo el personal administrador autorizado puede consultar el historial para seguimiento.",
+            "El asistente no exige una cuenta ni te pide nombre, correo o teléfono. Para producir la respuesta, OpenAI procesa el texto de tus mensajes y el historial que envías; una segunda solicitud puede usar parte de ese contenido para sugerir páginas relacionadas del sitio. No incluimos expresamente el identificador de sesión ni el agente de usuario del navegador en lo enviado al modelo, pero eso no vuelve anónima la conversación: evita escribir datos personales, privados o sensibles. Si los incluyes, también podrán ser procesados y guardados.",
+            "Guardamos las conversaciones para seguimiento interno, solución de problemas y revisión de preguntas frecuentes, de modo que podamos mejorar la atención y hacer más visible la información que buscan las personas. Solo el personal administrador autorizado puede consultarlas. No vendemos ni compartimos su contenido con terceros para publicidad; OpenAI lo recibe para prestar el servicio del asistente y lo trata según las condiciones de su API.",
             "Según la documentación de OpenAI para su API, las solicitudes no se usan para entrenar sus modelos por defecto, salvo que el titular de la cuenta habilite voluntariamente esa opción. Sus registros de supervisión de abuso pueden conservar contenido hasta 30 días por defecto, con posibles excepciones legales o de seguridad y según la configuración del servicio. Esta conservación del proveedor es distinta de nuestro historial local, para el que no hay borrado automático programado. Puedes solicitar acceso o revisión de supresión de tus conversaciones por el canal indicado abajo."
           ]
         },
@@ -3000,7 +3002,7 @@
           "heading": "Visita y convivencia",
           "paragraphs": [
             "Sigue las indicaciones de seguridad, cuida el bosque y respeta la convivencia. La escalada, el boulder y otras actividades de montaña implican riesgos: evalúa tu condición física, experiencia, equipo y condiciones climáticas. Según la actividad, puede ser necesario contar con guía, autorización o cumplir normas específicas; la información de este sitio no garantiza supervisión, disponibilidad ni resultados. Ninguna recomendación o exclusión de responsabilidad limita los derechos y garantías imperativos del consumidor.",
-            "Para alojarte se diligenciará la Tarjeta de Registro de Alojamiento y la información exigida por la normativa turística vigente, en el sistema dispuesto por el Gobierno; esos datos no se piden en la solicitud inicial de esta web. Está prohibida la explotación y el abuso sexual de niños, niñas y adolescentes; la legislación colombiana sanciona estas conductas."
+            "Está prohibida la explotación y el abuso sexual de niños, niñas y adolescentes; la legislación colombiana sanciona estas conductas."
           ]
         },
         {
@@ -3102,7 +3104,7 @@
         {
           "heading": "Cómo solicitar una devolución",
           "paragraphs": [
-            "Si realizaste un pago acordado fuera del sitio, escríbenos con tu nombre, fecha de reserva, comprobante, medio de pago y motivo de la solicitud; indica el medio de devolución que prefieres cuando corresponda. Revisaremos el acuerdo, el servicio y los derechos legales aplicables y te responderemos por el canal indicado. No te pediremos contraseñas ni datos completos de tarjetas.",
+            "Si realizaste un pago acordado fuera del sitio, escríbenos con tu nombre, fecha de reserva, comprobante, medio de pago y motivo de la solicitud; indica el medio de devolución que prefieres cuando corresponda. Revisaremos el acuerdo, el servicio y los derechos legales aplicables y te responderemos por el canal indicado. No te pediremos contraseñas ni información completa de cuentas bancarias.",
             "Si se incorpora un anticipo o una pasarela en el futuro, publicaremos condiciones claras y específicas antes de cobrar; las condiciones nuevas no sustituyen los derechos que ya reconoce la ley."
           ]
         }

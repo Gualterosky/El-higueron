@@ -2280,8 +2280,12 @@ Resend deduplica durante **24 horas**, no indefinidamente. La columna
 sin RESEND_API_KEY queda pendiente. Solo-teléfono exige contacto manual.
 La cola registra intentos, errores y reintentos (máximo 3; después manual).
 La ruta `GET /api/cron/reservation-sync` requiere `CRON_SECRET` y procesa
-pendientes; **programar el cron externamente** en el despliegue. Reintento
-manual protegido para admin y staff.
+pendientes. `vercel.json` declara un Vercel Schedule hourly (`0 * * * *`,
+UTC), con `requestMethod: GET` para esta ruta; se instala solo tras desplegar
+en Vercel y poner el MISMO `CRON_SECRET` en Production. En Hobby el scheduler
+puede retrasarse dentro de su ventana de jitter (15 min); sin el secreto la
+ruta responde 401 y no procesa trabajos. Reintento manual protegido para
+admin y staff.
 
 `lib/calendar/google-calendar.ts` usa `google-auth-library` (nueva dependencia)
 para cuenta de servicio con acceso de edición al calendario **o** OAuth offline
@@ -2300,30 +2304,54 @@ evento aún inexistente: evita el evento fantasma si alta/cancelación se cruzan
 Calendar NO controla el aforo. La política de privacidad ahora menciona
 este flujo servidor-servidor; no depende de cookies de Google en el navegador.
 
-### Puesta en marcha pendiente
+### Puesta en marcha y estado comprobado (2026-11-30)
 
-**Ningún SQL de 0021, backfill, correo o evento real se ha ejecutado contra
-producción durante esta implementación.** La migración 0020 se aplicó sin
-inicializar el historial de Drizzle: NO lanzar `pnpm db:migrate` o `db:push`
-a ciegas. Después de respaldo y revisión por el operador, aplicar 0021
-con estrategia consistente, conciliar registros legacy y ejecutar
-`scripts/backfill-camping-occupancy.sql` en una transacción (aborta si hay
-fechas ambiguas; además asigna IDs de evento a reservas UUID antiguas
-activas sin contactar a Google). Verificar que no queden futuras pendientes/confirmadas
-sin `occupancy_allocated_at`; fijar el aforo REAL en admin/contenido. Crear
-Google Cloud project, habilitar Calendar API, obtener calendarId y permisos,
-probar credenciales de `.env.example`, verificar Resend y programar cron.
-Antes de eso el aforo automático queda inactivo (NULL) y Calendar sin
-credenciales figura `skipped`. Política/condiciones deben pasar revisión
-legal del responsable. La disponibilidad de carpas por fecha y protección
-antibots/rate limit del formulario siguen pendientes.
+La migración 0021 se aplicó a la **Neon configurada en `.env.local`** como
+única transacción HTTP Neon de 21 sentencias, tras comprobar que faltaba la
+columna de aforo y que `reservation` tenía **0 filas**. Tras el commit,
+`camping_capacity_per_night` existe; las tres funciones y tres tablas
+nuevas existen; reservas y contadores siguen vacíos. El backfill NO se
+ejecutó porque no había reservas anteriores. `site_settings` mantiene el
+aforo inicial de **30 personas por noche**, aprobado por el responsable y
+aplicado mediante `set_camping_capacity(30)`. Puede editarse después desde
+`/admin/contenido` (solo administradores); las nuevas reservas que excedan
+ese límite por cualquier noche se rechazan atómicamente en Neon. Esta
+verificación corresponde a la URL local, no demuestra qué Neon utiliza
+Vercel Production.
+
+El historial `drizzle.__drizzle_migrations` de esa Neon sigue en **0 filas**:
+las migraciones previas se habían aplicado sin ese historial y la 0021 se
+ejecutó manualmente para no repetirlas. NO lanzar `pnpm db:migrate` ni
+`db:push` a ciegas; reconciliar el historial aparte antes de usar migrate.
+No se creó una rama/backup de Neon con las credenciales locales disponibles;
+la migración fue aditiva y transaccional, pero las siguientes operaciones
+deben planificarse con respaldo.
+
+En `.env.local` ya estaban `RESEND_API_KEY` y `ADMIN_NOTIFICATION_EMAIL`
+(este último coincide con el contacto legal publicado, no es un buzón
+institucional independiente). Una consulta **sin envío** a `GET /domains`
+de Resend respondió 401 `restricted_api_key`, por lo que no permite
+verificar desde aquí si `elhigueron.xyz` está validado; una clave limitada
+al envío puede dar esa respuesta. Se fijó `NEXT_PUBLIC_APP_URL` local al
+origen público para que los correos no enlacen a localhost. No se enviaron
+correos de prueba.
+Se creó un secreto aleatorio en `.env.local` (ignorado por git), sin
+imprimirlo; **no está en Vercel**. `vercel.json` queda preparado para que el
+schedule se active en Production tras desplegar código y secreto. Google
+Calendar aún requiere credenciales/permisos, de modo que figura `skipped`.
+`pnpm build` se repitió después de migrar y de fijar el aforo en 30:
+compiló, completó TypeScript y generó rutas sin los anteriores errores
+de columna ausente.
+Política/condiciones deben pasar revisión legal del responsable. La
+disponibilidad de carpas por fecha y protección antibots/rate limit del
+formulario siguen pendientes.
 
 **Verificación local antes de migrar:** `pnpm build` compiló y generó rutas,
 pero el prerender consultó la Neon antigua y registró errores
 `column camping_capacity_per_night does not exist`; `getSiteSettings()` usa
 temporalmente sus tarifas de fallback, por lo que ese build NO sirve para
-publicación. Aplicar la migración y **reconstruir/desplegar de nuevo** antes
-de operar; no confundir exit code 0 con esquema sincronizado. Pruebas puras
+publicación. **Reconstruir/desplegar de nuevo** con el esquema actualizado
+antes de operar; no confundir exit code 0 con esquema sincronizado. Pruebas puras
 de reservas/plantillas, `tsc --noEmit` y lint pasan (lint conserva avisos
 preexistentes). No hubo prueba de concurrencia en base aislada ni envíos reales.
 

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "reservation-sync": {
+      "schedule": "0 * * * *",
+      "path": "/api/cron/reservation-sync",
+      "requestMethod": "GET"
+    }
+  }
+}

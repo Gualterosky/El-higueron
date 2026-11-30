@@ -99,7 +99,7 @@ export function ExternalConsentBanner() {
         <button type="button" onClick={() => setChoice("allowed")} className="rounded-lg bg-forest px-3 py-2 text-xs font-semibold text-white hover:bg-forest/90">
           {t("allow")}
         </button>
-        <Link href="/politica-de-cookies" className="self-center px-2 text-xs text-forest underline underline-offset-2">
+        <Link href="/politica-de-cookies#cookie-preferences" className="self-center px-2 text-xs text-forest underline underline-offset-2">
           {t("manage")}
         </Link>
       </div>

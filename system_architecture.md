@@ -6,9 +6,10 @@
 > después de cualquier cambio significativo hay que actualizarlo.
 
 Nota 2026-11-11: añadida la sección 18 (Bitácora del Muro, admin) y la sección 17 (ideas de integración con theCrag, sin implementar).
-Última auditoría/refactor: 2026-09-18 (índices de BD aplicados a nivel de esquema, ver sección 14).
-Auditoría anterior: 2026-09-15 (limpieza de errores de tipos reales, ver sección 13).
-Auditoría anterior: 2026-09-06 (fix de detección de idioma, ver sección 2.1).
+Revisión de consistencia documental 2026-11-30: estado de paneles, verificación de tipos e índices contrastado con el código y las migraciones; sin consulta nueva a Neon.
+Auditoría/refactor de 2026-09-18: índices de BD aplicados (sección 14).
+Auditoría de 2026-09-15: limpieza de errores de tipos (sección 13).
+Auditoría de 2026-09-06: corrección de detección de idioma (sección 2.1).
 
 ---
 
@@ -50,8 +51,10 @@ chatbot real que ven los visitantes es `components/chat-bot.tsx` +
 app/
   [locale]/                 Rutas públicas + paneles, todas bajo prefijo de idioma (/es, /en)
     admin/                  Panel administrador (requiere role="administrador")
-    staff/                  Panel staff (requiere role="staff"|"administrador") — en borrador
-    cuenta/                 Panel del visitante autenticado — en borrador
+    staff/                  Panel staff (role="staff"|"administrador"): rutas operativas
+                            y dos vistas en borrador (ver sección 9)
+    cuenta/                 Panel visitante (role="visitante"): listados reales,
+                            portada con contadores provisionales (ver sección 9)
     muro/, boulder/, camping/  Páginas públicas de contenido + formularios de publicación
     reservas/               Formulario público de reservas
     login/, registro/, cambiar-contrasena/  Flujo de autenticación
@@ -229,8 +232,9 @@ Hay **dos capas independientes** y ambas son necesarias:
 - La variante staff del `PanelShell` usa `STAFF_ITEMS` sin mezclar los enlaces
   exclusivos de admin. La navegación no sustituye las guardas de página ni
   añade permisos: las lecturas y acciones de cada subruta siguen protegidas
-  como antes (sección 4). Reservas mantiene confirmar/cancelar deshabilitados
-  (sección 9) y Reseñas es de solo lectura (sección 11.b).
+  como antes (sección 4). Reservas permite confirmar/cancelar solicitudes de
+  camping desde la tabla compartida con admin (secciones 6 y 20); Reseñas
+  solo está en admin y es de lectura analítica (sección 11.b).
 
 ---
 
@@ -1050,21 +1054,31 @@ a aparecer desmarcado. No se almacena el consentimiento en el navegador.
 
 ---
 
-## 9. Borradores / trabajo en progreso (no completar sin pedir confirmación)
+## 9. Estado de paneles y borradores (no completar borradores sin pedir confirmación)
 
-Detectado durante la auditoría — **no se ha tocado la lógica de negocio de
-estos paneles**, solo se documenta su estado:
+Estado contrastado con las rutas y componentes actuales; esta revisión solo
+actualiza la documentación, no la lógica de negocio:
 
-- `components/staff/staff-reservas-panel.tsx` usa reservas reales, panel
-  compartido con admin. `components/cuenta/cuenta-reservas-panel.tsx` ya
-  consultaba `getMyReservations` (la documentación anterior lo describía
-  incorrectamente como esqueleto); su seguimiento detallado sigue pendiente.
-- `components/cuenta/cuenta-publicaciones-panel.tsx`: estado vacío estático,
-  sin conexión a ninguna query real.
-- `components/admin/admin-reservations-panel.tsx` ya no tiene botones
-  deshabilitados: la acción `updateReservationStatusAction` requiere
-  `getModeratorSession()` y la transacción SQL controla doble cancelación;
-  ver sección 20.
+- **Staff operativo:** `/staff` ofrece la navegación; `/staff/reservas` usa
+  `getReservationsPage` y comparte `ReservationsTable` con admin (confirmar/
+  cancelar camping y reintentar trabajos, con guarda de moderador en las
+  Server Actions). `/staff/comunidad`, `/staff/equipos` y `/staff/guias`
+  cargan datos reales y reutilizan los paneles de admin. Ver secciones 4 y 20.
+- **Staff en borrador:** `/staff/publicaciones` y `/staff/contenido` muestran
+  avisos "próximamente" y esqueletos estáticos; no consultan datos ni permiten
+  moderar publicaciones o editar la configuración desde esas vistas.
+- **Cuenta operativa (solo role="visitante"):** `/cuenta/publicaciones`
+  consulta `getMyPublications` (muro, camping, boulder y respuestas) y
+  `/cuenta/reservas` consulta `getMyReservations` mediante `contact.userId`
+  (`lib/cuenta/queries.ts`). Ambas listas muestran filas reales o un estado
+  vacío si no hay contactos vinculados; son de solo lectura (sección 12.5).
+- **Cuenta parcial:** la portada `/cuenta` muestra el nombre de sesión y
+  enlaces a los dos listados, pero sus contadores de publicaciones y reservas
+  son `0` fijos (`cuenta-home-panel.tsx`); no hay edición del perfil ni
+  seguimiento detallado de reservas desde este panel.
+- **Admin operativo:** `/admin/reservas` comparte `ReservationsTable` con
+  staff. `updateReservationStatusAction` requiere `getModeratorSession()` y
+  la transacción SQL controla la doble cancelación; ver sección 20.
 - ~~`corporate-ai-chatbot/`~~: eliminado el 2026-09-15 (ver secciones 1 y 13).
 - Página de **aviso legal** (`/aviso-legal`): borrador **todavía pendiente**,
   independiente de las cuatro páginas de privacidad, términos, cookies y
@@ -1129,7 +1143,7 @@ estos paneles**, solo se documenta su estado:
 
 ```
 pnpm lint             # ESLint (eslint-config-next 16, flat config en eslint.config.mjs)
-pnpm build            # Next build — falla si hay errores de compilación/páginas
+pnpm build            # Next build — comprueba tipos y compilación/páginas
 pnpm db:generate      # Genera migración SQL desde lib/db/schema.ts
 pnpm db:migrate       # Aplica migraciones en Neon
 pnpm db:push          # Sincroniza schema directamente (uso limitado en prototipos)
@@ -1139,10 +1153,10 @@ pnpm media:download   # Descarga el bucket completo de R2 a public/media/ (carpe
 pnpm media:sync        # Sube a R2 lo nuevo/modificado en public/media/ (usa --prune para también borrar, --dry-run para previsualizar)
 ```
 
-`next.config.mjs` tiene `typescript.ignoreBuildErrors: true`: **el build NO
-falla por errores de tipos**, solo por errores de compilación/bundling. Es
-deuda técnica pre-existente; para atraparlos hay que correr `tsc --noEmit`
-manualmente (no hay script `pnpm typecheck` todavía — considerar añadirlo).
+`next.config.mjs` ya no define `typescript.ignoreBuildErrors`: `pnpm build`
+también verifica TypeScript y falla ante errores de tipos. Para comprobar los
+tipos sin generar un build se puede ejecutar `pnpm exec tsc --noEmit` (no hay
+script `pnpm typecheck` en `package.json`).
 
 ---
 
@@ -1243,7 +1257,9 @@ Notas:
 
 - `/cuenta/publicaciones` y `/cuenta/reservas` consultan a través de
   `contact.userId` y muestran datos reales del visitante autenticado
-  (`lib/cuenta/queries.ts`).
+  (`lib/cuenta/queries.ts`), solo para contactos vinculados; no ofrecen
+  edición. La portada `/cuenta` tiene contadores fijos en `0`, no estadísticas
+  de esas consultas (sección 9).
 - `/admin/contactos` es un directorio de contactos con conteo de
   interacciones y estado de vinculación a cuenta.
 - `pnpm db:backfill-contacts` (`scripts/backfill-contacts.ts`) recorre los
@@ -1275,11 +1291,12 @@ El código de negocio de Usuarios/Reservas/Comentarios ya estaba en buen estado
 1. **Bug real (rompía el panel admin/staff):**
    `components/panel/panel-shell.tsx` usaba el ícono `Star` (item de nav
    "Reseñas", agregado en la sección 11.b) sin importarlo de `lucide-react` —
-   `tsc` lo marcaba como `Cannot find name 'Star'`. Como
-   `next.config.mjs` tiene `typescript.ignoreBuildErrors: true`, esto no
-   rompía `pnpm build`, pero sí habría roto el render en producción
+   `tsc` lo marcaba como `Cannot find name 'Star'`. En esa fecha,
+   `next.config.mjs` tenía `typescript.ignoreBuildErrors: true`, por lo que
+   no rompía `pnpm build`, pero sí habría roto el render en producción
    (`ReferenceError: Star is not defined`) apenas alguien con rol
-   administrador abriera el panel. Corregido agregando el import.
+   administrador abriera el panel. Corregido agregando el import. Esa
+   excepción de build se retiró después; el estado vigente está en la sección 11.
 2. **Deuda de tipos en `lib/auth/user-actions.ts::createUserAction`:** el
    `role` que pasa esta app a `auth.api.createUser` (`"administrador" |
    "staff" | "visitante"`, definido en `lib/auth.ts` vía
@@ -1301,14 +1318,13 @@ React Compiler sobre patrones de `react-hook-form`/`useRef`/componentes
 Comentarios); `npx tsc --noEmit` → 0 errores; `pnpm build` → compila y
 genera las 118 páginas correctamente.
 
-**Pendiente identificado, no aplicado (requiere acceso a la base de datos de
-producción y ventana de mantenimiento, ver nota de rendimiento en la sección
-3):** los índices recomendados en `postReply(post_type, post_id)`,
+**Pendiente en esta auditoría del 2026-09-15; resuelto el 2026-09-18:**
+los índices recomendados en `postReply(post_type, post_id)`,
 `climbPost(route_id)`, `boulderPost(boulder_name)` y las columnas `status` de
-las tablas de posts/reservas siguen sin aplicarse. Es una operación de
-esquema sobre Neon en producción — no se ejecutó `pnpm db:generate` /
-`pnpm db:migrate` en esta pasada por no tener autorización explícita para
-tocar la base de datos real; queda igual de priorizada que antes.
+posts/reservas no se aplicaron en la pasada del 15 por falta de autorización
+para tocar Neon. Posteriormente se declararon en `lib/db/schema.ts`, se
+generaron en `drizzle/0012_cultured_cardiac.sql` y se aplicaron con
+`pnpm db:push` autorizado (secciones 3 y 14). **No siguen pendientes.**
 
 **Actualización 2026-09-15 (2):** un usuario reportó en runtime
 `MISSING_MESSAGE: Could not resolve 'Comunidad.form.title'` al abrir
@@ -1411,11 +1427,12 @@ que quedaba abierto desde la sección 3/13):**
 muerto, validaciones faltantes en reservas/comentarios, fugas de memoria,
 renderizados excesivos): el código de negocio de Usuarios/Reservas/Comentarios
 ya estaba, y sigue estando, en buen estado tras las auditorías de las secciones
-2.1, 4 y 13. Los borradores de la sección 9 (`staff-reservas-panel`,
-`cuenta-reservas-panel`, `cuenta-publicaciones-panel`,
-`admin-reservations-panel` sin `updateReservationStatusAction`, `/aviso-legal`,
-`/historia`) siguen intactos y sin tocar, como exige la regla de ejecución del
-usuario de no completar borradores sin confirmación.
+2.1, 4 y 13. **Nota de vigencia:** las referencias a borradores de aquella
+auditoría no describen ya los paneles actuales: reservas de admin/staff y los
+listados de cuenta usan datos reales (sección 9). Siguen en borrador las vistas
+`/staff/publicaciones`, `/staff/contenido`, `/aviso-legal` y `/historia`;
+los contadores de la portada `/cuenta` son provisionales. No completar esos
+borradores sin confirmación.
 
 ---
 
@@ -2102,6 +2119,39 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   este repositorio. Tampoco hay consentimiento para mercadeo directo: no
   reutilizar los contactos para publicidad sin autorización diferenciada.
 
+### Política de privacidad (auditoría 2026-11-30)
+
+- `LegalPages.privacy` en `messages/{es,en}.json` declara su propia fecha de
+  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` se actualizó a
+  `2026-11-30` para las constancias **futuras** de autorización. No modifica las
+  constancias existentes ni implica un nuevo propósito de tratamiento.
+  `components/legal-document.tsx` muestra `lib/legal-info.ts` como fuente única
+  para domicilio, correo y teléfono de atención.
+- En `/api/chat` se envían a OpenAI el mensaje e historial validado para
+  responder, y otra petición de selección de tarjetas puede enviar parte del
+  mismo historial. El `sessionId` del visitante y el header `user-agent` se
+  guardan en Neon con el par pregunta/respuesta en modo best-effort; **no** se
+  incluyen expresamente en los mensajes de Chat Completions. El historial
+  local solo es consultable por administradores y no tiene depuración
+  programada. OpenAI declara para su API que los datos no se usan para
+  entrenamiento por defecto salvo opt-in y que los registros de supervisión
+  de abuso pueden durar hasta 30 días salvo excepciones o configuración
+  distinta; el estado real de los ajustes de la cuenta no consta en el repo.
+- Google Calendar es opcional: `syncReservationCalendar()` retorna sin
+  credenciales; en la `.env.local` examinada no estaban completas (esto no
+  permite concluir nada sobre producción). Si está configurado,
+  `eventBody()` envía fechas, número de personas e id interno, no contacto
+  ni notas del visitante. Los cambios materiales del uso externo deben
+  informarse antes de activarlos y obtener autorización adicional si aplica.
+- **Pendiente de verificación operativa/legal:** designación real del área de
+  atención de derechos, fecha de publicación, plazo concreto de vigencia por
+  base y proceso de supresión (sin borrado automático), países/regiones
+  efectivos y contratos de transmisión con encargados, ajustes de datos de
+  OpenAI, medidas de seguridad fuera del código y aviso a titulares existentes
+  ante cambios sustanciales. Ni `pnpm lint` ni `pnpm build` verifican estos
+  extremos. No presentar esta actualización de texto como prueba de su
+  ejecución operativa.
+
 ### Cookies y contenido de terceros
 
 - `components/external-media-consent.tsx` gestiona elección funcional en
@@ -2133,9 +2183,9 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   almacenamiento, y las afirmaciones sobre terceros, no se validan con
   `pnpm lint` ni con `pnpm build`. Al cambiar cookies, componentes externos o
   analítica, contrastar `messages/{es,en}.json` (`LegalPages.cookies`) con el
-  código y con la documentación vigente de los proveedores. Solo la política
-  de cookies lleva fecha propia; las otras páginas legales conservan la fecha
-  común del 25 de noviembre de 2026.
+  código y con la documentación vigente de los proveedores. Las políticas
+  de cookies y privacidad tienen fecha propia; términos y reembolsos conservan
+  la fecha común del 25 de noviembre de 2026.
 
 ### Auditoría y pendientes operativos
 

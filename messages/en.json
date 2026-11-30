@@ -2914,7 +2914,7 @@
         {
           "heading": "Providers and external content",
           "paragraphs": [
-            "We use the following technical providers to deliver the services described; depending on their role, they process data on our behalf as processors or receive information to provide a service also subject to their own terms:",
+            "Neon, Vercel, Resend, OpenAI, Cloudinary, and Cloudflare R2 provide technical services for the purposes described. When they process data on our behalf they act as processors; services opened directly by visitors, such as Google Forms or social networks, may act as independent controllers under their own policies:",
             "Google Maps, Google Forms, and embedded posts from YouTube, Vimeo, Facebook, Instagram, or TikTok load on this site only after you allow external content. If you follow an external link or fill in the form hosted by Google, the policies of their controllers apply. Please also read the privacy notice that the owners of that form must provide there."
           ],
           "items": [
@@ -2956,15 +2956,18 @@
         {
           "heading": "Your rights and how to exercise them",
           "paragraphs": [
-            "You may access, update, and correct your data; request evidence of authorization and information about its use; request erasure or withdrawal when applicable; and complain to Colombia's Superintendencia de Industria y Comercio after the relevant procedure. Send your request to the email or phone below, identifying the data or activity and a way to reply.",
-            "Under Colombia's Law 1581 of 2012, initial maximum response periods are 10 working days for consultations and 15 working days for claims, subject to the statutory extensions notified when needed. We may ask for sufficient information to verify identity before releasing or changing personal data."
+            "You may know, access free of charge, update, and correct your data; request evidence of your authorization and information on how it is used; and request erasure or withdraw authorization subject to the conditions and limits set by law. Withdrawal or erasure is not automatic when a legal or contractual duty requires retention or an applicable legal exception permits processing.",
+            "Send your inquiry or claim to the email address at the end of this page; you may also contact us by phone or at the address listed there. Identify yourself as the data subject or their representative, tell us how to reply, which data or activity concerns you, the relevant facts, and any supporting documents. If reporting a post, include its link if available. We may ask for enough information to verify your identity before disclosing or changing data.",
+            "Inquiries are answered within an initial maximum of 10 working days of receipt, extendable by up to 5 more working days with advance notice. Complete claims are answered within an initial maximum of 15 working days from the day after receipt, extendable by up to 8 more working days with advance notice. If a claim is incomplete, we will request the missing information within five days of receiving it. Before complaining to Colombia's Superintendencia de Industria y Comercio, you must first complete the inquiry or claim procedure with us under Article 16 of Law 1581 of 2012."
           ]
         }
       ],
       "sources": [
         { "label": "Law 1581 of 2012 — personal data protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
         { "label": "Decree 1377 of 2013 — authorization and data policies", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
-        { "label": "SIC — processing personal data through cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" }
+        { "label": "SIC — processing personal data through cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
+        { "label": "OpenAI — API data controls and retention", "url": "https://developers.openai.com/api/docs/guides/your-data" },
+        { "label": "Vercel — Web Analytics privacy", "url": "https://vercel.com/docs/analytics/privacy-policy" }
       ]
     },
     "terms": {

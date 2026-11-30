@@ -2914,7 +2914,7 @@
         {
           "heading": "Proveedores y contenido externo",
           "paragraphs": [
-            "Utilizamos los siguientes proveedores técnicos para prestar los servicios descritos; según su función, tratan datos por nuestra cuenta como encargados o reciben información para prestar un servicio sujeto también a sus propias condiciones:",
+            "Neon, Vercel, Resend, OpenAI, Cloudinary y Cloudflare R2 prestan servicios técnicos para las finalidades indicadas. Cuando tratan datos por nuestra cuenta, actúan como encargados; los servicios que el visitante abre directamente, como Google Forms o redes sociales, pueden actuar como responsables independientes sujetos a sus propias políticas:",
             "Google Maps, Google Forms y las publicaciones incrustadas de YouTube, Vimeo, Facebook, Instagram o TikTok solo se cargan en este sitio cuando permites contenido externo. Si abres el enlace fuera del sitio o respondes el formulario alojado en Google, se aplican las políticas de sus responsables. Lee también el aviso de privacidad que los responsables de ese formulario deben incluir allí."
           ],
           "items": [

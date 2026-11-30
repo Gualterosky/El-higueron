@@ -1813,7 +1813,7 @@
       "cancelPrompt": "Cancel {name}'s request? All nights' places will be released.",
       "reasonPlaceholder": "Internal reason (optional)",
       "back": "Back",
-      "updated": "Status updated. Check pending notifications and Calendar if needed.",
+      "updated": "Status updated. Check pending notifications.",
       "retry": "Retry notifications",
       "retryRequested": "Synchronization attempted; check the updated status.",
       "pagination": "Reservation pages",

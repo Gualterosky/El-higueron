@@ -10,6 +10,11 @@ export function hasCalendarCredentials(): boolean {
       (process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET && process.env.GOOGLE_OAUTH_REFRESH_TOKEN)))
 }
 
+/** Feature flag for the unfinished Calendar projection. Credentials alone do not enable it. */
+export function isCalendarSyncEnabled(): boolean {
+  return process.env.GOOGLE_CALENDAR_ENABLED === "true" && hasCalendarCredentials()
+}
+
 async function accessToken(): Promise<string> {
   let token: string | null | undefined
   if (process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET && process.env.GOOGLE_OAUTH_REFRESH_TOKEN) {
@@ -66,7 +71,7 @@ function eventBody(booking: ReservationRow) {
 
 /** An event is an operational mirror, never the authority for remaining capacity. */
 export async function syncCalendarEvent(booking: ReservationRow): Promise<void> {
-  if (!hasCalendarCredentials()) throw new Error("calendar_not_configured")
+  if (!isCalendarSyncEnabled()) throw new Error("calendar_not_configured")
   const eventId = booking.calendarEventId
   if (!eventId) return // Historical reservations never acquired a calendar event.
   if (booking.status === "cancelled") {

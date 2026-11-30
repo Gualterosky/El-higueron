@@ -11,7 +11,7 @@ import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { consentInsert } from "@/lib/privacy/consent"
-import { hasCalendarCredentials } from "@/lib/calendar/google-calendar"
+import { isCalendarSyncEnabled } from "@/lib/calendar/google-calendar"
 import { processReservationJobs } from "@/lib/reservas/jobs"
 import { getNightOccupancy, listCampingNights } from "@/lib/reservas/occupancy"
 import { bogotaToday } from "@/lib/reservas/occupancy"
@@ -169,7 +169,7 @@ export async function submitReservationAction(
       status: "pending",
       locale: data.locale === "en" ? "en" : "es",
       calendarEventId: id.replace(/-/g, ""),
-      calendarSyncStatus: hasCalendarCredentials() ? "pending" : "skipped",
+      calendarSyncStatus: isCalendarSyncEnabled() ? "pending" : "skipped",
     }), consentInsert("reserva", id),
     db.execute(sql`select claim_camping_nights(${id}, true)`),
     db.insert(reservationNotification).values({ id: `${id}:pre_admin`, reservationId: id, kind: "pre_admin" }),
@@ -257,8 +257,10 @@ export async function retryReservationJobsAction(id: string): Promise<ChangeRese
       .set({ status: "pending", attempts: 0, lockedUntil: null })
       .where(and(eq(reservationNotification.reservationId, id),
         inArray(reservationNotification.status, ["failed", "skipped"])))
-    await db.update(reservation).set({ calendarSyncStatus: "pending", calendarSyncAttempts: 0 })
-      .where(and(eq(reservation.id, id), eq(reservation.calendarSyncStatus, "failed")))
+    if (isCalendarSyncEnabled()) {
+      await db.update(reservation).set({ calendarSyncStatus: "pending", calendarSyncAttempts: 0 })
+        .where(and(eq(reservation.id, id), eq(reservation.calendarSyncStatus, "failed")))
+    }
     await processReservationJobs(id)
     revalidatePath("/", "layout")
     return { ok: true }

@@ -2,7 +2,7 @@ import "server-only"
 import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { reservation, reservationNotification } from "@/lib/db/schema"
-import { hasCalendarCredentials, syncCalendarEvent } from "@/lib/calendar/google-calendar"
+import { isCalendarSyncEnabled, syncCalendarEvent } from "@/lib/calendar/google-calendar"
 import {
   sendReservationNotification,
   type ReservationNotificationKind,
@@ -53,7 +53,7 @@ async function sendQueuedNotification(id: string, reservationId: string) {
 }
 
 export async function syncReservationCalendar(id: string): Promise<void> {
-  if (!hasCalendarCredentials()) return
+  if (!isCalendarSyncEnabled()) return
   await reconcileCalendarJob(
     async () => {
       const [booking] = await db.select().from(reservation).where(eq(reservation.id, id)).limit(1)
@@ -105,7 +105,7 @@ export async function processPendingReservationJobs(limit = 20): Promise<number>
         .where(and(inArray(reservationNotification.status, ["pending", "failed", "skipped"]),
           sql`${reservationNotification.attempts} < 3`)).limit(limit)
       : Promise.resolve([]),
-    hasCalendarCredentials()
+    isCalendarSyncEnabled()
       ? db.select({ id: reservation.id }).from(reservation)
         .where(and(eq(reservation.type, "camping"), isNotNull(reservation.calendarEventId),
           or(inArray(reservation.calendarSyncStatus, ["pending", "skipped"]),

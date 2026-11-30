@@ -1813,7 +1813,7 @@
       "cancelPrompt": "¿Cancelar la solicitud de {name}? Se liberará el cupo de todas las noches.",
       "reasonPlaceholder": "Motivo interno (opcional)",
       "back": "Volver",
-      "updated": "Estado actualizado. Revisa los avisos y Calendar si quedan pendientes.",
+      "updated": "Estado actualizado. Revisa los avisos pendientes.",
       "retry": "Reintentar avisos",
       "retryRequested": "Se intentó sincronizar; revisa el estado actualizado.",
       "pagination": "Páginas de reservas",

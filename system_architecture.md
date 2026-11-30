@@ -300,7 +300,7 @@ lib/reservas/actions.ts ("use server")
    │ insert reservation pending + privacy_consent + claim_camping_nights(id)
    │ + reservation_notification (admin y, si hay email, cliente)
    │ Neon decide disponibilidad por NOCHE, no Google Calendar (ver sección 20).
-   │ processReservationJobs(id): Resend + Google Calendar después del commit
+   │ processReservationJobs(id): Resend después del commit; Calendar queda inactivo (borrador)
    ▼
 Neon Postgres: tabla `reservation`
    │
@@ -2139,10 +2139,12 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   entrenamiento por defecto salvo opt-in y que los registros de supervisión
   de abuso pueden durar hasta 30 días salvo excepciones o configuración
   distinta; el estado real de los ajustes de la cuenta no consta en el repo.
-- Google Calendar es opcional: `syncReservationCalendar()` retorna sin
-  credenciales; en la `.env.local` examinada no estaban completas (esto no
-  permite concluir nada sobre producción). Si está configurado,
-  `eventBody()` envía fechas, número de personas e id interno, no contacto
+- Google Calendar es una integración en borrador y está **desactivada por
+  defecto** mediante `GOOGLE_CALENDAR_ENABLED !== "true"`; en la `.env.local`
+  examinada no había credenciales completas (esto no permite concluir nada
+  sobre producción). Aunque existieran credenciales, el código no llama a
+  Google mientras el interruptor siga apagado. Si se activara en el futuro,
+  `eventBody()` enviaría fechas, número de personas e id interno, no contacto
   ni notas del visitante. Los cambios materiales del uso externo deben
   informarse antes de activarlos y obtener autorización adicional si aplica.
 - **Auditoría de exposición pública (2026-11-30):** se simplificó la sección
@@ -2351,8 +2353,16 @@ muestran, sin modificar aforo.
 
 Al guardar, `processReservationJobs` intenta correo admin solo si se configuró
 `ADMIN_NOTIFICATION_EMAIL` (si falta, la tarea queda fallida y visible; no
-reenvía datos de visitantes a ningún buzón personal de fallback), correo cliente
-(solo si tiene email) y Calendar. Plantilla de pre-reserva incluye 4 reglas
+reenvía datos de visitantes a ningún buzón personal de fallback) y correo cliente
+(solo si tiene email). Los correos de reservas admiten un remitente específico
+mediante `RESERVAS_EMAIL_FROM`, por ejemplo
+`El Higuerón Reservas <reservas@elhigueron.xyz>`, pero esa separación queda
+**desactivada mientras la variable esté vacía**: por defecto siguen usando
+`notificaciones@elhigueron.xyz` igual que publicaciones/respuestas. El dominio
+verificado autoriza el envío desde `reservas@`, pero la recepción/reenvío de ese
+buzón debe configurarse y probarse antes si se espera recibir respuestas.
+Calendar está temporalmente inactivo (ver borrador abajo).
+Plantilla de pre-reserva incluye 4 reglas
 de `Visita.rules` + políticas legales ES/EN. Cambios de estado generan email
 de confirmación/cancelación. `sendEmail` usa idempotencyKey por reserva/tipo;
 Resend deduplica durante **24 horas**, no indefinidamente. La columna
@@ -2367,22 +2377,68 @@ puede retrasarse dentro de su ventana de jitter (15 min); sin el secreto la
 ruta responde 401 y no procesa trabajos. Reintento manual protegido para
 admin y staff.
 
-`lib/calendar/google-calendar.ts` usa `google-auth-library` (nueva dependencia)
-para cuenta de servicio con acceso de edición al calendario **o** OAuth offline
-con refresh token. La elección depende del calendario institucional; aún no
-hay credenciales verificadas. Un evento all-day por reserva (fin exclusivo),
-opaco, con número de personas y referencia interna sin teléfono/correo/notas.
-El ID es el UUID sin guiones (válido para Google), para reintentos idempotentes
-y detección de 409 con propiedad privada `reservationId`. Al cancelar se
-comprueba esa propiedad antes de borrar. Si GET del evento devuelve 404,
-primero verifica con `events.list` que el calendario configurado siga
-existiendo y sea accesible, antes de interpretarlo como evento ausente.
-Tras crear, un worker vuelve a conciliar aunque el otro haya marcado `ok` al borrar un
-evento aún inexistente: evita el evento fantasma si alta/cancelación se cruzan.
-`calendar_sync_status` muestra `skipped`,
-`pending`, `ok` o `failed`. Ante caídas externas Neon no revierte reservas:
-Calendar NO controla el aforo. La política de privacidad ahora menciona
-este flujo servidor-servidor; no depende de cookies de Google en el navegador.
+**Función en borrador / desarrollo futuro — Google Calendar desactivado
+(2026-11-30):** `lib/calendar/google-calendar.ts` y la conciliación siguen
+guardados, pero no son operativos. `GOOGLE_CALENDAR_ENABLED` debe ser
+exactamente `true` **y además** deben existir credenciales completas; en
+cualquier otro caso `isCalendarSyncEnabled()` es falso. Esto bloquea las tres
+rutas que podían tocar Google: alta de reserva, reintento manual y cron. Las
+nuevas reservas quedan con `calendar_sync_status = skipped`; el cron no selecciona
+trabajos de Calendar y `syncCalendarEvent` tiene una segunda barrera defensiva.
+Así, una reserva real no puede crear, actualizar ni borrar eventos mientras la
+integración esté apagada.
+
+El diseño conservado usa `google-auth-library` para cuenta de servicio con
+acceso de edición al calendario **o** OAuth offline con refresh token. Un evento
+all-day por reserva (fin exclusivo), opaco, con número de personas y referencia
+interna sin teléfono/correo/notas. El ID es el UUID sin guiones (válido para
+Google), para reintentos idempotentes y detección de 409 con propiedad privada
+`reservationId`. Al cancelar se comprueba esa propiedad antes de borrar. Si GET
+del evento devuelve 404, primero verifica con `events.list` que el calendario
+configurado siga existiendo y sea accesible, antes de interpretarlo como evento
+ausente. Tras crear, un worker vuelve a conciliar aunque el otro haya marcado
+`ok` al borrar un evento aún inexistente: evita el evento fantasma si
+alta/cancelación se cruzan. `calendar_sync_status` puede mostrar `skipped`,
+`pending`, `ok` o `failed`; mientras el borrador esté apagado lo esperado es
+`skipped`. Ante caídas externas Neon no revierte reservas: Calendar NO
+controlaría el aforo ni siquiera cuando se active. La política de privacidad
+menciona el flujo de forma condicional; antes de activarlo en producción hay
+que revisar de nuevo el aviso y obtener autorización del responsable.
+
+**Guía operativa recomendada para activar Calendar (cuenta de servicio):**
+
+1. En una cuenta personal o institucional de Google crear un calendario
+   secundario dedicado, por ejemplo «Reservas Camping El Higuerón», en vez de
+   usar el calendario personal principal. La cuenta institucional es preferible
+   para continuidad del negocio, pero no es un requisito técnico. En los ajustes,
+   copiar el ID de «Integrar calendario»;
+   normalmente termina en `@group.calendar.google.com`. Ajustar la zona a
+   `America/Bogota`.
+2. En Google Cloud crear/seleccionar un proyecto y habilitar **Google Calendar
+   API**. Crear una cuenta de servicio solo para esta integración y una clave
+   JSON. La cuenta no necesita ser propietaria del calendario ni delegación de
+   dominio si el calendario se comparte explícitamente con ella.
+3. Compartir el calendario dedicado con el correo de la cuenta de servicio con
+   permiso de edición de eventos («hacer cambios en los eventos»), no permiso
+   para administrar el uso compartido salvo necesidad operativa.
+4. Configurar en el servidor `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_CLIENT_EMAIL`
+   y `GOOGLE_CALENDAR_PRIVATE_KEY`; dejar `GOOGLE_CALENDAR_IMPERSONATE` vacío
+   cuando no haya delegación de dominio. En `.env`/Vercel la clave puede llevar
+   saltos codificados como `\n`; el código los convierte antes de firmar.
+5. Configurar **solo un método**. Si están completas las variables OAuth, el
+   código las prefiere sobre la cuenta de servicio; mezclar ambas puede ocultar
+   una mala configuración. OAuth con refresh token queda como alternativa, pero
+   la cuenta de servicio compartida es la ruta recomendada para servidor.
+6. Mantener `GOOGLE_CALENDAR_ENABLED=false` mientras se preparan credenciales.
+   Validar primero con una lectura `events.list` sin crear eventos y solo en un
+   entorno controlado activar temporalmente `GOOGLE_CALENDAR_ENABLED=true`.
+   Después hacer una reserva de prueba controlada y cancelarla, verificando alta,
+   actualización y borrado. No probar con clientes reales. Calendar sería espejo
+   operativo: Neon sigue decidiendo disponibilidad y aforo.
+7. Antes de activarlo en producción documentar la cuenta propietaria, permisos,
+   responsable de recuperación, política de privacidad y procedimiento de
+   desactivación. Para apagarlo basta volver `GOOGLE_CALENDAR_ENABLED` a
+   cualquier valor distinto de `true`; no hace falta borrar credenciales ni código.
 
 ### Puesta en marcha y estado comprobado (2026-11-30)
 
@@ -2399,13 +2455,22 @@ ese límite por cualquier noche se rechazan atómicamente en Neon. Esta
 verificación corresponde a la URL local, no demuestra qué Neon utiliza
 Vercel Production.
 
-El historial `drizzle.__drizzle_migrations` de esa Neon sigue en **0 filas**:
-las migraciones previas se habían aplicado sin ese historial y la 0021 se
-ejecutó manualmente para no repetirlas. NO lanzar `pnpm db:migrate` ni
-`db:push` a ciegas; reconciliar el historial aparte antes de usar migrate.
-No se creó una rama/backup de Neon con las credenciales locales disponibles;
-la migración fue aditiva y transaccional, pero las siguientes operaciones
-deben planificarse con respaldo.
+El historial `drizzle.__drizzle_migrations` fue **reconciliado el 2026-11-30**.
+Antes de escribirlo se hizo una introspección de solo lectura: el esquema vivo
+coincidía semánticamente con `drizzle/meta/0021_snapshot.json` (26 tablas,
+columnas, índices, llaves y restricciones), y existían las tres funciones
+especiales de camping. Como el historial estaba vacío, se insertaron en una
+transacción bloqueada e idempotente las 22 filas correspondientes a
+`0000`–`0021`, usando el SHA-256 exacto de cada SQL y el `folderMillis` de
+`drizzle/meta/_journal.json` (formato interno de Drizzle). Después
+`pnpm db:migrate` terminó correctamente sin agregar filas ni repetir migraciones:
+quedaron 22 hashes y el último es `0021_useful_black_bolt`. Ya no está vigente
+la prohibición absoluta de `db:migrate` por historial vacío; para cambios
+futuros usar el flujo normal `db:generate` → revisar SQL → backup/branch →
+`db:migrate`. `db:push` sigue reservado a prototipos y no debe usarse como
+sustituto del historial. No hubo clave de Neon API para crear rama/backup en
+esta reparación; la escritura fue solo de metadatos del journal, transaccional
+y verificada, pero futuras migraciones deben planificarse con respaldo.
 
 En `.env.local` ya estaban `RESEND_API_KEY` y `ADMIN_NOTIFICATION_EMAIL`
 (este último coincide con el contacto legal publicado, no es un buzón
@@ -2413,12 +2478,49 @@ institucional independiente). Una consulta **sin envío** a `GET /domains`
 de Resend respondió 401 `restricted_api_key`, por lo que no permite
 verificar desde aquí si `elhigueron.xyz` está validado; una clave limitada
 al envío puede dar esa respuesta. Se fijó `NEXT_PUBLIC_APP_URL` local al
-origen público para que los correos no enlacen a localhost. No se enviaron
-correos de prueba.
+origen público para que los correos no enlacen a localhost. El operador confirmó en el panel que el dominio estaba verificado y autorizó una única prueba a
+`delivered+reservas@resend.dev`; Resend la aceptó para procesamiento con id
+`01a22d67-93d8-767b-86eb-7a40700da3e7`, y el panel lo marcó después como
+`delivered`. Así queda verificada la cadena dominio + remitente + clave de envío;
+no se enviaron correos reales a clientes.
+
+**Guía para futuras verificaciones de Resend:**
+
+- La clave correcta de la aplicación tiene **Sending access** y está
+  restringida a `elhigueron.xyz`. Que `GET /domains` devuelva 401
+  `restricted_api_key` es esperado: significa que no puede administrar ni
+  consultar dominios, no que el envío esté roto. No ampliarla a Full access
+  ni rotarla solo por ese registro. En Logs, el intento relevante es
+  `POST /emails`, no `GET /domains`.
+- `POST /emails` con estado 2xx significa que Resend **aceptó** el correo;
+  no prueba entrega final. La entrega se comprueba en Emails por el evento
+  posterior (`delivered`, rebote, retraso o queja). En la prueba citada el
+  resultado fue `delivered`.
+- Para pruebas controladas usar únicamente direcciones de Resend como
+  `delivered+etiqueta@resend.dev`; nunca correos falsos de Gmail/Outlook ni
+  clientes reales. Estas pruebas consumen cuota. Enviar una sola vez con una
+  idempotency key nueva, esperar y revisar el panel; no reintentar en bucle.
+- La verificación del dominio `elhigueron.xyz` autoriza remitentes de ese
+  dominio, incluidos `notificaciones@elhigueron.xyz` y
+  `reservas@elhigueron.xyz`, pero no crea buzones de recepción. Las respuestas
+  a cualquiera de esas direcciones requieren buzón o reenvío configurado aparte;
+  de lo contrario deben dirigirse a un `replyTo` institucional. La prueba
+  controlada entregada usaba `notificaciones@`; si se activa
+  `RESERVAS_EMAIL_FROM="El Higuerón Reservas <reservas@elhigueron.xyz>"`, hacer
+  una única prueba controlada con ese remitente antes de operar correos reales
+  de reservas.
+- La prueba `delivered@resend.dev` valida la cadena técnica de Resend, pero
+  no garantiza posición en bandeja ni ausencia de spam en proveedores reales.
+  Revisar DMARC/entregabilidad antes de operar campañas o alto volumen.
+- Nunca pegar el token completo en chat ni en documentación. Si se expone,
+  revocarlo y crear uno nuevo de Sending access restringido al dominio.
+
 Se creó un secreto aleatorio en `.env.local` (ignorado por git), sin
 imprimirlo; **no está en Vercel**. `vercel.json` queda preparado para que el
 schedule se active en Production tras desplegar código y secreto. Google
-Calendar aún requiere credenciales/permisos, de modo que figura `skipped`.
+Calendar está deliberadamente apagado con `GOOGLE_CALENDAR_ENABLED=false` por defecto;
+las reservas nuevas figuran `skipped` aunque en el futuro se agreguen credenciales,
+hasta que el interruptor se active tras la validación controlada.
 `pnpm build` se repitió después de migrar y de fijar el aforo en 30:
 compiló, completó TypeScript y generó rutas sin los anteriores errores
 de columna ausente.

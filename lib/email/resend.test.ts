@@ -21,6 +21,12 @@ test("Resend idempotency key is sent as a request header, not in the email body"
     }), true)
     assert.equal((headers as Headers | null)?.get("Idempotency-Key"), "reservation:pre_customer")
     assert.equal((payload as Record<string, unknown> | null)?.idempotencyKey, undefined)
+    assert.equal((payload as Record<string, unknown> | null)?.from, "El Higuerón <notificaciones@elhigueron.xyz>")
+    assert.equal(await sendEmail({
+      to: "guest@example.com", subject: "Test", html: "<p>Test</p>",
+      from: "El Higuerón Reservas <reservas@elhigueron.xyz>",
+    }), true)
+    assert.equal((payload as Record<string, unknown> | null)?.from, "El Higuerón Reservas <reservas@elhigueron.xyz>")
   } finally {
     if (oldKey === undefined) delete process.env.RESEND_API_KEY
     else process.env.RESEND_API_KEY = oldKey

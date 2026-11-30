@@ -2,6 +2,11 @@ import { Resend } from "resend"
 
 export const EMAIL_FROM = "El Higuerón <notificaciones@elhigueron.xyz>"
 
+/** Reservation sender is opt-in until the reservas@ inbox/forwarding and delivery are verified. */
+export function getReservationEmailFrom(): string {
+  return process.env.RESERVAS_EMAIL_FROM?.trim() || EMAIL_FROM
+}
+
 let client: Resend | null = null
 
 /** Lazy Resend client. Returns null when RESEND_API_KEY is not configured so
@@ -36,12 +41,13 @@ export type SendEmailInput = {
   to: string | string[]
   subject: string
   html: string
+  from?: string
   replyTo?: string
   idempotencyKey?: string
 }
 
 /** Sends one email. Never throws: failures are logged and reported as `false`. */
-export async function sendEmail({ to, subject, html, replyTo, idempotencyKey }: SendEmailInput): Promise<boolean> {
+export async function sendEmail({ to, subject, html, from, replyTo, idempotencyKey }: SendEmailInput): Promise<boolean> {
   const resend = getResend()
   if (!resend) {
     console.warn("[email] RESEND_API_KEY not set; skipping email:", subject)
@@ -51,7 +57,7 @@ export async function sendEmail({ to, subject, html, replyTo, idempotencyKey }: 
   try {
     const { error } = await resend.emails.send(
       {
-        from: EMAIL_FROM,
+        from: from ?? EMAIL_FROM,
         to,
         subject,
         html,

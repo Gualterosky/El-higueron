@@ -2,7 +2,7 @@ import type { ReservationRow } from "@/lib/reservas/queries"
 import { calcReservationTotals } from "@/lib/reservas/pricing"
 import type { NightOccupancy } from "@/lib/reservas/occupancy"
 import type { EmailLocale } from "./templates"
-import { getAdminNotificationEmail, getSiteUrl, sendEmail } from "./resend"
+import { getAdminNotificationEmail, getReservationEmailFrom, getSiteUrl, sendEmail } from "./resend"
 import { buildReservationEmails, buildReservationStatusEmail } from "./templates"
 
 export type ReservationNotificationKind = "pre_admin" | "pre_customer" | "confirmed" | "cancelled"
@@ -42,6 +42,7 @@ export async function sendReservationNotification(
   if (!rendered || !recipient) return false
   return sendEmail({
     to: recipient, subject: rendered.subject, html: rendered.html,
+    from: getReservationEmailFrom(),
     replyTo: kind === "pre_admin" ? booking.contactEmail ?? undefined : undefined,
     idempotencyKey: `${booking.id}:${kind}`,
   })

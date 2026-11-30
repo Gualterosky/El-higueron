@@ -2871,7 +2871,6 @@
   },
   "LegalPages": {
     "common": {
-      "eyebrow": "El Higuerón · Legal documents",
       "updated": "Last updated: November 25, 2026",
       "navigation": "Legal documents",
       "sources": "Legislation and official sources",
@@ -2886,11 +2885,12 @@
     "privacy": {
       "title": "Privacy Policy",
       "description": "How we handle your data when you create an account, request camping, post content, chat, or take part in our surveys.",
+      "updated": "Last updated: November 30, 2026",
       "sections": [
         {
           "heading": "Controller and scope",
           "paragraphs": [
-            "EL HIGUERON CHOACHI S.A.S., operator of CAMPING EL HIGUERON, is responsible for personal information it collects directly through this site. Its identification and contact details appear at the end of this page.",
+            "EL HIGUERON CHOACHI S.A.S., operator of CAMPING EL HIGUERON, is the controller of the personal data it collects directly through this site. Its company name, tax ID, service address in Choachí, email, and phone number are listed at the end of this page. The company's administration handles personal data requests, inquiries, and complaints through those channels.",
             "This policy covers visitors, account holders, and people who request bookings, submit posts or replies, or use the assistant. External services such as Google Forms have their own privacy terms."
           ]
         },
@@ -2900,29 +2900,57 @@
             "Accounts: name, email or phone, protected credentials, and technical session data to identify you, maintain access, and link previous interactions matching your contact information.",
             "Camping requests: name, email and/or phone, dates, number of guests, tent needs, displayed price, and notes to process your request, contact you, and email a summary if you provided an address.",
             "Posts, reviews, plans, and replies: author name, contact details, content, dates, and any media you choose to upload for administration, moderation, and replies. On Community plans, contact details may be shown to other visitors only with separate authorization; historical contacts with no such authorization on record remain hidden.",
-            "Chatbot: your message, history supplied with each message, session identifier, and user agent to generate an answer using OpenAI and, when possible, save the conversation for administrative follow-up.",
-            "Browsing: technical cookies and preferences described in the Cookie Policy; Vercel Web Analytics provides aggregated metrics without tracking cookies according to its documentation."
+            "Chatbot: we send the text of your inquiry and the conversation history included in the request to OpenAI to generate a response. The session identifier and browser user agent are used to record the conversation in our database when possible; they are not explicitly included in the content sent to the model.",
+            "Browsing: technical cookies and preferences described in the Cookie Policy; Vercel Web Analytics processes technical data to produce aggregated statistics without third-party cookies, according to its documentation."
           ]
         },
         {
           "heading": "Authorization and disclosure",
           "paragraphs": [
-            "Before submitting forms we ask you to authorize the stated purposes and retain a record of your choice, its purpose, notice version, and date. Displaying your contact details on Community requires separate authorization. We do not use this information for direct marketing without a different authorization.",
-            "If you upload posts or media identifying others, make sure you have the necessary permissions. Avoid entering sensitive or children's information in free-text fields or the chatbot."
+            "Before you submit a form we request authorization for the stated purposes and retain a record of your choice, purpose, notice version, and date. Publishing your email or phone on Community requires prior, express, informed authorization separate from authorization to create an account, post content, or request a booking. We do not use your data for advertising, promotions, or commercial messages without prior, express, informed authorization for that specific purpose.",
+            "If you submit posts or media identifying others, make sure you have the necessary permissions. Avoid entering sensitive or children's information in free-text fields or the chatbot. If you find a post that affects your rights or those of someone else, report it using the contact channels below, with a link and description, so we can review it and, where appropriate, hide or remove it."
           ]
         },
         {
-          "heading": "External providers",
+          "heading": "Providers and external content",
           "paragraphs": [
-            "We use Neon for application data, Vercel for hosting and aggregated analytics, Resend for notification emails, OpenAI to answer chats, and Cloudinary for files you voluntarily upload directly from your browser. Site images are served from Cloudflare R2. If institutional Google Calendar is enabled to coordinate bookings, the calendar receives dates, guest count and an internal reference, but no visitor contact details or notes. Providers' infrastructure may involve access or processing from other countries; these operations are reviewed under Colombian law.",
-            "Google Maps, the external Google form, and embedded social content are only loaded after you allow external content. If you open them in a new tab, their providers' policies apply. Before answering the survey hosted by Google, read and accept the notice its owners must include inside that form as well."
+            "We use the following technical providers to deliver the services described; depending on their role, they process data on our behalf as processors or receive information to provide a service also subject to their own terms:",
+            "Google Maps, Google Forms, and embedded posts from YouTube, Vimeo, Facebook, Instagram, or TikTok load on this site only after you allow external content. If you follow an external link or fill in the form hosted by Google, the policies of their controllers apply. Please also read the privacy notice that the owners of that form must provide there."
+          ],
+          "items": [
+            "Neon: stores account, contact, booking, post, conversation, and authorization records in the application database.",
+            "Vercel: hosts the site, processes technical data to serve pages, and provides Web Analytics for aggregated statistics.",
+            "Resend: processes recipients' email addresses and the content needed for booking and post notification emails.",
+            "OpenAI: receives your inquiry and the history needed to answer via the chatbot; its data use and retention are described below.",
+            "Cloudinary: receives files you choose to upload to posts directly from your browser; their URLs may later appear in published content. Cloudflare R2 stores and serves public site images and other media managed by the administration.",
+            "Institutional Google Calendar: an optional integration. Only when configured does it receive booking dates, guest count, and an internal reference for coordination, without the visitor's name, email, phone, or notes. Before adding any new processing that requires further authorization, we will inform you and request it."
           ]
         },
         {
-          "heading": "Retention and security",
+          "heading": "Processing outside Colombia",
           "paragraphs": [
-            "We retain data as long as needed for the stated purposes, to handle requests, and to meet applicable legal duties; there is no universal automatic deletion of booking, post, or chat records. Administrative access is restricted and technical authentication controls apply.",
-            "Deleting or anonymizing a contact profile does not necessarily erase an email or phone retained in historical bookings or posts. If you request erasure, we will review and process each relevant record and any retention obligations."
+            "These providers' infrastructure may involve processing or access from other countries. The precise locations depend on each account's configuration and terms; this application's code does not set a single region or establish every country where a provider processes data. You can request current information on recipients and locations through our contact channels.",
+            "When a processor handles data on our behalf from another country, the rules for international transmission and the contractual obligations on security, confidentiality, and purpose in Articles 24 and 25 of Decree 1377 of 2013 apply. If a recipient acts as an independent controller, international transfers are subject to Article 26 of Law 1581 of 2012, including the data subject's express, unequivocal authorization or an applicable statutory exception, as appropriate. Consent to a booking alone does not authorize any subsequent use by a third party."
+          ]
+        },
+        {
+          "heading": "Chatbot and OpenAI",
+          "paragraphs": [
+            "When you send an authorized message to the assistant, we send its text and the history supplied in the request to OpenAI's API to generate a reply; a second request may use the message and part of the history to select site content cards. We do not explicitly include the session identifier or your browser's user agent in those messages. Our database may store the identifier, user agent, your message, and the reply; only authorized administrators can consult this history for follow-up.",
+            "According to OpenAI's API documentation, requests are not used to train its models by default unless the account holder voluntarily opts in. Abuse monitoring logs may contain content for up to 30 days by default, with possible legal or safety exceptions and subject to the service's configuration. This provider retention is separate from our local chat history, which has no scheduled automatic deletion. You may request access to or a review of erasure of your conversations through the contact channel below."
+          ]
+        },
+        {
+          "heading": "Effective date, retention, and security",
+          "paragraphs": [
+            "This version of the policy takes effect on November 30, 2026. The site's databases are maintained while needed for their purposes and legal or contractual duties; there is no single expiry date or general automatic purge. When retaining data is no longer necessary and no obligation prevents it, the data should be deleted or an erasure request addressed in accordance with the law.",
+            "Deleting or anonymizing a contact profile does not necessarily remove an email or phone retained in historical bookings or posts. Erasure requests require a review of each relevant record and retention obligation. Administrative panels are protected by authentication and role-based access; connections to providers use HTTPS."
+          ],
+          "items": [
+            "Accounts and contacts: while needed to manage access, link interactions, and handle ongoing relationships or requests; closing an account does not automatically erase linked historical records.",
+            "Bookings: while handling the request and stay, and afterward for as long as needed to address claims and legal or contractual duties.",
+            "Posts, replies, and media: while needed for publication, administration, and moderation, and later to handle requests or remaining obligations.",
+            "Conversations and authorization records: while needed for follow-up, to evidence authorization, and to meet applicable duties; no automatic expiration is configured."
           ]
         },
         {
@@ -2988,30 +3016,33 @@
     "cookies": {
       "title": "Cookie Policy",
       "description": "What your browser stores and how you decide whether to load maps, surveys, and third-party posts.",
+      "updated": "Last updated: November 30, 2026",
       "sections": [
         {
           "heading": "What they are and when we ask",
           "paragraphs": [
-            "Cookies are small pieces of data your browser sends to a website; localStorage and sessionStorage store data on your device in different ways. When a technology can identify a person, Colombian data protection law applies. The site can function without external content, which remains blocked until you expressly choose to load it.",
+            "Cookies are small files or pieces of data a website stores in your browser that may be sent back on later visits. localStorage and sessionStorage are separate browser storage mechanisms: the first persists until you clear the data or the browser removes it; the second is normally cleared when you close the tab or window. If a technology can identify you, on its own or combined with other data, Colombia's Law 1581 of 2012 applies.",
+            "Embedded third-party maps, forms, and posts remain blocked until you expressly choose to allow them.",
             "You do not need to allow external content to browse, sign in, or request camping. You may refuse and change your choice here at any time."
           ]
         },
         {
           "heading": "First-party technologies",
           "items": [
-            "Better Auth session: authentication and security cookies used when signing in; their lifetime follows session configuration. Without them your account cannot remain signed in.",
-            "USER_LOCALE: saves your manually selected language for one year. It is not set when the language is automatically detected; this site disables next-intl's NEXT_LOCALE.",
-            "sidebar_state: an interface preference of up to seven days, written only if the sidebar component is used; it is not part of the usual public navigation.",
-            "higueron:announcement:v… in localStorage: remembers dismissal of an announcement until its version changes or, when configured daily, for 24 hours.",
-            "chat_session_id in sessionStorage: identifies the assistant conversation for the browser session, starting when you send a message.",
-            "higueron:external-media:v1 in localStorage: stores your decision to allow or reject external content until you change it or clear browser data."
+            "Better Auth session: strictly necessary authentication and security cookies used when signing in; their lifetime depends on session configuration. Without them, you cannot stay signed in.",
+            "USER_LOCALE: a cookie that keeps your manually selected language for up to 365 days. It is not set by automatic language detection: /es and /en URLs determine the language; without a prefix or manual choice, Accept-Language is used. next-intl's NEXT_LOCALE cookie is disabled.",
+            "sidebar_state: an interface preference cookie with a maximum lifetime of seven days. It is written only when the sidebar component is used; that component is not part of the current public navigation.",
+            "higueron:announcement:v1, v2, etc., in localStorage: records when you dismiss an announcement. Only the current version is consulted; the daily setting may show it again after 24 hours. A new version or elapsed time does not automatically erase old keys; the 'always' setting does not store one.",
+            "chat_session_id in sessionStorage: identifies the assistant conversation from your first authorized message. It normally disappears when you close the tab or window, unless the browser restores the session.",
+            "higueron:external-media:v1 in localStorage: keeps your choice to allow or reject external content until you change it or clear browser data. If storage is blocked, your choice lasts only until you reload or close the tab."
           ]
         },
         {
           "heading": "Analytics and third-party services",
           "paragraphs": [
-            "According to its documentation, Vercel Web Analytics measures aggregated visits without analytics cookies or tracking a person across days or websites. This code does not use Google Analytics or advertising pixels.",
-            "If you allow external content, Google Maps, Google Forms, YouTube, Vimeo, Facebook, Instagram, and TikTok may load. These providers may receive technical data and use their own cookies, with names and durations that can change under their policies. Until you allow them we show only a notice and a link you may open in a new tab instead."
+            "Vercel Web Analytics records visits for aggregated statistics without third-party cookies. According to Vercel, it temporarily distinguishes visits using a hash of the request and discards the visitor session after 24 hours; this does not mean aggregated statistics are deleted after that time. Vercel says it does not collect identifiers that could personally identify visitors or reconstruct their browsing across sites or applications.",
+            "Statistical data may include date and time, URL, referrer, filtered query parameters, approximate location, operating system, browser, and device type.",
+            "We do not integrate Google Analytics or our own advertising pixels in this code. If you allow external content, Google Maps, Google Forms, YouTube, Vimeo, Facebook, Instagram, or TikTok may load; their content and scripts may receive technical data, use cookies, and perform their own measurements under their policies. Cookie names and durations may change. Until you allow them, we show a notice and a link you can open outside this site."
           ]
         },
         {
@@ -3022,7 +3053,10 @@
         }
       ],
       "sources": [
+        { "label": "Law 1581 of 2012 — personal data protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
+        { "label": "Decree 1377 of 2013 — authorization and data policies", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
         { "label": "SIC — processing personal data through cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
+        { "label": "SIC — official personal data protection guide", "url": "https://sedeelectronica.sic.gov.co/sites/default/files/boletin-juridico/boletin/docs/Guia%20de%20datos%202023.pdf" },
         { "label": "Vercel — Web Analytics privacy", "url": "https://vercel.com/docs/analytics/privacy-policy" }
       ]
     },

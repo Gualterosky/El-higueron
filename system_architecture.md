@@ -2115,12 +2115,27 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   Cloudinary se eliminó; imágenes del sitio en R2 siguen cargando normalmente.
 - **No todo almacenamiento exige banner indiscriminado:** Better Auth usa
   cookie de sesión al autenticarse; `USER_LOCALE` se crea solo por elección
-  manual (1 año); `sidebar_state` está en un componente no montado; la
-  novedad usa `localStorage`; `chat_session_id` se crea al primer mensaje en
-  `sessionStorage`. Vercel Web Analytics declara analítica agregada sin cookies;
-  ninguna decisión sobre contenido externo deshabilita autenticación, reservas
-  ni analítica sin cookies. Cookies de terceros, si las hay tras autorizar,
-  varían según proveedor; nunca prometer nombres o caducidades no verificados.
+  manual (365 días); `sidebar_state` dura hasta 7 días y está en un componente
+  no montado; la novedad usa `localStorage` con claves
+  `higueron:announcement:v${version}` (cambiar versión o superar las 24 horas
+  del modo diario deja de usar la clave anterior, pero no la borra);
+  `chat_session_id` se crea en `sessionStorage` al enviar el primer mensaje
+  autorizado. Vercel Web Analytics se monta sin depender de esta elección:
+  según su documentación no usa cookies de terceros, distingue temporalmente
+  visitas mediante un hash de la solicitud y descarta la sesión de visitante
+  a las 24 horas, no las estadísticas agregadas. Puede registrar URL,
+  referente, parámetros filtrados, geolocalización aproximada, navegador, SO
+  y dispositivo. Ninguna decisión sobre contenido externo deshabilita
+  autenticación, reservas ni esa analítica. Cookies o mediciones de los
+  proveedores incrustados tras autorizar varían según proveedor; nunca
+  prometer nombres o caducidades no verificados.
+- **Auditoría de textos legales (2026-11-30):** las duraciones y claves de
+  almacenamiento, y las afirmaciones sobre terceros, no se validan con
+  `pnpm lint` ni con `pnpm build`. Al cambiar cookies, componentes externos o
+  analítica, contrastar `messages/{es,en}.json` (`LegalPages.cookies`) con el
+  código y con la documentación vigente de los proveedores. Solo la política
+  de cookies lleva fecha propia; las otras páginas legales conservan la fecha
+  común del 25 de noviembre de 2026.
 
 ### Auditoría y pendientes operativos
 

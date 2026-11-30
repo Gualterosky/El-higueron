@@ -2871,7 +2871,6 @@
   },
   "LegalPages": {
     "common": {
-      "eyebrow": "El Higuerón · Documentos legales",
       "updated": "Última actualización: 25 de noviembre de 2026",
       "navigation": "Documentos legales",
       "sources": "Normativa y fuentes oficiales",
@@ -2886,11 +2885,12 @@
     "privacy": {
       "title": "Política de privacidad",
       "description": "Cómo tratamos tus datos al crear una cuenta, solicitar camping, publicar, conversar o participar en nuestras encuestas.",
+      "updated": "Última actualización: 30 de noviembre de 2026",
       "sections": [
         {
           "heading": "Responsable y alcance",
           "paragraphs": [
-            "EL HIGUERON CHOACHI S.A.S., operadora de CAMPING EL HIGUERON, es responsable del tratamiento de la información personal que recopila directamente a través de este sitio. Sus datos de identificación y canales de atención aparecen al final de esta página.",
+            "EL HIGUERON CHOACHI S.A.S., operadora de CAMPING EL HIGUERON, es responsable del tratamiento de los datos personales que recopila directamente a través de este sitio. Su razón social, NIT, domicilio de atención en Choachí, correo electrónico y teléfono figuran al final de esta página. La administración de la sociedad atiende las peticiones, consultas y reclamos sobre datos personales a través de esos canales.",
             "Esta política se aplica a los visitantes, usuarios registrados y personas que solicitan reservas, dejan publicaciones, responden comentarios o utilizan el asistente. Algunos servicios externos, como Google Forms, tienen sus propias condiciones de privacidad."
           ]
         },
@@ -2900,43 +2900,74 @@
             "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto.",
             "Reservas de camping: nombre, correo y/o teléfono, fechas, número de personas, necesidades de carpa, tarifa mostrada y notas para tramitar tu solicitud, comunicarnos contigo y enviarte el resumen si diste correo.",
             "Publicaciones, reseñas, planes y respuestas: nombre de autor, contacto, contenidos, fechas y medios que decidas subir; los usamos para gestión, moderación y respuesta. En Comunidad el contacto se puede mostrar a otros visitantes solo con autorización específica; los contactos históricos sin constancia de esa autorización no se muestran.",
-            "Chatbot: texto de tus consultas, historial enviado en cada mensaje, identificador de sesión y agente de usuario para generar respuestas con OpenAI y, cuando es posible, guardar el historial para seguimiento administrativo.",
-            "Navegación: cookies técnicas y preferencias descritas en la Política de cookies; Vercel Web Analytics genera métricas agregadas sin cookies de seguimiento según su documentación."
+            "Chatbot: enviamos el texto de tu consulta y el historial de conversación incluido en la solicitud a OpenAI para generar la respuesta. El identificador de sesión y el agente de usuario del navegador se usan para registrar la conversación en nuestra base de datos cuando es posible; no se incluyen expresamente en el contenido enviado al modelo.",
+            "Navegación: cookies técnicas y preferencias descritas en la Política de cookies; Vercel Web Analytics procesa datos técnicos para generar estadísticas agregadas, sin cookies de terceros según su documentación."
           ]
         },
         {
           "heading": "Autorización y divulgación",
           "paragraphs": [
-            "Antes de enviar formularios solicitamos tu autorización para las finalidades indicadas y conservamos una constancia de la elección, su finalidad, versión del aviso y fecha. La divulgación del contacto en Comunidad requiere una segunda autorización diferenciada. No utilizamos estos datos para mensajes publicitarios directos sin una autorización distinta.",
-            "Si publicas comentarios, contenido o medios que identifiquen a otras personas, asegúrate de contar con las autorizaciones necesarias. Evita enviar datos sensibles o información de menores en campos libres y en el chatbot."
+            "Antes de enviar formularios solicitamos tu autorización para las finalidades indicadas y conservamos constancia de la elección, finalidad, versión del aviso y fecha. Publicar tu correo o teléfono en Comunidad requiere autorización previa, expresa e informada, separada de la autorización para crear una cuenta, publicar contenido o solicitar una reserva. No usamos tus datos para publicidad, promociones o comunicaciones comerciales sin autorización previa, expresa e informada para esa finalidad específica.",
+            "Si publicas comentarios, contenido o medios que identifiquen a otras personas, asegúrate de contar con las autorizaciones necesarias. Evita enviar datos sensibles o información de menores en campos libres y en el chatbot. Si encuentras una publicación que afecte tus derechos o los de un tercero, repórtala a los canales de atención indicados abajo con el enlace y una descripción del problema para que podamos revisarla y, cuando proceda, ocultarla o retirarla."
           ]
         },
         {
-          "heading": "Prestadores externos",
+          "heading": "Proveedores y contenido externo",
           "paragraphs": [
-            "Usamos Neon para datos de la aplicación, Vercel para alojamiento y analítica agregada, Resend para correos de notificación, OpenAI para responder en el chat y Cloudinary para los archivos que voluntariamente subes desde tu navegador. Las imágenes del sitio se sirven desde Cloudflare R2. Si habilitamos Google Calendar institucional para coordinar reservas, se envían al calendario las fechas, el número de personas y una referencia interna, sin contacto ni notas del visitante. Según la infraestructura de cada proveedor, puede existir acceso o tratamiento desde otros países; revisamos estas operaciones conforme a la normativa colombiana.",
-            "Google Maps, el formulario externo de Google y contenido incrustado de redes sociales solo se cargan tras permitir contenidos externos. Si decides abrirlos en otra pestaña, aplican las políticas del proveedor. Para responder la encuesta alojada en Google, lee y acepta también el aviso que sus responsables deben incorporar dentro de ese formulario."
+            "Utilizamos los siguientes proveedores técnicos para prestar los servicios descritos; según su función, tratan datos por nuestra cuenta como encargados o reciben información para prestar un servicio sujeto también a sus propias condiciones:",
+            "Google Maps, Google Forms y las publicaciones incrustadas de YouTube, Vimeo, Facebook, Instagram o TikTok solo se cargan en este sitio cuando permites contenido externo. Si abres el enlace fuera del sitio o respondes el formulario alojado en Google, se aplican las políticas de sus responsables. Lee también el aviso de privacidad que los responsables de ese formulario deben incluir allí."
+          ],
+          "items": [
+            "Neon: almacena datos de cuentas, contactos, reservas, publicaciones, conversaciones y constancias de autorización en la base de datos de la aplicación.",
+            "Vercel: aloja el sitio, procesa datos técnicos para servir las páginas y proporciona Web Analytics para estadísticas agregadas.",
+            "Resend: procesa las direcciones de destino y el contenido necesario de correos de notificación que enviamos sobre reservas y publicaciones.",
+            "OpenAI: recibe el texto de las consultas y el historial necesario para responder en el chatbot; sus reglas de uso y conservación se detallan más adelante.",
+            "Cloudinary: recibe directamente desde tu navegador los archivos que decides subir a publicaciones; sus direcciones pueden aparecer después en contenido publicado. Cloudflare R2 almacena y sirve imágenes públicas del sitio y otros medios gestionados por la administración.",
+            "Google Calendar institucional: es una integración opcional. Solo cuando está configurada recibe fechas de la reserva, número de personas y una referencia interna para coordinarla, sin nombre, correo, teléfono ni notas del visitante. Antes de incorporar un tratamiento nuevo que requiera autorización adicional, te informaremos y la solicitaremos."
           ]
         },
         {
-          "heading": "Conservación y seguridad",
+          "heading": "Tratamiento fuera de Colombia",
           "paragraphs": [
-            "Conservamos los datos mientras sean necesarios para las finalidades informadas, atender solicitudes y cumplir deberes legales aplicables; no existe un borrado automático universal de registros de reservas, publicaciones o chat. Limitamos el acceso administrativo a los datos y aplicamos controles técnicos de autenticación.",
-            "La eliminación o anonimización de la ficha de contacto no borra necesariamente el correo o teléfono preservado en reservas y publicaciones históricas. Si solicitas supresión, evaluaremos y tramitaremos cada registro pertinente y las obligaciones de conservación."
+            "La infraestructura de estos proveedores puede implicar tratamiento o acceso a datos desde otros países. La ubicación concreta depende de la configuración y condiciones de cada cuenta; esta aplicación no fija una región única ni permite verificar desde su código todos los países en que cada proveedor trata los datos. Puedes pedir información actualizada sobre los destinatarios y ubicaciones a través de nuestros canales de atención.",
+            "Cuando un encargado trata datos por nuestra cuenta desde otro país, se aplican las reglas de transmisión internacional y las obligaciones contractuales de seguridad, confidencialidad y finalidad de los artículos 24 y 25 del Decreto 1377 de 2013. Si un receptor actúa como responsable independiente, la transferencia internacional está sujeta al artículo 26 de la Ley 1581 de 2012, incluida la autorización expresa e inequívoca del titular o una excepción legal aplicable, según corresponda. La sola autorización para una reserva no habilita cualquier uso posterior por un tercero."
+          ]
+        },
+        {
+          "heading": "Chatbot y OpenAI",
+          "paragraphs": [
+            "Al enviar un mensaje autorizado al asistente, enviamos a la API de OpenAI el texto de la consulta y el historial aportado en la solicitud para producir la respuesta; una segunda solicitud puede usar el mensaje y parte del historial para elegir tarjetas de contenido del sitio. No incluimos expresamente el identificador de sesión ni el agente de usuario de tu navegador en esos mensajes. En nuestra base de datos se pueden guardar el identificador, el agente de usuario, tu mensaje y la respuesta; solo el personal administrador autorizado puede consultar el historial para seguimiento.",
+            "Según la documentación de OpenAI para su API, las solicitudes no se usan para entrenar sus modelos por defecto, salvo que el titular de la cuenta habilite voluntariamente esa opción. Sus registros de supervisión de abuso pueden conservar contenido hasta 30 días por defecto, con posibles excepciones legales o de seguridad y según la configuración del servicio. Esta conservación del proveedor es distinta de nuestro historial local, para el que no hay borrado automático programado. Puedes solicitar acceso o revisión de supresión de tus conversaciones por el canal indicado abajo."
+          ]
+        },
+        {
+          "heading": "Vigencia, conservación y seguridad",
+          "paragraphs": [
+            "Esta versión de la política entra en vigencia el 30 de noviembre de 2026. Las bases de datos del sitio se mantienen mientras sus finalidades y las obligaciones legales o contractuales lo hagan necesario; no existe una fecha única de caducidad ni una depuración automática general. Cuando ya no sea necesario conservar los datos y no exista una obligación que lo impida, corresponde suprimirlos o atender la solicitud de supresión conforme a la ley.",
+            "La eliminación o anonimización de una ficha de contacto no borra necesariamente el correo o teléfono conservado en reservas y publicaciones históricas. Las solicitudes de supresión requieren revisar cada registro pertinente y las obligaciones de conservación. El acceso a paneles administrativos está protegido por autenticación y perfiles de acceso; las conexiones a proveedores se realizan mediante HTTPS."
+          ],
+          "items": [
+            "Cuentas y contactos: mientras se necesiten para gestionar el acceso, vincular interacciones y atender relaciones o solicitudes pendientes; el cierre de una cuenta no borra automáticamente los registros históricos vinculados.",
+            "Reservas: mientras se tramita la solicitud y la estancia y, después, durante el tiempo necesario para atender reclamaciones y deberes legales o contractuales.",
+            "Publicaciones, respuestas y medios: mientras sea necesario para su difusión, gestión y moderación y, posteriormente, para atender solicitudes u obligaciones que subsistan.",
+            "Conversaciones y constancias de autorización: mientras se necesiten para seguimiento y para acreditar la autorización y atender obligaciones aplicables; no tienen un vencimiento automático configurado."
           ]
         },
         {
           "heading": "Tus derechos y cómo ejercerlos",
           "paragraphs": [
-            "Puedes conocer, acceder, actualizar y rectificar tus datos; consultar la prueba de la autorización, pedir información sobre su uso, solicitar supresión o revocación cuando proceda y presentar una queja ante la Superintendencia de Industria y Comercio después del trámite correspondiente. Envía tu solicitud al correo o teléfono indicados abajo, identificando el dato o actividad y cómo podemos responderte.",
-            "De acuerdo con la Ley 1581 de 2012, las consultas se atienden en un máximo inicial de 10 días hábiles y los reclamos en 15 días hábiles, con las prórrogas legales informadas cuando sean necesarias. Podemos pedir información suficiente para verificar la identidad antes de entregar o modificar datos."
+            "Puedes conocer, acceder gratuitamente, actualizar y rectificar tus datos; solicitar prueba de la autorización otorgada y recibir información sobre su uso; solicitar la supresión de datos o revocar la autorización en los términos y con las limitaciones previstos por la ley. La revocatoria o supresión no es automática cuando existe un deber legal o contractual de conservarlos o el tratamiento está amparado por una excepción legal.",
+            "Envía tu consulta o reclamo al correo electrónico indicado al final de esta página; también puedes contactarnos por teléfono o en el domicilio indicado. Identifícate como titular o representante, indica cómo responderte, qué datos o actividad te preocupan, los hechos y los documentos que quieras aportar. Para reportar una publicación, incluye su enlace si lo tienes. Podremos solicitar información suficiente para verificar tu identidad antes de entregar o modificar datos.",
+            "Las consultas se atienden en un máximo inicial de 10 días hábiles desde su recepción, prorrogables hasta 5 días hábiles más con aviso previo. Los reclamos completos se atienden en un máximo inicial de 15 días hábiles desde el día siguiente a su recepción, prorrogables hasta 8 días hábiles más con aviso previo. Si un reclamo está incompleto, pediremos subsanarlo dentro de los cinco días siguientes a su recepción. Para presentar una queja ante la Superintendencia de Industria y Comercio, primero debes agotar la consulta o el reclamo ante nosotros, conforme al artículo 16 de la Ley 1581 de 2012."
           ]
         }
       ],
       "sources": [
         { "label": "Ley 1581 de 2012 — protección de datos personales", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
         { "label": "Decreto 1377 de 2013 — autorización y políticas de tratamiento", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
-        { "label": "SIC — tratamiento de datos a través de cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" }
+        { "label": "SIC — tratamiento de datos a través de cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
+        { "label": "OpenAI — controles y conservación de datos de la API", "url": "https://developers.openai.com/api/docs/guides/your-data" },
+        { "label": "Vercel — privacidad de Web Analytics", "url": "https://vercel.com/docs/analytics/privacy-policy" }
       ]
     },
     "terms": {
@@ -2988,30 +3019,33 @@
     "cookies": {
       "title": "Política de cookies",
       "description": "Qué guardamos en el navegador y cómo decides si cargar mapas, encuestas y publicaciones de terceros.",
+      "updated": "Última actualización: 30 de noviembre de 2026",
       "sections": [
         {
           "heading": "Qué son y cuándo pedimos permiso",
           "paragraphs": [
-            "Las cookies son pequeños datos que el navegador envía a un sitio; localStorage y sessionStorage son formas distintas de almacenamiento en el dispositivo. Cuando una tecnología permite identificar a una persona, se aplica la protección de datos colombiana. El sitio puede funcionar sin contenido externo, que permanece bloqueado hasta tu elección expresa.",
+            "Las cookies son pequeños archivos o datos que un sitio web almacena en tu navegador y que pueden enviarse de vuelta al sitio en visitas posteriores. localStorage y sessionStorage son mecanismos de almacenamiento local del navegador, distintos de las cookies: el primero persiste hasta que borres los datos o el navegador los elimine; el segundo normalmente se elimina al cerrar la pestaña o ventana. Si una tecnología permite identificarte, por sí sola o junto con otros datos, se aplica la Ley 1581 de 2012.",
+            "Los mapas, formularios y publicaciones incrustadas de terceros permanecen bloqueados hasta que elijas expresamente permitirlos.",
             "No necesitas permitir contenido externo para navegar, iniciar sesión o solicitar camping. Puedes rechazarlo y cambiar tu preferencia aquí en cualquier momento."
           ]
         },
         {
           "heading": "Tecnologías propias",
           "items": [
-            "Sesión de Better Auth: cookies de autenticación y seguridad utilizadas al iniciar sesión, con vigencia determinada por la configuración de la sesión. Sin ellas, no funciona el acceso a la cuenta.",
-            "USER_LOCALE: guarda durante un año el idioma seleccionado manualmente. No se escribe al detectar automáticamente el idioma; next-intl no utiliza NEXT_LOCALE en este sitio.",
-            "sidebar_state: una preferencia de interfaz de hasta siete días que solo se escribiría si se utilizara el componente de barra lateral; no forma parte de la navegación pública habitual.",
-            "higueron:announcement:v… en localStorage: recuerda que cerraste una novedad; hasta que cambie su versión o, para la opción diaria, durante 24 horas.",
-            "chat_session_id en sessionStorage: identifica la conversación del asistente durante la sesión del navegador, desde que envías un mensaje.",
-            "higueron:external-media:v1 en localStorage: conserva tu elección de permitir o rechazar contenidos externos hasta que la cambies o borres los datos del navegador."
+            "Sesión de Better Auth: cookies estrictamente necesarias de autenticación y seguridad al iniciar sesión; su vigencia depende de la configuración de la sesión. Sin ellas no se puede mantener el acceso a la cuenta.",
+            "USER_LOCALE: cookie que guarda durante un máximo de 365 días el idioma que seleccionas manualmente. No se escribe al detectar automáticamente el idioma: las rutas /es y /en fijan el idioma y, sin prefijo ni elección manual, se usa Accept-Language. La cookie NEXT_LOCALE de next-intl está desactivada.",
+            "sidebar_state: cookie de preferencia de interfaz con una vigencia máxima de siete días. Solo se escribe al usar el componente de barra lateral, que no forma parte de la navegación pública actual.",
+            "higueron:announcement:v1, v2, etc., en localStorage: guarda cuándo cerraste una novedad. Se consulta solo para la versión vigente; con frecuencia diaria permite volver a mostrarla después de 24 horas. Cambiar la versión o superar ese plazo no borra automáticamente las claves antiguas; con frecuencia 'siempre' no se guarda.",
+            "chat_session_id en sessionStorage: identifica la conversación del asistente desde que envías el primer mensaje autorizado. Normalmente desaparece al cerrar la pestaña o ventana, salvo que el navegador restaure la sesión.",
+            "higueron:external-media:v1 en localStorage: conserva tu elección de permitir o rechazar contenido externo hasta que la cambies o borres los datos del navegador. Si el almacenamiento está bloqueado, la elección solo dura hasta que recargues o cierres la pestaña."
           ]
         },
         {
           "heading": "Analítica y servicios externos",
           "paragraphs": [
-            "Vercel Web Analytics mide visitas de forma agregada y, según su documentación, no instala cookies de analítica ni permite rastrear a una persona entre días o sitios. No usamos en este código Google Analytics ni píxeles publicitarios.",
-            "Si permites contenido externo, pueden cargarse Google Maps, Google Forms, YouTube, Vimeo, Facebook, Instagram o TikTok. Estos proveedores pueden recibir datos técnicos, usar sus propias cookies y cambiar sus nombres o duración según sus políticas. Antes de permitirlos solo mostramos un aviso y un enlace que puedes abrir en una pestaña externa si lo prefieres."
+            "Vercel Web Analytics registra visitas para estadísticas agregadas sin cookies de terceros. Según Vercel, distingue temporalmente las visitas mediante un hash de la solicitud y descarta la sesión de visitante después de 24 horas; esto no significa que borre las estadísticas agregadas en ese plazo. Vercel indica que no recopila identificadores que permitan reconocer personalmente a un visitante o reconstruir su navegación entre sitios o aplicaciones.",
+            "Los datos estadísticos pueden incluir fecha y hora, URL, sitio de procedencia, parámetros de consulta filtrados, ubicación aproximada, sistema operativo, navegador y tipo de dispositivo.",
+            "No integramos Google Analytics ni píxeles publicitarios propios en este código. Si permites contenido externo, pueden cargarse Google Maps, Google Forms, YouTube, Vimeo, Facebook, Instagram o TikTok; sus contenidos y scripts pueden recibir datos técnicos, usar cookies y realizar sus propias mediciones según sus políticas. Los nombres y duraciones de esas cookies pueden cambiar. Antes de permitirlos, mostramos un aviso y un enlace que puedes abrir fuera del sitio."
           ]
         },
         {
@@ -3022,7 +3056,10 @@
         }
       ],
       "sources": [
+        { "label": "Ley 1581 de 2012 — protección de datos personales", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
+        { "label": "Decreto 1377 de 2013 — autorización y políticas de tratamiento", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
         { "label": "SIC — tratamiento de datos a través de cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
+        { "label": "SIC — guía oficial de protección de datos personales", "url": "https://sedeelectronica.sic.gov.co/sites/default/files/boletin-juridico/boletin/docs/Guia%20de%20datos%202023.pdf" },
         { "label": "Vercel — privacidad de Web Analytics", "url": "https://vercel.com/docs/analytics/privacy-policy" }
       ]
     },

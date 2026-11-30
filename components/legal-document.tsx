@@ -40,10 +40,9 @@ export async function LegalDocument({ locale, document, children }: {
         <div className="pointer-events-none absolute -right-20 -top-40 h-80 w-80 rounded-full border border-white/15" />
         <div className="pointer-events-none absolute -right-10 -top-28 h-80 w-80 rounded-full border border-white/10" />
         <div className="container relative mx-auto max-w-4xl">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-orange">{common("eyebrow")}</p>
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">{t("title")}</h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/80">{t("description")}</p>
-          <p className="mt-5 text-xs text-white/60">{common("updated")}</p>
+          <p className="mt-5 text-xs text-white/60">{t.has("updated") ? t("updated") : common("updated")}</p>
         </div>
       </header>
 

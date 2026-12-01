@@ -2238,7 +2238,10 @@ Formularios públicos (registro, reserva, posts, replies, chat)
 
 - `components/external-media-consent.tsx` gestiona elección funcional en
   `localStorage` (`higueron:external-media:v1`), denegada por defecto: banner
-  «Rechazar/Permitir/Administrar» y botones para cambiar desde la política.
+  «Rechazar/Permitir/Administrar» (`ExternalConsentBanner`, montado dentro de
+  `components/layout-shell.tsx` solo en el shell público — excluido de la
+  pantalla de mantenimiento, rutas de auth y paneles) y botones para cambiar
+  desde la política.
   `ExternalContentGate` impide montar iframes/scripts de Google Maps/Forms y
   YouTube, Vimeo, Facebook, Instagram y TikTok antes de autorizar; ofrece
   alternativa de abrir enlace externo. Al revocar se impiden futuras cargas

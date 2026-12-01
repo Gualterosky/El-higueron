@@ -6,6 +6,7 @@ import { Footer } from "@/components/footer"
 import { WhatsAppButton } from "@/components/whatsapp-button"
 import { MaintenanceScreen } from "@/components/maintenance-screen"
 import { AnnouncementModal } from "@/components/announcement-modal"
+import { ExternalConsentBanner } from "@/components/external-media-consent"
 import { usePathname } from "@/i18n/navigation"
 import type { AnnouncementPayload } from "@/lib/announcement/types"
 import type { HiddenSections } from "@/lib/site-settings/types"
@@ -66,6 +67,7 @@ export function LayoutShell({
       <WhatsAppButton />
       <ChatBot />
       <AnnouncementModal announcement={announcement} />
+      <ExternalConsentBanner />
     </>
   )
 }

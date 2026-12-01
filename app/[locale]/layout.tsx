@@ -4,7 +4,6 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { notFound } from "next/navigation"
 import { Analytics } from "@vercel/analytics/next"
 import { LayoutShell } from "@/components/layout-shell"
-import { ExternalConsentBanner } from "@/components/external-media-consent"
 import { routing } from "@/i18n/routing"
 import { getSiteSettings } from "@/lib/site-settings"
 import { getLiveAnnouncement } from "@/lib/announcement/queries"
@@ -78,7 +77,6 @@ export default async function LocaleLayout({ children, params }: Props) {
               {children}
             </LayoutShell>
           </div>
-          <ExternalConsentBanner />
         </NextIntlClientProvider>
         <Analytics />
       </body>

@@ -2914,14 +2914,31 @@ con precio.
   Se usan en Inventario, "Estado del inventario" y "Agregar renta".
 - **"Agregar renta"** usa una lista con buscador en vez del desplegable, y ya no
   preselecciona ningún objeto (evita rentar el primero por error).
-- **Quitar foto** en el formulario del objeto. La foto sale al guardar; el archivo
-  sigue en R2.
+- **Quitar foto** en el formulario del objeto. La foto sale al guardar. En el sitio
+  publicado, el archivo se borra de R2 si nada más lo usa (sección 15.8).
 - **Carga gradual** (`loading="lazy"`) en las imágenes del panel y de Datos.
 
-**En evaluación por el usuario (ni aprobado ni descartado):** en el historial, si se
-devolvió, cuándo y quién registró; nombre y teléfono del cliente en cada renta.
-`returned_at` y `registered_by_user_id` ya se guardan: solo falta mostrarlos. El
-cliente y quién recibió la devolución sí requieren columnas nuevas.
+**PARA MÁS ADELANTE (decidido por el usuario el 2026-12-02: le gusta la idea, pero
+no se desarrolla ahora). No empezar sin que lo pida.** Historial de devoluciones y
+clientes de las rentas:
+
+- **A. Historial** (sin cambios en la base; dificultad baja). Cada renta muestra si
+  se devolvió o no, cuándo y quién la registró. Los datos ya existen
+  (`returned_at`, `registered_by_user_id`). Buscador por cliente, objeto o ID y
+  filtro: todas, activas, devueltas. El cliente aparece cuando exista la parte B.
+- **B. Cliente** (dos columnas nuevas en `equipment_item_rental`: nombre y teléfono;
+  dificultad media). Campos debajo de la fecha en "Agregar renta". En Rentas
+  activas: columna Cliente y botones "WhatsApp" y "Editar cliente". Opcional:
+  sugerir clientes anteriores al escribir.
+- **C. Quién recibió** (una columna nueva, con el usuario; dificultad baja).
+  "Marcar devuelto" sigue con un clic y guarda quién lo presionó.
+- Rentas viejas: cliente y quién recibió dirían "sin datos".
+- Uso: al entregar, elegir objeto y fecha y escribir el cliente; al recibir,
+  "Marcar devuelto"; para consultar, buscar en Historial.
+- **Por decidir antes de B:** si los datos son obligatorios (propuesta: sí), quién
+  los ve (propuesta: admin y staff), aviso al cliente y política de privacidad, y
+  cuánto tiempo se guardan (propuesta: borrarlos al año y conservar la renta).
+- Orden propuesto: A, luego B y C.
 
 **Propuestas sin decidir:** varios objetos por renta; fecha de devolución esperada.
 

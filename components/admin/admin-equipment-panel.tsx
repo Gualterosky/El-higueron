@@ -331,7 +331,7 @@ function ItemFormDialog({
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  /** The photo leaves the item when the form is saved; the file stays in R2. */
+  /** The photo leaves the item when the form is saved. */
   function handleRemoveImage() {
     setImageUrl("")
     setError(null)

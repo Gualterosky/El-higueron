@@ -1,0 +1,1188 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Calendar,
+  ChevronDown,
+  Download,
+  Package,
+  RotateCcw,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react"
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  computeEquipmentRentalAnalytics,
+  type ItemRentalStat,
+  type RentalStatusFilter,
+} from "@/lib/equipos/analytics"
+import type { EquipmentItemRentalRow, EquipmentItemRow } from "@/lib/equipos/item-queries"
+import {
+  EQUIPMENT_ITEM_CATEGORIES,
+  isEquipmentItemCategory,
+  isEquipmentItemStatus,
+} from "@/lib/equipos/types"
+
+type Props = {
+  items: EquipmentItemRow[]
+  rentals: EquipmentItemRentalRow[]
+}
+
+type DatePreset = "all" | "30d" | "90d" | "180d" | "year"
+type ItemSort = "most" | "least" | "revenue" | "code"
+type MonthlyMetric = "rentals" | "revenue"
+
+const CATEGORY_COLORS: Record<string, string> = {
+  arnes: "#2f4a3c",
+  gatos: "#e07a3e",
+  crashpad: "#52796f",
+  casco: "#d4a373",
+  botas: "#84a98c",
+  carpa: "#354f52",
+  otros: "#8d99ae",
+}
+
+const PRICE_FORMATTER = new Intl.NumberFormat("es-CO", {
+  style: "currency",
+  currency: "COP",
+  maximumFractionDigits: 0,
+})
+
+function categoryKey(category: string): string {
+  return isEquipmentItemCategory(category) ? category : "otros"
+}
+
+function combinedName(categoryLabel: string, name: string): string {
+  const trimmed = name.trim()
+  return trimmed ? `${categoryLabel} ${trimmed}` : categoryLabel
+}
+
+function formatMonthLabel(month: string, locale: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(month)
+  if (!match) return month
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CO", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date)
+}
+
+function formatIsoDate(dateStr: string | null): string {
+  if (!dateStr) return "—"
+  const [y, m, d] = dateStr.split("-")
+  if (!y || !m || !d) return dateStr
+  return `${d}/${m}/${y}`
+}
+
+function toIsoDate(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+function computePresetDates(preset: DatePreset): { from: string; to: string } {
+  if (preset === "all") return { from: "", to: "" }
+  const now = new Date()
+  const to = toIsoDate(now)
+  if (preset === "year") {
+    return { from: `${now.getUTCFullYear()}-01-01`, to }
+  }
+  const days = preset === "30d" ? 30 : preset === "90d" ? 90 : 180
+  const start = new Date(now.getTime() - (days - 1) * 24 * 60 * 60 * 1000)
+  return { from: toIsoDate(start), to }
+}
+
+function escapeCsvCell(value: string | number): string {
+  const str = String(value)
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`
+  }
+  return str
+}
+
+export function EquipmentDataDashboard({ items, rentals }: Props) {
+  const t = useTranslations("Panel.equipment")
+  const td = useTranslations("Panel.equipment.data")
+  const locale = useLocale()
+
+  const [preset, setPreset] = useState<DatePreset>("all")
+  const [dateFrom, setDateFrom] = useState("")
+  const [dateTo, setDateTo] = useState("")
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
+  const [itemFilter, setItemFilter] = useState<string>("all")
+  const [statusFilter, setStatusFilter] = useState<RentalStatusFilter>("all")
+  const [monthlyMetric, setMonthlyMetric] = useState<MonthlyMetric>("rentals")
+  const [itemSort, setItemSort] = useState<ItemSort>("most")
+
+  const selectableItems = useMemo(() => {
+    if (selectedCategories.length === 0) return items
+    const allowed = new Set(selectedCategories)
+    return items.filter((item) => allowed.has(categoryKey(item.category)))
+  }, [items, selectedCategories])
+
+  const effectiveItemFilter = useMemo(() => {
+    if (itemFilter === "all") return "all"
+    return selectableItems.some((i) => i.id === itemFilter) ? itemFilter : "all"
+  }, [itemFilter, selectableItems])
+
+  const analytics = useMemo(
+    () =>
+      computeEquipmentRentalAnalytics(items, rentals, {
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
+        categories: selectedCategories,
+        itemId: effectiveItemFilter,
+        status: statusFilter,
+      }),
+    [items, rentals, dateFrom, dateTo, selectedCategories, effectiveItemFilter, statusFilter],
+  )
+
+  const handlePresetChange = (next: DatePreset) => {
+    setPreset(next)
+    const { from, to } = computePresetDates(next)
+    setDateFrom(from)
+    setDateTo(to)
+  }
+
+  const updateCategories = (next: string[]) => {
+    setSelectedCategories(next)
+    if (next.length > 0 && itemFilter !== "all") {
+      const selected = items.find((i) => i.id === itemFilter)
+      if (!selected || !next.includes(categoryKey(selected.category))) {
+        setItemFilter("all")
+      }
+    }
+  }
+
+  const toggleCategory = (cat: string) => {
+    const next = selectedCategories.includes(cat)
+      ? selectedCategories.filter((c) => c !== cat)
+      : [...selectedCategories, cat]
+    updateCategories(next)
+  }
+
+  const categoryButtonLabel = useMemo(() => {
+    if (selectedCategories.length === 0) return td("filters.allCategories")
+    if (selectedCategories.length <= 2) {
+      return selectedCategories.map((cat) => t(`categories.${categoryKey(cat)}`)).join(", ")
+    }
+    return td("filters.selectedCategoriesCount", { count: selectedCategories.length })
+  }, [selectedCategories, t, td])
+
+  const handleResetFilters = () => {
+    setPreset("all")
+    setDateFrom("")
+    setDateTo("")
+    setSelectedCategories([])
+    setItemFilter("all")
+    setStatusFilter("all")
+  }
+
+  const hasActiveFilters =
+    Boolean(dateFrom) ||
+    Boolean(dateTo) ||
+    selectedCategories.length > 0 ||
+    effectiveItemFilter !== "all" ||
+    statusFilter !== "all"
+
+  const monthlyChartData = useMemo(
+    () =>
+      analytics.monthlySeries.map((entry) => {
+        const row: Record<string, string | number> = {
+          month: entry.month,
+          label: formatMonthLabel(entry.month, locale),
+          rentals: entry.rentals,
+          estimatedRevenue: entry.estimatedRevenue,
+        }
+        for (const cat of EQUIPMENT_ITEM_CATEGORIES) {
+          row[cat] = entry.byCategory[cat] ?? 0
+        }
+        return row
+      }),
+    [analytics.monthlySeries, locale],
+  )
+
+  const activeChartCategories = useMemo(
+    () => analytics.byCategory.filter((c) => c.rentals > 0).map((c) => c.category),
+    [analytics.byCategory],
+  )
+
+  const categoryChartData = useMemo(
+    () =>
+      analytics.byCategory.map((entry) => ({
+        category: entry.category,
+        label: t(`categories.${categoryKey(entry.category)}`),
+        rentals: entry.rentals,
+        estimatedRevenue: entry.estimatedRevenue,
+        avgPerItem: Number(entry.avgRentalsPerItem.toFixed(2)),
+      })),
+    [analytics.byCategory, t],
+  )
+
+  const weekdayLabels = useMemo(() => {
+    // 2026-11-30 is a Monday; iterate Mon..Sun in UTC so day names follow locale cleanly.
+    const fmt = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "es-CO", {
+      weekday: "short",
+      timeZone: "UTC",
+    })
+    return Array.from({ length: 7 }, (_, i) =>
+      fmt.format(new Date(Date.UTC(2026, 10, 30 + i))),
+    )
+  }, [locale])
+
+  const weekdayChartData = useMemo(
+    () =>
+      analytics.byWeekday.map((entry) => ({
+        day: weekdayLabels[entry.dayIndex] ?? String(entry.dayIndex),
+        rentals: entry.rentals,
+      })),
+    [analytics.byWeekday, weekdayLabels],
+  )
+
+  const peakWeekday = useMemo(() => {
+    const sorted = [...analytics.byWeekday].sort((a, b) => b.rentals - a.rentals)
+    return sorted[0]?.rentals ? sorted[0] : null
+  }, [analytics.byWeekday])
+
+  const sortedItems = useMemo(() => {
+    const list = [...analytics.itemStats]
+    if (itemSort === "least") return analytics.leastRentedItems
+    if (itemSort === "revenue") {
+      return list.sort(
+        (a, b) =>
+          b.estimatedRevenue - a.estimatedRevenue ||
+          b.rentals - a.rentals ||
+          a.code.localeCompare(b.code),
+      )
+    }
+    if (itemSort === "code") {
+      return list.sort((a, b) => a.code.localeCompare(b.code))
+    }
+    return analytics.mostRentedItems
+  }, [analytics.itemStats, analytics.leastRentedItems, analytics.mostRentedItems, itemSort])
+
+  const top5Items = analytics.mostRentedItems.slice(0, 5)
+  const bottom5Items = analytics.leastRentedItems.slice(0, 5)
+  const maxItemRentals = Math.max(1, top5Items[0]?.rentals ?? 0)
+
+  const monthlyConfig: ChartConfig = {
+    rentals: { label: td("charts.rentalsLabel"), color: "#2f4a3c" },
+    estimatedRevenue: { label: td("charts.revenueLabel"), color: "#e07a3e" },
+  }
+
+  const categorySeriesConfig: ChartConfig = Object.fromEntries(
+    EQUIPMENT_ITEM_CATEGORIES.map((cat) => [
+      cat,
+      { label: t(`categories.${cat}`), color: CATEGORY_COLORS[cat] ?? "#2f4a3c" },
+    ]),
+  )
+
+  const handleExportCsv = () => {
+    const headers = [
+      td("csv.code"),
+      td("csv.category"),
+      td("csv.name"),
+      td("csv.size"),
+      td("csv.status"),
+      td("csv.rentals"),
+      td("csv.sharePct"),
+      td("csv.estimatedRevenue"),
+      td("csv.lastRentedAt"),
+    ]
+    const rows = sortedItems.map((item) => [
+      `#${item.code}`,
+      t(`categories.${categoryKey(item.category)}`),
+      item.name,
+      item.talla ?? "",
+      t(`status.${isEquipmentItemStatus(item.status) ? item.status : "disponible"}`),
+      item.rentals,
+      `${item.sharePct.toFixed(1)}%`,
+      item.estimatedRevenue,
+      item.lastRentedAt ?? "",
+    ])
+    const csv = [headers, ...rows]
+      .map((line) => line.map(escapeCsvCell).join(","))
+      .join("\r\n")
+    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `rentas-equipos-${toIsoDate(new Date())}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* ── Filters ────────────────────────────────────────────────────── */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base text-forest">{td("filters.title")}</CardTitle>
+              <CardDescription>{td("filters.subtitle")}</CardDescription>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {hasActiveFilters && (
+                <Button type="button" variant="ghost" size="sm" onClick={handleResetFilters} className="gap-1.5">
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {td("filters.reset")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleExportCsv}
+                disabled={sortedItems.length === 0}
+                className="gap-1.5"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {td("exportCsv")}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(["all", "30d", "90d", "180d", "year"] as const).map((key) => (
+              <Button
+                key={key}
+                type="button"
+                size="sm"
+                variant={preset === key ? "default" : "outline"}
+                onClick={() => handlePresetChange(key)}
+                className={preset === key ? "bg-forest text-white hover:bg-forest/90" : ""}
+              >
+                {td(`presets.${key}`)}
+              </Button>
+            ))}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="eq-date-from">{td("filters.dateFrom")}</Label>
+              <Input
+                id="eq-date-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setPreset("all")
+                  setDateFrom(e.target.value)
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="eq-date-to">{td("filters.dateTo")}</Label>
+              <Input
+                id="eq-date-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => {
+                  setPreset("all")
+                  setDateTo(e.target.value)
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="eq-category">{td("filters.category")}</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="eq-category"
+                    type="button"
+                    variant="outline"
+                    className="h-9 w-full justify-between px-3 font-normal"
+                  >
+                    <span className="truncate">{categoryButtonLabel}</span>
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-64 p-2">
+                  <button
+                    type="button"
+                    onClick={() => updateCategories([])}
+                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  >
+                    <Checkbox
+                      checked={selectedCategories.length === 0}
+                      tabIndex={-1}
+                      aria-hidden
+                    />
+                    <span className="font-medium">{td("filters.allCategories")}</span>
+                  </button>
+                  <div className="my-1 border-t border-border/60" />
+                  <div className="space-y-0.5">
+                    {EQUIPMENT_ITEM_CATEGORIES.map((cat) => {
+                      const checked = selectedCategories.includes(cat)
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => toggleCategory(cat)}
+                          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                        >
+                          <Checkbox checked={checked} tabIndex={-1} aria-hidden />
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: CATEGORY_COLORS[cat] ?? "#2f4a3c" }}
+                          />
+                          <span className="truncate">{t(`categories.${cat}`)}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="eq-item">{td("filters.item")}</Label>
+              <Select value={effectiveItemFilter} onValueChange={setItemFilter}>
+                <SelectTrigger id="eq-item">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{td("filters.allItems")}</SelectItem>
+                  {selectableItems.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      #{item.code} · {combinedName(t(`categories.${categoryKey(item.category)}`), item.name)}
+                      {item.talla ? ` (${item.talla})` : ""}
+                      <div className="flex items-center gap-2">
+                        <EquipmentThumb
+                          imageUrl={item.imageUrl}
+                          alt={item.name}
+                          size="xs"
+                        />
+                        <span className="truncate">
+                          #{item.code} ·{" "}
+                          {combinedName(t(`categories.${categoryKey(item.category)}`), item.name)}
+                          {item.talla ? ` (${item.talla})` : ""}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="eq-status">{td("filters.status")}</Label>
+              <Select
+                value={statusFilter}
+                onValueChange={(v) => setStatusFilter(v as RentalStatusFilter)}
+              >
+                <SelectTrigger id="eq-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{td("filters.statusAll")}</SelectItem>
+                  <SelectItem value="active">{td("filters.statusActive")}</SelectItem>
+                  <SelectItem value="returned">{td("filters.statusReturned")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {selectedCategories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {selectedCategories.map((cat) => (
+                <Badge key={cat} variant="secondary" className="gap-1 pr-1">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: CATEGORY_COLORS[cat] ?? "#2f4a3c" }}
+                  />
+                  <span>{t(`categories.${categoryKey(cat)}`)}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(cat)}
+                    aria-label={t(`categories.${categoryKey(cat)}`)}
+                    className="rounded-full p-0.5 hover:bg-black/10"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
+              <button
+                type="button"
+                onClick={() => updateCategories([])}
+                className="px-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {td("filters.clearCategories")}
+              </button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ── KPI summary ────────────────────────────────────────────────── */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {td("kpis.totalRentals")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold text-forest">{analytics.summary.totalRentals}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {td("kpis.activeReturned", {
+                active: analytics.summary.activeRentals,
+                returned: analytics.summary.returnedRentals,
+              })}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {td("kpis.estimatedRevenue")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold text-forest">
+              {PRICE_FORMATTER.format(analytics.summary.estimatedRevenue)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {td("kpis.pricedRentalsNote", {
+                priced: analytics.summary.pricedRentalsCount,
+                total: analytics.summary.totalRentals,
+              })}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {td("kpis.utilization")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold text-forest">
+              {analytics.summary.utilizationPct.toFixed(0)}%
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {td("kpis.utilizationDetail", {
+                used: analytics.summary.uniqueItemsRented,
+                total: analytics.summary.totalMatchingItems,
+              })}
+              {analytics.summary.avgDurationDays != null
+                ? ` · ${td("kpis.avgDuration", {
+                  days: analytics.summary.avgDurationDays.toFixed(1),
+                })}`
+                : ""}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {td("kpis.bestMonth")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-forest">
+              {analytics.bestMonth
+                ? formatMonthLabel(analytics.bestMonth.month, locale)
+                : "—"}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {analytics.bestMonth
+                ? td("kpis.bestMonthDetail", {
+                  rentals: analytics.bestMonth.rentals,
+                  revenue: PRICE_FORMATTER.format(analytics.bestMonth.estimatedRevenue),
+                })
+                : td("noData")}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ── Viability insights ─────────────────────────────────────────── */}
+      {analytics.monthlySeries.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="border-forest/30 bg-forest/5">
+            <CardContent className="flex items-start gap-3 pt-6">
+              <TrendingUp className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+              <div className="space-y-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-forest">
+                  {td("insights.mostViableMonth")}
+                </p>
+                <p className="text-lg font-semibold text-foreground">
+                  {analytics.bestMonth
+                    ? formatMonthLabel(analytics.bestMonth.month, locale)
+                    : "—"}
+                </p>
+                {analytics.bestMonth && (
+                  <p className="text-xs text-muted-foreground">
+                    {td("insights.monthSummary", {
+                      rentals: analytics.bestMonth.rentals,
+                      items: analytics.bestMonth.uniqueItems,
+                      category: analytics.bestMonth.topCategory
+                        ? t(`categories.${categoryKey(analytics.bestMonth.topCategory)}`)
+                        : "—",
+                    })}
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-orange/30 bg-orange/5">
+            <CardContent className="flex items-start gap-3 pt-6">
+              <TrendingDown className="mt-0.5 h-5 w-5 shrink-0 text-orange" />
+              <div className="space-y-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-orange">
+                  {td("insights.leastViableMonth")}
+                </p>
+                <p className="text-lg font-semibold text-foreground">
+                  {analytics.weakestMonth
+                    ? formatMonthLabel(analytics.weakestMonth.month, locale)
+                    : "—"}
+                </p>
+                {analytics.weakestMonth && (
+                  <p className="text-xs text-muted-foreground">
+                    {td("insights.weakestSummary", {
+                      rentals: analytics.weakestMonth.rentals,
+                      revenue: PRICE_FORMATTER.format(analytics.weakestMonth.estimatedRevenue),
+                    })}
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="flex items-start gap-3 pt-6">
+              <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+              <div className="space-y-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {td("insights.monthlyAverage")}
+                </p>
+                <p className="text-lg font-semibold text-foreground">
+                  {td("insights.avgValue", {
+                    avg: analytics.summary.avgMonthlyRentals.toFixed(1),
+                  })}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {peakWeekday
+                    ? td("insights.peakDay", {
+                      day: weekdayLabels[peakWeekday.dayIndex] ?? "",
+                      rentals: peakWeekday.rentals,
+                    })
+                    : td("noData")}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* ── Monthly & breakdown charts ─────────────────────────────────── */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-base">{td("charts.monthlyTrendTitle")}</CardTitle>
+                <CardDescription>{td("charts.monthlyTrendDesc")}</CardDescription>
+              </div>
+              <div className="flex rounded-lg border border-border/60 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setMonthlyMetric("rentals")}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${monthlyMetric === "rentals"
+                      ? "bg-forest text-white"
+                      : "text-muted-foreground hover:text-foreground"
+                    }`}
+                >
+                  {td("charts.rentalsLabel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMonthlyMetric("revenue")}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${monthlyMetric === "revenue"
+                      ? "bg-orange text-white"
+                      : "text-muted-foreground hover:text-foreground"
+                    }`}
+                >
+                  {td("charts.revenueLabel")}
+                </button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {monthlyChartData.length === 0 ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">{td("noData")}</p>
+            ) : (
+              <ChartContainer config={monthlyConfig} className="h-64 w-full">
+                <LineChart data={monthlyChartData}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                  <YAxis
+                    allowDecimals={false}
+                    tickLine={false}
+                    axisLine={false}
+                    width={monthlyMetric === "revenue" ? 64 : 28}
+                    tickFormatter={(v) =>
+                      monthlyMetric === "revenue"
+                        ? `${Math.round(Number(v) / 1000)}k`
+                        : String(v)
+                    }
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line
+                    type="monotone"
+                    dataKey={monthlyMetric === "rentals" ? "rentals" : "estimatedRevenue"}
+                    stroke={monthlyMetric === "rentals" ? "#2f4a3c" : "#e07a3e"}
+                    strokeWidth={2.5}
+                    dot={{ r: 3 }}
+                  />
+                </LineChart>
+              </ChartContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{td("charts.monthlyByCategoryTitle")}</CardTitle>
+            <CardDescription>{td("charts.monthlyByCategoryDesc")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {monthlyChartData.length === 0 || activeChartCategories.length === 0 ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">{td("noData")}</p>
+            ) : (
+              <ChartContainer config={categorySeriesConfig} className="h-64 w-full">
+                <BarChart data={monthlyChartData}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Legend />
+                  {activeChartCategories.map((cat) => (
+                    <Bar
+                      key={cat}
+                      dataKey={cat}
+                      stackId="cat"
+                      fill={CATEGORY_COLORS[cat] ?? "#2f4a3c"}
+                      radius={[2, 2, 0, 0]}
+                    />
+                  ))}
+                </BarChart>
+              </ChartContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{td("charts.byCategoryTitle")}</CardTitle>
+            <CardDescription>{td("charts.byCategoryDesc")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {categoryChartData.length === 0 ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">{td("noData")}</p>
+            ) : (
+              <ChartContainer config={monthlyConfig} className="h-64 w-full">
+                <BarChart data={categoryChartData}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="rentals" fill="#2f4a3c" radius={4} />
+                </BarChart>
+              </ChartContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{td("charts.byWeekdayTitle")}</CardTitle>
+            <CardDescription>{td("charts.byWeekdayDesc")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {analytics.summary.totalRentals === 0 ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">{td("noData")}</p>
+            ) : (
+              <ChartContainer config={monthlyConfig} className="h-64 w-full">
+                <BarChart data={weekdayChartData}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="day" tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="rentals" fill="#e07a3e" radius={4} />
+                </BarChart>
+              </ChartContainer>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ── Most vs Least rented items ─────────────────────────────────── */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ItemRankingCard
+          title={td("ranking.mostTitle")}
+          description={td("ranking.mostDesc")}
+          items={top5Items}
+          maxRentals={maxItemRentals}
+          variant="most"
+        />
+        <ItemRankingCard
+          title={td("ranking.leastTitle")}
+          description={td("ranking.leastDesc")}
+          items={bottom5Items}
+          maxRentals={maxItemRentals}
+          variant="least"
+        />
+      </div>
+
+      {/* ── Monthly historical table ───────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{td("monthlyTable.title")}</CardTitle>
+          <CardDescription>{td("monthlyTable.desc")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {analytics.monthlySeries.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{td("noData")}</p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-border/60">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{td("monthlyTable.month")}</TableHead>
+                    <TableHead className="text-right">{td("monthlyTable.rentals")}</TableHead>
+                    <TableHead className="text-right">{td("monthlyTable.uniqueItems")}</TableHead>
+                    <TableHead>{td("monthlyTable.topCategory")}</TableHead>
+                    <TableHead className="text-right">{td("monthlyTable.revenue")}</TableHead>
+                    <TableHead>{td("monthlyTable.viability")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[...analytics.monthlySeries].reverse().map((m) => {
+                    const aboveAvg = m.rentals >= analytics.summary.avgMonthlyRentals
+                    return (
+                      <TableRow key={m.month}>
+                        <TableCell className="font-medium">
+                          {formatMonthLabel(m.month, locale)}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">{m.rentals}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">
+                          {m.uniqueItems}
+                        </TableCell>
+                        <TableCell>
+                          {m.topCategory
+                            ? t(`categories.${categoryKey(m.topCategory)}`)
+                            : "—"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {PRICE_FORMATTER.format(m.estimatedRevenue)}
+                        </TableCell>
+                        <TableCell>
+                          {m.rentals === 0 ? (
+                            <Badge variant="secondary">{td("monthlyTable.noMovement")}</Badge>
+                          ) : aboveAvg ? (
+                            <Badge className="gap-1 border-transparent bg-forest text-white">
+                              <ArrowUpRight className="h-3 w-3" />
+                              {td("monthlyTable.aboveAvg")}
+                            </Badge>
+                          ) : (
+                            <Badge className="gap-1 border-transparent bg-orange/15 text-orange">
+                              <ArrowDownRight className="h-3 w-3" />
+                              {td("monthlyTable.belowAvg")}
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ── Detailed item breakdown table ──────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">{td("itemTable.title")}</CardTitle>
+              <CardDescription>
+                {td("itemTable.desc", { count: sortedItems.length })}
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="eq-item-sort" className="text-xs text-muted-foreground">
+                {td("itemTable.sortBy")}
+              </Label>
+              <Select value={itemSort} onValueChange={(v) => setItemSort(v as ItemSort)}>
+                <SelectTrigger id="eq-item-sort" className="w-[180px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="most">{td("itemTable.sortMost")}</SelectItem>
+                  <SelectItem value="least">{td("itemTable.sortLeast")}</SelectItem>
+                  <SelectItem value="revenue">{td("itemTable.sortRevenue")}</SelectItem>
+                  <SelectItem value="code">{td("itemTable.sortCode")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {sortedItems.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{td("noItems")}</p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-border/60">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{td("itemTable.code")}</TableHead>
+                    <TableHead>{td("itemTable.equipment")}</TableHead>
+                    <TableHead>{td("itemTable.status")}</TableHead>
+                    <TableHead className="text-right">{td("itemTable.rentals")}</TableHead>
+                    <TableHead className="text-right">{td("itemTable.share")}</TableHead>
+                    <TableHead className="text-right">{td("itemTable.revenue")}</TableHead>
+                    <TableHead>{td("itemTable.lastRented")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sortedItems.map((item) => {
+                    const statusKey = isEquipmentItemStatus(item.status)
+                      ? item.status
+                      : "disponible"
+                    return (
+                      <TableRow key={item.itemId}>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          #{item.code}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <EquipmentThumb
+                              imageUrl={item.imageUrl}
+                              alt={item.name}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-medium text-foreground">
+                                {combinedName(
+                                  t(`categories.${categoryKey(item.category)}`),
+                                  item.name,
+                                )}
+                              </p>
+                              {item.talla && (
+                                <p className="text-xs text-muted-foreground">
+                                  {t("tallaLabel")}: {item.talla}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            className={
+                              statusKey === "disponible"
+                                ? "border-transparent bg-forest text-white"
+                                : statusKey === "rentado"
+                                  ? "border-transparent bg-orange text-white"
+                                  : "border-transparent bg-muted text-muted-foreground"
+                            }
+                          >
+                            {t(`status.${statusKey}`)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">{item.rentals}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">
+                          {item.sharePct.toFixed(1)}%
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {item.price != null
+                            ? PRICE_FORMATTER.format(item.estimatedRevenue)
+                            : "—"}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {formatIsoDate(item.lastRentedAt)}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+function EquipmentThumb({
+  imageUrl,
+  alt,
+  size = "md",
+}: {
+  imageUrl: string | null
+  alt: string
+  size?: "xs" | "sm" | "md"
+}) {
+  const boxClass =
+    size === "xs"
+      ? "h-6 w-6 rounded"
+      : size === "sm"
+        ? "h-11 w-11 rounded-md"
+        : "h-14 w-14 rounded-lg"
+  const iconClass =
+    size === "xs" ? "h-3.5 w-3.5" : size === "sm" ? "h-5 w-5" : "h-6 w-6"
+
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center overflow-hidden bg-beige/40 ${boxClass}`}
+    >
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl} alt={alt} className="h-full w-full object-cover" />
+      ) : (
+        <Package className={`${iconClass} text-forest/50`} />
+      )}
+    </div>
+  )
+}
+
+function ItemRankingCard({
+  title,
+  description,
+  items,
+  maxRentals,
+  variant,
+}: {
+  title: string
+  description: string
+  items: ItemRentalStat[]
+  maxRentals: number
+  variant: "most" | "least"
+}) {
+  const t = useTranslations("Panel.equipment")
+  const td = useTranslations("Panel.equipment.data")
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {items.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">{td("noItems")}</p>
+        ) : (
+          <div className="space-y-3">
+            {items.map((item) => {
+              const barPct = maxRentals > 0 ? Math.round((item.rentals / maxRentals) * 100) : 0
+              return (
+                <div
+                  key={item.itemId}
+                  className="flex items-center gap-3 rounded-lg border border-border/60 p-3"
+                >
+                  <EquipmentThumb imageUrl={item.imageUrl} alt={item.name} size="md" />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="font-mono text-xs text-muted-foreground">#{item.code}</span>
+                        <span className="truncate text-sm font-medium text-foreground">
+                          {combinedName(t(`categories.${categoryKey(item.category)}`), item.name)}
+                        </span>
+                        {item.talla && (
+                          <span className="text-xs text-muted-foreground">({item.talla})</span>
+                        )}
+                      </div>
+                      <Badge
+                        variant={item.rentals === 0 ? "secondary" : "default"}
+                        className={
+                          item.rentals === 0
+                            ? ""
+                            : variant === "most"
+                              ? "border-transparent bg-forest text-white"
+                              : "border-transparent bg-orange text-white"
+                        }
+                      >
+                        {td("ranking.rentalsCount", { count: item.rentals })}
+                      </Badge>
+                    </div>
+
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={`h-full rounded-full ${
+                          variant === "most" ? "bg-forest" : "bg-orange"
+                        }`}
+                        style={{ width: `${barPct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                      <span>
+                        {item.lastRentedAt
+                          ? td("ranking.lastRented", { date: formatIsoDate(item.lastRentedAt) })
+                          : td("ranking.neverRented")}
+                      </span>
+                      {item.price != null && (
+                        <span>{PRICE_FORMATTER.format(item.estimatedRevenue)}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

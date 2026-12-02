@@ -43,6 +43,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { uploadEquipmentImageAction } from "@/lib/equipos/actions"
+import { EquipmentDataDashboard } from "@/components/admin/equipment-data-dashboard"
 import {
   createEquipmentItemAction,
   updateEquipmentItemAction,
@@ -80,6 +81,7 @@ export function AdminEquipmentPanel({ initialItems, initialRentals }: Props) {
           <TabsTrigger value="inventory">{t("tabs.inventory")}</TabsTrigger>
           <TabsTrigger value="rentals">{t("tabs.rentals")}</TabsTrigger>
           <TabsTrigger value="history">{t("tabs.history")}</TabsTrigger>
+          <TabsTrigger value="data">{t("tabs.data")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="inventory" className="mt-6">
@@ -92,6 +94,10 @@ export function AdminEquipmentPanel({ initialItems, initialRentals }: Props) {
 
         <TabsContent value="history" className="mt-6">
           <HistoryTab rentals={initialRentals} />
+        </TabsContent>
+
+        <TabsContent value="data" className="mt-6">
+          <EquipmentDataDashboard items={initialItems} rentals={initialRentals} />
         </TabsContent>
       </Tabs>
     </div>
@@ -875,11 +881,11 @@ function RegisterRentalDialog({
             <Select value={effectiveItemId} onValueChange={setItemId}>
               <SelectTrigger
                 id="r-item"
-                className="py-1.5"
-                style={{ height: "auto", minHeight: "3rem" }}
+                className="w-full py-2 text-left whitespace-normal [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:flex-1"
+                style={{ height: "auto", minHeight: "3.5rem" }}
               >
                 {selectedItem && (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-beige/40">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-beige/40">
                     {selectedItem.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -888,14 +894,27 @@ function RegisterRentalDialog({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <Package className="h-5 w-5 text-forest/50" />
+                      <Package className="h-6 w-6 text-forest/50" />
                     )}
                   </span>
                 )}
                 <SelectValue placeholder={t("selectItem")}>
-                  {selectedItem
-                    ? `${combinedName(t(`categories.${categoryLabelKey(selectedItem.category)}`), selectedItem.name)}${selectedItem.talla ? ` · ${t("tallaLabel")}: ${selectedItem.talla}` : ""}`
-                    : null}
+                  {selectedItem ? (
+                    <div className="min-w-0 space-y-0.5 leading-tight">
+                      <p className="font-mono text-xs text-muted-foreground">#{selectedItem.code}</p>
+                      <p className="truncate font-medium text-foreground">
+                        {combinedName(
+                          t(`categories.${categoryLabelKey(selectedItem.category)}`),
+                          selectedItem.name,
+                        )}
+                      </p>
+                      {selectedItem.talla ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t("tallaLabel")}: {selectedItem.talla}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -919,8 +938,11 @@ function RegisterRentalDialog({
                             <Package className="h-7 w-7 text-forest/50" />
                           )}
                         </div>
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name)}</p>
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="font-mono text-xs text-muted-foreground">#{item.code}</p>
+                          <p className="truncate font-medium">
+                            {combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name)}
+                          </p>
                           {item.talla ? (
                             <p className="text-xs text-muted-foreground">
                               {t("tallaLabel")}: {item.talla}

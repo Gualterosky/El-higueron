@@ -1962,7 +1962,8 @@
       "tabs": {
         "inventory": "Inventario",
         "rentals": "Rentas",
-        "history": "Historial"
+        "history": "Historial",
+        "data": "Datos"
       },
       "addItem": "Agregar objeto",
       "editItem": "Editar objeto",
@@ -2045,6 +2046,116 @@
         "too_large": "La imagen es demasiado grande (máx. 4MB).",
         "not_configured": "El almacenamiento de imágenes (Cloudflare R2) no está configurado. Revisa las variables de entorno R2_*.",
         "failed": "No se pudo subir la imagen. Intenta de nuevo."
+      },
+      "data": {
+        "noData": "Sin datos para los filtros seleccionados.",
+        "noItems": "No hay equipos que coincidan con los filtros.",
+        "exportCsv": "Exportar CSV",
+        "presets": {
+          "all": "Todo el historial",
+          "30d": "Últimos 30 días",
+          "90d": "Últimos 3 meses",
+          "180d": "Últimos 6 meses",
+          "year": "Este año"
+        },
+        "filters": {
+          "title": "Filtros de análisis",
+          "subtitle": "Combina rango de fechas, categoría, equipo o estado de la renta.",
+          "reset": "Limpiar filtros",
+          "dateFrom": "Desde",
+          "dateTo": "Hasta",
+          "category": "Categoría",
+          "allCategories": "Todas las categorías",
+          "selectedCategoriesCount": "{count} categorías",
+          "clearCategories": "Ver todas",
+          "item": "Equipo",
+          "allItems": "Todos los equipos",
+          "status": "Estado de renta",
+          "statusAll": "Todas",
+          "statusActive": "Activas",
+          "statusReturned": "Devueltas"
+        },
+        "kpis": {
+          "totalRentals": "Total de rentas",
+          "activeReturned": "{active} activas · {returned} devueltas",
+          "estimatedRevenue": "Ingresos estimados",
+          "pricedRentalsNote": "{priced} de {total} rentas con tarifa definida",
+          "utilization": "Rotación de inventario",
+          "utilizationDetail": "{used} de {total} equipos rentados",
+          "avgDuration": "prom. {days} d",
+          "bestMonth": "Mes más viable",
+          "bestMonthDetail": "{rentals} rentas · {revenue}"
+        },
+        "insights": {
+          "mostViableMonth": "Mes más viable (mayor demanda)",
+          "monthSummary": "{rentals} rentas · {items} equipos distintos · top: {category}",
+          "leastViableMonth": "Mes de menor demanda",
+          "weakestSummary": "{rentals} rentas · {revenue} estimados",
+          "monthlyAverage": "Promedio mensual",
+          "avgValue": "{avg} rentas / mes",
+          "peakDay": "Día pico: {day} ({rentals} rentas)"
+        },
+        "charts": {
+          "rentalsLabel": "Rentas",
+          "revenueLabel": "Ingresos est.",
+          "monthlyTrendTitle": "Evolución histórica mensual",
+          "monthlyTrendDesc": "Tendencia mes a mes de volumen de rentas o ingresos estimados.",
+          "monthlyByCategoryTitle": "Comparativa mensual por categoría",
+          "monthlyByCategoryDesc": "Distribución histórica de rentas apiladas por tipo de equipo.",
+          "byCategoryTitle": "Rentas totales por categoría",
+          "byCategoryDesc": "Volumen acumulado por tipo de equipo en el período filtrado.",
+          "byWeekdayTitle": "Demanda por día de la semana",
+          "byWeekdayDesc": "Identifica los días con mayor salida de equipos."
+        },
+        "ranking": {
+          "mostTitle": "Equipos más rentados",
+          "mostDesc": "Objetos con mayor demanda en el período seleccionado.",
+          "leastTitle": "Equipos menos rentados",
+          "leastDesc": "Objetos con menor rotación (incluye equipos sin rentas).",
+          "rentalsCount": "{count} rentas",
+          "lastRented": "Última renta: {date}",
+          "neverRented": "Sin rentas en el período"
+        },
+        "monthlyTable": {
+          "title": "Histórico mensual y viabilidad",
+          "desc": "Resumen mes a mes comparado frente al promedio del período.",
+          "month": "Mes",
+          "rentals": "Rentas",
+          "uniqueItems": "Equipos distintos",
+          "topCategory": "Categoría líder",
+          "revenue": "Ingresos est.",
+          "viability": "Rendimiento",
+          "noMovement": "Sin movimiento",
+          "aboveAvg": "Sobre promedio",
+          "belowAvg": "Bajo promedio"
+        },
+        "itemTable": {
+          "title": "Detalle por equipo",
+          "desc": "Desglose de los {count} objetos según los filtros aplicados.",
+          "sortBy": "Ordenar por",
+          "sortMost": "Más rentados",
+          "sortLeast": "Menos rentados",
+          "sortRevenue": "Mayor ingreso",
+          "sortCode": "Código (#)",
+          "code": "Código",
+          "equipment": "Equipo",
+          "status": "Estado actual",
+          "rentals": "Rentas",
+          "share": "% del total",
+          "revenue": "Ingresos est.",
+          "lastRented": "Última renta"
+        },
+        "csv": {
+          "code": "Codigo",
+          "category": "Categoria",
+          "name": "Nombre",
+          "size": "Talla",
+          "status": "Estado",
+          "rentals": "Rentas",
+          "sharePct": "Porcentaje",
+          "estimatedRevenue": "IngresosEstimados",
+          "lastRentedAt": "UltimaRenta"
+        }
       }
     },
     "chatbot": {

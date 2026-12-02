@@ -22,6 +22,7 @@ export type EquipmentItemRentalRow = {
   itemName: string
   itemCategory: string
   itemTalla: string | null
+  itemPrice: number | null
   itemImageUrl: string | null
   rentedAt: string
   returnedAt: Date | null
@@ -140,6 +141,7 @@ export async function getAllEquipmentItemRentals(): Promise<EquipmentItemRentalR
       itemName: equipmentItem.name,
       itemCategory: equipmentItem.category,
       itemTalla: equipmentItem.talla,
+      itemPrice: equipmentItem.price,
       itemImageUrl: equipmentItem.imageUrl,
       rentedAt: equipmentItemRental.rentedAt,
       returnedAt: equipmentItemRental.returnedAt,
@@ -156,6 +158,7 @@ export async function getAllEquipmentItemRentals(): Promise<EquipmentItemRentalR
     itemName: row.itemName,
     itemCategory: row.itemCategory,
     itemTalla: row.itemTalla,
+    itemPrice: row.itemPrice,
     itemImageUrl: row.itemImageUrl,
     rentedAt: row.rentedAt,
     returnedAt: row.returnedAt,

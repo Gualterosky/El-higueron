@@ -1962,7 +1962,8 @@
       "tabs": {
         "inventory": "Inventory",
         "rentals": "Rentals",
-        "history": "History"
+        "history": "History",
+        "data": "Data"
       },
       "addItem": "Add item",
       "editItem": "Edit item",
@@ -2045,6 +2046,116 @@
         "too_large": "The image is too large (max 4MB).",
         "not_configured": "Image storage (Cloudflare R2) is not configured. Check the R2_* environment variables.",
         "failed": "Could not upload the image. Please try again."
+      },
+      "data": {
+        "noData": "No data for the selected filters.",
+        "noItems": "No equipment items match the filters.",
+        "exportCsv": "Export CSV",
+        "presets": {
+          "all": "All history",
+          "30d": "Last 30 days",
+          "90d": "Last 3 months",
+          "180d": "Last 6 months",
+          "year": "This year"
+        },
+        "filters": {
+          "title": "Analysis filters",
+          "subtitle": "Combine date range, category, equipment item, or rental status.",
+          "reset": "Reset filters",
+          "dateFrom": "From",
+          "dateTo": "To",
+          "category": "Category",
+          "allCategories": "All categories",
+          "selectedCategoriesCount": "{count} categories",
+          "clearCategories": "Show all",
+          "item": "Equipment item",
+          "allItems": "All items",
+          "status": "Rental status",
+          "statusAll": "All",
+          "statusActive": "Active",
+          "statusReturned": "Returned"
+        },
+        "kpis": {
+          "totalRentals": "Total rentals",
+          "activeReturned": "{active} active · {returned} returned",
+          "estimatedRevenue": "Estimated revenue",
+          "pricedRentalsNote": "{priced} of {total} rentals with defined price",
+          "utilization": "Inventory utilization",
+          "utilizationDetail": "{used} of {total} items rented",
+          "avgDuration": "avg {days} d",
+          "bestMonth": "Most viable month",
+          "bestMonthDetail": "{rentals} rentals · {revenue}"
+        },
+        "insights": {
+          "mostViableMonth": "Most viable month (peak demand)",
+          "monthSummary": "{rentals} rentals · {items} unique items · top: {category}",
+          "leastViableMonth": "Lowest demand month",
+          "weakestSummary": "{rentals} rentals · {revenue} est.",
+          "monthlyAverage": "Monthly average",
+          "avgValue": "{avg} rentals / month",
+          "peakDay": "Peak day: {day} ({rentals} rentals)"
+        },
+        "charts": {
+          "rentalsLabel": "Rentals",
+          "revenueLabel": "Est. revenue",
+          "monthlyTrendTitle": "Monthly historical trend",
+          "monthlyTrendDesc": "Month-over-month rental volume or estimated revenue.",
+          "monthlyByCategoryTitle": "Monthly comparison by category",
+          "monthlyByCategoryDesc": "Historical stacked distribution of rentals by equipment type.",
+          "byCategoryTitle": "Total rentals by category",
+          "byCategoryDesc": "Cumulative volume by equipment type in the filtered range.",
+          "byWeekdayTitle": "Demand by day of week",
+          "byWeekdayDesc": "Spot which days see the highest equipment checkout volume."
+        },
+        "ranking": {
+          "mostTitle": "Most rented items",
+          "mostDesc": "Equipment with highest demand in the selected period.",
+          "leastTitle": "Least rented items",
+          "leastDesc": "Equipment with lowest rotation (includes zero-rental items).",
+          "rentalsCount": "{count} rentals",
+          "lastRented": "Last rented: {date}",
+          "neverRented": "No rentals in period"
+        },
+        "monthlyTable": {
+          "title": "Monthly history & viability",
+          "desc": "Month-by-month summary compared against the period average.",
+          "month": "Month",
+          "rentals": "Rentals",
+          "uniqueItems": "Unique items",
+          "topCategory": "Top category",
+          "revenue": "Est. revenue",
+          "viability": "Performance",
+          "noMovement": "No activity",
+          "aboveAvg": "Above average",
+          "belowAvg": "Below average"
+        },
+        "itemTable": {
+          "title": "Breakdown by item",
+          "desc": "Breakdown of the {count} items matching your filters.",
+          "sortBy": "Sort by",
+          "sortMost": "Most rented",
+          "sortLeast": "Least rented",
+          "sortRevenue": "Highest revenue",
+          "sortCode": "Code (#)",
+          "code": "Code",
+          "equipment": "Equipment",
+          "status": "Current status",
+          "rentals": "Rentals",
+          "share": "% share",
+          "revenue": "Est. revenue",
+          "lastRented": "Last rented"
+        },
+        "csv": {
+          "code": "Code",
+          "category": "Category",
+          "name": "Name",
+          "size": "Size",
+          "status": "Status",
+          "rentals": "Rentals",
+          "sharePct": "Share",
+          "estimatedRevenue": "EstimatedRevenue",
+          "lastRentedAt": "LastRentedAt"
+        }
       }
     },
     "chatbot": {

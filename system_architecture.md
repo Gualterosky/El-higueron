@@ -817,10 +817,14 @@ eliminó).
 historial) y `getEquipmentCategoryPriceRanges()` (min/max de precio por
 categoría, solo items con precio definido — usado por la página pública).
 
-**Panel** (`components/admin/admin-equipment-panel.tsx`): 3 tabs — Inventario
+**Panel** (`components/admin/admin-equipment-panel.tsx`): 4 tabs — Inventario
 (crear/editar/eliminar con doble confirmación), Rentas (registrar renta por
-objeto+fecha, marcar devuelto, marcar mantenimiento) e Historial (agrupado por
-día con foto y detalles). El selector de objeto del diálogo "Agregar renta"
+objeto+fecha, marcar devuelto, marcar mantenimiento), Historial (agrupado por
+día con foto y detalles) y Datos (`components/admin/equipment-data-dashboard.tsx` +
+`lib/equipos/analytics.ts`, dashboard analítico con filtros por fecha/múltiples categorías/equipo/estado,
+KPIs, evolución histórica mensual, comparativa por categoría y día de semana,
+ranking de equipos más y menos rentados —incluyendo 0 rentas— con foto del objeto, meses más/menos
+viables y exportación CSV). El selector de objeto del diálogo "Agregar renta"
 muestra la foto del objeto junto al nombre.
 
 **Convención de nombre (2026-11):** `equipmentItem.name` guarda **solo el
@@ -1124,7 +1128,7 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar qué secciones del sitio se pueden ocultar / modo mantenimiento | `lib/site-settings/types.ts` (lista) + `lib/site-settings.ts` (lógica) + `lib/site-settings/actions.ts` (Server Actions, solo admin) |
 | Cambiar el pop-up de noticias/novedades | `lib/announcement/types.ts` (forma y reglas de visibilidad) + `lib/announcement/queries.ts` (lectura cacheada y guardado) + `lib/announcement/actions.ts` (Server Actions admin, incluida la subida de imagen) + `components/announcement-modal.tsx` (UI pública) + `components/admin/admin-announcement-section.tsx` (panel) |
 | Cambiar el esquema de la base de datos | `lib/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate` |
-| Cambiar el inventario de items de equipos (nuevo modelo) | `lib/equipos/types.ts` (categorías/estados) + `lib/equipos/item-actions.ts` (mutaciones, solo admin+staff) + `lib/equipos/item-queries.ts` (lecturas) + `components/admin/admin-equipment-panel.tsx` (panel) |
+| Cambiar el inventario, rentas o analítica de equipos (nuevo modelo) | `lib/equipos/types.ts` (categorías/estados) + `lib/equipos/item-actions.ts` (mutaciones, solo admin+staff) + `lib/equipos/item-queries.ts` (lecturas) + `lib/equipos/analytics.ts` (métricas) + `components/admin/admin-equipment-panel.tsx` + `components/admin/equipment-data-dashboard.tsx` |
 | Cambiar el catálogo público de `/equipos` (categorías, imágenes, "pendiente") | `app/[locale]/equipos/page.tsx` (constantes `PUBLIC_EQUIPMENT_CATEGORIES` y `CATEGORY_IMAGES`) + `components/equipos/equipment-category-card.tsx` (UI de la tarjeta) + `messages/{es,en}.json` (`Equipos.*`) |
 | Cambiar las guías/agencias de la sección "Guías Profesionales" de `/escalada` | `lib/guias/types.ts` (íconos de botón extra + `formatWhatsappUrl`) + `lib/guias/actions.ts` (mutaciones admin+staff, subida de logo a R2) + `lib/guias/queries.ts` (lecturas) + `components/admin/admin-guides-panel.tsx` (panel) + `components/guias/professional-guides.tsx` (sección pública) |
 | Ver/modificar contactos acumulados y su vínculo con cuentas | `lib/contacts/*` (normalización, upsert, link, queries) + `components/admin/admin-contacts-panel.tsx` + `scripts/backfill-contacts.ts` |

@@ -2,12 +2,14 @@
 
 import { randomUUID } from "crypto"
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { eq, inArray, max } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { guide, guideLink } from "@/lib/db/schema"
 import { getModeratorSession } from "@/lib/auth/guards"
 import { uploadImageFromForm, type UploadImageResult } from "@/lib/storage/upload-image"
+import { deleteImageIfUnused } from "@/lib/storage/unused-images"
 import { GUIDE_LINK_ICONS, MAX_GUIDE_LINKS, normalizeGuideLinkUrl } from "@/lib/guias/types"
 
 /**
@@ -133,7 +135,10 @@ export async function updateGuideAction(
   const data = parsed.data
 
   try {
-    const [existing] = await db.select({ id: guide.id }).from(guide).where(eq(guide.id, id))
+    const [existing] = await db
+      .select({ logoUrl: guide.logoUrl })
+      .from(guide)
+      .where(eq(guide.id, id))
     if (!existing) return { ok: false, error: "not_found" }
 
     await db.batch([
@@ -151,6 +156,9 @@ export async function updateGuideAction(
     ])
 
     revalidateGuidesPaths()
+    if (existing.logoUrl !== (data.logoUrl || null)) {
+      after(() => deleteImageIfUnused(existing.logoUrl))
+    }
     return { ok: true }
   } catch (error) {
     console.error("[guias] updateGuideAction failed:", error)
@@ -162,10 +170,14 @@ export async function deleteGuideAction(id: string): Promise<GuideSimpleResult> 
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
   try {
-    const result = await db.delete(guide).where(eq(guide.id, id)).returning({ id: guide.id })
-    if (result.length === 0) return { ok: false, error: "not_found" }
+    const [deleted] = await db
+      .delete(guide)
+      .where(eq(guide.id, id))
+      .returning({ logoUrl: guide.logoUrl })
+    if (!deleted) return { ok: false, error: "not_found" }
 
     revalidateGuidesPaths()
+    after(() => deleteImageIfUnused(deleted.logoUrl))
     return { ok: true }
   } catch (error) {
     console.error("[guias] deleteGuideAction failed:", error)

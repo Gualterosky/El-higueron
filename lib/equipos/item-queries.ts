@@ -1,4 +1,4 @@
-import { asc, desc, eq, isNotNull, max, min } from "drizzle-orm"
+import { and, asc, desc, eq, isNotNull, isNull, max, min } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { equipmentItem, equipmentItemRental } from "@/lib/db/schema"
 import { formatEquipmentItemCode } from "@/lib/equipos/types"
@@ -22,6 +22,7 @@ export type EquipmentItemRentalRow = {
   itemName: string
   itemCategory: string
   itemTalla: string | null
+  /** Daily price when it was rented (the item's current one if none was saved). */
   itemPrice: number | null
   itemImageUrl: string | null
   rentedAt: string
@@ -29,11 +30,12 @@ export type EquipmentItemRentalRow = {
   createdAt: Date
 }
 
-/** Full item-level inventory (ordered by code), for the admin/staff panel. */
+/** Full item-level inventory (ordered by code, without deleted items), for the admin/staff panel. */
 export async function getAllEquipmentItems(): Promise<EquipmentItemRow[]> {
   const rows = await db
     .select()
     .from(equipmentItem)
+    .where(isNull(equipmentItem.deletedAt))
     .orderBy(asc(equipmentItem.seq))
 
   return rows.map((item) => ({
@@ -65,7 +67,7 @@ export async function getEquipmentCategoryPriceRanges(): Promise<Map<string, Equ
       maxPrice: max(equipmentItem.price),
     })
     .from(equipmentItem)
-    .where(isNotNull(equipmentItem.price))
+    .where(and(isNotNull(equipmentItem.price), isNull(equipmentItem.deletedAt)))
     .groupBy(equipmentItem.category)
 
   const ranges = new Map<string, EquipmentCategoryPriceRange>()
@@ -89,7 +91,7 @@ export async function getCampingTentInfo(): Promise<CampingTentInfo | null> {
     const rows = await db
       .select({ price: equipmentItem.price, status: equipmentItem.status })
       .from(equipmentItem)
-      .where(eq(equipmentItem.category, "carpa"))
+      .where(and(eq(equipmentItem.category, "carpa"), isNull(equipmentItem.deletedAt)))
 
     const usable = rows.filter((row) => row.status !== "mantenimiento")
     if (usable.length === 0) return null
@@ -120,11 +122,12 @@ export async function getAvailableEquipmentItems(): Promise<AvailableEquipmentIt
       talla: equipmentItem.talla,
     })
     .from(equipmentItem)
-    .where(eq(equipmentItem.status, "disponible"))
+    .where(and(eq(equipmentItem.status, "disponible"), isNull(equipmentItem.deletedAt)))
     .orderBy(asc(equipmentItem.seq))
 }
 
-/** All item rental movements (newest date first) with the rented item joined in. */
+/** All item rental movements (newest date first) with the rented item joined in,
+ *  including rentals of deleted items. */
 export async function getAllEquipmentItemRentals(): Promise<EquipmentItemRentalRow[]> {
   const rows = await db
     .select({
@@ -134,6 +137,7 @@ export async function getAllEquipmentItemRentals(): Promise<EquipmentItemRentalR
       itemName: equipmentItem.name,
       itemCategory: equipmentItem.category,
       itemTalla: equipmentItem.talla,
+      rentalPrice: equipmentItemRental.price,
       itemPrice: equipmentItem.price,
       itemImageUrl: equipmentItem.imageUrl,
       rentedAt: equipmentItemRental.rentedAt,
@@ -151,7 +155,7 @@ export async function getAllEquipmentItemRentals(): Promise<EquipmentItemRentalR
     itemName: row.itemName,
     itemCategory: row.itemCategory,
     itemTalla: row.itemTalla,
-    itemPrice: row.itemPrice,
+    itemPrice: row.rentalPrice ?? row.itemPrice,
     itemImageUrl: row.itemImageUrl,
     rentedAt: row.rentedAt,
     returnedAt: row.returnedAt,

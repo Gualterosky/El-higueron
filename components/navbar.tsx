@@ -63,11 +63,11 @@ function DesktopUserMenu({
         <Button
           type="button"
           variant="outline"
-          className="gap-1.5 px-3"
+          className="group gap-1.5 px-3"
           aria-label={t("aria.userMenu")}
         >
           <UserRound className="h-4 w-4" />
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground group-hover:text-accent-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">

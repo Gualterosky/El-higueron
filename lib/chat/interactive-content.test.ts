@@ -82,8 +82,8 @@ test("hidden sections are filtered from cards and from the model-facing catalog"
 test("the answer prompt uses current route facts instead of outdated knowledge-file facts", () => {
   const es = buildChatClimbingFacts("es")
   const en = buildChatClimbingFacts("en")
-  assert.match(es, /MBS01 Jugo de Sangre: 5\.10c, por definir, por definir chapas/)
-  assert.match(en, /MBS01 Jugo de Sangre: 5\.10c, not recorded, not recorded bolts/)
+  assert.match(es, /MBS01 Jugo de Sangre: 5\.10c, 12m, 9 chapas/)
+  assert.match(en, /MBS01 Jugo de Sangre: 5\.10c, 12m, 9 bolts/)
   assert.match(es, /BLDR01 Primer Paso: Mi Primer Pegue \(V0\), Gateo \(V0\)/)
   assert.match(en, /BLDR04 El dado: .*Sálgale \(V8\)/)
 })

@@ -401,9 +401,11 @@ export function computeEquipmentRentalAnalytics(
     rentals: count,
   }))
 
+  // Rentals of deleted items count in the totals, not in the use of today's inventory.
   const totalMatchingItems = matchingItems.length
+  const uniqueItemsRented = matchingItems.filter((item) => uniqueItemIds.has(item.id)).length
   const utilizationPct =
-    totalMatchingItems > 0 ? (uniqueItemIds.size / totalMatchingItems) * 100 : 0
+    totalMatchingItems > 0 ? (uniqueItemsRented / totalMatchingItems) * 100 : 0
 
   return {
     filteredRentals,
@@ -411,7 +413,7 @@ export function computeEquipmentRentalAnalytics(
       totalRentals,
       activeRentals,
       returnedRentals,
-      uniqueItemsRented: uniqueItemIds.size,
+      uniqueItemsRented,
       totalMatchingItems,
       utilizationPct,
       estimatedRevenue,

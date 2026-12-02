@@ -29,7 +29,7 @@ export function ContactReveal({ contactInfo }: { contactInfo: string }) {
       type="button"
       size="sm"
       variant="outline"
-      className="border-forest/40 text-forest hover:bg-forest/10"
+      className="border-forest/40 text-forest hover:bg-forest/10 hover:text-forest"
       onClick={() => setRevealed(true)}
     >
       <Phone className="h-3.5 w-3.5" />

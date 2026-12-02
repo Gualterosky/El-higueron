@@ -397,6 +397,9 @@ export const equipmentItem = pgTable("equipment_item", {
   imageUrl: text("image_url"),
   // "disponible" | "rentado" | "mantenimiento" — kept in sync by the rental actions.
   status: text("status").notNull().default("disponible"),
+  // Set when an item with rental history is deleted: it leaves the inventory and
+  // the public site, but its rentals keep existing. null = in the inventory.
+  deletedAt: timestamp("deleted_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
@@ -414,6 +417,9 @@ export const equipmentItemRental = pgTable("equipment_item_rental", {
   rentedAt: text("rented_at").notNull(),
   // null = still active; set when the item is returned.
   returnedAt: timestamp("returned_at"),
+  // Daily price (COP) when the item was rented, so later price changes do not
+  // rewrite past revenue. null = the item had no price yet.
+  price: integer("price"),
   registeredByUserId: text("registered_by_user_id").references(() => user.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [

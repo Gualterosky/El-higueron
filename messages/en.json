@@ -211,7 +211,7 @@
         "title": "Muro Bendito Sea",
         "description": "15 sport climbing routes on natural rock with bolts already in place. Grades from 5.9 to 5.13a for all climbers.",
         "routes": "15 routes",
-        "height": "14m - 33m"
+        "height": "8m - 33m"
       },
       "boulder": {
         "title": "Boulder",
@@ -847,7 +847,7 @@
         {
           "name": "Jugo de Sangre",
           "level": "5.10c",
-          "height": "To be defined"
+          "height": "12m"
         },
         {
           "name": "Pioneros",
@@ -862,7 +862,7 @@
         {
           "name": "Gente Buena",
           "level": "5.9",
-          "height": "To be defined"
+          "height": "14m"
         },
         {
           "name": "Perdidos en el Bosque",
@@ -912,12 +912,12 @@
         {
           "name": "El Gangazo",
           "level": "5.9 / 5.11b",
-          "height": "20m"
+          "height": "8-16m"
         },
         {
           "name": "Soy Chowi",
           "level": "5.9 / 5.11a",
-          "height": "To be defined"
+          "height": "8-14m"
         }
       ]
     },
@@ -1970,6 +1970,7 @@
       "deleteItem": "Delete item",
       "deleteItemConfirmStep1": "Are you sure you want to delete \"{name}\" (code {code})? This action cannot be undone.",
       "deleteItemConfirmStep2": "To confirm, type the item code {code}.",
+      "deleteItemKeepsHistory": "This item has {count, plural, one {# registered rental} other {# registered rentals}}. It will leave the inventory, but its rentals stay in History and Data.",
       "noItems": "There are no items in the inventory yet.",
       "deleteSuccess": "Item deleted successfully.",
       "formDescription": "Changes are reflected immediately in the panel.",
@@ -1984,6 +1985,10 @@
       "registerSuccess": "Rental registered successfully.",
       "returnSuccess": "Item marked as returned.",
       "cancelRentalSuccess": "Rental cancelled.",
+      "cancelRentalConfirmTitle": "Cancel this rental?",
+      "cancelRentalConfirmBody": "The record of {name} (#{code}) from {date} will be deleted and this cannot be undone. If the client already returned the item, use \"Mark returned\".",
+      "cancelRentalKeep": "No, keep it",
+      "cancelRentalConfirm": "Yes, cancel rental",
       "activeRentals": "Active rentals",
       "noActiveRentals": "There are no active rentals right now.",
       "inventoryStatus": "Inventory status",
@@ -1993,7 +1998,20 @@
       "markAvailable": "Mark available",
       "maintenanceSuccess": "Item marked as in maintenance.",
       "availableSuccess": "Item marked as available.",
-      "selectItem": "Select an item",
+      "search": {
+        "placeholder": "Search by name, ID or size",
+        "category": "Category",
+        "allCategories": "All categories",
+        "size": "Size",
+        "allSizes": "All sizes",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "count": "Showing {shown} of {total} items",
+        "clear": "Clear filters",
+        "noResults": "No item matches the search.",
+        "selected": "Selected: {item}",
+        "noneSelected": "Choose an item from the list."
+      },
       "noAvailableItems": "No items available to rent",
       "history": "History",
       "noHistory": "No rentals registered yet.",
@@ -2028,6 +2046,7 @@
         "price": "Price (COP per day)",
         "image": "Photo",
         "imageHint": "Upload a photo of the item. If you don't upload one, a placeholder icon is shown.",
+        "removeImage": "Remove photo",
         "equipment": "Item",
         "rentedAt": "Rental date"
       },
@@ -2037,6 +2056,10 @@
         "seq_taken": "The ID is already in use. Choose another number.",
         "not_found": "Record not found.",
         "not_available": "The item is not available for this action.",
+        "seq_deleted": "That ID belonged to a deleted item that keeps its history. Choose another number.",
+        "rented": "This item is rented. Mark it as returned before deleting it.",
+        "future_date": "The rental date cannot be in the future.",
+        "connection": "Could not reach the server. Check your internet and reload the page to see if the change was saved.",
         "failed": "Something went wrong. Please try again."
       },
       "uploadErrors": {

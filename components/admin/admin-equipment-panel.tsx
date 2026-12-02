@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useRef, useState, useTransition } from "react"
 import { bogotaToday } from "@/lib/date"
 import { useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
@@ -44,6 +44,11 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { uploadEquipmentImageAction } from "@/lib/equipos/actions"
+import { MAX_IMAGE_BYTES } from "@/lib/storage/image-limits"
+import {
+  EquipmentItemFilters,
+  useEquipmentItemFilters,
+} from "@/components/admin/equipment-item-filters"
 import { EquipmentDataDashboard } from "@/components/admin/equipment-data-dashboard"
 import {
   createEquipmentItemAction,
@@ -54,6 +59,7 @@ import {
   markEquipmentItemRentalReturnedAction,
   cancelEquipmentItemRentalAction,
   type EquipmentItemInput,
+  type ItemActionError,
 } from "@/lib/equipos/item-actions"
 import type { EquipmentItemRow, EquipmentItemRentalRow } from "@/lib/equipos/item-queries"
 import {
@@ -86,7 +92,7 @@ export function AdminEquipmentPanel({ initialItems, initialRentals }: Props) {
         </TabsList>
 
         <TabsContent value="inventory" className="mt-6">
-          <InventoryTab items={initialItems} />
+          <InventoryTab items={initialItems} rentals={initialRentals} />
         </TabsContent>
 
         <TabsContent value="rentals" className="mt-6">
@@ -106,6 +112,19 @@ export function AdminEquipmentPanel({ initialItems, initialRentals }: Props) {
 }
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
+
+/** Runs a server action; if the request itself fails (no internet, server down)
+ *  returns an error to show, instead of replacing the panel with the error page. */
+async function runAction<T extends { ok: boolean }>(
+  action: () => Promise<T>,
+): Promise<T | { ok: false; error: "connection" }> {
+  try {
+    return await action()
+  } catch (error) {
+    console.error("[equipos] request failed:", error)
+    return { ok: false, error: "connection" }
+  }
+}
 
 function categoryLabelKey(category: string): string {
   return isEquipmentItemCategory(category) ? category : "otros"
@@ -149,7 +168,7 @@ function ItemThumb({ item }: { item: EquipmentItemRow }) {
     <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-beige/40">
       {item.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" />
+        <img loading="lazy" decoding="async" src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" />
       ) : (
         <Package className="h-10 w-10 text-forest/50" />
       )}
@@ -159,12 +178,19 @@ function ItemThumb({ item }: { item: EquipmentItemRow }) {
 
 // ── Inventory tab ──────────────────────────────────────────────────────────────
 
-function InventoryTab({ items }: { items: EquipmentItemRow[] }) {
+function InventoryTab({
+  items,
+  rentals,
+}: {
+  items: EquipmentItemRow[]
+  rentals: EquipmentItemRentalRow[]
+}) {
   const t = useTranslations("Panel.equipment")
   const router = useRouter()
   const [createOpen, setCreateOpen] = useState(false)
   const [editItem, setEditItem] = useState<EquipmentItemRow | null>(null)
   const [deleteItem, setDeleteItem] = useState<EquipmentItemRow | null>(null)
+  const search = useEquipmentItemFilters(items)
 
   return (
     <div className="space-y-4">
@@ -185,7 +211,13 @@ function InventoryTab({ items }: { items: EquipmentItemRow[] }) {
         </p>
       ) : (
         <div className="space-y-3">
-          {items.map((item) => (
+          <EquipmentItemFilters state={search} />
+          {search.filtered.length === 0 && (
+            <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
+              {t("search.noResults")}
+            </p>
+          )}
+          {search.filtered.map((item) => (
             <div
               key={item.id}
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-4"
@@ -234,14 +266,17 @@ function InventoryTab({ items }: { items: EquipmentItemRow[] }) {
         </div>
       )}
 
-      <ItemFormDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onSaved={() => {
-          setCreateOpen(false)
-          router.refresh()
-        }}
-      />
+      {/* Mounted only while open, so each new item starts empty. */}
+      {createOpen && (
+        <ItemFormDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onSaved={() => {
+            setCreateOpen(false)
+            router.refresh()
+          }}
+        />
+      )}
 
       {editItem && (
         <ItemFormDialog
@@ -260,6 +295,7 @@ function InventoryTab({ items }: { items: EquipmentItemRow[] }) {
       {deleteItem && (
         <DeleteItemDialog
           item={deleteItem}
+          rentalCount={rentals.filter((rental) => rental.itemId === deleteItem.id).length}
           open={!!deleteItem}
           onOpenChange={(open) => {
             if (!open) setDeleteItem(null)
@@ -293,10 +329,22 @@ function ItemFormDialog({
   )
   const [imageUrl, setImageUrl] = useState(item?.imageUrl ?? "")
   const [isUploading, setIsUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  /** The photo leaves the item when the form is saved; the file stays in R2. */
+  function handleRemoveImage() {
+    setImageUrl("")
+    setError(null)
+    if (fileInputRef.current) fileInputRef.current.value = ""
+  }
 
   async function handleImageUpload(file: File) {
-    setIsUploading(true)
     setError(null)
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError(t("uploadErrors.too_large"))
+      return
+    }
+    setIsUploading(true)
     try {
       const formData = new FormData()
       formData.set("file", file)
@@ -306,6 +354,9 @@ function ItemFormDialog({
         return
       }
       setImageUrl(result.url)
+    } catch (uploadError) {
+      console.error("[equipos] image upload failed:", uploadError)
+      setError(t("uploadErrors.failed"))
     } finally {
       setIsUploading(false)
     }
@@ -335,9 +386,9 @@ function ItemFormDialog({
     }
 
     startTransition(async () => {
-      const result = item
-        ? await updateEquipmentItemAction(item.id, input)
-        : await createEquipmentItemAction(input)
+      const result = await runAction<{ ok: true } | { ok: false; error: ItemActionError }>(() =>
+        item ? updateEquipmentItemAction(item.id, input) : createEquipmentItemAction(input),
+      )
 
       if (!result.ok) {
         setError(t(`errors.${result.error}`))
@@ -429,6 +480,7 @@ function ItemFormDialog({
               </div>
               <Input
                 id="it-image"
+                ref={fileInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/avif"
                 disabled={isUploading}
@@ -440,6 +492,19 @@ function ItemFormDialog({
               />
               {isUploading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
             </div>
+            {imageUrl && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleRemoveImage}
+                disabled={isUploading || isPending}
+                className="gap-1 self-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t("form.removeImage")}
+              </Button>
+            )}
           </div>
 
           {error && (
@@ -470,16 +535,19 @@ function ItemFormDialog({
 
 function DeleteItemDialog({
   item,
+  rentalCount,
   open,
   onOpenChange,
   onDeleted,
 }: {
   item: EquipmentItemRow
+  rentalCount: number
   open: boolean
   onOpenChange: (open: boolean) => void
   onDeleted: () => void
 }) {
   const t = useTranslations("Panel.equipment")
+  const isRented = item.status === "rentado"
   const [step, setStep] = useState(1)
   const [confirmCode, setConfirmCode] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -494,7 +562,7 @@ function DeleteItemDialog({
     if (confirmCode !== item.code) return
     setError(null)
     startTransition(async () => {
-      const result = await deleteEquipmentItemAction(item.id)
+      const result = await runAction(() => deleteEquipmentItemAction(item.id))
       if (!result.ok) {
         setError(t(`errors.${result.error}`))
         return
@@ -518,14 +586,22 @@ function DeleteItemDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{t("deleteItem")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {step === 1
-              ? t("deleteItemConfirmStep1", {
-                  name: combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name),
-                  code: item.code,
-                })
-              : t("deleteItemConfirmStep2", { code: item.code })}
+            {isRented
+              ? t("errors.rented")
+              : step === 1
+                ? t("deleteItemConfirmStep1", {
+                    name: combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name),
+                    code: item.code,
+                  })
+                : t("deleteItemConfirmStep2", { code: item.code })}
           </AlertDialogDescription>
         </AlertDialogHeader>
+
+        {!isRented && rentalCount > 0 && (
+          <p className="text-sm text-foreground">
+            {t("deleteItemKeepsHistory", { count: rentalCount })}
+          </p>
+        )}
 
         {step === 2 && (
           <Input
@@ -540,7 +616,7 @@ function DeleteItemDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>{t("cancel")}</AlertDialogCancel>
-          {step === 1 ? (
+          {isRented ? null : step === 1 ? (
             <Button
               type="button"
               variant="destructive"
@@ -579,6 +655,7 @@ function RentalsTab({
   const t = useTranslations("Panel.equipment")
   const router = useRouter()
   const [createOpen, setCreateOpen] = useState(false)
+  const search = useEquipmentItemFilters(items)
 
   const activeRentals = rentals.filter((r) => r.returnedAt === null)
 
@@ -617,7 +694,13 @@ function RentalsTab({
           </p>
         ) : (
           <div className="space-y-3">
-            {items.map((item) => (
+            <EquipmentItemFilters state={search} />
+            {search.filtered.length === 0 && (
+              <p className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-sm text-muted-foreground">
+                {t("search.noResults")}
+              </p>
+            )}
+            {search.filtered.map((item) => (
               <div
                 key={item.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-4"
@@ -654,15 +737,17 @@ function RentalsTab({
         )}
       </div>
 
-      <RegisterRentalDialog
-        items={items}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={() => {
-          setCreateOpen(false)
-          router.refresh()
-        }}
-      />
+      {createOpen && (
+        <RegisterRentalDialog
+          items={items}
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onCreated={() => {
+            setCreateOpen(false)
+            router.refresh()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -681,7 +766,9 @@ function MaintenanceButton({
 
   function handleClick() {
     startTransition(async () => {
-      const result = await setEquipmentItemMaintenanceAction(item.id, maintenance)
+      const result = await runAction(() =>
+        setEquipmentItemMaintenanceAction(item.id, maintenance),
+      )
       if (result.ok) {
         toast.success(maintenance ? t("maintenanceSuccess") : t("availableSuccess"))
         onChanged()
@@ -735,6 +822,8 @@ function ActiveRentalsTable({
                     {rental.itemImageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={rental.itemImageUrl}
                         alt={rental.itemName}
                         className="h-full w-full object-cover"
@@ -745,7 +834,10 @@ function ActiveRentalsTable({
                   </div>
                   <div>
                     <p className="font-medium text-foreground">{combinedName(t(`categories.${categoryLabelKey(rental.itemCategory)}`), rental.itemName)}</p>
-                    <p className="text-xs text-muted-foreground">#{rental.itemCode}</p>
+                    <p className="text-xs text-muted-foreground">
+                      #{rental.itemCode}
+                      {rental.itemTalla ? ` · ${t("tallaLabel")}: ${rental.itemTalla}` : ""}
+                    </p>
                   </div>
                 </div>
               </TableCell>
@@ -754,7 +846,7 @@ function ActiveRentalsTable({
                 <Badge className="border-transparent bg-orange text-white">{t("status.rentado")}</Badge>
               </TableCell>
               <TableCell className="text-right">
-                <RentalRowActions rentalId={rental.id} onChanged={onChanged} />
+                <RentalRowActions rental={rental} onChanged={onChanged} />
               </TableCell>
             </TableRow>
           ))}
@@ -765,18 +857,19 @@ function ActiveRentalsTable({
 }
 
 function RentalRowActions({
-  rentalId,
+  rental,
   onChanged,
 }: {
-  rentalId: string
+  rental: EquipmentItemRentalRow
   onChanged: () => void
 }) {
   const t = useTranslations("Panel.equipment")
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const [isPending, startTransition] = useTransition()
 
   function handleReturn() {
     startTransition(async () => {
-      const result = await markEquipmentItemRentalReturnedAction(rentalId)
+      const result = await runAction(() => markEquipmentItemRentalReturnedAction(rental.id))
       if (result.ok) {
         toast.success(t("returnSuccess"))
         onChanged()
@@ -788,9 +881,10 @@ function RentalRowActions({
 
   function handleCancel() {
     startTransition(async () => {
-      const result = await cancelEquipmentItemRentalAction(rentalId)
+      const result = await runAction(() => cancelEquipmentItemRentalAction(rental.id))
       if (result.ok) {
         toast.success(t("cancelRentalSuccess"))
+        setConfirmCancel(false)
         onChanged()
       } else {
         toast.error(t(`errors.${result.error}`))
@@ -806,7 +900,7 @@ function RentalRowActions({
         size="sm"
         onClick={handleReturn}
         disabled={isPending}
-        className="gap-1 border-forest/30 text-forest hover:bg-forest/10"
+        className="gap-1 border-forest/30 text-forest hover:bg-forest/10 hover:text-forest"
       >
         <RotateCcw className="h-3.5 w-3.5" />
         {t("markReturned")}
@@ -815,13 +909,49 @@ function RentalRowActions({
         type="button"
         variant="ghost"
         size="sm"
-        onClick={handleCancel}
+        onClick={() => setConfirmCancel(true)}
         disabled={isPending}
-        className="gap-1 text-destructive hover:bg-destructive/10"
+        className="gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
       >
         <X className="h-3.5 w-3.5" />
         {t("cancelRental")}
       </Button>
+
+      <AlertDialog
+        open={confirmCancel}
+        onOpenChange={(open) => {
+          if (!isPending) setConfirmCancel(open)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("cancelRentalConfirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("cancelRentalConfirmBody", {
+                name: combinedName(
+                  t(`categories.${categoryLabelKey(rental.itemCategory)}`),
+                  rental.itemName,
+                ),
+                code: rental.itemCode,
+                date: formatDate(rental.rentedAt),
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending}>{t("cancelRentalKeep")}</AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isPending}
+              onClick={handleCancel}
+              className="text-white"
+            >
+              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {t("cancelRentalConfirm")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
@@ -841,12 +971,10 @@ function RegisterRentalDialog({
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const available = items.filter((item) => item.status === "disponible")
-  const [itemId, setItemId] = useState<string>(available[0]?.id ?? "")
-  // Fall back to the first available item if the stored selection becomes stale.
-  const effectiveItemId = available.some((item) => item.id === itemId)
-    ? itemId
-    : (available[0]?.id ?? "")
-  const selectedItem = available.find((item) => item.id === effectiveItemId)
+  const search = useEquipmentItemFilters(available)
+  // Nothing is preselected: the first item could be rented by mistake.
+  const [itemId, setItemId] = useState("")
+  const selectedItem = available.find((item) => item.id === itemId)
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -855,10 +983,12 @@ function RegisterRentalDialog({
     const form = new FormData(event.currentTarget)
     const rentedAt = String(form.get("rentedAt") ?? "").trim()
 
-    if (!effectiveItemId || !rentedAt) return
+    if (!selectedItem || !rentedAt) return
 
     startTransition(async () => {
-      const result = await createEquipmentItemRentalAction({ itemId: effectiveItemId, rentedAt })
+      const result = await runAction(() =>
+        createEquipmentItemRentalAction({ itemId: selectedItem.id, rentedAt }),
+      )
       if (!result.ok) {
         setError(t(`errors.${result.error}`))
         return
@@ -870,67 +1000,47 @@ function RegisterRentalDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!isPending) onOpenChange(o) }}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t("registerRental")}</DialogTitle>
           <DialogDescription>{t("registerRentalDescription")}</DialogDescription>
         </DialogHeader>
 
         <form id="rental-form" onSubmit={onSubmit} className="flex flex-col gap-4 py-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="r-item">{t("form.equipment")}</Label>
-            <Select value={effectiveItemId} onValueChange={setItemId}>
-              <SelectTrigger
-                id="r-item"
-                className="w-full py-2 text-left whitespace-normal [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:flex-1"
-                style={{ height: "auto", minHeight: "3.5rem" }}
-              >
-                {selectedItem && (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-beige/40">
-                    {selectedItem.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={selectedItem.imageUrl}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <Package className="h-6 w-6 text-forest/50" />
-                    )}
-                  </span>
-                )}
-                <SelectValue placeholder={t("selectItem")}>
-                  {selectedItem ? (
-                    <div className="min-w-0 space-y-0.5 leading-tight">
-                      <p className="font-mono text-xs text-muted-foreground">#{selectedItem.code}</p>
-                      <p className="truncate font-medium text-foreground">
-                        {combinedName(
-                          t(`categories.${categoryLabelKey(selectedItem.category)}`),
-                          selectedItem.name,
-                        )}
-                      </p>
-                      {selectedItem.talla ? (
-                        <p className="text-xs text-muted-foreground">
-                          {t("tallaLabel")}: {selectedItem.talla}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {available.length === 0 ? (
-                  <SelectItem value="none" disabled>
-                    {t("noAvailableItems")}
-                  </SelectItem>
-                ) : (
-                  available.map((item) => (
-                    <SelectItem key={item.id} value={item.id} className="py-2">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-beige/40">
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">{t("form.equipment")}</legend>
+            {available.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border/60 px-4 py-6 text-center text-sm text-muted-foreground">
+                {t("noAvailableItems")}
+              </p>
+            ) : (
+              <>
+                <EquipmentItemFilters state={search} showStatus={false} />
+                <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-border/60 p-1">
+                  {search.filtered.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+                      {t("search.noResults")}
+                    </p>
+                  ) : (
+                    search.filtered.map((item) => (
+                      <label
+                        key={item.id}
+                        className="flex cursor-pointer items-center gap-3 rounded-md border border-transparent p-2 hover:bg-beige/60 has-[:checked]:border-forest has-[:checked]:bg-forest/10 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+                      >
+                        <input
+                          type="radio"
+                          name="itemId"
+                          value={item.id}
+                          checked={itemId === item.id}
+                          onChange={() => setItemId(item.id)}
+                          className="h-4 w-4 shrink-0 accent-forest"
+                        />
+                        <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-beige">
                           {item.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
+                              loading="lazy"
+                              decoding="async"
                               src={item.imageUrl}
                               alt=""
                               className="h-full w-full object-cover"
@@ -938,25 +1048,38 @@ function RegisterRentalDialog({
                           ) : (
                             <Package className="h-7 w-7 text-forest/50" />
                           )}
-                        </div>
-                        <div className="min-w-0 space-y-0.5">
-                          <p className="font-mono text-xs text-muted-foreground">#{item.code}</p>
-                          <p className="truncate font-medium">
+                        </span>
+                        <span className="min-w-0 space-y-0.5 text-sm">
+                          <span className="block font-mono text-xs text-muted-foreground">
+                            #{item.code}
+                          </span>
+                          <span className="block font-medium text-foreground">
                             {combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name)}
-                          </p>
+                          </span>
                           {item.talla ? (
-                            <p className="text-xs text-muted-foreground">
+                            <span className="block text-xs text-muted-foreground">
                               {t("tallaLabel")}: {item.talla}
-                            </p>
+                            </span>
                           ) : null}
-                        </div>
-                      </div>
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
-          </div>
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+                {/* Stays visible when the search hides the chosen item. */}
+                <p className="text-sm text-foreground" aria-live="polite">
+                  {selectedItem
+                    ? t("search.selected", {
+                        item: `#${selectedItem.code} ${combinedName(
+                          t(`categories.${categoryLabelKey(selectedItem.category)}`),
+                          selectedItem.name,
+                        )}${selectedItem.talla ? ` · ${t("tallaLabel")} ${selectedItem.talla}` : ""}`,
+                      })
+                    : t("search.noneSelected")}
+                </p>
+              </>
+            )}
+          </fieldset>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="r-rentedAt">{t("form.rentedAt")}</Label>
@@ -965,6 +1088,7 @@ function RegisterRentalDialog({
               name="rentedAt"
               type="date"
               required
+              max={bogotaToday()}
               defaultValue={bogotaToday()}
               className="h-10"
             />
@@ -980,7 +1104,7 @@ function RegisterRentalDialog({
           <Button
             type="submit"
             form="rental-form"
-            disabled={isPending || available.length === 0 || !effectiveItemId}
+            disabled={isPending || !selectedItem}
             className="bg-forest text-white hover:bg-forest/90"
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -1029,6 +1153,8 @@ function HistoryTab({ rentals }: { rentals: EquipmentItemRentalRow[] }) {
                     {rental.itemImageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={rental.itemImageUrl}
                         alt={rental.itemName}
                         className="h-full w-full object-cover"

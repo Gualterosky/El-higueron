@@ -205,11 +205,13 @@ export function AdminUsersPanel({ initialUsers }: Props) {
       )}
 
       {/* Create dialog */}
-      <CreateUserDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={handleCreated}
-      />
+      {createOpen && (
+        <CreateUserDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onCreated={handleCreated}
+        />
+      )}
 
       {/* Edit dialog */}
       {editUser && (

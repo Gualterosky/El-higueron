@@ -71,6 +71,8 @@ type Props = {
 }
 
 type DatePreset = "all" | "30d" | "90d" | "180d" | "year"
+/** "custom" = dates typed by hand: no preset button is highlighted. */
+type DateSelection = DatePreset | "custom"
 type ItemSort = "most" | "least" | "revenue" | "code"
 type MonthlyMetric = "rentals" | "revenue"
 
@@ -134,7 +136,7 @@ function computePresetDates(preset: DatePreset): { from: string; to: string } {
 
 function escapeCsvCell(value: string | number): string {
   const str = String(value)
-  if (/[",\n\r]/.test(str)) {
+  if (/[",;\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`
   }
   return str
@@ -145,7 +147,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
   const td = useTranslations("Panel.equipment.data")
   const locale = useLocale()
 
-  const [preset, setPreset] = useState<DatePreset>("all")
+  const [preset, setPreset] = useState<DateSelection>("all")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
@@ -180,6 +182,12 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
   const handlePresetChange = (next: DatePreset) => {
     setPreset(next)
     const { from, to } = computePresetDates(next)
+    setDateFrom(from)
+    setDateTo(to)
+  }
+
+  const handleCustomDates = (from: string, to: string) => {
+    setPreset(from || to ? "custom" : "all")
     setDateFrom(from)
     setDateTo(to)
   }
@@ -329,6 +337,12 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
       td("csv.estimatedRevenue"),
       td("csv.lastRentedAt"),
     ]
+    // Excel in Spanish splits columns by ";" and writes decimals with a comma.
+    const separator = locale === "en" ? "," : ";"
+    const percent = new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CO", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    })
     const rows = sortedItems.map((item) => [
       `#${item.code}`,
       t(`categories.${categoryKey(item.category)}`),
@@ -336,12 +350,12 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
       item.talla ?? "",
       t(`status.${isEquipmentItemStatus(item.status) ? item.status : "disponible"}`),
       item.rentals,
-      `${item.sharePct.toFixed(1)}%`,
+      `${percent.format(item.sharePct)}%`,
       item.estimatedRevenue,
       item.lastRentedAt ?? "",
     ])
     const csv = [headers, ...rows]
-      .map((line) => line.map(escapeCsvCell).join(","))
+      .map((line) => line.map(escapeCsvCell).join(separator))
       .join("\r\n")
     const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" })
     const url = URL.createObjectURL(blob)
@@ -406,10 +420,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                 id="eq-date-from"
                 type="date"
                 value={dateFrom}
-                onChange={(e) => {
-                  setPreset("all")
-                  setDateFrom(e.target.value)
-                }}
+                onChange={(e) => handleCustomDates(e.target.value, dateTo)}
               />
             </div>
 
@@ -419,10 +430,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                 id="eq-date-to"
                 type="date"
                 value={dateTo}
-                onChange={(e) => {
-                  setPreset("all")
-                  setDateTo(e.target.value)
-                }}
+                onChange={(e) => handleCustomDates(dateFrom, e.target.value)}
               />
             </div>
 
@@ -444,7 +452,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                   <button
                     type="button"
                     onClick={() => updateCategories([])}
-                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
                   >
                     <Checkbox
                       checked={selectedCategories.length === 0}
@@ -462,7 +470,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                           key={cat}
                           type="button"
                           onClick={() => toggleCategory(cat)}
-                          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
                         >
                           <Checkbox checked={checked} tabIndex={-1} aria-hidden />
                           <span
@@ -488,8 +496,6 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                   <SelectItem value="all">{td("filters.allItems")}</SelectItem>
                   {selectableItems.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
-                      #{item.code} · {combinedName(t(`categories.${categoryKey(item.category)}`), item.name)}
-                      {item.talla ? ` (${item.talla})` : ""}
                       <div className="flex items-center gap-2">
                         <EquipmentThumb
                           imageUrl={item.imageUrl}
@@ -1045,7 +1051,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                           {item.sharePct.toFixed(1)}%
                         </TableCell>
                         <TableCell className="text-right">
-                          {item.price != null
+                          {item.price != null || item.estimatedRevenue > 0
                             ? PRICE_FORMATTER.format(item.estimatedRevenue)
                             : "—"}
                         </TableCell>
@@ -1089,7 +1095,7 @@ function EquipmentThumb({
     >
       {imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} alt={alt} className="h-full w-full object-cover" />
+        <img loading="lazy" decoding="async" src={imageUrl} alt={alt} className="h-full w-full object-cover" />
       ) : (
         <Package className={`${iconClass} text-forest/50`} />
       )}
@@ -1172,7 +1178,7 @@ function ItemRankingCard({
                           ? td("ranking.lastRented", { date: formatIsoDate(item.lastRentedAt) })
                           : td("ranking.neverRented")}
                       </span>
-                      {item.price != null && (
+                      {(item.price != null || item.estimatedRevenue > 0) && (
                         <span>{PRICE_FORMATTER.format(item.estimatedRevenue)}</span>
                       )}
                     </div>

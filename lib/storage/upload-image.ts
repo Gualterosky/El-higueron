@@ -1,7 +1,7 @@
 import "server-only"
+import { MAX_IMAGE_BYTES } from "@/lib/storage/image-limits"
 import { isR2Configured, missingR2EnvVars, uploadToR2 } from "@/lib/storage/r2"
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
 const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",

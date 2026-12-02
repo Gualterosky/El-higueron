@@ -62,9 +62,9 @@ export function MultiSelectPopover({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="w-full justify-between font-normal"
+            className="group w-full justify-between font-normal"
           >
-            <span className={cn(selected.length === 0 && "text-muted-foreground")}>
+            <span className={cn(selected.length === 0 && "text-muted-foreground group-hover:text-accent-foreground")}>
               {selected.length > 0 ? selectedLabel(selected.length) : placeholder}
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
@@ -90,7 +90,7 @@ export function MultiSelectPopover({
                             : "border-muted-foreground/40"
                         )}
                       >
-                        {isSelected && <Check className="h-3 w-3" />}
+                        {isSelected && <Check className="h-3 w-3 text-white" />}
                       </div>
                       <span>{option.label}</span>
                     </CommandItem>

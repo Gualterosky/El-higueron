@@ -58,6 +58,7 @@ import {
   type GuideLinkIcon,
 } from "@/lib/guias/types"
 import { GUIDE_LINK_ICON_COMPONENTS } from "@/lib/guias/icons"
+import { MAX_IMAGE_BYTES } from "@/lib/storage/image-limits"
 
 type Props = {
   initialGuides: GuideRow[]
@@ -214,14 +215,17 @@ export function AdminGuidesPanel({ initialGuides }: Props) {
         </div>
       )}
 
-      <GuideFormDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onSaved={() => {
-          setCreateOpen(false)
-          router.refresh()
-        }}
-      />
+      {/* Mounted only while open, so each new guide starts empty. */}
+      {createOpen && (
+        <GuideFormDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onSaved={() => {
+            setCreateOpen(false)
+            router.refresh()
+          }}
+        />
+      )}
 
       {editGuide && (
         <GuideFormDialog
@@ -281,8 +285,12 @@ function GuideFormDialog({
   )
 
   async function handleImageUpload(file: File) {
-    setIsUploading(true)
     setError(null)
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError(t("uploadErrors.too_large"))
+      return
+    }
+    setIsUploading(true)
     try {
       const formData = new FormData()
       formData.set("file", file)
@@ -292,6 +300,9 @@ function GuideFormDialog({
         return
       }
       setLogoUrl(result.url)
+    } catch (uploadError) {
+      console.error("[guias] image upload failed:", uploadError)
+      setError(t("uploadErrors.failed"))
     } finally {
       setIsUploading(false)
     }

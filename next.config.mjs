@@ -11,6 +11,13 @@ const r2Hostname = process.env.R2_PUBLIC_URL
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    serverActions: {
+      // Next corta en 1 MB por defecto y las fotos de los paneles admiten 4 MB
+      // (lib/storage/image-limits.ts). Vercel no acepta más de 4,5 MB por petición.
+      bodySizeLimit: '4.5mb',
+    },
+  },
   images: {
     // El contenido del Muro (subido por visitantes) vive en Cloudinary y se
     // renderiza con <img> plano (components/muro/post-media-gallery.tsx), no

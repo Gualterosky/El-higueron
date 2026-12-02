@@ -86,6 +86,8 @@ lib/
   eventos/                  Sistema de eventos configurable para /evento
   email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts, reply-notifications.ts y reservation-notifications.ts
   storage/upload-image.ts   Subida de imágenes única (equipos, guías, novedades); solo servidor
+  storage/panel-images.ts   Qué archivos de R2 se pueden borrar (sección 15.8)
+  storage/unused-images.ts  Borra una imagen de R2 si nada la usa (sección 15.8)
   storage/r2.ts             Cliente de Cloudflare R2 (imágenes estáticas del sitio, sección 15)
   media/gallery.ts          Lista dinámicamente las fotos de /galeria desde R2 (sección 15.6)
   media/next-image-url.ts   URL del Image Optimizer de Next para fetch manual con progreso (15.7)
@@ -821,7 +823,9 @@ crear se autoasigna `max+1`) y su estado propio.
   las acciones de renta/devolución/mantenimiento.
 - `equipmentItemRental` (tabla `equipment_item_rental`): historial de
   movimientos. `itemId` (FK cascade), `rentedAt` (fecha ISO `YYYY-MM-DD`),
-  `returnedAt` (null = renta activa), `registeredByUserId`.
+  `returnedAt` (null = renta activa), `price` (precio por día al rentar),
+  `registeredByUserId`.
+- `equipmentItem.deletedAt`: objeto eliminado que conserva sus rentas (22.11).
 
 **Estados (por item):** `disponible` (En inventario) → `rentado` (lo tiene el
 cliente) → de vuelta a `disponible` al devolverlo; `mantenimiento` (fuera de
@@ -831,7 +835,7 @@ inventario, p. ej. limpieza) se marca manualmente.
 `getModeratorSession()`): `createEquipmentItemAction` (acepta `seq` opcional;
 si no viene calcula `seq = max+1` y valida que no esté en uso),
 `updateEquipmentItemAction` (puede cambiar el `seq`, validando unicidad),
-`deleteEquipmentItemAction`,
+`deleteEquipmentItemAction` (rechaza objetos rentados; ver 22.11),
 `setEquipmentItemMaintenanceAction`, `createEquipmentItemRentalAction` (solo
 items `disponible`), `markEquipmentItemRentalReturnedAction`,
 `cancelEquipmentItemRentalAction`. Las cuatro cambian el estado en **una sola
@@ -853,8 +857,8 @@ día con foto y detalles) y Datos (`components/admin/equipment-data-dashboard.ts
 `lib/equipos/analytics.ts`, dashboard analítico con filtros por fecha/múltiples categorías/equipo/estado,
 KPIs, evolución histórica mensual, comparativa por categoría y día de semana,
 ranking de equipos más y menos rentados —incluyendo 0 rentas— con foto del objeto, meses más/menos
-viables y exportación CSV). El selector de objeto del diálogo "Agregar renta"
-muestra la foto del objeto junto al nombre.
+viables y exportación CSV). "Agregar renta" muestra una lista con buscador,
+filtros y foto de cada objeto (22.11).
 
 **Convención de nombre (2026-11):** `equipmentItem.name` guarda **solo el
 modelo** (ej. `"Sportiva Nago"`, `"Black Diamond Azul"`), sin la categoría. La
@@ -1072,9 +1076,9 @@ a aparecer desmarcado. No se almacena el consentimiento en el navegador.
   seguido de la inserción de mensaje, y se espera el guardado best-effort
   antes de responder. No son una transacción; un fallo entre ambos pasos
   aún puede dejar una sesión sin mensaje. No cambia el esquema de datos.
-- **Hechos desactualizados en la memoria:** algunos largos/chapas de
-  `public/Memoria_Camping_El_Higueron*.md` difieren de las fichas de rutas
-  actuales (p. ej., MBS01 está "Por definir" en `MURO_ROUTES`). El prompt
+- **Datos de rutas en la memoria:** las alturas y chapas de
+  `public/Memoria_Camping_El_Higueron*.md` coinciden con `MURO_ROUTES` desde
+  2026-12-02. Por si vuelven a diferir, el prompt
   coloca datos vigentes al final y aclara que prevalecen sobre los de la
   memoria; tarifas de ingreso siguen viniendo de `site_settings` y el
   precio/stock de renta no se promete desde la memoria. Tests puros:
@@ -1187,6 +1191,7 @@ pnpm db:push          # Sincroniza schema directamente (uso limitado en prototip
 pnpm db:backfill-contacts # Vincula contactos históricos (idempotente)
 pnpm migrate:media-to-r2 # Migración histórica de una sola vez (ya ejecutada), sección 15
 pnpm media:download   # Descarga el bucket completo de R2 a public/media/ (carpeta local, gitignored)
+pnpm media:clean       # Muestra imágenes de equipos/guías sin uso en R2 (--apply las borra), sección 15.8
 pnpm media:sync        # Sube a R2 lo nuevo/modificado en public/media/ (usa --prune para también borrar, --dry-run para previsualizar)
 ```
 
@@ -1289,6 +1294,8 @@ Notas:
   existentes que coincidan por correo o teléfono.
 
 ### 12.4 Verificación (PENDIENTE)
+
+> Pasos concretos, riesgo y decisión vigente: sección 22.7, punto 1.
 
 - La arquitectura está preparada para verificación obligatoria de correo y
   teléfono, pero **no se activó envío real de OTP/WhatsApp** porque aún no se
@@ -1809,6 +1816,38 @@ viaja por el cable al navegador.
 
 ---
 
+### 15.8 Limpieza de imágenes sin uso (2026-12-02)
+
+Regla: **una imagen solo se borra de R2 si nada más la usa.**
+
+Solo son borrables los archivos de `Equipos/` y `Guias/` con el nombre que pone
+el panel (`<nombre>-<13 dígitos>.<ext>`). Nunca se tocan los agregados a mano, las
+demás carpetas, `Novedades/` (el panel permite reutilizarlas) ni las fotos de
+`EQUIPMENT_CATEGORY_IMAGES`.
+
+**Automática** (`lib/storage/unused-images.ts::deleteImageIfUnused`): se ejecuta
+con `after()`, tras guardar, al borrar o cambiar la imagen de una guía o equipo.
+- Antes de borrar busca el archivo en `equipment_item` (incluye equipos ocultos,
+  cuyo historial muestra la foto), `guide`, `guide_link` y `site_announcement`.
+- Solo corre con `VERCEL_ENV=production`: una copia local podría compartir el
+  bucket con otra base de datos.
+- Si falla, la imagen se queda y el panel no muestra error.
+
+**Manual** (`pnpm media:clean`, `scripts/media-clean.ts`): para lo acumulado y lo
+subido sin guardar. Muestra la lista; solo borra con `--apply`. Busca en **todas**
+las tablas y en el código, e ignora lo subido hace menos de 24 horas.
+
+Reglas para cambios futuros:
+- Una foto subida por el panel y fija en el código va **solo** en
+  `lib/equipos/category-images.ts`. `lib/storage/panel-images.test.ts` falla si
+  aparece en otro archivo (`npx tsx --test lib/storage/panel-images.test.ts`).
+- Una columna nueva que guarde imágenes de estas carpetas debe agregarse a
+  `isImageInUse`.
+- Si hay copia local en `public/media/`, `pnpm media:sync` volverá a subirla.
+- `media:sync --prune` no sirve para esto: borra todo lo que no esté en local.
+
+---
+
 ## 16. Flujo de datos — Guías Profesionales (añadido 2026-11)
 
 Sección pública de `/escalada` que muestra guías/agencias gestionadas desde el
@@ -1872,8 +1911,8 @@ Notas:
   La primera versión de `lib/guias/actions.ts` usaba `db.transaction` y por eso
   crear/editar/reordenar fallaban siempre con el error genérico; corregido. No
   hay otros usos de `db.transaction` en el repo.
-- Borrar una guía **no** elimina su logo de R2 (misma limitación ya aceptada en
-  el inventario de equipos); queda como mejora futura.
+- Borrar una guía o cambiar su logo elimina el archivo de R2 si nada más lo usa
+  (sección 15.8).
 
 ---
 
@@ -1980,7 +2019,7 @@ Usos posibles si la aprueban (cada uno se decide por separado):
    la Fase A.
 2. **Catálogo sincronizado:** detectar rutas/boulders nuevos con
    `routeswithhistorysince` y avisar al admin en vez de mantener `MURO_ROUTES`/
-   `BOULDERS` a mano; completar los "Por definir" (MBS01, MBS04, MBS15).
+   `BOULDERS` a mano.
 3. **Topos:** `/topos` trae las líneas dibujadas sobre foto (hoy las 15 rutas
    tienen `image` placeholder). Requiere que el acuerdo cubra uso comercial.
 4. **Registrar el ascenso en theCrag desde el sitio** (OAuth): `AscentForm`
@@ -2003,8 +2042,19 @@ API sea aprobada.
 - Corregir la tarifa de camping y completar acceso/horarios/enlace a
   `elhigueron.xyz` en la ficha del área.
 - Subir el topo (`Rutas bendito sea.png`) y fotos propias.
-- Igualar datos entre ambos lados: `height`/`anchors` en "Por definir" para
-  MBS01, MBS04 y MBS15 en el sitio; `image` placeholder en las 15 rutas.
+- Igualar datos entre ambos lados. Altura y chapas de las 15 rutas ya están
+  completas en el sitio (2026-12-02). Siguen pendientes `image` (placeholder en
+  las 15 rutas) y confirmar grados: el usuario aún está reuniendo esos datos;
+  no cambiarlos sin su confirmación.
+- **La altura de cada ruta está en varios lugares; cambiarlos juntos:**
+  `lib/muro/routes.ts`, la lista `routes.list` y el rango de alturas del muro en
+  `messages/es.json` y `en.json`, `public/Rutas Bendito sea.txt`,
+  `public/Memoria_Camping_El_Higueron*.md` y la imagen
+  `Rutas bendito sea.png` (en R2). Lint, tsc y build no detectan diferencias.
+- **Rutas dobles:** MBS14 (8-16m) y MBS15 (8-14m) llevan dos alturas. No
+  reducirlas a una sola.
+- **Imagen desactualizada:** `Rutas bendito sea.png` aún dice 8m en MBS14 y
+  MBS15, y "Juego de sangre" en MBS01 (lo correcto es "Jugo de sangre").
 - Decidir si los boulders extra del Boulder Festival listados en theCrag se
   añaden a `BOULDERS`.
 - Programa "Local business" de theCrag (banner en los crags de la zona y
@@ -2058,8 +2108,8 @@ app/[locale]/admin/bitacora-muro/page.tsx (server) → AdminWallLogPanel
 - **Estado inicial** (constantes en `lib/muro/bitacora/types.ts`, no en BD):
   inauguración 2024-09-14, chapa inicial acero inoxidable.
 - **Cantidad de chapas por ruta**: sale del campo `anchors` de
-  `lib/muro/routes.ts` (`getRouteBoltCount`). Si es "Por definir" (hoy MBS01,
-  MBS04, MBS15) el formulario acepta números libres (`1-3, 7`) en vez de chips.
+  `lib/muro/routes.ts` (`getRouteBoltCount`). Si es "Por definir" (hoy
+  ninguna) el formulario acepta números libres (`1-3, 7`) en vez de chips.
   Si se corrige `anchors` en el código, las entradas existentes no se revalidan.
 - MBS14/MBS15 tienen sub-niveles pero la bitácora los trata como una sola ruta
   (un único conjunto de chapas).
@@ -2724,8 +2774,16 @@ Ejecutarlo junto a `pnpm lint` y `pnpm build`.
 autorizado por el usuario, a la Neon de `.env.local`. Antes: 22 migraciones
 registradas y solo la 0022 pendiente. Después: 23 registradas, 12 de 12 índices
 válidos y el mismo número de filas en las tablas afectadas.
-Esto no demuestra qué base usa Vercel Production: si es otra, hay que aplicarla
-también allí.
+
+**Comparación código ↔ Neon ↔ sitio publicado (2026-12-02, solo lectura):**
+- Código y Neon coinciden: 26 tablas, 271 columnas, 33 índices, 19 llaves
+  foráneas y las 3 funciones de camping. Sin faltantes ni sobrantes.
+- `https://elhigueron.xyz` (Vercel) muestra los mismos datos: los 2 ids únicos de
+  publicaciones del muro, los 5 ids de botones de guías, las 2 guías, las tarifas,
+  los precios de equipos revisados y el número de carpas.
+- Conclusión: todo indica que es la misma base. Una copia exacta (rama de Neon)
+  se vería igual; la prueba definitiva es comparar el host de `DATABASE_URL` en
+  Vercel (Settings → Environment Variables → Production) con el de `.env.local`.
 
 ### 22.6 Limpieza
 
@@ -2739,9 +2797,19 @@ también allí.
 
 ### 22.7 Observaciones abiertas (no se tocaron)
 
-1. **Vinculación de contactos sin verificar.** Quien se registre con el correo o
-   teléfono de otra persona ve en `/cuenta` las reservas y publicaciones de ese
-   contacto. Depende de la verificación pendiente (sección 12.4). Prioridad alta.
+1. **TAREA PENDIENTE (decidido por el usuario el 2026-12-02): verificación de
+   usuarios nuevos y vinculación de contactos.** La vinculación automática **se
+   deja activa** por ahora; no desactivarla sin pedir confirmación.
+   - Riesgo que sigue abierto: quien se registre con el correo o teléfono de otra
+     persona ve en `/cuenta` las reservas y publicaciones de ese contacto.
+   - Falta: enviar un código al correo o WhatsApp al registrarse, guardar el token
+     en `contactVerification` (la tabla ya existe) y marcar `emailVerified` /
+     `phoneVerified`.
+   - Después: llamar a `linkContactsToUser` con `requireVerified: true`
+     (`lib/contacts/link.ts`, ya soportado) desde `lib/auth/actions.ts`, y solo
+     cuando la persona haya verificado.
+   - Revisar también qué hacer con los contactos ya vinculados sin verificar.
+   - Ver sección 12.4. Prioridad alta antes de recibir muchas reservas reales.
 2. **Sin límite de envíos** en formularios públicos y chat.
 3. `sendOTP` (`lib/auth.ts`) es un borrador y escribe el código en el log del
    servidor. No activar el ingreso por código así.
@@ -2772,3 +2840,91 @@ correos, ni el despliegue en Vercel. La única respuesta
 guardada es de una publicación borrada y no se muestra, así
 que la corrección del contacto expuesto se verificó por columnas y tipos, no con
 una fila real.
+
+### 22.9 Lista de pendientes antes de publicar
+
+1. Probar con cuentas reales: paneles admin, staff y cuenta; crear, restablecer y
+   bloquear usuarios; rentar y devolver un equipo.
+2. Probar como visitante: publicar con foto, responder y reservar (con correo).
+3. En Vercel Production confirmar `DATABASE_URL`, `DEFAULT_PASSWORD_STAFF`,
+   `DEFAULT_PASSWORD_VISITANTE`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
+   `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL` y `CRON_SECRET`.
+4. Subir los cambios. **Hasta desplegarlos, el sitio publicado conserva los
+   problemas de la sección 22.1.**
+5. Verificación de usuarios nuevos (22.7, punto 1) y demás puntos de 22.7.
+
+### 22.10 Contraste sobre el verde `accent` (2026-12-02)
+
+`--accent` es un verde oscuro y `--muted-foreground` un gris casi igual de oscuro:
+gris sobre ese verde no se lee. Ni lint, ni `tsc`, ni el build lo detectan.
+
+- Opciones de listas: `components/ui/{select,command}.tsx` pasan a claro los
+  textos con `text-muted-foreground` y los íconos de la opción resaltada;
+  `dropdown-menu.tsx`, solo los íconos. Un color puesto con otra clase no cambia.
+- Todo `hover:bg-accent` va con `hover:text-accent-foreground`.
+- Al revés: `Button` `outline`/`ghost` pone el texto claro en hover. Si se cambia
+  el fondo por uno suave (`hover:bg-forest/10`), agregar `hover:text-forest`.
+
+### 22.11 Revisión de `/admin/equipos` (2026-12-02)
+
+**Migración `0023_freezing_firebrand.sql`: aplicada el 2026-12-02** a la Neon de
+`.env.local`, autorizada por el usuario. Agrega `equipment_item.deleted_at` y
+`equipment_item_rental.price`, y copia el precio actual a las rentas existentes.
+Después: 24 migraciones, 30 equipos y 36 rentas (igual que antes), y las 36 rentas
+con precio.
+
+**Corregido:**
+- **Precio por renta.** Cada renta guarda el precio del día en que se registró.
+  Si se guardó sin precio, usa el del objeto; al editar el objeto queda fijo.
+- **Eliminar.** No se puede si está rentado. Con rentas, solo se oculta
+  (`deletedAt`) y su ID no se reutiliza; sin rentas, se borra. Toda consulta nueva
+  del inventario debe filtrar `isNull(equipmentItem.deletedAt)`.
+- **Cancelar renta** pide confirmación. **Fechas futuras** rechazadas en el
+  formulario y en el servidor.
+- **Fotos.** `bodySizeLimit: '4.5mb'` en `next.config.mjs` (Next corta en 1 MB por
+  defecto y Vercel en 4,5 MB). El límite de 4 MB vive en
+  `lib/storage/image-limits.ts` y se revisa también antes de enviar. Aplica a
+  equipos, guías y novedades, que ahora avisan si la subida falla.
+- **Fallas de internet.** En este panel, `runAction()` convierte la falla en un
+  mensaje; antes salía la página de error.
+- **Datos viejos en formularios.** Un diálogo de "crear" siempre montado conserva
+  sus datos (foto, categoría, errores). Se monta solo mientras está abierto:
+  `{open && <Dialogo/>}`. Mismo error corregido en Guías (logo y enlaces) y
+  Usuarios (el rol elegido pasaba al siguiente usuario).
+- **Filtro de fechas** propias: ya no marca "Todo el historial".
+
+**Errores pendientes (no corregidos):**
+1. Ingresos: cada renta suma un solo día, sin importar cuántos duró
+   (`lib/equipos/analytics.ts`).
+2. Duración: `durationDays` usa la fecha UTC; devolver después de las 7 p. m.
+   suma un día. Usar `toBogotaDate`.
+3. Con un solo mes de datos, el mejor y el peor mes son el mismo. Además, el mes
+   en curso compite incompleto.
+4. Ordenar por código compara texto: `1000` sale antes que `999`.
+5. Acciones sin manejo de fallas de internet en: comunidad, contactos, guías,
+   publicaciones, usuarios, bitácora y los formularios de ingreso, registro y
+   cambio de contraseña.
+
+**Mejoras hechas (2026-12-02):**
+- **CSV.** En español separa con `;` y usa coma decimal; en inglés, `,` y punto.
+- **Talla** en la tabla de rentas activas.
+- **Buscador y filtros** (categoría, talla, estado): lógica en
+  `lib/equipos/search.ts` e interfaz en `components/admin/equipment-item-filters.tsx`.
+  Se usan en Inventario, "Estado del inventario" y "Agregar renta".
+- **"Agregar renta"** usa una lista con buscador en vez del desplegable, y ya no
+  preselecciona ningún objeto (evita rentar el primero por error).
+- **Quitar foto** en el formulario del objeto. La foto sale al guardar; el archivo
+  sigue en R2.
+- **Carga gradual** (`loading="lazy"`) en las imágenes del panel y de Datos.
+
+**En evaluación por el usuario (ni aprobado ni descartado):** en el historial, si se
+devolvió, cuándo y quién registró; nombre y teléfono del cliente en cada renta.
+`returned_at` y `registered_by_user_id` ya se guardan: solo falta mostrarlos. El
+cliente y quién recibió la devolución sí requieren columnas nuevas.
+
+**Propuestas sin decidir:** varios objetos por renta; fecha de devolución esperada.
+
+**Comprobado:** 30 pruebas de las acciones y consultas reales en Postgres en
+memoria, con todas las migraciones (salvo las sentencias repetidas de la 0005);
+`pnpm lint`, `tsc` y `pnpm check:i18n`. Con la migración
+aplicada, `pnpm build` genera las 132 páginas. **No comprobado:** el panel con una sesión real.

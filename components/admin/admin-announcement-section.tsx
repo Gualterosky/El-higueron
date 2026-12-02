@@ -24,6 +24,7 @@ import {
   setAnnouncementEnabledAction,
   uploadAnnouncementImageAction,
 } from "@/lib/announcement/actions"
+import { MAX_IMAGE_BYTES } from "@/lib/storage/image-limits"
 import {
   ANNOUNCEMENT_FREQUENCIES,
   DEFAULT_ANNOUNCEMENT,
@@ -117,23 +118,32 @@ export function AdminAnnouncementSection({
 
   async function onUpload(file: File) {
     setUploadError(null)
-    setIsUploading(true)
-
-    const formData = new FormData()
-    formData.append("file", file)
-
-    const result = await uploadAnnouncementImageAction(formData)
-    setIsUploading(false)
-
-    if (!result.ok) {
-      setUploadError(t(`uploadErrors.${result.error}`))
+    if (file.size > MAX_IMAGE_BYTES) {
+      setUploadError(t("uploadErrors.too_large"))
       return
     }
+    setIsUploading(true)
 
-    update("imageUrl", result.url)
-    setMediaImages((prev) =>
-      prev.includes(result.url) ? prev : [...prev, result.url].sort(),
-    )
+    try {
+      const formData = new FormData()
+      formData.append("file", file)
+
+      const result = await uploadAnnouncementImageAction(formData)
+      if (!result.ok) {
+        setUploadError(t(`uploadErrors.${result.error}`))
+        return
+      }
+
+      update("imageUrl", result.url)
+      setMediaImages((prev) =>
+        prev.includes(result.url) ? prev : [...prev, result.url].sort(),
+      )
+    } catch (error) {
+      console.error("[announcement] image upload failed:", error)
+      setUploadError(t("uploadErrors.failed"))
+    } finally {
+      setIsUploading(false)
+    }
   }
 
   const previewPayload = toAnnouncementPayload(config, locale)

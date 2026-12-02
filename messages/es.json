@@ -211,7 +211,7 @@
         "title": "Muro Bendito Sea",
         "description": "15 rutas de escalada deportiva en roca natural con chapas ya ancladas. Niveles desde 5.9 hasta 5.13a para todos los escaladores.",
         "routes": "15 rutas",
-        "height": "14m - 33m"
+        "height": "8m - 33m"
       },
       "boulder": {
         "title": "Boulder",
@@ -847,7 +847,7 @@
         {
           "name": "Jugo de Sangre",
           "level": "5.10c",
-          "height": "Por definir"
+          "height": "12m"
         },
         {
           "name": "Pioneros",
@@ -862,7 +862,7 @@
         {
           "name": "Gente Buena",
           "level": "5.9",
-          "height": "Por definir"
+          "height": "14m"
         },
         {
           "name": "Perdidos en el Bosque",
@@ -912,12 +912,12 @@
         {
           "name": "El Gangazo",
           "level": "5.9 / 5.11b",
-          "height": "20m"
+          "height": "8-16m"
         },
         {
           "name": "Soy Chowi",
           "level": "5.9 / 5.11a",
-          "height": "Por definir"
+          "height": "8-14m"
         }
       ]
     },
@@ -1970,6 +1970,7 @@
       "deleteItem": "Eliminar objeto",
       "deleteItemConfirmStep1": "¿Estás seguro de que quieres eliminar \"{name}\" (código {code})? Esta acción no se puede deshacer.",
       "deleteItemConfirmStep2": "Para confirmar, escribe el código {code} del objeto.",
+      "deleteItemKeepsHistory": "Este objeto tiene {count, plural, one {# renta registrada} other {# rentas registradas}}. Saldrá del inventario, pero sus rentas se conservan en Historial y Datos.",
       "noItems": "Aún no hay objetos en el inventario.",
       "deleteSuccess": "Objeto eliminado correctamente.",
       "formDescription": "Los cambios se reflejan de inmediato en el panel.",
@@ -1984,6 +1985,10 @@
       "registerSuccess": "Renta registrada correctamente.",
       "returnSuccess": "Objeto marcado como devuelto.",
       "cancelRentalSuccess": "Renta cancelada.",
+      "cancelRentalConfirmTitle": "¿Cancelar esta renta?",
+      "cancelRentalConfirmBody": "Se borrará el registro de {name} (#{code}) del {date} y no se puede deshacer. Si el cliente ya devolvió el objeto, usa \"Marcar devuelto\".",
+      "cancelRentalKeep": "No, conservar",
+      "cancelRentalConfirm": "Sí, cancelar renta",
       "activeRentals": "Rentas activas",
       "noActiveRentals": "No hay rentas activas en este momento.",
       "inventoryStatus": "Estado del inventario",
@@ -1993,7 +1998,20 @@
       "markAvailable": "Marcar disponible",
       "maintenanceSuccess": "Objeto marcado en mantenimiento.",
       "availableSuccess": "Objeto marcado como disponible.",
-      "selectItem": "Selecciona un objeto",
+      "search": {
+        "placeholder": "Buscar por nombre, ID o talla",
+        "category": "Categoría",
+        "allCategories": "Todas las categorías",
+        "size": "Talla",
+        "allSizes": "Todas las tallas",
+        "status": "Estado",
+        "allStatuses": "Todos los estados",
+        "count": "Mostrando {shown} de {total} objetos",
+        "clear": "Limpiar filtros",
+        "noResults": "Ningún objeto coincide con la búsqueda.",
+        "selected": "Seleccionado: {item}",
+        "noneSelected": "Elige un objeto de la lista."
+      },
       "noAvailableItems": "No hay objetos disponibles para rentar",
       "history": "Historial",
       "noHistory": "Aún no hay rentas registradas.",
@@ -2028,6 +2046,7 @@
         "price": "Precio (COP por día)",
         "image": "Foto",
         "imageHint": "Sube una foto del objeto. Si no subes una, se muestra un ícono de referencia.",
+        "removeImage": "Quitar foto",
         "equipment": "Objeto",
         "rentedAt": "Fecha de renta"
       },
@@ -2037,6 +2056,10 @@
         "seq_taken": "El ID ya está en uso. Elige otro número.",
         "not_found": "No se encontró el registro.",
         "not_available": "El objeto no está disponible para esta acción.",
+        "seq_deleted": "Ese ID fue de un objeto eliminado que conserva su historial. Elige otro número.",
+        "rented": "Este objeto está rentado. Márcalo como devuelto antes de eliminarlo.",
+        "future_date": "La fecha de renta no puede ser futura.",
+        "connection": "No se pudo conectar con el servidor. Revisa tu internet y recarga la página para ver si el cambio se guardó.",
         "failed": "Ocurrió un error. Intenta de nuevo."
       },
       "uploadErrors": {

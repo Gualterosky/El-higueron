@@ -2,12 +2,14 @@
 
 import { randomUUID } from "crypto"
 import { revalidatePath } from "next/cache"
-import { and, eq, max, ne, sql } from "drizzle-orm"
+import { after } from "next/server"
+import { and, eq, isNull, max, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { equipmentItem, equipmentItemRental } from "@/lib/db/schema"
-import { isoDateSchema } from "@/lib/date"
+import { bogotaToday, isoDateSchema } from "@/lib/date"
 import { getModeratorSession } from "@/lib/auth/guards"
+import { deleteImageIfUnused } from "@/lib/storage/unused-images"
 import { EQUIPMENT_ITEM_CATEGORIES } from "@/lib/equipos/types"
 
 /**
@@ -17,12 +19,15 @@ import { EQUIPMENT_ITEM_CATEGORIES } from "@/lib/equipos/types"
  * `uploadEquipmentImageAction` from lib/equipos/actions.ts.
  */
 
-type ItemActionError =
+export type ItemActionError =
   | "unauthorized"
   | "validation"
   | "seq_taken"
+  | "seq_deleted"
   | "not_found"
   | "not_available"
+  | "rented"
+  | "future_date"
   | "failed"
 
 export type EquipmentItemActionResult =
@@ -51,20 +56,22 @@ function normalizeTalla(category: EquipmentItemInput["category"], talla: string 
   return category === "gatos" || category === "botas" ? (talla?.trim() || null) : null
 }
 
-async function seqIsTaken(seq: number, excludeId?: string): Promise<boolean> {
-  const rows = await db
-    .select({ id: equipmentItem.id })
+/** Deleted items that keep their rental history also keep their code. */
+async function seqConflict(seq: number): Promise<"seq_taken" | "seq_deleted" | null> {
+  const [row] = await db
+    .select({ deletedAt: equipmentItem.deletedAt })
     .from(equipmentItem)
     .where(eq(equipmentItem.seq, seq))
-  if (excludeId) return rows.some((row) => row.id !== excludeId)
-  return rows.length > 0
+    .limit(1)
+  if (!row) return null
+  return row.deletedAt ? "seq_deleted" : "seq_taken"
 }
 
 async function itemExists(id: string): Promise<boolean> {
   const rows = await db
     .select({ id: equipmentItem.id })
     .from(equipmentItem)
-    .where(eq(equipmentItem.id, id))
+    .where(and(eq(equipmentItem.id, id), isNull(equipmentItem.deletedAt)))
     .limit(1)
   return rows.length > 0
 }
@@ -85,7 +92,8 @@ export async function createEquipmentItemAction(
       seq = (row?.value ?? 0) + 1
     }
 
-    if (await seqIsTaken(seq)) return { ok: false, error: "seq_taken" }
+    const conflict = await seqConflict(seq)
+    if (conflict) return { ok: false, error: conflict }
 
     const id = randomUUID()
     await db.insert(equipmentItem).values({
@@ -119,31 +127,43 @@ export async function updateEquipmentItemAction(
 
   try {
     const [current] = await db
-      .select({ seq: equipmentItem.seq })
+      .select({ seq: equipmentItem.seq, imageUrl: equipmentItem.imageUrl })
       .from(equipmentItem)
-      .where(eq(equipmentItem.id, id))
+      .where(and(eq(equipmentItem.id, id), isNull(equipmentItem.deletedAt)))
 
     if (!current) return { ok: false, error: "not_found" }
 
     const seq = data.seq ?? current.seq
-    if (seq !== current.seq && (await seqIsTaken(seq, id))) {
-      return { ok: false, error: "seq_taken" }
+    if (seq !== current.seq) {
+      const conflict = await seqConflict(seq)
+      if (conflict) return { ok: false, error: conflict }
     }
 
-    await db
-      .update(equipmentItem)
-      .set({
-        seq,
-        name: data.name,
-        category: data.category,
-        talla: normalizeTalla(data.category, data.talla),
-        price: data.price ?? null,
-        imageUrl: data.imageUrl || null,
-        updatedAt: new Date(),
-      })
-      .where(eq(equipmentItem.id, id))
+    // Before the price changes, rentals saved without one keep the price the item
+    // had until now (no effect when it had none). batch() runs as one transaction.
+    await db.batch([
+      db
+        .update(equipmentItemRental)
+        .set({ price: sql`(SELECT i.price FROM equipment_item i WHERE i.id = ${id})` })
+        .where(and(eq(equipmentItemRental.itemId, id), isNull(equipmentItemRental.price))),
+      db
+        .update(equipmentItem)
+        .set({
+          seq,
+          name: data.name,
+          category: data.category,
+          talla: normalizeTalla(data.category, data.talla),
+          price: data.price ?? null,
+          imageUrl: data.imageUrl || null,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(equipmentItem.id, id), isNull(equipmentItem.deletedAt))),
+    ])
 
     revalidateEquipmentPaths()
+    if (current.imageUrl !== (data.imageUrl || null)) {
+      after(() => deleteImageIfUnused(current.imageUrl))
+    }
     return { ok: true }
   } catch (error) {
     console.error("[equipos] updateEquipmentItemAction failed:", error)
@@ -155,12 +175,33 @@ export async function deleteEquipmentItemAction(id: string): Promise<ItemSimpleA
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
   try {
-    const result = await db
-      .delete(equipmentItem)
-      .where(eq(equipmentItem.id, id))
-      .returning({ id: equipmentItem.id })
+    // Only items in the inventory and not with a client. The condition is part of
+    // both statements so a rental registered meanwhile blocks the deletion.
+    const deletable = and(
+      eq(equipmentItem.id, id),
+      isNull(equipmentItem.deletedAt),
+      ne(equipmentItem.status, "rentado"),
+    )
+    const hasRentals = sql`EXISTS (SELECT 1 FROM equipment_item_rental r WHERE r.item_id = ${id})`
 
-    if (result.length === 0) return { ok: false, error: "not_found" }
+    // Erasing the row would erase its rentals too (FK cascade), so an item with
+    // history is only hidden (and keeps its photo); one that was never rented is
+    // erased, and so is its photo if nothing else uses it.
+    const hidden = await db
+      .update(equipmentItem)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(and(deletable, hasRentals))
+      .returning({ id: equipmentItem.id })
+    if (hidden.length === 0) {
+      const [erased] = await db
+        .delete(equipmentItem)
+        .where(and(deletable, sql`NOT ${hasRentals}`))
+        .returning({ imageUrl: equipmentItem.imageUrl })
+      if (!erased) {
+        return { ok: false, error: (await itemExists(id)) ? "rented" : "not_found" }
+      }
+      after(() => deleteImageIfUnused(erased.imageUrl))
+    }
 
     revalidateEquipmentPaths()
     return { ok: true }
@@ -185,7 +226,13 @@ export async function setEquipmentItemMaintenanceAction(
         status: maintenance ? "mantenimiento" : "disponible",
         updatedAt: new Date(),
       })
-      .where(and(eq(equipmentItem.id, id), ne(equipmentItem.status, "rentado")))
+      .where(
+        and(
+          eq(equipmentItem.id, id),
+          isNull(equipmentItem.deletedAt),
+          ne(equipmentItem.status, "rentado"),
+        ),
+      )
       .returning({ id: equipmentItem.id })
 
     if (updated.length === 0) {
@@ -216,6 +263,7 @@ export async function createEquipmentItemRentalAction(
   const parsed = rentalSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "validation" }
   const { itemId, rentedAt } = parsed.data
+  if (rentedAt > bogotaToday()) return { ok: false, error: "future_date" }
 
   try {
     const id = randomUUID()
@@ -224,11 +272,11 @@ export async function createEquipmentItemRentalAction(
     const result = await db.execute(sql`
       WITH claimed AS (
         UPDATE ${equipmentItem} SET status = 'rentado', updated_at = now()
-        WHERE id = ${itemId} AND status = 'disponible'
-        RETURNING id
+        WHERE id = ${itemId} AND status = 'disponible' AND deleted_at IS NULL
+        RETURNING id, price
       )
-      INSERT INTO ${equipmentItemRental} (id, item_id, rented_at, registered_by_user_id)
-      SELECT ${id}, claimed.id, ${rentedAt}, ${session.user.id} FROM claimed
+      INSERT INTO ${equipmentItemRental} (id, item_id, rented_at, price, registered_by_user_id)
+      SELECT ${id}, claimed.id, ${rentedAt}, claimed.price, ${session.user.id} FROM claimed
       RETURNING id
     `)
 

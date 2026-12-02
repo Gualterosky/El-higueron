@@ -52,7 +52,7 @@ Este documento contiene la información oficial y las directrices de control par
 ### Muro Bendito Sea
 | # | Nombre de la Ruta | Dificultad | Largo | Equipamiento |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | Juego de sangre | 5.10c | 12m | 9 Chapas |
+| 1 | Jugo de sangre | 5.10c | 12m | 9 Chapas |
 | 2 | Pioneros | 5.12b | 18m | 10 Chapas |
 | 3 | La Niebla | Proyecto | 20m | 12 Chapas |
 | 4 | Gente buena | 5.9 | 14m | 8 Chapas |

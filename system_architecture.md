@@ -2053,8 +2053,9 @@ API sea aprobada.
   `Rutas bendito sea.png` (en R2). Lint, tsc y build no detectan diferencias.
 - **Rutas dobles:** MBS14 (8-16m) y MBS15 (8-14m) llevan dos alturas. No
   reducirlas a una sola.
-- **Imagen desactualizada:** `Rutas bendito sea.png` aún dice 8m en MBS14 y
-  MBS15, y "Juego de sangre" en MBS01 (lo correcto es "Jugo de sangre").
+- **Imagen de la guía:** `Rutas bendito sea.png` se corrigió y subió a R2 el
+  2026-12-02 (MBS01 "Jugo de sangre", MBS14 8-16m, MBS15 8-14m). La anterior está
+  en `public/media/.respaldo/` (solo local; `media:sync` ignora carpetas con punto).
 - Decidir si los boulders extra del Boulder Festival listados en theCrag se
   añaden a `BOULDERS`.
 - Programa "Local business" de theCrag (banner en los crags de la zona y

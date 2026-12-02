@@ -20,7 +20,7 @@ export const user = pgTable("user", {
   role: text("role").notNull().default("visitante"),
   mustChangePassword: boolean("must_change_password").notNull().default(false),
   banned: boolean("banned").notNull().default(false),
-})
+}).enableRLS()
 
 /** Unified contact/lead identity. One row per canonical email or phone;
  *  rows are merged when the same person is identified through both channels. */
@@ -40,7 +40,7 @@ export const contact = pgTable("contact", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   index("contact_user_id_idx").on(table.userId),
-])
+]).enableRLS()
 
 /** Verification tokens for claiming a contact (email or WhatsApp/SMS OTP).
  *  Active once the project has a mail/SMS provider configured. */
@@ -54,7 +54,7 @@ export const contactVerification = pgTable("contact_verification", {
   expiresAt: timestamp("expires_at").notNull(),
   usedAt: timestamp("used_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-})
+}).enableRLS()
 
 /** Versioned proof of an affirmative privacy choice, linked to the submitted row.
  *  A logical reference is used because submissions live in several tables. */
@@ -67,7 +67,7 @@ export const privacyConsent = pgTable("privacy_consent", {
   acceptedAt: timestamp("accepted_at").notNull().defaultNow(),
 }, (table) => [
   index("privacy_consent_subject_idx").on(table.subjectType, table.subjectId),
-])
+]).enableRLS()
 
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
@@ -82,7 +82,7 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
 }, (table) => [
   index("session_user_id_idx").on(table.userId),
-])
+]).enableRLS()
 
 export const account = pgTable("account", {
   id: text("id").primaryKey(),
@@ -102,7 +102,7 @@ export const account = pgTable("account", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   index("account_user_id_idx").on(table.userId),
-])
+]).enableRLS()
 
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
@@ -113,7 +113,7 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   index("verification_identifier_idx").on(table.identifier),
-])
+]).enableRLS()
 
 /** Singleton site configuration (id = "default"). */
 export const siteSettings = pgTable("site_settings", {
@@ -132,7 +132,7 @@ export const siteSettings = pgTable("site_settings", {
   hideReservas: boolean("hide_reservas").notNull().default(false),
   hideComunidad: boolean("hide_comunidad").notNull().default(false),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-})
+}).enableRLS()
 
 /** Singleton news/announcement pop-up shown on the public site (id = "default"). */
 export const siteAnnouncement = pgTable("site_announcement", {
@@ -156,7 +156,7 @@ export const siteAnnouncement = pgTable("site_announcement", {
   delaySeconds: integer("delay_seconds").notNull().default(2),
   version: integer("version").notNull().default(1),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-})
+}).enableRLS()
 
 /** Climb ascent posts submitted from individual route pages (or from the
  *  aggregated /muro form, which can tag zero or several routes at once). */
@@ -188,7 +188,7 @@ export const climbPost = pgTable("climb_post", {
   index("climb_post_route_id_idx").on(table.routeId),
   index("climb_post_status_idx").on(table.status),
   index("climb_post_contact_id_idx").on(table.contactId),
-])
+]).enableRLS()
 
 /** Anonymous chatbot conversation sessions (one per browser). */
 export const chatSession = pgTable("chat_session", {
@@ -197,7 +197,7 @@ export const chatSession = pgTable("chat_session", {
   userAgent: text("user_agent"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-})
+}).enableRLS()
 
 /** Individual message pairs saved from chatbot conversations. */
 export const chatMessage = pgTable("chat_message", {
@@ -210,7 +210,7 @@ export const chatMessage = pgTable("chat_message", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("chat_message_session_id_idx").on(table.sessionId),
-])
+]).enableRLS()
 
 /** Reservation requests submitted through the booking form. */
 export const reservation = pgTable("reservation", {
@@ -247,7 +247,7 @@ export const reservation = pgTable("reservation", {
   index("reservation_type_status_arrival_idx").on(table.type, table.status, table.arrivalDate),
   index("reservation_contact_id_idx").on(table.contactId),
   index("reservation_created_at_idx").on(table.createdAt),
-])
+]).enableRLS()
 
 /** Occupied people per camping night (departure day is never a night). */
 export const campingNightOccupancy = pgTable("camping_night_occupancy", {
@@ -256,7 +256,7 @@ export const campingNightOccupancy = pgTable("camping_night_occupancy", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   check("camping_night_occupancy_nonnegative", sql`${table.bookedPeople} >= 0`),
-])
+]).enableRLS()
 
 export const reservationStatusHistory = pgTable("reservation_status_history", {
   id: text("id").primaryKey(),
@@ -268,7 +268,7 @@ export const reservationStatusHistory = pgTable("reservation_status_history", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("reservation_status_history_reservation_idx").on(table.reservationId),
-])
+]).enableRLS()
 
 /** Durable work items; Resend accepts stable idempotency keys per notification. */
 export const reservationNotification = pgTable("reservation_notification", {
@@ -284,7 +284,7 @@ export const reservationNotification = pgTable("reservation_notification", {
 }, (table) => [
   index("reservation_notification_status_idx").on(table.status),
   index("reservation_notification_reservation_idx").on(table.reservationId),
-])
+]).enableRLS()
 
 /** Camping experience posts submitted from the camping page. */
 export const campingPost = pgTable("camping_post", {
@@ -307,7 +307,7 @@ export const campingPost = pgTable("camping_post", {
 }, (table) => [
   index("camping_post_status_idx").on(table.status),
   index("camping_post_contact_id_idx").on(table.contactId),
-])
+]).enableRLS()
 
 /** Boulder ascent posts submitted from the boulder page (or from the
  *  aggregated /boulder form, which can tag zero or several problems at once). */
@@ -343,7 +343,7 @@ export const boulderPost = pgTable("boulder_post", {
   index("boulder_post_boulder_name_idx").on(table.boulderName),
   index("boulder_post_status_idx").on(table.status),
   index("boulder_post_contact_id_idx").on(table.contactId),
-])
+]).enableRLS()
 
 /** Replies to any post type (muro, camping, boulder, equipos). No star rating. */
 export const postReply = pgTable("post_reply", {
@@ -360,7 +360,7 @@ export const postReply = pgTable("post_reply", {
   index("post_reply_post_type_post_id_idx").on(table.postType, table.postId),
   index("post_reply_status_idx").on(table.status),
   index("post_reply_contact_id_idx").on(table.contactId),
-])
+]).enableRLS()
 
 /** Comments/reviews about the equipment rental section as a whole (not tied to
  *  a single catalog item). Simplified compared to climbPost/campingPost/
@@ -377,7 +377,7 @@ export const equipmentPost = pgTable("equipment_post", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("equipment_post_contact_id_idx").on(table.contactId),
-])
+]).enableRLS()
 
 /** A single physical piece of rentable equipment (new item-level inventory,
  *  added 2026-11 as the replacement for the legacy catalog model below).
@@ -405,7 +405,7 @@ export const equipmentItem = pgTable("equipment_item", {
 }, (table) => [
   index("equipment_item_status_idx").on(table.status),
   index("equipment_item_category_idx").on(table.category),
-])
+]).enableRLS()
 
 /** A rental movement of a single physical equipment item. */
 export const equipmentItemRental = pgTable("equipment_item_rental", {
@@ -424,7 +424,7 @@ export const equipmentItemRental = pgTable("equipment_item_rental", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("equipment_item_rental_item_id_idx").on(table.itemId),
-])
+]).enableRLS()
 
 /** Maintenance log ("Bitácora") of the climbing wall: one entry per change made
  *  to the bolts (chapas) of a route. Admin-only; see lib/muro/bitacora. */
@@ -445,7 +445,7 @@ export const wallMaintenanceLog = pgTable("wall_maintenance_log", {
 }, (table) => [
   index("wall_maintenance_log_route_id_idx").on(table.routeId),
   index("wall_maintenance_log_change_date_idx").on(table.changeDate),
-])
+]).enableRLS()
 
 /** A professional guide or agency shown in the "Guías Profesionales" section
  *  of /escalada. Managed from the admin/staff panel; ordered by `position`. */
@@ -460,7 +460,7 @@ export const guide = pgTable("guide", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   index("guide_position_idx").on(table.position),
-])
+]).enableRLS()
 
 /** One extra/contact link per guide (Instagram, website, Facebook, …).
  *  A guide can have several links, ordered by `position`. */
@@ -476,7 +476,7 @@ export const guideLink = pgTable("guide_link", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("guide_link_guide_id_idx").on(table.guideId),
-])
+]).enableRLS()
 
 /** Community matchmaking post: a visitor announces a future plan (climbing,
  *  bouldering, hiking, camping...) so others can find them and coordinate.
@@ -515,7 +515,7 @@ export const communityPost = pgTable("community_post", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("community_post_contact_id_idx").on(table.contactId),
-])
+]).enableRLS()
 
 /** Public form/chat/login counters (lib/rate-limit). `key` is a hash: no IP,
  *  email or phone is stored. Rows are deleted after their window ends. */
@@ -525,8 +525,27 @@ export const rateLimit = pgTable("rate_limit", {
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 }, (table) => [
   index("rate_limit_reset_at_idx").on(table.resetAt),
-])
+]).enableRLS()
 
+/** Unexpected errors (lib/monitoring), already without private data. One row per
+ *  kind of error: `hits` counts how many times it happened. */
+export const errorEvent = pgTable("error_event", {
+  fingerprint: text("fingerprint").primaryKey(),
+  source: text("source").notNull(), // "server" | "request" | "client"
+  scope: text("scope").notNull(),
+  message: text("message").notNull(),
+  stack: text("stack"),
+  path: text("path"),
+  hits: integer("hits").notNull().default(1),
+  firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
+}, (table) => [
+  index("error_event_last_seen_at_idx").on(table.lastSeenAt),
+]).enableRLS()
+
+export type ErrorEventRow = typeof errorEvent.$inferSelect
 export type User = typeof user.$inferSelect
 export type Contact = typeof contact.$inferSelect
 export type ContactVerification = typeof contactVerification.$inferSelect

@@ -5,6 +5,7 @@ import { getApprovedPosts } from "@/lib/muro/post-queries"
 import { getApprovedRepliesByPosts } from "@/lib/replies/reply-queries"
 import { normalizePostCategory, type UrgencyLevel } from "@/lib/posts/shared"
 import { MURO_ROUTES, getRouteBaseId, getRouteSubLevel } from "@/lib/muro/routes"
+import { withFeedFallback } from "@/components/posts/feed-fallback"
 import { SocialEmbed } from "@/components/muro/social-embed"
 import { PostMediaGallery } from "@/components/muro/post-media-gallery"
 import { PostRepliesSection } from "@/components/posts/post-reply-section"
@@ -18,7 +19,7 @@ type Props = {
 /** Aggregated view of every approved muro post, across all 15 routes, shown on
  *  the main /muro page. Unlike `RoutePublications` (scoped to one route), this
  *  adds a route filter and links each post back to the route(s) it's about. */
-export async function AllRoutesPublications({ locale }: Props) {
+async function AllRoutesPublicationsContent({ locale }: Props) {
   noStore()
   const [posts, t] = await Promise.all([
     getApprovedPosts(),
@@ -112,3 +113,5 @@ export async function AllRoutesPublications({ locale }: Props) {
     </div>
   )
 }
+
+export const AllRoutesPublications = withFeedFallback("muro", AllRoutesPublicationsContent)

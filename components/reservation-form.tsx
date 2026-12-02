@@ -54,9 +54,9 @@ function ForestRules() {
         {keys.map((key) => <li key={key}><strong>{rules(`${key}.title`)}:</strong> {rules(`${key}.description`)}</li>)}
       </ul>
       <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        <Link href="/terminos-y-condiciones" className="underline">{t("termsLink")}</Link>
-        <Link href="/politica-de-privacidad" className="underline">{t("privacyLink")}</Link>
-        <Link href="/politica-de-reembolsos" className="underline">{t("refundsLink")}</Link>
+        <Link href="/terminos-y-condiciones" className="py-1 underline">{t("termsLink")}</Link>
+        <Link href="/politica-de-privacidad" className="py-1 underline">{t("privacyLink")}</Link>
+        <Link href="/politica-de-reembolsos" className="py-1 underline">{t("refundsLink")}</Link>
       </p>
     </aside>
   )

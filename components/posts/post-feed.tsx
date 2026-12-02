@@ -98,6 +98,7 @@ export function PostFeed({
             <p className="text-xs font-medium text-muted-foreground">{routeFilterLabel}</p>
           )}
           <MultiSelectPopover
+            label={routeFilterLabel ?? routeFilterPlaceholder ?? ""}
             options={routeFilters.map((route) => ({ value: route.id, label: route.label }))}
             selected={activeRoutes}
             onChange={setActiveRoutes}

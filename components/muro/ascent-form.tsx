@@ -196,6 +196,7 @@ export function AscentForm({ defaultRouteIds = [] }: Props) {
         <Label>{t("ascentForm.routeIds")}</Label>
         <p className="text-xs text-muted-foreground">{t("ascentForm.routeIdsHint")}</p>
         <MultiSelectPopover
+          label={t("ascentForm.routeSelectPlaceholder")}
           options={routeOptions.map((option) => ({
             value: option.value,
             label: `${t(`${option.baseId}.routeName` as Parameters<typeof t>[0])}${option.subLevel ? ` ${option.subLevel}` : ""}`,

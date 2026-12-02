@@ -47,7 +47,7 @@ export async function LegalDocument({ locale, document, children }: {
       </header>
 
       <div className="container mx-auto grid max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[220px_minmax(0,1fr)] lg:py-16">
-        <nav aria-label={common("navigation")} className="h-fit rounded-xl border border-forest/10 bg-white p-5 lg:sticky lg:top-24">
+        <nav aria-label={common("pageNavigation")} className="h-fit rounded-xl border border-forest/10 bg-white p-5 lg:sticky lg:top-24">
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-forest">{common("navigation")}</p>
           <ul className="space-y-2">
             {LEGAL_ROUTES.map((route) => (

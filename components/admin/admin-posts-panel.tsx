@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { usePanelAction } from "@/hooks/use-panel-action"
 import { cn } from "@/lib/utils"
 import { formatDate } from "@/lib/format-date"
 import type { ClimbPost, CampingPost, BoulderPost, EquipmentPost, PostReply } from "@/lib/db/schema"
@@ -296,11 +297,12 @@ function MuroPostsList({ initialPosts, repliesByPostId, t, router }: { initialPo
   const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
+  const run = usePanelAction()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
 
   function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
     startTransition(async () => {
-      const result = await updatePostStatusAction(id, status)
+      const result = await run(() => updatePostStatusAction(id, status))
       if (result.ok) {
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
         router.refresh()
@@ -310,7 +312,7 @@ function MuroPostsList({ initialPosts, repliesByPostId, t, router }: { initialPo
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deletePostAction(id)
+      const result = await run(() => deletePostAction(id))
       if (result.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== id))
         router.refresh()
@@ -403,11 +405,12 @@ function CampingPostsList({ initialPosts, repliesByPostId, t, router }: { initia
   const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
+  const run = usePanelAction()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
 
   function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
     startTransition(async () => {
-      const result = await updateCampingPostStatusAction(id, status)
+      const result = await run(() => updateCampingPostStatusAction(id, status))
       if (result.ok) {
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
         router.refresh()
@@ -417,7 +420,7 @@ function CampingPostsList({ initialPosts, repliesByPostId, t, router }: { initia
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deleteCampingPostAction(id)
+      const result = await run(() => deleteCampingPostAction(id))
       if (result.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== id))
         router.refresh()
@@ -510,11 +513,12 @@ function BoulderPostsList({ initialPosts, repliesByPostId, t, router }: { initia
   const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
+  const run = usePanelAction()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
 
   function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
     startTransition(async () => {
-      const result = await updateBoulderPostStatusAction(id, status)
+      const result = await run(() => updateBoulderPostStatusAction(id, status))
       if (result.ok) {
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
         router.refresh()
@@ -524,7 +528,7 @@ function BoulderPostsList({ initialPosts, repliesByPostId, t, router }: { initia
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deleteBoulderPostAction(id)
+      const result = await run(() => deleteBoulderPostAction(id))
       if (result.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== id))
         router.refresh()
@@ -617,10 +621,11 @@ function EquipmentPostsList({ initialPosts, repliesByPostId, t, router }: { init
   const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
+  const run = usePanelAction()
 
   function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
     startTransition(async () => {
-      const result = await updateEquipmentPostStatusAction(id, status)
+      const result = await run(() => updateEquipmentPostStatusAction(id, status))
       if (result.ok) {
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
         router.refresh()
@@ -630,7 +635,7 @@ function EquipmentPostsList({ initialPosts, repliesByPostId, t, router }: { init
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deleteEquipmentPostAction(id)
+      const result = await run(() => deleteEquipmentPostAction(id))
       if (result.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== id))
         router.refresh()
@@ -700,10 +705,11 @@ function AdminRepliesSection({ initialReplies, router }: { postId: string; initi
   const [replies, setReplies] = useState(initialReplies)
   const [expanded, setExpanded] = useState(false)
   const [, startTransition] = useTransition()
+  const run = usePanelAction()
 
   function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
     startTransition(async () => {
-      const result = await updateReplyStatusAction(id, status)
+      const result = await run(() => updateReplyStatusAction(id, status))
       if (result.ok) {
         setReplies((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)))
         router.refresh()
@@ -713,7 +719,7 @@ function AdminRepliesSection({ initialReplies, router }: { postId: string; initi
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deleteReplyAction(id)
+      const result = await run(() => deleteReplyAction(id))
       if (result.ok) {
         setReplies((prev) => prev.filter((r) => r.id !== id))
         router.refresh()

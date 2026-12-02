@@ -6,11 +6,13 @@ import { KeyRound, Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { runAction } from "@/lib/client/run-action"
 import { completeForcedPasswordChange } from "@/lib/auth/actions"
 import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 
 export function ChangePasswordForm() {
   const t = useTranslations("ChangePassword")
+  const tPage = useTranslations("ErrorPage")
   const locale = useLocale()
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -30,12 +32,15 @@ export function ChangePasswordForm() {
     }
 
     startTransition(async () => {
-      const result = await completeForcedPasswordChange({
-        currentPassword,
-        newPassword,
-      })
+      const result = await runAction(() =>
+        completeForcedPasswordChange({ currentPassword, newPassword }),
+      )
 
       if (!result.ok) {
+        if (result.error === "connection") {
+          setError(tPage("connection"))
+          return
+        }
         const key =
           result.error === "too_short"
             ? "tooShort"

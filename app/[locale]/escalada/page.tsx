@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation"
 import {setRequestLocale} from 'next-intl/server'
 import {getTranslations} from 'next-intl/server'
 import Image from "next/image"
@@ -23,7 +24,12 @@ export default async function EscaladaPage({
   await assertSectionVisible("escalada", locale)
   const t = await getTranslations('Escalada')
   const { hiddenSections: hidden, prices } = await getSiteSettings()
-  const guides = await getAllGuides()
+  // A failure here only hides the guides: the rest of the page does not need them.
+  const guides = await getAllGuides().catch((error: unknown) => {
+    unstable_rethrow(error)
+    console.error("[escalada] the guides could not be loaded:", error)
+    return []
+  })
 
   const climbingModalities = [
     {
@@ -161,7 +167,7 @@ export default async function EscaladaPage({
               </h2>
 
               <div className="mb-8 rounded-2xl bg-white p-8 shadow-sm">
-                <div className="mb-6 flex items-baseline gap-2">
+                <div className="mb-6 flex flex-wrap items-baseline gap-2">
                   <span className="text-5xl font-bold text-forest">
                     ${new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CO").format(prices.climbing)}
                   </span>
@@ -222,7 +228,7 @@ export default async function EscaladaPage({
                       </li>
                     ))}
                   </ul>
-                  <Button asChild size="lg" className="w-full bg-orange text-white hover:bg-orange/90">
+                  <Button asChild size="lg" className="h-auto min-h-10 w-full whitespace-normal bg-orange text-white hover:bg-orange/90">
                     <a href="#guias-profesionales">{t('guides.cta')}</a>
                   </Button>
                 </CardContent>
@@ -245,7 +251,7 @@ export default async function EscaladaPage({
                   <p className="text-muted-foreground">
                     {t('rental.body')}
                   </p>
-                  <Button asChild variant="outline" className="w-full border-forest text-forest hover:bg-forest hover:text-white">
+                  <Button asChild variant="outline" className="h-auto min-h-9 w-full whitespace-normal border-forest text-forest hover:bg-forest hover:text-white">
                     <Link href="/equipos">{t('rental.cta')}</Link>
                   </Button>
                 </CardContent>

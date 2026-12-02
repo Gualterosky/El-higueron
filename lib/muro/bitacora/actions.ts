@@ -9,6 +9,7 @@ import { wallMaintenanceLog } from "@/lib/db/schema"
 import { getAdminSession } from "@/lib/auth/guards"
 import { pastOrTodayDateSchema } from "@/lib/date"
 import { getMuroRoute } from "@/lib/muro/routes"
+import { boundedArray } from "@/lib/validation"
 import {
   ANCHOR_TYPES,
   MAX_BOLT_NUMBER,
@@ -29,7 +30,7 @@ export type WallLogResult = { ok: true } | { ok: false; error: WallLogError }
 const entrySchema = z
   .object({
     routeId: z.string().trim(),
-    boltNumbers: z.array(z.number().int().min(1).max(MAX_BOLT_NUMBER)).min(1).max(MAX_BOLT_NUMBER),
+    boltNumbers: boundedArray(z.number().int().min(1).max(MAX_BOLT_NUMBER), MAX_BOLT_NUMBER, 1),
     changeDate: pastOrTodayDateSchema.refine((value) => value >= WALL_INAUGURATION_DATE),
     anchorType: z.enum(ANCHOR_TYPES).nullish(),
     notes: z.string().trim().max(MAX_NOTES_LENGTH).default(""),

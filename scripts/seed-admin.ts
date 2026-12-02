@@ -4,8 +4,11 @@ import { eq } from "drizzle-orm"
 config({ path: ".env.local" })
 
 async function seedAdmin() {
-  const email = process.env.ADMIN_EMAIL ?? "admin@elhigueron.com"
-  const password = process.env.ADMIN_PASSWORD ?? "Mbs2024"
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  const password = process.env.ADMIN_PASSWORD
+  if (!email || !password || password.length < 8) {
+    throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD (8+ characters) in .env.local.")
+  }
   const name = process.env.ADMIN_NAME ?? "Administrador"
 
   const { db } = await import("../lib/db")

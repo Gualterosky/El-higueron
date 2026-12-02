@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
+import { runAction } from "@/lib/client/run-action"
 import { bogotaToday } from "@/lib/date"
 import { useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
@@ -112,19 +113,6 @@ export function AdminEquipmentPanel({ initialItems, initialRentals }: Props) {
 }
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
-
-/** Runs a server action; if the request itself fails (no internet, server down)
- *  returns an error to show, instead of replacing the panel with the error page. */
-async function runAction<T extends { ok: boolean }>(
-  action: () => Promise<T>,
-): Promise<T | { ok: false; error: "connection" }> {
-  try {
-    return await action()
-  } catch (error) {
-    console.error("[equipos] request failed:", error)
-    return { ok: false, error: "connection" }
-  }
-}
 
 function categoryLabelKey(category: string): string {
   return isEquipmentItemCategory(category) ? category : "otros"

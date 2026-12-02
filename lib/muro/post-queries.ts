@@ -1,6 +1,9 @@
-import { and, desc, eq, like, ne, or, sql } from "drizzle-orm"
+import { and, desc, eq, getTableColumns, like, ne, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { climbPost } from "@/lib/db/schema"
+
+/** Every column except the author's contact: it must never reach a public page. */
+const { contactInfo: _contactInfo, contactId: _contactId, ...publicClimbColumns } = getTableColumns(climbPost)
 
 /** Matches posts tagged with `routeId` (or one of its sub-levels, e.g.
  *  "MBS14-5.9"), whether that came from the legacy single `routeId` column
@@ -18,7 +21,7 @@ function taggedWithRoute(routeId: string) {
 
 export async function getApprovedPostsByRoute(routeId: string) {
   return db
-    .select()
+    .select(publicClimbColumns)
     .from(climbPost)
     .where(and(taggedWithRoute(routeId), ne(climbPost.status, "hidden")))
     .orderBy(desc(climbPost.createdAt))
@@ -28,7 +31,7 @@ export async function getApprovedPostsByRoute(routeId: string) {
  *  used by the aggregated /muro publications view. */
 export async function getApprovedPosts() {
   return db
-    .select()
+    .select(publicClimbColumns)
     .from(climbPost)
     .where(ne(climbPost.status, "hidden"))
     .orderBy(desc(climbPost.createdAt))

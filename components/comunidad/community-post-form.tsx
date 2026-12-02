@@ -176,11 +176,11 @@ export function CommunityPostForm({ defaultActivity }: Props) {
       </div>
 
       <div className="space-y-1.5">
-        <Label>
+        <Label htmlFor="communityActivity">
           {t("activity")} <span className="text-destructive">*</span>
         </Label>
         <Select value={activity} onValueChange={(v) => handleActivityChange(v as CommunityActivity)}>
-          <SelectTrigger>
+          <SelectTrigger id="communityActivity">
             <SelectValue placeholder={t("activityPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
@@ -205,12 +205,12 @@ export function CommunityPostForm({ defaultActivity }: Props) {
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>{t("level")}</Label>
+          <Label htmlFor="communityLevel">{t("level")}</Label>
           <Select
             value={level}
             onValueChange={(v) => form.setValue("level", v as ExperienceLevel, { shouldValidate: true })}
           >
-            <SelectTrigger>
+            <SelectTrigger id="communityLevel">
               <SelectValue placeholder={t("levelPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
@@ -239,6 +239,7 @@ export function CommunityPostForm({ defaultActivity }: Props) {
           <Label>{t("logisticsTags")}</Label>
           <p className="text-xs text-muted-foreground">{t("logisticsTagsHint")}</p>
           <MultiSelectPopover
+            label={t("logisticsTags")}
             options={tagOptions}
             selected={logisticsTags}
             onChange={(next) => form.setValue("logisticsTags", next, { shouldValidate: true })}

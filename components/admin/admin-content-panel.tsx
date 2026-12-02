@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { AdminAnnouncementSection } from "@/components/admin/admin-announcement-section"
 import { AdminPricesSection } from "@/components/admin/admin-prices-section"
 import { AdminCampingCapacitySection } from "@/components/admin/admin-camping-capacity-section"
+import { runAction } from "@/lib/client/run-action"
 import type { NightOccupancy } from "@/lib/reservas/occupancy"
 import {
   setHiddenSectionAction,
@@ -60,7 +61,7 @@ export function AdminContentPanel({
     setPendingSection(section)
 
     startSectionTransition(async () => {
-      const result = await setHiddenSectionAction(section, checked)
+      const result = await runAction(() => setHiddenSectionAction(section, checked))
       setPendingSection(null)
       if (!result.ok) {
         setHidden((prev) => ({ ...prev, [section]: previous }))
@@ -77,7 +78,7 @@ export function AdminContentPanel({
     setMaintenanceError(null)
 
     startMaintenanceTransition(async () => {
-      const result = await setMaintenanceModeAction(checked)
+      const result = await runAction(() => setMaintenanceModeAction(checked))
       if (!result.ok) {
         setMaintenance(previous)
         setMaintenanceError(t("maintenanceError"))

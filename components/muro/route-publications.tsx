@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server"
 import { getApprovedPostsByRoute } from "@/lib/muro/post-queries"
 import { getApprovedRepliesByPosts } from "@/lib/replies/reply-queries"
 import { normalizePostCategory, type UrgencyLevel } from "@/lib/posts/shared"
+import { withFeedFallback } from "@/components/posts/feed-fallback"
 import { SocialEmbed } from "@/components/muro/social-embed"
 import { PostMediaGallery } from "@/components/muro/post-media-gallery"
 import { PostRepliesSection } from "@/components/posts/post-reply-section"
@@ -13,7 +14,7 @@ type Props = {
   locale: string
 }
 
-export async function RoutePublications({ routeId, locale }: Props) {
+async function RoutePublicationsContent({ routeId, locale }: Props) {
   noStore()
   const [posts, t] = await Promise.all([
     getApprovedPostsByRoute(routeId),
@@ -70,3 +71,5 @@ export async function RoutePublications({ routeId, locale }: Props) {
     </div>
   )
 }
+
+export const RoutePublications = withFeedFallback("muro", RoutePublicationsContent)

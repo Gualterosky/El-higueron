@@ -176,6 +176,20 @@
       "when": 1796236207601,
       "tag": "0024_heavy_speed_demon",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796242174577,
+      "tag": "0025_absent_jubilee",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796242227311,
+      "tag": "0026_previous_blockbuster",
+      "breakpoints": true
     }
   ]
 }

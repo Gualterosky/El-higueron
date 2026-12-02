@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { usePanelAction } from "@/hooks/use-panel-action"
 import { cn } from "@/lib/utils"
 import { formatDate } from "@/lib/format-date"
 import type { CommunityPost, PostReply } from "@/lib/db/schema"
@@ -152,11 +153,12 @@ function CommunityPostsList({
   const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
+  const run = usePanelAction()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useActivityFilter(posts)
 
   function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
     startTransition(async () => {
-      const result = await updateCommunityPostStatusAction(id, status)
+      const result = await run(() => updateCommunityPostStatusAction(id, status))
       if (result.ok) {
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
         router.refresh()
@@ -166,7 +168,7 @@ function CommunityPostsList({
 
   function handleEventStatus(id: string, eventStatus: "open" | "cancelled") {
     startTransition(async () => {
-      const result = await updateCommunityEventStatusAction(id, eventStatus)
+      const result = await run(() => updateCommunityEventStatusAction(id, eventStatus))
       if (result.ok) {
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, eventStatus } : p)))
         router.refresh()
@@ -176,7 +178,7 @@ function CommunityPostsList({
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deleteCommunityPostAction(id)
+      const result = await run(() => deleteCommunityPostAction(id))
       if (result.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== id))
         router.refresh()
@@ -353,10 +355,11 @@ function AdminRepliesSection({
   const [replies, setReplies] = useState(initialReplies)
   const [expanded, setExpanded] = useState(false)
   const [, startTransition] = useTransition()
+  const run = usePanelAction()
 
   function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
     startTransition(async () => {
-      const result = await updateReplyStatusAction(id, status)
+      const result = await run(() => updateReplyStatusAction(id, status))
       if (result.ok) {
         setReplies((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)))
         router.refresh()
@@ -366,7 +369,7 @@ function AdminRepliesSection({
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      const result = await deleteReplyAction(id)
+      const result = await run(() => deleteReplyAction(id))
       if (result.ok) {
         setReplies((prev) => prev.filter((r) => r.id !== id))
         router.refresh()

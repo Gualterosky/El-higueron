@@ -5,8 +5,9 @@
 > Usuarios, Reservas o Comentarios/Publicaciones hay que leer este archivo, y
 > después de cualquier cambio significativo hay que actualizarlo.
 
+Auditoría completa de 2026-12-02 (seguridad, errores, copias, accesibilidad): sección 24. **Empezar por ahí para conocer las reglas más recientes.**
 Límite de envíos en formularios, chat e ingreso: sección 23 (2026-12-02).
-Auditoría y refactor de 2026-12-02: seguridad, datos privados, rentas y peso de página (sección 22). **Empezar por ahí para conocer las reglas más recientes.**
+Auditoría y refactor de 2026-12-02: seguridad, datos privados, rentas y peso de página (sección 22).
 Nota 2026-11-11: añadida la sección 18 (Bitácora del Muro, admin) y la sección 17 (ideas de integración con theCrag, sin implementar).
 Revisión de consistencia documental 2026-11-30: estado de paneles, verificación de tipos e índices contrastado con el código y las migraciones; sin consulta nueva a Neon.
 Auditoría/refactor de 2026-09-18: índices de BD aplicados (sección 14).
@@ -82,6 +83,9 @@ lib/
   replies/                  Comentarios/respuestas a publicaciones (todas las familias)
   reservas/                 actions.ts, queries.ts, jobs.ts, occupancy.ts (Neon), pricing.ts (puro)
   calendar/                 Calendar institucional por OAuth o cuenta de servicio (solo servidor)
+  monitoring/               Errores: limpieza de datos, guardado y avisos (sección 24.5)
+  backup/                   Copia y restauración de la base; solo scripts y pruebas (sección 24.7)
+  client/run-action.ts      Server Actions con aviso si falla internet (sección 24.5)
   rate-limit/               Límite de envíos: rules.ts (puro), store.ts (Neon), guard.ts (sección 23)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
   site-settings*.ts         Modo mantenimiento, secciones ocultas y tarifas de ingreso
@@ -100,6 +104,8 @@ i18n/                       Configuración de next-intl (routing, request, navig
                             client-messages.ts (qué textos viajan al navegador, sección 22.4)
 messages/                   es.json / en.json — todos los textos de la UI
 drizzle/                    Migraciones SQL generadas + snapshot de metadatos
+tests/                      Pruebas con base en memoria (sección 24.6)
+instrumentation*.ts         Registro de errores del servidor y del navegador (sección 24.5)
 proxy.ts                    Middleware: locale routing + guard de cookie de sesión
 ```
 
@@ -163,6 +169,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `chatSession` / `chatMessage` | Historial del chatbot público | FK `chatMessage.sessionId → chatSession.id` (cascade) |
 | `guide` | Guía/agencia profesional de la sección "Guías Profesionales" de `/escalada` | `position` ordena; `logoUrl` vive en R2 (opcional); `phone` = WhatsApp |
 | `wallMaintenanceLog` | Bitácora de mantenimiento del muro (cambios en chapas por ruta) | `routeId` referencia lógica a `MURO_ROUTES`; `createdByUserId` → `user.id` (set null); ver sección 18 |
+| `errorEvent` | Errores inesperados, sin datos privados (sección 24.5) | `fingerprint` identifica el tipo de error; `hits` cuenta cuántas veces pasó |
 | `rateLimit` | Contador de envíos (sección 23) | `key` es un hash: nunca guarda IP, correo ni teléfono; las filas vencidas se borran solas |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
 
@@ -244,11 +251,11 @@ Hay **dos capas independientes** y ambas son necesarias:
 - `components/panel/admin-navigation.ts` es la fuente única de destinos y
   agrupaciones: Operación (reservas, equipos, guías, bitácora), Comunidad
   (publicaciones, comunidad, reseñas), Personas (usuarios, contactos) y Sitio
-  y comunicación (contenido, chatbot). Lo consumen tanto el menú lateral
+  y comunicación (contenido, chatbot, errores). Lo consumen tanto el menú lateral
   (menú `Sheet` en móvil) como `components/admin/admin-home-panel.tsx`; no
   mantener una segunda lista de enlaces en la portada. La ruta legacy
   `/admin/configuracion` sigue redirigiendo a `/admin/contenido`.
-- La portada `/admin` es un directorio de las 11 secciones, sin contadores ni
+- La portada `/admin` es un directorio de las 12 secciones, sin contadores ni
   consultas nuevas. Las traducciones de navegación y descripciones viven en
   `messages/{es,en}.json` (`Panel.adminNav`, `Panel.home`).
 - La variante staff del `PanelShell` usa `STAFF_ITEMS` sin mezclar los enlaces
@@ -270,8 +277,8 @@ lib/auth/user-actions.ts ("use server")
    │ getAdminSession() + zod en todas las acciones
    │ - createUserAction  → auth.api.createUser SIN headers (llamada de servidor) → devuelve la fila creada
    │ - updateUserAction  → no deja el sitio sin admin activo; bloquear también borra sus sesiones
-   │ - resetUserPasswordAction → auth.$context (hash + internalAdapter) + mustChangePassword=true
-   │                             + cierra sus sesiones
+   │ - resetUserPasswordAction → lib/auth/password-recovery.ts: contraseña temporal al azar
+   │                             + mustChangePassword=true + cierra sus sesiones (sección 24.2)
    │ - deleteUserAction  → bloquea borrar administradores; desvincula sus rentas y borra la fila
    ▼
 Neon Postgres: tabla `user` (+ `session`/`account` en cascade)
@@ -1177,6 +1184,9 @@ actualiza la documentación, no la lógica de negocio:
 | Saber qué textos llegan al navegador | `i18n/client-messages.ts` (sección 22.4) |
 | Obtener "hoy" o validar una fecha | `lib/date.ts` — nunca `new Date().toISOString()` |
 | Subir imágenes desde un panel | `lib/storage/upload-image.ts` |
+| Ver o cambiar el registro de errores | `lib/monitoring/*` + `instrumentation.ts` + `/admin/errores` — sección 24.5 |
+| Cambiar el restablecimiento de contraseñas | `lib/auth/password-recovery.ts` + `lib/auth/password-policy.ts` — sección 24.2 |
+| Copiar o restaurar la base | `lib/backup/*` + `scripts/db-backup.ts` / `db-restore.ts` — sección 24.7 |
 | Configurar el evento activo de `/evento` | `lib/eventos/config.ts` (estructura) + `messages/*.json` bajo `Evento.content` (textos) |
 | Cambiar datos legales del prestador (razón social, NIT, RNT) | `lib/legal-info.ts` — fuente única; los textos/etiquetas viven en `messages/*.json` (`Footer.legal`, `Contacto.legal`) |
 | Cambiar el agregador de reseñas (dashboard admin y sección pública en home) | `lib/reviews/types.ts` (vocabulario) + `lib/reviews/aggregate.ts` (une las 4 tablas de posts en memoria, nunca las muta) — ver sección 11.b |
@@ -1189,6 +1199,10 @@ actualiza la documentación, no la lógica de negocio:
 
 ```
 pnpm lint             # ESLint (eslint-config-next 16, flat config en eslint.config.mjs)
+pnpm test             # Pruebas automáticas, con base en memoria (sección 24.6)
+pnpm audit:ui         # Responsive y accesibilidad, con pnpm start abierto (sección 24.8)
+pnpm db:backup        # Copia cifrada de la base; --check la prueba (sección 24.7)
+pnpm db:restore       # Revisa o restaura una copia (sección 24.7)
 pnpm check:i18n       # Textos: claves faltantes es/en y namespaces excluidos del navegador
 pnpm build            # Next build — comprueba tipos y compilación/páginas
 pnpm db:generate      # Genera migración SQL desde lib/db/schema.ts
@@ -1308,8 +1322,9 @@ Notas:
   cuenta con proveedor de email/SMS/WhatsApp.
 - `contactVerification` (`lib/db/schema.ts`) guarda tokens de reclamación
   cuando se implemente el envío.
-- El plugin `phoneNumber` de Better Auth está habilitado (`lib/auth.ts` y
-  `lib/auth-client.ts`) con `sendOTP` documentado como pendiente.
+- El plugin `phoneNumber` de Better Auth está habilitado (`lib/auth/create-auth.ts` y
+  `lib/auth-client.ts`) solo para entrar con teléfono y contraseña. Sus rutas de
+  código están cerradas (sección 24.2); hay que abrirlas al tener proveedor.
 
 ### 12.5 Paneles y backfill
 
@@ -2818,14 +2833,13 @@ válidos y el mismo número de filas en las tablas afectadas.
    - Revisar también qué hacer con los contactos ya vinculados sin verificar.
    - Ver sección 12.4. Prioridad alta antes de recibir muchas reservas reales.
 2. ~~Sin límite de envíos~~: resuelto en la sección 23. Captcha aplazado: sección 23.1.
-3. `sendOTP` (`lib/auth.ts`) es un borrador y escribe el código en el log del
-   servidor. No activar el ingreso por código así.
+3. ~~`sendOTP` escribe el código en el log~~: resuelto en la sección 24.2. Sigue
+   siendo un borrador.
 4. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
    Borrarlas también es una decisión de negocio. Al 2026-12-02 hay 1 así (muro).
-5. `0005_redundant_proteus.sql` repite tablas de 0001 y 0004: `pnpm db:migrate`
-   sobre una base **vacía** falla. La base actual no se afecta.
-6. `better-auth` 1.6.27 pide `drizzle-orm` ≥ 0.45.2 y `zod` 4 como peers; el
-   proyecto usa 0.44.7 y 3.25.76. Funciona hoy; actualizar por separado.
+5. ~~`0005_redundant_proteus.sql` falla sobre una base vacía~~: resuelto (24.6).
+6. `better-auth` pide `zod` 4 y el proyecto usa 3.25.76. Funciona hoy; actualizar por
+   separado (implica `@hookform/resolvers` 5 o superior). Ver 24.4.
 7. Los listados de publicaciones, contactos y chats no están paginados.
 8. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`,
    contadores de `/cuenta`, `/aviso-legal`, `/historia`, Google Calendar,
@@ -2853,8 +2867,7 @@ una fila real.
 1. Probar con cuentas reales: paneles admin, staff y cuenta; crear, restablecer y
    bloquear usuarios; rentar y devolver un equipo.
 2. Probar como visitante: publicar con foto, responder y reservar (con correo).
-3. En Vercel Production confirmar `DATABASE_URL`, `DEFAULT_PASSWORD_STAFF`,
-   `DEFAULT_PASSWORD_VISITANTE`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
+3. En Vercel Production confirmar `DATABASE_URL`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
    `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL` y `CRON_SECRET`.
 4. Subir los cambios. **Hasta desplegarlos, el sitio publicado conserva los
    problemas de la sección 22.1.**
@@ -2908,9 +2921,7 @@ con precio.
 3. Con un solo mes de datos, el mejor y el peor mes son el mismo. Además, el mes
    en curso compite incompleto.
 4. Ordenar por código compara texto: `1000` sale antes que `999`.
-5. Acciones sin manejo de fallas de internet en: comunidad, contactos, guías,
-   publicaciones, usuarios, bitácora y los formularios de ingreso, registro y
-   cambio de contraseña.
+5. ~~Acciones sin manejo de fallas de internet~~: resuelto en la sección 24.5.
 
 **Mejoras hechas (2026-12-02):**
 - **CSV.** En español separa con `;` y usa coma decimal; en inglés, `,` y punto.
@@ -3013,8 +3024,7 @@ consola del navegador. El mensaje no decía la causa.
   Después de actualizar Drizzle, correr
   `pnpm exec tsx --test lib/db/safe-errors.test.ts`.
 
-**Pendiente (no corregido):** `sendOTP` (`lib/auth.ts`) escribe el teléfono y el
-código en el log. Es un borrador (punto 3 de la sección 22.7).
+`sendOTP` ya no escribe el teléfono ni el código (sección 24.2).
 
 ### 22.15 Revisión antes de publicar (2026-12-02)
 
@@ -3123,3 +3133,245 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
   dejar pasar con los límites de envíos).
 - **No evita** una reserva falsa hecha a mano: ver el punto 2 de pendientes de la
   sección 23.
+
+---
+
+## 24. Auditoría completa (2026-12-02): seguridad, errores, copias y accesibilidad
+
+### 24.1 Resultado por criterio
+
+| Criterio | Resultado |
+|---|---|
+| Claves en el navegador | Ninguna. Revisados 53 archivos del sitio publicado y 86 del build |
+| Base de datos y RLS | No había RLS. Escrita y probada; **falta aplicar la migración 0026** |
+| Ingreso | Corregidas las contraseñas conocidas y las rutas sin uso (24.2) |
+| Datos de otra persona | Consultas correctas. Sigue abierto el registro sin verificar (22.7, punto 1) |
+| Inyección SQL y XSS | No se encontró ninguna. Reforzado (24.3) |
+| Dependencias | De 78 avisos a 10; ninguno se puede usar contra el sitio (24.4) |
+| Rutas de la API | Todas responden lo esperado |
+| Errores y monitoreo | Nuevo (24.5); **falta aplicar la migración 0025** |
+| Registros sin datos privados | Nuevo: se limpian todos (24.5) |
+| Pruebas de ingreso y contraseñas | 26 pruebas nuevas (24.6) |
+| Copias de seguridad | No había. Creadas y probadas con la base real (24.7) |
+| Responsive | 9 desbordes corregidos; 0 en 44 páginas y 5 anchos (24.8) |
+| Pagos y webhooks | **No existen en el sitio** (24.9) |
+| Accesibilidad | 7 de 8 tipos de problema corregidos; falta el naranja (24.8) |
+
+### 24.2 Ingreso y contraseñas
+
+- **Contraseñas conocidas (grave, corregido).** Restablecer una cuenta ponía siempre
+  la misma contraseña, y era la que aparecía en `.env.example`. Ahora cada vez se
+  crea una distinta, al azar. El panel la muestra una sola vez.
+- Las variables `DEFAULT_PASSWORD_STAFF` y `DEFAULT_PASSWORD_VISITANTE` **ya no se
+  usan**: se pueden borrar de Vercel y de `.env.local`.
+- `.env.example` ya no trae contraseñas. `pnpm db:seed-admin` exige
+  `ADMIN_PASSWORD` de 8 caracteres o más.
+- **Rutas de Better Auth sin uso: cerradas (404).** La lista es
+  `DISABLED_AUTH_PATHS` (`lib/auth/create-auth.ts`). Era posible pedir códigos por
+  teléfono, y un código correcto abría la sesión sin contraseña.
+- `sendOTP` ya no escribe el teléfono ni el código en el registro.
+- Mínimo de 8 caracteres en todas partes (`lib/auth/password-policy.ts`).
+- Límite de intentos también en `/change-password` y `/verify-password`.
+- `localhost` ya no es un origen permitido en Vercel.
+- `lib/auth.ts` solo conecta la base; la configuración vive en `create-auth.ts`
+  para poder probarla con una base en memoria.
+
+**Pendiente:** "olvidé mi contraseña" para el visitante **no existe**. Hoy solo un
+administrador puede darle una contraseña temporal. Al administrador principal no lo
+puede restablecer nadie desde el panel.
+
+### 24.3 Datos, inyección y encabezados
+
+- Las lecturas públicas de publicaciones ya no traen el contacto del autor. No
+  llegaba al navegador, pero un error futuro podía mostrarlo.
+- **Regla:** toda lista que llega del navegador se valida con `boundedArray`
+  (`lib/validation.ts`), que mira el tamaño antes que el contenido.
+- Nuevo encabezado `Content-Security-Policy` con reglas que no rompen nada. Una
+  política completa para scripts es un trabajo aparte.
+- **RLS.** `.enableRLS()` en las 28 tablas (migración 0026). Sin políticas, cualquier
+  rol distinto del dueño no lee ni escribe nada. El sitio entra como dueño, así que
+  no cambia. **Toda tabla nueva debe llevar `.enableRLS()`**; una prueba lo revisa.
+- **Pendiente:** el sitio usa el rol dueño (`neondb_owner`), que puede borrar tablas
+  y se salta RLS. Lo mejor es un rol con menos permisos.
+
+### 24.4 Dependencias
+
+- Next 16.2.0 → 16.5.0 (tenía 5 fallas críticas), `drizzle-orm` 0.45.4,
+  `better-auth` 1.6.35, y versiones mínimas de otras en `pnpm.overrides`.
+- **No subir `better-auth` a 1.7 sin migración.** Exige `user.ban_reason`,
+  `user.ban_expires` y `session.impersonated_by`. Sin ellas **nadie puede entrar**, y
+  ni `tsc` ni el build avisan. Lo detectó `pnpm test`.
+- Los 10 avisos que quedan: 5 de `better-auth` (funciones que el sitio no usa), 1 de
+  `zod` (cubierto con `boundedArray`) y 4 de herramientas que no se publican
+  (`esbuild` y `minimatch`).
+
+### 24.5 Errores, monitoreo y registros
+
+```
+console.error / console.warn del servidor
+   │ lib/monitoring/console.ts (instalado por instrumentation.ts)
+   │   1. redact.ts quita correos, teléfonos, claves, IP y contraseñas
+   │   2. se escribe en el registro
+   │   3. report.ts lo guarda
+   ▼
+Neon: error_event (un renglón por tipo de error, con contador)
+   ├─▶ /admin/errores (solo administrador)
+   └─▶ correo, si ERROR_ALERT_EMAIL está definida
+
+Error que nadie atrapó      → onRequestError (instrumentation.ts) → report.ts
+Error en el navegador       → instrumentation-client.ts → /api/monitoring/client-error
+```
+
+- **En código nuevo basta `console.error("[area] qué falló:", error)`.**
+- Correo: uno por error al día y máximo 5 por hora. Los errores del navegador no
+  envían correo, porque cualquiera puede inventarlos.
+- La tabla borra lo que tenga más de 30 días y no pasa de 1000 renglones.
+- Sin la migración 0025 el sitio funciona igual, pero los errores solo quedan en el
+  registro y el panel lo dice.
+- **`GET /api/health`:** 200 si la base responde y 503 si no. Sirve para un servicio
+  que avise caídas (por ejemplo UptimeRobot).
+- **Si la base se cae**, las páginas públicas siguen abiertas y muestran un aviso en
+  lugar de las publicaciones o los equipos. Una lectura pública nueva debe usar
+  `withFeedFallback` (`components/posts/feed-fallback.tsx`) o atrapar su error.
+- **Cortes de internet:** `runAction` (`lib/client/run-action.ts`) y
+  `usePanelAction` muestran un mensaje en vez de la página de error. Cubre los
+  paneles, el ingreso, el registro y el cambio de contraseña.
+- Páginas nuevas: `app/global-error.tsx` y `app/[locale]/not-found.tsx`.
+
+### 24.6 Pruebas
+
+`pnpm test` corre 102 pruebas. Usan un Postgres en memoria (PGlite) con todas las
+migraciones. `tests/helpers/env.ts` pone una dirección falsa: nunca tocan Neon.
+
+- `tests/auth/`: ingreso, bloqueo, sesiones y contraseña perdida, de principio a fin.
+- `tests/db/`: migraciones desde cero, RLS, inyección, separación de cuentas, lista
+  de errores y copias.
+
+**La base ya se puede reconstruir desde cero.** La migración 0005 repetía dos tablas
+y fallaba. Se corrigió el archivo; la base actual no cambia.
+
+### 24.7 Copias de seguridad
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm db:backup --check` | Copia, restaura en memoria y compara. No escribe archivos |
+| `pnpm db:backup` | Guarda una copia cifrada en `backups/` (fuera de git) |
+| `pnpm db:restore backups/X.bak` | Revisa una copia. No cambia nada |
+| `pnpm db:restore backups/X.bak --apply` | La restaura en `RESTORE_DATABASE_URL` |
+
+- Requiere `BACKUP_PASSPHRASE` (16 caracteres o más) en `.env.local`. **Si se pierde,
+  las copias no se pueden abrir:** guardarla también fuera de este equipo.
+- **Cómo restaurar:** pasos en la sección 24.12. El comando se niega a escribir en la
+  base del sitio o en una con datos.
+- **Comprobado** con la base real (solo lectura): 26 tablas y 106 filas, idénticas al
+  restaurarlas en memoria. La tabla `rate_limit` no se copia: vence en horas.
+- **No comprobado:** restaurar en una base de Neon real y la retención del historial
+  de Neon (Settings → History retention), que es la primera opción ante un borrado
+  reciente.
+- No cubre las fotos: las de R2 se bajan con `pnpm media:download`. Las de Cloudinary
+  no tienen copia.
+
+### 24.8 Responsive y accesibilidad
+
+`pnpm audit:ui` (con `pnpm start` abierto) revisa 44 páginas en 5 anchos, de 320 a
+1440 px, y la norma WCAG 2.2 AA con axe. Usa el Chrome del equipo y no envía nada.
+
+- **Corregido:** el formulario de Comunidad se salía 235 px en celulares; también
+  Escalada, Muro, Boulder y sus fichas. Listas sin nombre para lectores de pantalla,
+  orden de títulos, enlaces muy pequeños y zonas repetidas. Enlace "Saltar al
+  contenido".
+- **Pendiente, decisión de marca:** el naranja `#e26500` con blanco tiene un contraste
+  de 3,45 y la norma pide 4,5. `#c25600` (4,54) cumple en botones y textos sobre
+  blanco. Sobre el verde hace falta uno más claro: `#ff8a2b` (4,62). También el verde
+  de WhatsApp con texto blanco (1,98).
+- **No comprobado:** los paneles con sesión real y un lector de pantalla real.
+
+### 24.9 Pagos y webhooks
+
+No hay pasarela, cobros en línea ni webhooks. Las reservas solo guardan un valor
+estimado. Lo único parecido es el cron `/api/cron/reservation-sync`: responde 401 sin
+su clave y reintenta correos sin duplicarlos. **Al agregar pagos:** verificar la firma
+del webhook, calcular el valor en el servidor, no procesar dos veces el mismo aviso y
+probar con claves de prueba.
+
+### 24.10 Funciones en desarrollo encontradas (no estaban documentadas)
+
+- **Instagram y Facebook** en el footer y en `/contacto`: los botones no llevan a
+  ninguna parte (`href="#"`). Faltan las direcciones reales.
+- Carpetas vacías `app/[locale]/auth/callback` y `app/[locale]/talleres`: restos sin
+  código.
+- **Festival de Escalada:** evento con `esBorrador: true` en `lib/eventos/config.ts`,
+  dentro de la página oculta de la sección 9.
+- **Ingreso con código por teléfono:** sin proveedor; rutas cerradas (24.2).
+
+### 24.11 Pendientes antes de publicar
+
+Estado comprobado el 2026-12-02 (solo lectura): copia hecha en `backups/`, que abre con
+la clave de `.env.local` y se restaura en memoria. Neon tiene 25 migraciones: faltan
+la 0025 y la 0026. El sitio publicado es la versión anterior.
+
+1. Aplicar las migraciones (`pnpm db:migrate`). **Antes** de publicar: no afectan al
+   sitio actual. El único rol de usuario de la base es `neondb_owner`, al que RLS no
+   bloquea.
+2. En Vercel Production: agregar `ERROR_ALERT_EMAIL` (opcional, sección 24.12).
+3. Subir los cambios. **Hasta entonces, el sitio publicado conserva las fallas.**
+4. Después de publicar: revisar `/api/health`; entrar a los paneles; restablecer una
+   contraseña; abrir `/admin/errores`; hacer una reserva y una publicación de prueba.
+5. Después de publicar: borrar `DEFAULT_PASSWORD_STAFF` y
+   `DEFAULT_PASSWORD_VISITANTE` de Vercel y de `.env.local`.
+6. Guardar `BACKUP_PASSPHRASE` y el archivo de la copia fuera del equipo.
+7. Las imágenes salen de una dirección `r2.dev`, que Cloudflare limita y no
+   recomienda para sitios publicados. Conviene `media.elhigueron.xyz`.
+8. No se revisó el historial de git (regla de `AGENTS.md`). Si alguna clave estuvo
+   ahí alguna vez, hay que cambiarla.
+
+### 24.12 Variables de errores y copias: qué hacer en cada caso
+
+| Variable | `.env.local` | Vercel | Si falta |
+|---|---|---|---|
+| `BACKUP_PASSPHRASE` | Sí | **No** | No se pueden hacer ni abrir copias |
+| `RESTORE_DATABASE_URL` | Solo mientras se restaura | **No** | No pasa nada |
+| `ERROR_ALERT_EMAIL` | No | Opcional (Production) | No llegan correos; los errores se ven en `/admin/errores` |
+
+No confundir `RESTORE_DATABASE_URL` (base nueva, solo para restaurar) con
+`DATABASE_URL` (base real del sitio).
+
+**`ERROR_ALERT_EMAIL`: quiero que los errores me lleguen por correo**
+1. En Vercel → Settings → Environment Variables → Production, poner el correo, por
+   ejemplo `avisos@ejemplo.com`. Solo una dirección.
+2. Volver a publicar: Vercel no aplica variables nuevas a lo ya publicado.
+3. También hacen falta `RESEND_API_KEY` en Vercel y la migración 0025.
+4. Para apagar los avisos: borrar la variable y volver a publicar.
+
+En `.env.local` no conviene: llegarían los errores de las pruebas. El equipo y el
+sitio usan la misma base, así que los errores locales **también aparecen en**
+`/admin/errores`.
+
+**`BACKUP_PASSPHRASE`: hacer copias**
+- Guardarla también en un gestor de contraseñas. Si se cambia, las copias anteriores
+  siguen necesitando la clave vieja.
+- Hacer `pnpm db:backup` cada semana y antes de cada `pnpm db:migrate`. No es
+  automático. Llevar el archivo fuera del equipo.
+
+**`RESTORE_DATABASE_URL`: se borró o se dañó la base**
+
+Primero mirar el historial de Neon (Backup & Restore): si el daño es reciente, puede
+devolver la base a una hora anterior sin usar una copia. Si no alcanza (PowerShell, en la
+carpeta del proyecto):
+
+1. En Neon, crear un **proyecto nuevo**. No sirve una rama (*branch*): trae datos.
+2. Copiar su dirección (`postgresql://…`) en `RESTORE_DATABASE_URL` de `.env.local`.
+   **No cambiar `DATABASE_URL`.**
+3. Crear las tablas en la base nueva, solo en esa ventana:
+   `$env:DATABASE_URL = "dirección nueva"`, luego `pnpm db:migrate`.
+4. **Borrar esa variable de la ventana:** `Remove-Item Env:DATABASE_URL`. Si se olvida,
+   el paso 6 se niega a trabajar, porque cree que es la base del sitio.
+5. Revisar la copia: `pnpm db:restore backups/ARCHIVO.bak`. No cambia nada.
+6. Restaurar: `pnpm db:restore backups/ARCHIVO.bak --apply`. Se guarda todo o nada.
+7. Revisar los datos con Neon (SQL Editor o Tables).
+8. Poner la dirección nueva en `DATABASE_URL` de Vercel y de `.env.local`, y volver a
+   publicar.
+9. Borrar `RESTORE_DATABASE_URL` de `.env.local`.
+
+Se pierde lo guardado después de la copia. No borrar la base vieja hasta confirmar que
+todo funciona. Estos pasos **no se han ensayado** en una base de Neon real.

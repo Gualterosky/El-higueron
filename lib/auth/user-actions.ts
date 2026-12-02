@@ -4,6 +4,8 @@ import { and, asc, count, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
 import { getAdminSession } from "@/lib/auth/guards"
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
+import { resetPasswordToTemporary } from "@/lib/auth/password-recovery"
 import { db } from "@/lib/db"
 import { equipmentItemRental, session, user } from "@/lib/db/schema"
 import { ROLES, isRole, type Role } from "@/lib/auth/roles"
@@ -67,8 +69,7 @@ export async function listUsersAction(): Promise<ActionResult<UserRow[]>> {
 const createUserSchema = z.object({
   name: z.string().trim().min(1).max(100),
   email: z.string().trim().toLowerCase().email().max(200),
-  // Same bounds as Better Auth (lib/auth.ts minPasswordLength / default max).
-  password: z.string().min(7).max(128),
+  password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
   role: z.enum(ROLES),
   mustChangePassword: z.boolean(),
 })
@@ -190,52 +191,17 @@ export async function updateUserAction(
 
 // ── Reset password ────────────────────────────────────────────────────────────
 
-export async function resetUserPasswordAction(id: string): Promise<ActionResult> {
+/** The temporary password is returned once: it is not stored nor written to any log. */
+export async function resetUserPasswordAction(
+  id: string,
+): Promise<ActionResult<{ temporaryPassword: string }>> {
   if (!(await getAdminSession())) return { ok: false, error: "reset_failed" }
   if (!idSchema.safeParse(id).success) return { ok: false, error: "reset_failed" }
 
   try {
-    // The target's role decides which default password to use.
-    const [target] = await db
-      .select({ role: user.role })
-      .from(user)
-      .where(eq(user.id, id))
-      .limit(1)
-
-    if (!target || target.role === "administrador") return { ok: false, error: "reset_failed" }
-
-    const defaultPassword =
-      target.role === "staff"
-        ? process.env.DEFAULT_PASSWORD_STAFF
-        : process.env.DEFAULT_PASSWORD_VISITANTE
-
-    if (!defaultPassword) return { ok: false, error: "no_default_password" }
-
-    const { internalAdapter, password } = await auth.$context
-    const hashed = await password.hash(defaultPassword)
-    const accounts = await internalAdapter.findAccounts(id)
-    if (accounts.some((item) => item.providerId === "credential")) {
-      await internalAdapter.updatePassword(id, hashed)
-    } else {
-      await internalAdapter.createAccount({
-        userId: id,
-        providerId: "credential",
-        accountId: id,
-        password: hashed,
-      })
-    }
-
-    // Force a password change on next login and close sessions opened with the
-    // old password.
-    await db.batch([
-      db
-        .update(user)
-        .set({ mustChangePassword: true, updatedAt: new Date() })
-        .where(eq(user.id, id)),
-      db.delete(session).where(eq(session.userId, id)),
-    ])
-
-    return { ok: true }
+    const result = await resetPasswordToTemporary({ auth, db }, id)
+    if (!result.ok) return result
+    return { ok: true, data: { temporaryPassword: result.temporaryPassword } }
   } catch (error) {
     console.error("[users] resetUserPasswordAction failed:", error)
     return { ok: false, error: "reset_failed" }

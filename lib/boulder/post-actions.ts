@@ -11,6 +11,7 @@ import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
+import { boundedArray } from "@/lib/validation"
 import { getBoulderBaseId, getBoulderProblemId, getBoulderProblemOptions } from "@/lib/boulder/boulders"
 import {
   experienceDateSchema,
@@ -31,7 +32,7 @@ const submitSchema = z
     visitDate: experienceDateSchema,
     // 0..n problems the visitor tagged. Optional: the aggregated /boulder form
     // lets visitors leave it empty, or pick several problems/boulders.
-    problemIds: z.array(z.enum(PROBLEM_IDS)).max(20).default([]),
+    problemIds: boundedArray(z.enum(PROBLEM_IDS), 20).default([]),
   })
   .superRefine(refineExperiencePost)
 

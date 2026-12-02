@@ -11,6 +11,7 @@ import { chatMessage } from "@/lib/db/schema"
  */
 export async function getChatMessagesAction(sessionId: string) {
   if (!(await getAdminSession())) return []
+  if (typeof sessionId !== "string" || sessionId.length > 100) return []
 
   return db
     .select()

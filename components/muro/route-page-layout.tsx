@@ -205,7 +205,7 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
 
       <section className="border-t bg-beige py-12">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               {prevHref && (
                 <Button

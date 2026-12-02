@@ -171,6 +171,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
         <Label>{t("form.problemIds")}</Label>
         <p className="text-xs text-muted-foreground">{t("form.problemIdsHint")}</p>
         <MultiSelectPopover
+          label={t("form.problemSelectPlaceholder")}
           options={problemOptions.map((option) => ({
             value: option.value,
             label: `${tRoute(`${option.baseId}.name` as Parameters<typeof tRoute>[0])} · ${

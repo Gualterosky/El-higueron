@@ -4,6 +4,8 @@ import { eq } from "drizzle-orm"
 import { headers } from "next/headers"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
+import { completePasswordChange } from "@/lib/auth/password-recovery"
 import { getSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { privacyConsent, user } from "@/lib/db/schema"
@@ -31,38 +33,16 @@ export async function completeForcedPasswordChange(input: {
     return { ok: true, redirectTo: homePathForRole(session.user.role) }
   }
 
-  if (
-    typeof input?.currentPassword !== "string" ||
-    typeof input.newPassword !== "string" ||
-    input.newPassword.length < 8
-  ) {
-    return { ok: false, error: "too_short" }
-  }
-
-  if (input.newPassword === input.currentPassword) {
-    return { ok: false, error: "same_password" }
-  }
-
-  try {
-    await auth.api.changePassword({
-      body: {
-        currentPassword: input.currentPassword,
-        newPassword: input.newPassword,
-        revokeOtherSessions: true,
-      },
+  const error = await completePasswordChange(
+    { auth, db },
+    {
+      userId: session.user.id,
+      currentPassword: input?.currentPassword,
+      newPassword: input?.newPassword,
       headers: await headers(),
-    })
-  } catch {
-    return { ok: false, error: "invalid_current" }
-  }
-
-  await db
-    .update(user)
-    .set({
-      mustChangePassword: false,
-      updatedAt: new Date(),
-    })
-    .where(eq(user.id, session.user.id))
+    },
+  )
+  if (error) return { ok: false, error }
 
   return { ok: true, redirectTo: homePathForRole(session.user.role) }
 }
@@ -70,7 +50,7 @@ export async function completeForcedPasswordChange(input: {
 const registerSchema = z.object({
   name: z.string().trim().min(1).max(100),
   identifier: z.string().trim().min(1).max(200),
-  password: z.string().min(8).max(128),
+  password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
   privacyConsent: z.literal(true),
 })
 

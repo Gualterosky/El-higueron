@@ -5,6 +5,7 @@ import { getApprovedBoulderPostsByBoulderId } from "@/lib/boulder/post-queries"
 import { getApprovedRepliesByPosts } from "@/lib/replies/reply-queries"
 import { normalizePostCategory, type UrgencyLevel } from "@/lib/posts/shared"
 import { getBoulderBaseId, getBoulderProblemId } from "@/lib/boulder/boulders"
+import { withFeedFallback } from "@/components/posts/feed-fallback"
 import { SocialEmbed } from "@/components/muro/social-embed"
 import { PostMediaGallery } from "@/components/muro/post-media-gallery"
 import { PostRepliesSection } from "@/components/posts/post-reply-section"
@@ -16,7 +17,7 @@ type Props = {
   locale: string
 }
 
-export async function BoulderBlockPublications({ boulderId, locale }: Props) {
+async function BoulderBlockPublicationsContent({ boulderId, locale }: Props) {
   noStore()
   const [posts, t] = await Promise.all([
     getApprovedBoulderPostsByBoulderId(boulderId),
@@ -101,3 +102,5 @@ export async function BoulderBlockPublications({ boulderId, locale }: Props) {
     </div>
   )
 }
+
+export const BoulderBlockPublications = withFeedFallback("boulder", BoulderBlockPublicationsContent)

@@ -49,7 +49,9 @@ import {
   deleteGuideAction,
   reorderGuidesAction,
   type GuideInput,
+  type GuideSimpleResult,
 } from "@/lib/guias/actions"
+import { runAction } from "@/lib/client/run-action"
 import type { GuideRow } from "@/lib/guias/queries"
 import {
   GUIDE_LINK_ICONS,
@@ -76,6 +78,7 @@ function toIcon(value: string): GuideLinkIcon {
 
 export function AdminGuidesPanel({ initialGuides }: Props) {
   const t = useTranslations("Panel.guides")
+  const tPage = useTranslations("ErrorPage")
   const router = useRouter()
   const [guides, setGuides] = useState<GuideRow[]>(initialGuides)
   const [createOpen, setCreateOpen] = useState(false)
@@ -94,11 +97,11 @@ export function AdminGuidesPanel({ initialGuides }: Props) {
     setGuides(next)
     setIsReordering(true)
 
-    const result = await reorderGuidesAction(next.map((g) => g.id))
+    const result = await runAction(() => reorderGuidesAction(next.map((g) => g.id)))
     setIsReordering(false)
     if (!result.ok) {
       setGuides(previous)
-      toast.error(t(`errors.${result.error}`))
+      toast.error(result.error === "connection" ? tPage("connection") : t(`errors.${result.error}`))
       return
     }
     router.refresh()
@@ -270,6 +273,7 @@ function GuideFormDialog({
   onSaved: () => void
 }) {
   const t = useTranslations("Panel.guides")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [logoUrl, setLogoUrl] = useState(guide?.logoUrl ?? "")
@@ -348,12 +352,12 @@ function GuideFormDialog({
     }
 
     startTransition(async () => {
-      const result = guide
-        ? await updateGuideAction(guide.id, input)
-        : await createGuideAction(input)
+      const result = await runAction<GuideSimpleResult>(() =>
+        guide ? updateGuideAction(guide.id, input) : createGuideAction(input),
+      )
 
       if (!result.ok) {
-        setError(t(`errors.${result.error}`))
+        setError(result.error === "connection" ? tPage("connection") : t(`errors.${result.error}`))
         return
       }
       toast.success(guide ? t("updateSuccess") : t("createSuccess"))
@@ -542,15 +546,16 @@ function DeleteGuideDialog({
   onDeleted: () => void
 }) {
   const t = useTranslations("Panel.guides")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function handleDelete() {
     setError(null)
     startTransition(async () => {
-      const result = await deleteGuideAction(guide.id)
+      const result = await runAction(() => deleteGuideAction(guide.id))
       if (!result.ok) {
-        setError(t(`errors.${result.error}`))
+        setError(result.error === "connection" ? tPage("connection") : t(`errors.${result.error}`))
         return
       }
       toast.success(t("deleteSuccess"))

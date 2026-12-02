@@ -82,11 +82,11 @@ export function UrgencyLevelField({ value, onChange, error }: UrgencyProps) {
 
   return (
     <div className="space-y-1.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-      <Label>
+      <Label htmlFor="postUrgency">
         {t("urgencyLabel")} <span className="text-destructive">*</span>
       </Label>
       <Select value={value} onValueChange={(v) => onChange(v as UrgencyLevel)}>
-        <SelectTrigger>
+        <SelectTrigger id="postUrgency">
           <SelectValue placeholder={t("urgencyPlaceholder")} />
         </SelectTrigger>
         <SelectContent>

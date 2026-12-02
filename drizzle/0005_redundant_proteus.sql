@@ -87,7 +87,7 @@ CREATE TABLE "reservation" (
 	"created_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "site_announcement" (
+CREATE TABLE IF NOT EXISTS "site_announcement" (
 	"id" text PRIMARY KEY NOT NULL,
 	"enabled" boolean DEFAULT false NOT NULL,
 	"title_es" text DEFAULT '' NOT NULL,
@@ -110,7 +110,7 @@ CREATE TABLE "site_announcement" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "site_settings" (
+CREATE TABLE IF NOT EXISTS "site_settings" (
 	"id" text PRIMARY KEY NOT NULL,
 	"maintenance_mode" boolean DEFAULT false NOT NULL,
 	"hide_escalada" boolean DEFAULT false NOT NULL,
@@ -124,5 +124,6 @@ CREATE TABLE "site_settings" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "hide_reservas" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "user" ADD COLUMN "banned" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "chat_message" ADD CONSTRAINT "chat_message_session_id_chat_session_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."chat_session"("id") ON DELETE cascade ON UPDATE no action;

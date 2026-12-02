@@ -12,6 +12,7 @@ import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
+import { boundedArray } from "@/lib/validation"
 import { isValidModeration, postIdSchema, type PostStatus } from "@/lib/posts/shared"
 import {
   communityActivitySchema,
@@ -30,7 +31,7 @@ const submitSchema = z
     locationText: z.string().trim().max(200).default(""),
     level: experienceLevelSchema.optional().nullable(),
     gradeDetail: z.string().trim().max(100).optional().nullable(),
-    logisticsTags: z.array(z.string().trim().max(60)).max(20).default([]),
+    logisticsTags: boundedArray(z.string().trim().max(60), 20).default([]),
     maxParticipants: z.number().int().min(1).max(50).optional().nullable(),
     notes: z.string().trim().max(2000).optional().nullable(),
     locale: z.enum(["es", "en"]).optional(),

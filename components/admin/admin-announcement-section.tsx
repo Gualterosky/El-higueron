@@ -24,6 +24,7 @@ import {
   setAnnouncementEnabledAction,
   uploadAnnouncementImageAction,
 } from "@/lib/announcement/actions"
+import { runAction } from "@/lib/client/run-action"
 import { bogotaInputToIso, isoToBogotaInput } from "@/lib/date"
 import { MAX_IMAGE_BYTES } from "@/lib/storage/image-limits"
 import {
@@ -79,7 +80,7 @@ export function AdminAnnouncementSection({
     update("enabled", checked)
 
     startToggling(async () => {
-      const result = await setAnnouncementEnabledAction(checked)
+      const result = await runAction(() => setAnnouncementEnabledAction(checked))
       if (!result.ok) {
         update("enabled", previous)
         setStatus("error")
@@ -91,7 +92,7 @@ export function AdminAnnouncementSection({
 
   function onSave() {
     startSaving(async () => {
-      const result = await saveAnnouncementAction(config)
+      const result = await runAction(() => saveAnnouncementAction(config))
       if (!result.ok) {
         setStatus("error")
         return

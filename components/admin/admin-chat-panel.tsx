@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, MessageSquare, Shrub } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 import { formatDateTime, formatTime } from "@/lib/format-date"
 import { getChatMessagesAction } from "@/lib/chat/chat-actions"
 import type { ChatMessage, ChatSession } from "@/lib/db/schema"
@@ -15,6 +16,7 @@ type SessionWithCount = ChatSession & { messageCount: number }
 function SessionRow({ session }: { session: SessionWithCount }) {
   const locale = useLocale()
   const t = useTranslations("Panel.chatbot")
+  const tPage = useTranslations("ErrorPage")
   const [expanded, setExpanded] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -22,9 +24,14 @@ function SessionRow({ session }: { session: SessionWithCount }) {
   async function handleToggle() {
     if (!expanded && messages === null) {
       setLoading(true)
-      const msgs = await getChatMessagesAction(session.id)
-      setMessages(msgs)
-      setLoading(false)
+      try {
+        setMessages(await getChatMessagesAction(session.id))
+      } catch {
+        toast.error(tPage("connection"))
+        return
+      } finally {
+        setLoading(false)
+      }
     }
     setExpanded((v) => !v)
   }
@@ -125,6 +132,7 @@ function SessionRow({ session }: { session: SessionWithCount }) {
 
 export function AdminChatPanel({ initialSessions }: { initialSessions: SessionWithCount[] }) {
   const t = useTranslations("Panel.chatbot")
+  const tPage = useTranslations("ErrorPage")
 
   return (
     <div className="space-y-6">

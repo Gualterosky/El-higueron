@@ -1,6 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { useTranslations } from "next-intl"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { WhatsAppButton } from "@/components/whatsapp-button"
@@ -43,6 +44,7 @@ export function LayoutShell({
   announcement?: AnnouncementPayload | null
 }) {
   const pathname = usePathname()
+  const t = useTranslations("Nav")
 
   if (maintenanceMode && !isMaintenanceAllowed(pathname)) {
     return <MaintenanceScreen />
@@ -61,11 +63,19 @@ export function LayoutShell({
 
   return (
     <>
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-forest focus:px-4 focus:py-2 focus:text-white"
+      >
+        {t("aria.skipToContent")}
+      </a>
       <Navbar hiddenSections={hiddenSections} />
-      <main className="flex-1">{children}</main>
+      <main id="contenido" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <Footer hiddenSections={hiddenSections} />
-      <WhatsAppButton />
-      <ChatBot />
+      <aside aria-label={t("aria.quickHelp")}>
+        <WhatsAppButton />
+        <ChatBot />
+      </aside>
       <AnnouncementModal announcement={announcement} />
       <ExternalConsentBanner />
     </>

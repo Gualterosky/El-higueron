@@ -11,6 +11,8 @@ const r2Hostname = process.env.R2_PUBLIC_URL
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Do not tell visitors which software the site uses.
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       // Next corta en 1 MB por defecto y las fotos de los paneles admiten 4 MB
@@ -44,6 +46,12 @@ const nextConfig = {
       {
         key: 'Referrer-Policy',
         value: 'strict-origin-when-cross-origin',
+      },
+      {
+        // Only rules that cannot break the site. A full script policy needs its own
+        // project: see system_architecture.md section 24.
+        key: 'Content-Security-Policy',
+        value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
       },
       {
         key: 'Permissions-Policy',

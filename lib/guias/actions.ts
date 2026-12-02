@@ -10,6 +10,7 @@ import { guide, guideLink } from "@/lib/db/schema"
 import { getModeratorSession } from "@/lib/auth/guards"
 import { uploadImageFromForm, type UploadImageResult } from "@/lib/storage/upload-image"
 import { deleteImageIfUnused } from "@/lib/storage/unused-images"
+import { boundedArray } from "@/lib/validation"
 import { GUIDE_LINK_ICONS, MAX_GUIDE_LINKS, normalizeGuideLinkUrl } from "@/lib/guias/types"
 
 /**
@@ -66,7 +67,7 @@ const guideSchema = z.object({
     .trim()
     .refine((value) => value.replace(/\D/g, "").length >= 6, "invalid_phone"),
   logoUrl: z.string().trim().max(500).optional().nullable(),
-  links: z.array(linkSchema).max(MAX_GUIDE_LINKS).default([]),
+  links: boundedArray(linkSchema, MAX_GUIDE_LINKS).default([]),
 })
 
 export type GuideInput = z.infer<typeof guideSchema>
@@ -188,7 +189,7 @@ export async function deleteGuideAction(id: string): Promise<GuideSimpleResult> 
 export async function reorderGuidesAction(orderedIds: string[]): Promise<GuideSimpleResult> {
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
-  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0 || orderedIds.length > 500) {
     return { ok: false, error: "validation" }
   }
   const ids = orderedIds.map((value) => String(value))

@@ -8,6 +8,7 @@ import {
   Newspaper,
   Package,
   PanelsTopLeft,
+  ShieldAlert,
   Star,
   Users,
   Users2,
@@ -48,6 +49,7 @@ export const ADMIN_NAV_GROUPS = [
     items: [
       { href: "/admin/contenido", labelKey: "content", icon: PanelsTopLeft },
       { href: "/admin/chatbot", labelKey: "chatbot", icon: BotMessageSquare },
+      { href: "/admin/errores", labelKey: "errors", icon: ShieldAlert },
     ],
   },
 ] as const

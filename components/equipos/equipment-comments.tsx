@@ -4,13 +4,14 @@ import { getTranslations } from "next-intl/server"
 import { cn } from "@/lib/utils"
 import { getApprovedEquipmentPosts } from "@/lib/equipos/post-queries"
 import { getApprovedRepliesByPosts } from "@/lib/replies/reply-queries"
+import { withFeedFallback } from "@/components/posts/feed-fallback"
 import { PostRepliesSection } from "@/components/posts/post-reply-section"
 
 type Props = {
   locale: string
 }
 
-export async function EquipmentComments({ locale }: Props) {
+async function EquipmentCommentsContent({ locale }: Props) {
   noStore()
   const [posts, t] = await Promise.all([
     getApprovedEquipmentPosts(),
@@ -55,3 +56,5 @@ export async function EquipmentComments({ locale }: Props) {
     </div>
   )
 }
+
+export const EquipmentComments = withFeedFallback("equipos", EquipmentCommentsContent)

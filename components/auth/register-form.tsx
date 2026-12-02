@@ -8,7 +8,9 @@ import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { signIn } from "@/lib/auth-client"
+import { runAction } from "@/lib/client/run-action"
 import { registerWithEmailOrPhone } from "@/lib/auth/actions"
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import { homePathForRole, isRole } from "@/lib/auth/roles"
 import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
@@ -17,6 +19,7 @@ export function RegisterForm() {
   const t = useTranslations("Register")
   const tConsent = useTranslations("PrivacyConsent")
   const tRateLimit = useTranslations("RateLimit")
+  const tPage = useTranslations("ErrorPage")
   const locale = useLocale()
   const [error, setError] = useState<string | null>(null)
   const [privacyConsent, setPrivacyConsent] = useState(false)
@@ -47,20 +50,21 @@ export function RegisterForm() {
       return
     }
 
-    if (password.length < 8) {
+    if (password.length < MIN_PASSWORD_LENGTH) {
       setError(t("errors.tooShort"))
       return
     }
 
     startTransition(async () => {
-      const registerResult = await registerWithEmailOrPhone({
-        name,
-        identifier,
-        password,
-        privacyConsent,
-      })
+      const registerResult = await runAction(() =>
+        registerWithEmailOrPhone({ name, identifier, password, privacyConsent }),
+      )
 
       if (!registerResult.ok) {
+        if (registerResult.error === "connection") {
+          setError(tPage("connection"))
+          return
+        }
         if (registerResult.error === "rate_limited") {
           setError(tRateLimit("form"))
           return
@@ -69,13 +73,20 @@ export function RegisterForm() {
         return
       }
 
-      const signInResult =
-        registerResult.method === "email"
-          ? await signIn.email({ email: registerResult.identifier, password })
-          : await signIn.phoneNumber({ phoneNumber: registerResult.identifier, password })
+      // The account already exists here: if signing in fails, go to the login page
+      // instead of saying that the registration failed.
+      let signInResult
+      try {
+        signInResult =
+          registerResult.method === "email"
+            ? await signIn.email({ email: registerResult.identifier, password })
+            : await signIn.phoneNumber({ phoneNumber: registerResult.identifier, password })
+      } catch {
+        signInResult = null
+      }
 
-      if (signInResult.error || !signInResult.data?.user) {
-        setError(t("errors.failed"))
+      if (!signInResult || signInResult.error || !signInResult.data?.user) {
+        navigateAfterAuth("/login")
         return
       }
 

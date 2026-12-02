@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { reportClientError } from "@/lib/monitoring/client"
 import { ErrorNotice } from "@/components/error-notice"
 
 /** Also catches failures in the admin, staff and cuenta layouts. */
@@ -12,7 +13,7 @@ export default function LocaleError({
   unstable_retry: () => void
 }) {
   useEffect(() => {
-    console.error("[page]", error)
+    reportClientError(error, "page")
   }, [error])
 
   return <ErrorNotice onRetry={unstable_retry} />

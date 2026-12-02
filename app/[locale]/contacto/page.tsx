@@ -178,15 +178,15 @@ export default async function ContactoPage({ params }: Props) {
                 </dt>
                 <dd className="mt-1 font-semibold text-foreground">
                   {LEGAL_INFO.rnt}
-                </dd>
                 <a
                   href={LEGAL_INFO.rntVerificationUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-block text-sm text-forest underline underline-offset-2 transition-colors hover:text-forest/80"
+                  className="mt-1 block text-sm font-normal text-forest underline underline-offset-2 transition-colors hover:text-forest/80"
                 >
                   {t("legal.rntVerify")}
                 </a>
+                </dd>
               </div>
             </dl>
           </div>

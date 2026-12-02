@@ -194,7 +194,10 @@ export function Navbar({
         <div className="flex items-center gap-2 lg:hidden">
           <LanguageSwitcher />
           <button
+            type="button"
             className="rounded-md p-2"
+            aria-expanded={isOpen}
+            aria-controls="menu-movil"
             onClick={() => setIsOpen(!isOpen)}
             aria-label={isOpen ? t("aria.closeMenu") : t("aria.openMenu")}
           >
@@ -208,7 +211,7 @@ export function Navbar({
       </nav>
 
       {isOpen && (
-        <div className="border-t border-border/40 bg-background lg:hidden">
+        <div id="menu-movil" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border/40 bg-background lg:hidden">
           <div className="container mx-auto flex flex-col gap-1 px-4 py-4">
             {visibleLinks.map((link) => (
               <Link

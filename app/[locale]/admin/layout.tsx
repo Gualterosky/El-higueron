@@ -37,6 +37,7 @@ export default async function AdminLayout({ children, params }: Props) {
       wallLog: t("nav.wallLog"),
       content: t("nav.content"),
       chatbot: t("nav.chatbot"),
+      errors: t("nav.errors"),
     },
   }
 

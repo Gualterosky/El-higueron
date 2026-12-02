@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
-import { KeyRound, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { Copy, KeyRound, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -57,6 +57,8 @@ import {
   type UserRow,
   type CreateUserInput,
 } from "@/lib/auth/user-actions"
+import { runAction } from "@/lib/client/run-action"
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import type { Role } from "@/lib/auth/roles"
 
 type Props = {
@@ -258,6 +260,7 @@ function CreateUserDialog({
   onCreated: (user: UserRow) => void
 }) {
   const t = useTranslations("Panel.users")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [role, setRole] = useState<Role>("visitante")
@@ -286,10 +289,15 @@ function CreateUserDialog({
     const input: CreateUserInput = { name, email, password, role, mustChangePassword }
 
     startTransition(async () => {
-      const result = await createUserAction(input)
+      const result = await runAction(() => createUserAction(input))
       if (!result.ok) {
-        const errKey = (result as { ok: false; error: string }).error
-        setError(t(`createDialog.errors.${errKey}` as Parameters<typeof t>[0]) ?? t("createDialog.errors.create_failed"))
+        setError(
+          result.error === "connection"
+            ? tPage("connection")
+            : t.has(`createDialog.errors.${result.error}`)
+              ? t(`createDialog.errors.${result.error}`)
+              : t("createDialog.errors.create_failed"),
+        )
         return
       }
       onCreated(result.data)
@@ -337,7 +345,7 @@ function CreateUserDialog({
               type="password"
               autoComplete="new-password"
               required
-              minLength={7}
+              minLength={MIN_PASSWORD_LENGTH}
               className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
             />
           </div>
@@ -411,6 +419,7 @@ function EditUserDialog({
   onUpdated: (user: UserRow) => void
 }) {
   const t = useTranslations("Panel.users")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [role, setRole] = useState<Role>(targetUser.role)
@@ -428,10 +437,15 @@ function EditUserDialog({
     setError(null)
 
     startTransition(async () => {
-      const result = await updateUserAction({ id: targetUser.id, role, banned })
+      const result = await runAction(() => updateUserAction({ id: targetUser.id, role, banned }))
       if (!result.ok) {
-        const errKey = (result as { ok: false; error: string }).error
-        setError(t(`editDialog.errors.${errKey}` as Parameters<typeof t>[0]) ?? t("editDialog.errors.update_failed"))
+        setError(
+          result.error === "connection"
+            ? tPage("connection")
+            : t.has(`editDialog.errors.${result.error}`)
+              ? t(`editDialog.errors.${result.error}`)
+              : t("editDialog.errors.update_failed"),
+        )
         return
       }
       onUpdated({ ...targetUser, role, banned })
@@ -524,21 +538,65 @@ function ResetPasswordDialog({
   onReset: () => void
 }) {
   const t = useTranslations("Panel.users")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function handleReset() {
     setError(null)
     startTransition(async () => {
-      const result = await resetUserPasswordAction(targetUser.id)
+      const result = await runAction(() => resetUserPasswordAction(targetUser.id))
       if (!result.ok) {
-        const errKey = (result as { ok: false; error: string }).error
-        setError(t(`resetDialog.errors.${errKey}` as Parameters<typeof t>[0]) ?? t("resetDialog.errors.reset_failed"))
+        setError(
+          result.error === "connection"
+            ? tPage("connection")
+            : t.has(`resetDialog.errors.${result.error}`)
+              ? t(`resetDialog.errors.${result.error}`)
+              : t("resetDialog.errors.reset_failed"),
+        )
         return
       }
-      toast.success(t("resetDialog.successToast"))
-      onReset()
+      setTemporaryPassword(result.data.temporaryPassword)
     })
+  }
+
+  async function copyPassword() {
+    if (!temporaryPassword) return
+    try {
+      await navigator.clipboard.writeText(temporaryPassword)
+      toast.success(t("resetDialog.copied"))
+    } catch {
+      toast.error(t("resetDialog.copyFailed"))
+    }
+  }
+
+  // Shown once, and only closed with its button: it cannot be seen again.
+  if (temporaryPassword) {
+    return (
+      <AlertDialog open={open}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("resetDialog.doneTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("resetDialog.doneDescription", { name: targetUser.name })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <code className="block select-all break-all rounded-lg border border-border bg-beige/50 px-4 py-3 text-center font-mono text-lg text-forest">
+            {temporaryPassword}
+          </code>
+          <AlertDialogFooter>
+            <Button type="button" variant="outline" onClick={copyPassword}>
+              <Copy className="h-4 w-4" />
+              {t("resetDialog.copy")}
+            </Button>
+            <AlertDialogAction onClick={onReset} className="bg-forest text-white hover:bg-forest/90">
+              {t("resetDialog.done")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    )
   }
 
   return (
@@ -592,16 +650,22 @@ function DeleteUserDialog({
   onDeleted: (id: string) => void
 }) {
   const t = useTranslations("Panel.users")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function handleDelete() {
     setError(null)
     startTransition(async () => {
-      const result = await deleteUserAction(targetUser.id)
+      const result = await runAction(() => deleteUserAction(targetUser.id))
       if (!result.ok) {
-        const errKey = (result as { ok: false; error: string }).error
-        setError(t(`deleteDialog.errors.${errKey}` as Parameters<typeof t>[0]) ?? t("deleteDialog.errors.delete_failed"))
+        setError(
+          result.error === "connection"
+            ? tPage("connection")
+            : t.has(`deleteDialog.errors.${result.error}`)
+              ? t(`deleteDialog.errors.${result.error}`)
+              : t("deleteDialog.errors.delete_failed"),
+        )
         return
       }
       onDeleted(targetUser.id)

@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { usePanelAction } from "@/hooks/use-panel-action"
 import { formatDate } from "@/lib/format-date"
 import { deleteContactAction } from "@/lib/contacts/actions"
 import { formatPhoneDisplay } from "@/lib/contacts/normalize"
@@ -27,11 +28,12 @@ export function AdminContactsPanel({ contacts }: Props) {
   const t = useTranslations("Contacts")
   const [items, setItems] = useState<AdminContact[]>(contacts)
   const [isPending, startTransition] = useTransition()
+  const run = usePanelAction()
 
   function handleDelete(id: string) {
-    if (!confirm("¿Eliminar este contacto? Los envíos vinculados se desvincularán, no se borrarán.")) return
+    if (!confirm(t("confirmDelete"))) return
     startTransition(async () => {
-      const result = await deleteContactAction(id)
+      const result = await run(() => deleteContactAction(id))
       if (result.ok) {
         setItems((prev) => prev.filter((c) => c.id !== id))
       }
@@ -89,6 +91,7 @@ export function AdminContactsPanel({ contacts }: Props) {
                       disabled={isPending}
                       onClick={() => handleDelete(c.id)}
                       title={t("anonymize")}
+                      aria-label={t("anonymize")}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { pastOrTodayDateSchema } from "@/lib/date"
+import { boundedArray } from "@/lib/validation"
 
 /**
  * Validation primitives shared by the three post flows (muro, camping, boulder)
@@ -104,9 +105,10 @@ function isOwnMediaUrl(value: string): boolean {
 }
 
 /** Cloudinary URLs produced by MediaUploader: max 3 images + 1 video. */
-export const mediaUrlsSchema = z
-  .array(z.string().trim().max(500).refine(isOwnMediaUrl, "invalid_media_url"))
-  .max(4)
+export const mediaUrlsSchema = boundedArray(
+  z.string().trim().max(500).refine(isOwnMediaUrl, "invalid_media_url"),
+  4,
+)
   .optional()
   .nullable()
 

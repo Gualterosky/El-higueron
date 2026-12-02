@@ -7,10 +7,11 @@ import {
   isCommunityActivity,
   isExperienceLevel,
 } from "@/lib/comunidad/shared"
+import { withFeedFallback } from "@/components/posts/feed-fallback"
 import { PostRepliesSection } from "@/components/posts/post-reply-section"
 import { CommunityFeed, type CommunityFeedPost } from "@/components/comunidad/community-feed"
 
-export async function CommunityFeedSection() {
+async function CommunityFeedSectionContent() {
   noStore()
   const posts = await getApprovedCommunityPosts()
 
@@ -48,3 +49,5 @@ export async function CommunityFeedSection() {
 
   return <CommunityFeed posts={feedPosts} />
 }
+
+export const CommunityFeedSection = withFeedFallback("comunidad", CommunityFeedSectionContent)

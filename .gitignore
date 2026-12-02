@@ -34,3 +34,6 @@ Run server.bat
 # para bajar el estado actual de R2 y `pnpm media:sync` para subir tus
 # cambios locales (agregar/editar/borrar). Ver system_architecture.md sección 15.
 /public/media/
+
+# Copias de seguridad de la base de datos (pnpm db:backup): tienen datos privados.
+/backups/

@@ -30,7 +30,7 @@ Follow the existing shadcn configuration: `new-york` style, Radix primitives, Ta
 
 ## Testing Guidelines
 
-No dedicated test framework is currently configured. For now, validate changes with `pnpm lint` and `pnpm build`. When adding tests, place them near the code they cover using clear names such as `component-name.test.tsx` or add an explicit test directory only if a broader test setup is introduced.
+Validate changes with `pnpm lint`, `pnpm check:i18n`, `pnpm test` and `pnpm build`. Tests use Node's runner through `tsx` and a Postgres in memory (`tests/helpers/`); they never touch Neon. Always run `pnpm test` after upgrading `better-auth`, `drizzle-orm` or `next`: some breakages are invisible to `tsc` and the build. When adding tests, place them near the code they cover using clear names such as `component-name.test.tsx` or add an explicit test directory only if a broader test setup is introduced.
 
 ## Commit & Pull Request Guidelines
 

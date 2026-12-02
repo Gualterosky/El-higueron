@@ -16,6 +16,7 @@ export function LoginForm() {
   const t = useTranslations("Login")
   const locale = useLocale()
   const tRateLimit = useTranslations("RateLimit")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -34,26 +35,34 @@ export function LoginForm() {
     const contact = normalizeContact(identifier)
 
     startTransition(async () => {
-      let result
-      if (contact?.kind === "email") {
-        result = await signIn.email({
-          email: contact.value,
-          password,
-        })
-      } else if (contact?.kind === "phone") {
-        result = await signIn.phoneNumber({
-          phoneNumber: contact.value,
-          password,
-        })
-      } else {
+      if (!contact) {
         setError(t("errors.invalid"))
+        return
+      }
+
+      let result
+      try {
+        result =
+          contact.kind === "email"
+            ? await signIn.email({ email: contact.value, password })
+            : await signIn.phoneNumber({ phoneNumber: contact.value, password })
+      } catch {
+        setError(tPage("connection"))
         return
       }
 
       const { data, error: signInError } = result
 
       if (signInError || !data?.user) {
-        setError(signInError?.status === 429 ? tRateLimit("login") : t("errors.invalid"))
+        // Only 4xx means that the data was wrong; with a server failure it may be right.
+        const status = signInError?.status ?? 0
+        setError(
+          status === 429
+            ? tRateLimit("login")
+            : status >= 400 && status < 500
+              ? t("errors.invalid")
+              : tPage("connection"),
+        )
         return
       }
 

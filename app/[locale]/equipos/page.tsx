@@ -1,5 +1,6 @@
 import Image from "next/image"
 import { Wrench, MessageCircle } from "lucide-react"
+import { unstable_rethrow } from "next/navigation"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
@@ -43,20 +44,35 @@ function compareSizesDesc(a: string, b: string): number {
   return b.localeCompare(a)
 }
 
+/** null when the database fails: saying "0 available" would be false. */
+async function loadInventory() {
+  try {
+    const [priceRanges, availableItems] = await Promise.all([
+      getEquipmentCategoryPriceRanges(),
+      getAvailableEquipmentItems(),
+    ])
+    return { priceRanges, availableItems }
+  } catch (error) {
+    unstable_rethrow(error)
+    console.error("[equipos] the inventory could not be loaded:", error)
+    return null
+  }
+}
+
 export default async function EquiposPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await assertSectionVisible("equipos", locale)
-  const [t, priceRanges, availableItems] = await Promise.all([
+  const [t, tError, inventory] = await Promise.all([
     getTranslations("Equipos"),
-    getEquipmentCategoryPriceRanges(),
-    getAvailableEquipmentItems(),
+    getTranslations("ErrorPage"),
+    loadInventory(),
   ])
 
   const importantNotes = t.raw("notes.items") as string[]
 
   const availableByCategory = new Map<string, AvailableEquipmentItem[]>()
-  for (const item of availableItems) {
+  for (const item of inventory?.availableItems ?? []) {
     const list = availableByCategory.get(item.category) ?? []
     list.push(item)
     availableByCategory.set(item.category, list)
@@ -120,10 +136,15 @@ export default async function EquiposPage({ params }: Props) {
             </p>
           </div>
           
+          {inventory === null ? (
+            <p role="status" className="text-center text-muted-foreground">
+              {tError("inventoryUnavailable")}
+            </p>
+          ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {PUBLIC_EQUIPMENT_CATEGORIES.map((category) => {
               const items = availableByCategory.get(category) ?? []
-              const priceRange = priceRanges.get(category)
+              const priceRange = inventory.priceRanges.get(category)
               const isSized = category === "gatos" || category === "botas"
 
               let sizes: EquipmentCardSize[] | undefined
@@ -179,6 +200,7 @@ export default async function EquiposPage({ params }: Props) {
               )
             })}
           </div>
+          )}
         </div>
       </section>
 

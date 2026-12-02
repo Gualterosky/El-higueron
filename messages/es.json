@@ -2,7 +2,16 @@
   "ErrorPage": {
     "title": "No pudimos cargar esta página",
     "body": "Puede ser una falla corta de conexión. Espera unos segundos y vuelve a intentarlo.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "connection": "No se pudo conectar con el servidor. Revisa tu internet y vuelve a intentarlo.",
+    "actionFailed": "No se pudo hacer el cambio. Intenta de nuevo.",
+    "feedUnavailable": "No pudimos cargar las publicaciones. Recarga la página en unos minutos.",
+    "inventoryUnavailable": "No pudimos cargar los equipos disponibles. Recarga la página en unos minutos o escríbenos por WhatsApp."
+  },
+  "NotFoundPage": {
+    "title": "Esta página no existe",
+    "body": "Puede que el enlace esté mal escrito o que la página se haya movido.",
+    "home": "Ir al inicio"
   },
   "RateLimit": {
     "form": "Recibimos demasiados envíos en poco tiempo. Espera un rato y vuelve a intentarlo, o escríbenos por WhatsApp.",
@@ -47,7 +56,9 @@
     "aria": {
       "userMenu": "Menú de usuario",
       "openMenu": "Abrir menú",
-      "closeMenu": "Cerrar menú"
+      "closeMenu": "Cerrar menú",
+      "skipToContent": "Saltar al contenido",
+      "quickHelp": "Ayuda rápida"
     }
   },
   "Footer": {
@@ -1358,7 +1369,8 @@
     "question": {
       "label": "Pregunta / Duda",
       "description": "Haz una pregunta sobre la zona o la ruta para que la comunidad te ayude a resolverla."
-    }
+    },
+    "removeOption": "Quitar {option}"
   },
   "Evento": {
     "empty": {
@@ -1638,7 +1650,8 @@
       "comunidad": "Comunidad",
       "guides": "Guías",
       "wallLog": "Bitácora Muro",
-      "chatbot": "Chatbot"
+      "chatbot": "Chatbot",
+      "errors": "Errores"
     },
     "adminNav": {
       "dashboard": "Inicio del panel",
@@ -1705,6 +1718,10 @@
         "chatbot": {
           "title": "Conversaciones del chatbot",
           "description": "Consulta las preguntas y respuestas del asistente Mr. Gaque."
+        },
+        "errors": {
+          "title": "Errores del sitio",
+          "description": "Revisa las fallas inesperadas y márcalas como resueltas."
         }
       }
     },
@@ -1771,12 +1788,16 @@
       },
       "resetDialog": {
         "title": "Restablecer contraseña",
-        "description": "Se asignará la contraseña por defecto a {name} según su rol. Al iniciar sesión se le pedirá que la cambie.",
+        "description": "Se creará una contraseña temporal para {name} y se cerrarán sus sesiones. Al ingresar se le pedirá cambiarla.",
         "cancel": "Cancelar",
         "confirm": "Restablecer",
-        "successToast": "Contraseña restablecida. El usuario deberá cambiarla al iniciar sesión.",
+        "doneTitle": "Contraseña temporal creada",
+        "doneDescription": "Entrégala a {name} por un medio privado. No se volverá a mostrar.",
+        "copy": "Copiar",
+        "copied": "Contraseña copiada.",
+        "copyFailed": "No se pudo copiar. Selecciónala y cópiala a mano.",
+        "done": "Ya la guardé",
         "errors": {
-          "no_default_password": "No hay contraseña por defecto configurada en el servidor.",
           "reset_failed": "No se pudo restablecer la contraseña. Intenta de nuevo."
         }
       },
@@ -1799,7 +1820,13 @@
       "bookedWithoutCapacity": "{booked} ocupadas · sin aforo",
       "nightCount": "{booked}/{capacity} · {remaining} libres",
       "filterStatus": "Estado",
-      "filters": { "all": "Todas", "pending": "Pendientes", "upcoming": "Próximas", "confirmed": "Confirmadas", "cancelled": "Canceladas" },
+      "filters": {
+        "all": "Todas",
+        "pending": "Pendientes",
+        "upcoming": "Próximas",
+        "confirmed": "Confirmadas",
+        "cancelled": "Canceladas"
+      },
       "search": "Buscar",
       "searchPlaceholder": "Nombre, contacto o ID",
       "filter": "Filtrar",
@@ -2511,6 +2538,25 @@
         "title": "Gestión de contenido",
         "description": "Próximamente podrás activar o desactivar secciones del sitio y el modo mantenimiento."
       }
+    },
+    "errors": {
+      "title": "Errores del sitio",
+      "description": "Fallas inesperadas de los últimos 30 días. No guardan correos, teléfonos ni contraseñas.",
+      "empty": "No hay errores registrados.",
+      "notReady": "Falta crear la tabla de errores en la base de datos (migración 0025). Mientras tanto, los errores solo quedan en los registros del servidor.",
+      "open": "Sin resolver",
+      "resolved": "Resuelto",
+      "resolve": "Marcar resuelto",
+      "deleteResolved": "Borrar resueltos",
+      "details": "Detalle técnico",
+      "seen": "{count, plural, one {# vez} other {# veces}}. Primera: {first}. Última: {last}.",
+      "path": "Página: {path}",
+      "actionFailed": "No se pudo guardar el cambio. Intenta de nuevo.",
+      "sources": {
+        "server": "Servidor",
+        "request": "Página o formulario",
+        "client": "Navegador"
+      }
     }
   },
   "Cuenta": {
@@ -2977,7 +3023,8 @@
     "noAccount": "No",
     "merge": "Fusionar",
     "anonymize": "Anonimizar",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "confirmDelete": "¿Eliminar este contacto? Sus envíos se conservan, pero dejan de estar unidos a él."
   },
   "Legal": {
     "badge": "RNT {rnt}",
@@ -3029,7 +3076,8 @@
         "terms": "Términos y condiciones",
         "cookies": "Política de cookies",
         "refunds": "Cancelaciones y reembolsos"
-      }
+      },
+      "pageNavigation": "Otros documentos legales"
     },
     "privacy": {
       "title": "Política de privacidad",
@@ -3114,11 +3162,26 @@
         }
       ],
       "sources": [
-        { "label": "Ley 1581 de 2012 — protección de datos personales", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
-        { "label": "Decreto 1377 de 2013 — autorización y políticas de tratamiento", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
-        { "label": "SIC — tratamiento de datos a través de cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
-        { "label": "OpenAI — controles y conservación de datos de la API", "url": "https://developers.openai.com/api/docs/guides/your-data" },
-        { "label": "Vercel — privacidad de Web Analytics", "url": "https://vercel.com/docs/analytics/privacy-policy" }
+        {
+          "label": "Ley 1581 de 2012 — protección de datos personales",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981"
+        },
+        {
+          "label": "Decreto 1377 de 2013 — autorización y políticas de tratamiento",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646"
+        },
+        {
+          "label": "SIC — tratamiento de datos a través de cookies",
+          "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html"
+        },
+        {
+          "label": "OpenAI — controles y conservación de datos de la API",
+          "url": "https://developers.openai.com/api/docs/guides/your-data"
+        },
+        {
+          "label": "Vercel — privacidad de Web Analytics",
+          "url": "https://vercel.com/docs/analytics/privacy-policy"
+        }
       ]
     },
     "terms": {
@@ -3163,10 +3226,22 @@
         }
       ],
       "sources": [
-        { "label": "Ley 1480 de 2011 — Estatuto del Consumidor", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
-        { "label": "Ley 300 de 1996 — turismo y derechos de los usuarios", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
-        { "label": "Ley 2068 de 2020 — contrato de hospedaje", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=172558" },
-        { "label": "Ley 679 de 2001 — protección de menores", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18309" }
+        {
+          "label": "Ley 1480 de 2011 — Estatuto del Consumidor",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306"
+        },
+        {
+          "label": "Ley 300 de 1996 — turismo y derechos de los usuarios",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634"
+        },
+        {
+          "label": "Ley 2068 de 2020 — contrato de hospedaje",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=172558"
+        },
+        {
+          "label": "Ley 679 de 2001 — protección de menores",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18309"
+        }
       ]
     },
     "cookies": {
@@ -3209,11 +3284,26 @@
         }
       ],
       "sources": [
-        { "label": "Ley 1581 de 2012 — protección de datos personales", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
-        { "label": "Decreto 1377 de 2013 — autorización y políticas de tratamiento", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
-        { "label": "SIC — tratamiento de datos a través de cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
-        { "label": "SIC — guía oficial de protección de datos personales", "url": "https://sedeelectronica.sic.gov.co/sites/default/files/boletin-juridico/boletin/docs/Guia%20de%20datos%202023.pdf" },
-        { "label": "Vercel — privacidad de Web Analytics", "url": "https://vercel.com/docs/analytics/privacy-policy" }
+        {
+          "label": "Ley 1581 de 2012 — protección de datos personales",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981"
+        },
+        {
+          "label": "Decreto 1377 de 2013 — autorización y políticas de tratamiento",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646"
+        },
+        {
+          "label": "SIC — tratamiento de datos a través de cookies",
+          "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html"
+        },
+        {
+          "label": "SIC — guía oficial de protección de datos personales",
+          "url": "https://sedeelectronica.sic.gov.co/sites/default/files/boletin-juridico/boletin/docs/Guia%20de%20datos%202023.pdf"
+        },
+        {
+          "label": "Vercel — privacidad de Web Analytics",
+          "url": "https://vercel.com/docs/analytics/privacy-policy"
+        }
       ]
     },
     "refunds": {
@@ -3259,10 +3349,22 @@
         }
       ],
       "sources": [
-        { "label": "Ley 300 de 1996 — artículos 63 a 65 (Cancillería)", "url": "https://www.cancilleria.gov.co/normograma/compilacion/docs/ley_0300_1996.htm" },
-        { "label": "Ley 1480 de 2011 — retracto y protección al consumidor", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
-        { "label": "Ley 2439 de 2024 — devoluciones en comercio electrónico", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" },
-        { "label": "Sentencia C-192 de 2026 — plazo de devolución por retracto", "url": "https://www.corteconstitucional.gov.co/relatoria/2026/C-192-26.htm" }
+        {
+          "label": "Ley 300 de 1996 — artículos 63 a 65 (Cancillería)",
+          "url": "https://www.cancilleria.gov.co/normograma/compilacion/docs/ley_0300_1996.htm"
+        },
+        {
+          "label": "Ley 1480 de 2011 — retracto y protección al consumidor",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306"
+        },
+        {
+          "label": "Ley 2439 de 2024 — devoluciones en comercio electrónico",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116"
+        },
+        {
+          "label": "Sentencia C-192 de 2026 — plazo de devolución por retracto",
+          "url": "https://www.corteconstitucional.gov.co/relatoria/2026/C-192-26.htm"
+        }
       ]
     }
   }

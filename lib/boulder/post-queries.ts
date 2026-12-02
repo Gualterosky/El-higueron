@@ -1,10 +1,13 @@
-import { and, desc, eq, ne, or, sql } from "drizzle-orm"
+import { and, desc, eq, getTableColumns, ne, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { boulderPost } from "@/lib/db/schema"
 
+/** Every column except the author's contact: it must never reach a public page. */
+const { contactInfo: _contactInfo, contactId: _contactId, ...publicBoulderColumns } = getTableColumns(boulderPost)
+
 export async function getApprovedBoulderPosts() {
   return db
-    .select()
+    .select(publicBoulderColumns)
     .from(boulderPost)
     .where(ne(boulderPost.status, "hidden"))
     .orderBy(desc(boulderPost.createdAt))
@@ -28,7 +31,7 @@ function taggedWithBoulder(boulderId: string) {
 
 export async function getApprovedBoulderPostsByBoulderId(boulderId: string) {
   return db
-    .select()
+    .select(publicBoulderColumns)
     .from(boulderPost)
     .where(and(taggedWithBoulder(boulderId), ne(boulderPost.status, "hidden")))
     .orderBy(desc(boulderPost.createdAt))

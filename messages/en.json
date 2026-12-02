@@ -2,7 +2,16 @@
   "ErrorPage": {
     "title": "We couldn't load this page",
     "body": "This may be a short connection problem. Wait a few seconds and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "connection": "Could not connect to the server. Check your internet and try again.",
+    "actionFailed": "The change could not be made. Try again.",
+    "feedUnavailable": "We couldn't load the posts. Reload the page in a few minutes.",
+    "inventoryUnavailable": "We couldn't load the available gear. Reload the page in a few minutes or write to us on WhatsApp."
+  },
+  "NotFoundPage": {
+    "title": "This page does not exist",
+    "body": "The link may be misspelled or the page may have moved.",
+    "home": "Go to the home page"
   },
   "RateLimit": {
     "form": "We received too many submissions in a short time. Wait a while and try again, or write to us on WhatsApp.",
@@ -47,7 +56,9 @@
     "aria": {
       "userMenu": "User menu",
       "openMenu": "Open menu",
-      "closeMenu": "Close menu"
+      "closeMenu": "Close menu",
+      "skipToContent": "Skip to content",
+      "quickHelp": "Quick help"
     }
   },
   "Footer": {
@@ -1358,7 +1369,8 @@
     "question": {
       "label": "Question",
       "description": "Ask a question about the area or route so the community can help you solve it."
-    }
+    },
+    "removeOption": "Remove {option}"
   },
   "Evento": {
     "empty": {
@@ -1638,7 +1650,8 @@
       "comunidad": "Community",
       "guides": "Guides",
       "wallLog": "Wall Log",
-      "chatbot": "Chatbot"
+      "chatbot": "Chatbot",
+      "errors": "Errors"
     },
     "adminNav": {
       "dashboard": "Panel home",
@@ -1705,6 +1718,10 @@
         "chatbot": {
           "title": "Chatbot conversations",
           "description": "Browse the questions and answers from the Mr. Gaque assistant."
+        },
+        "errors": {
+          "title": "Site errors",
+          "description": "Review unexpected failures and mark them as solved."
         }
       }
     },
@@ -1771,12 +1788,16 @@
       },
       "resetDialog": {
         "title": "Reset password",
-        "description": "A default password will be assigned to {name} based on their role. They will be required to change it on their next login.",
+        "description": "A temporary password will be created for {name} and their sessions will be closed. They must change it when they sign in.",
         "cancel": "Cancel",
         "confirm": "Reset",
-        "successToast": "Password reset. The user must change it on their next login.",
+        "doneTitle": "Temporary password created",
+        "doneDescription": "Give it to {name} privately. It will not be shown again.",
+        "copy": "Copy",
+        "copied": "Password copied.",
+        "copyFailed": "Could not copy it. Select it and copy it by hand.",
+        "done": "I saved it",
         "errors": {
-          "no_default_password": "No default password is configured on the server.",
           "reset_failed": "Could not reset the password. Please try again."
         }
       },
@@ -1799,7 +1820,13 @@
       "bookedWithoutCapacity": "{booked} occupied · no limit set",
       "nightCount": "{booked}/{capacity} · {remaining} free",
       "filterStatus": "Status",
-      "filters": { "all": "All", "pending": "Pending", "upcoming": "Upcoming", "confirmed": "Confirmed", "cancelled": "Cancelled" },
+      "filters": {
+        "all": "All",
+        "pending": "Pending",
+        "upcoming": "Upcoming",
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled"
+      },
       "search": "Search",
       "searchPlaceholder": "Name, contact or ID",
       "filter": "Filter",
@@ -2511,6 +2538,25 @@
         "title": "Content management",
         "description": "Soon you will be able to enable or disable site sections and maintenance mode."
       }
+    },
+    "errors": {
+      "title": "Site errors",
+      "description": "Unexpected failures from the last 30 days. They do not store emails, phones or passwords.",
+      "empty": "There are no errors.",
+      "notReady": "The error table has not been created in the database yet (migration 0025). Meanwhile, errors only stay in the server logs.",
+      "open": "Open",
+      "resolved": "Solved",
+      "resolve": "Mark as solved",
+      "deleteResolved": "Delete solved",
+      "details": "Technical detail",
+      "seen": "{count, plural, one {# time} other {# times}}. First: {first}. Last: {last}.",
+      "path": "Page: {path}",
+      "actionFailed": "Could not save the change. Try again.",
+      "sources": {
+        "server": "Server",
+        "request": "Page or form",
+        "client": "Browser"
+      }
     }
   },
   "Cuenta": {
@@ -2977,7 +3023,8 @@
     "noAccount": "No",
     "merge": "Merge",
     "anonymize": "Anonymize",
-    "actions": "Actions"
+    "actions": "Actions",
+    "confirmDelete": "Delete this contact? Their submissions are kept, but no longer linked to them."
   },
   "Legal": {
     "badge": "RNT {rnt}",
@@ -3029,7 +3076,8 @@
         "terms": "Terms and Conditions",
         "cookies": "Cookie Policy",
         "refunds": "Cancellations and refunds"
-      }
+      },
+      "pageNavigation": "Other legal documents"
     },
     "privacy": {
       "title": "Privacy Policy",
@@ -3114,11 +3162,26 @@
         }
       ],
       "sources": [
-        { "label": "Law 1581 of 2012 — personal data protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
-        { "label": "Decree 1377 of 2013 — authorization and data policies", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
-        { "label": "SIC — processing personal data through cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
-        { "label": "OpenAI — API data controls and retention", "url": "https://developers.openai.com/api/docs/guides/your-data" },
-        { "label": "Vercel — Web Analytics privacy", "url": "https://vercel.com/docs/analytics/privacy-policy" }
+        {
+          "label": "Law 1581 of 2012 — personal data protection",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981"
+        },
+        {
+          "label": "Decree 1377 of 2013 — authorization and data policies",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646"
+        },
+        {
+          "label": "SIC — processing personal data through cookies",
+          "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html"
+        },
+        {
+          "label": "OpenAI — API data controls and retention",
+          "url": "https://developers.openai.com/api/docs/guides/your-data"
+        },
+        {
+          "label": "Vercel — Web Analytics privacy",
+          "url": "https://vercel.com/docs/analytics/privacy-policy"
+        }
       ]
     },
     "terms": {
@@ -3163,10 +3226,22 @@
         }
       ],
       "sources": [
-        { "label": "Law 1480 of 2011 — Consumer Statute", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
-        { "label": "Law 300 of 1996 — tourism and visitors' rights", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634" },
-        { "label": "Law 2068 of 2020 — lodging contracts", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=172558" },
-        { "label": "Law 679 of 2001 — protection of minors", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18309" }
+        {
+          "label": "Law 1480 of 2011 — Consumer Statute",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306"
+        },
+        {
+          "label": "Law 300 of 1996 — tourism and visitors' rights",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=8634"
+        },
+        {
+          "label": "Law 2068 of 2020 — lodging contracts",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=172558"
+        },
+        {
+          "label": "Law 679 of 2001 — protection of minors",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=18309"
+        }
       ]
     },
     "cookies": {
@@ -3209,11 +3284,26 @@
         }
       ],
       "sources": [
-        { "label": "Law 1581 of 2012 — personal data protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981" },
-        { "label": "Decree 1377 of 2013 — authorization and data policies", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646" },
-        { "label": "SIC — processing personal data through cookies", "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html" },
-        { "label": "SIC — official personal data protection guide", "url": "https://sedeelectronica.sic.gov.co/sites/default/files/boletin-juridico/boletin/docs/Guia%20de%20datos%202023.pdf" },
-        { "label": "Vercel — Web Analytics privacy", "url": "https://vercel.com/docs/analytics/privacy-policy" }
+        {
+          "label": "Law 1581 of 2012 — personal data protection",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981"
+        },
+        {
+          "label": "Decree 1377 of 2013 — authorization and data policies",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=53646"
+        },
+        {
+          "label": "SIC — processing personal data through cookies",
+          "url": "https://www.sic.gov.co/recursos_user/boletin-juridico-sep2016/articulo/datos/tratamiento-datos-personales-a-traves-de-cookies.html"
+        },
+        {
+          "label": "SIC — official personal data protection guide",
+          "url": "https://sedeelectronica.sic.gov.co/sites/default/files/boletin-juridico/boletin/docs/Guia%20de%20datos%202023.pdf"
+        },
+        {
+          "label": "Vercel — Web Analytics privacy",
+          "url": "https://vercel.com/docs/analytics/privacy-policy"
+        }
       ]
     },
     "refunds": {
@@ -3259,10 +3349,22 @@
         }
       ],
       "sources": [
-        { "label": "Law 300 of 1996 — Articles 63-65 (Foreign Ministry)", "url": "https://www.cancilleria.gov.co/normograma/compilacion/docs/ley_0300_1996.htm" },
-        { "label": "Law 1480 of 2011 — withdrawal and consumer protection", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306" },
-        { "label": "Law 2439 of 2024 — e-commerce refunds", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116" },
-        { "label": "Decision C-192 of 2026 — withdrawal refund deadline", "url": "https://www.corteconstitucional.gov.co/relatoria/2026/C-192-26.htm" }
+        {
+          "label": "Law 300 of 1996 — Articles 63-65 (Foreign Ministry)",
+          "url": "https://www.cancilleria.gov.co/normograma/compilacion/docs/ley_0300_1996.htm"
+        },
+        {
+          "label": "Law 1480 of 2011 — withdrawal and consumer protection",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=44306"
+        },
+        {
+          "label": "Law 2439 of 2024 — e-commerce refunds",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=257116"
+        },
+        {
+          "label": "Decision C-192 of 2026 — withdrawal refund deadline",
+          "url": "https://www.corteconstitucional.gov.co/relatoria/2026/C-192-26.htm"
+        }
       ]
     }
   }

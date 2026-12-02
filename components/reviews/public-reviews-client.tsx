@@ -65,7 +65,7 @@ export function PublicReviewsClient({ reviews, averageRating }: Props) {
 
       <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
         <Select value={sourceFilter} onValueChange={(v) => { setSourceFilter(v as "all" | ReviewSource); setVisibleCount(PAGE_SIZE) }}>
-          <SelectTrigger className="w-[160px] bg-white">
+          <SelectTrigger aria-label={t("filterLabel")} className="w-[160px] bg-white">
             <SelectValue placeholder={t("filterLabel")} />
           </SelectTrigger>
           <SelectContent>
@@ -79,7 +79,7 @@ export function PublicReviewsClient({ reviews, averageRating }: Props) {
         </Select>
 
         <Select value={sort} onValueChange={(v) => setSort(v as ReviewSort)}>
-          <SelectTrigger className="w-[180px] bg-white">
+          <SelectTrigger aria-label={t("sortLabel")} className="w-[180px] bg-white">
             <SelectValue placeholder={t("sortLabel")} />
           </SelectTrigger>
           <SelectContent>

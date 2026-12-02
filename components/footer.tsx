@@ -70,9 +70,9 @@ export function Footer({
           </div>
 
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider">
               {t("sections.quickLinks")}
-            </h3>
+            </h2>
             <ul className="flex flex-col gap-2">
               {quickLinks.map((link) => (
                 <li key={link.href}>
@@ -88,9 +88,9 @@ export function Footer({
           </div>
 
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider">
               {t("sections.moreInfo")}
-            </h3>
+            </h2>
             <ul className="flex flex-col gap-2">
               {moreLinks.map((link) => (
                 <li key={link.href}>
@@ -106,9 +106,9 @@ export function Footer({
           </div>
 
           <div>
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider">
               {t("sections.contact")}
-            </h3>
+            </h2>
             <ul className="flex flex-col gap-3">
               <li>
                 <a
@@ -145,7 +145,7 @@ export function Footer({
               </Link>
             ))}
           </nav>
-          <p className="text-sm text-primary-foreground/60">
+          <p className="text-sm text-primary-foreground/80">
             {t("copyright", { year: new Date().getFullYear() })}
           </p>
           <p className="mt-3 text-sm font-medium text-primary-foreground/90">

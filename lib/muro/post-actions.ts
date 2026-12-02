@@ -12,6 +12,7 @@ import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { getMuroRouteOptions } from "@/lib/muro/routes"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
+import { boundedArray } from "@/lib/validation"
 import {
   experienceDateSchema,
   experiencePostFields,
@@ -31,7 +32,7 @@ const submitSchema = z
     ascentDate: experienceDateSchema,
     // 0..n routes the visitor tagged. Optional: the aggregated /muro form lets
     // visitors leave it empty, or pick several if they climbed multiple routes.
-    routeIds: z.array(z.enum(ROUTE_IDS)).max(20).default([]),
+    routeIds: boundedArray(z.enum(ROUTE_IDS), 20).default([]),
   })
   .superRefine(refineExperiencePost)
 

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { useTranslations } from "next-intl"
+import { runAction } from "@/lib/client/run-action"
 import { bogotaToday } from "@/lib/date"
 import { useRouter } from "@/i18n/navigation"
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react"
@@ -320,6 +321,7 @@ function EntryFormDialog({
   onSaved: () => void
 }) {
   const t = useTranslations("Panel.wallLog")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [routeId, setRouteId] = useState(entry?.routeId ?? defaultRouteId ?? "")
@@ -369,11 +371,11 @@ function EntryFormDialog({
     }
 
     startTransition(async () => {
-      const result = entry
-        ? await updateWallLogEntryAction(entry.id, input)
-        : await createWallLogEntryAction(input)
+      const result = await runAction(() =>
+        entry ? updateWallLogEntryAction(entry.id, input) : createWallLogEntryAction(input),
+      )
       if (!result.ok) {
-        setError(t(`errors.${result.error}`))
+        setError(result.error === "connection" ? tPage("connection") : t(`errors.${result.error}`))
         return
       }
       toast.success(entry ? t("updateSuccess") : t("createSuccess"))
@@ -535,15 +537,16 @@ function DeleteEntryDialog({
   onDeleted: () => void
 }) {
   const t = useTranslations("Panel.wallLog")
+  const tPage = useTranslations("ErrorPage")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function handleDelete() {
     setError(null)
     startTransition(async () => {
-      const result = await deleteWallLogEntryAction(entry.id)
+      const result = await runAction(() => deleteWallLogEntryAction(entry.id))
       if (!result.ok) {
-        setError(t(`errors.${result.error}`))
+        setError(result.error === "connection" ? tPage("connection") : t(`errors.${result.error}`))
         return
       }
       toast.success(t("deleteSuccess"))

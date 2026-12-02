@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { reportClientError } from "@/lib/monitoring/client"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 
@@ -14,7 +15,7 @@ export default function AdminError({
   const t = useTranslations("Panel")
 
   useEffect(() => {
-    console.error("[admin]", error)
+    reportClientError(error, "admin")
   }, [error])
 
   return (

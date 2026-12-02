@@ -11,6 +11,7 @@ import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { consentInsert } from "@/lib/privacy/consent"
+import { isRateLimited } from "@/lib/rate-limit/guard"
 import { isCalendarSyncEnabled } from "@/lib/calendar/google-calendar"
 import { processReservationJobs } from "@/lib/reservas/jobs"
 import { bogotaToday, isoDateSchema } from "@/lib/date"
@@ -75,7 +76,7 @@ export type ReservationInput = {
 
 export type SubmitReservationResult =
   | { ok: true; id: string; emailSent: boolean }
-  | { ok: false; error: "validation" | "price_changed" | "unavailable" | "cancelled" | "failed"; fullNights?: string[] }
+  | { ok: false; error: "validation" | "price_changed" | "unavailable" | "cancelled" | "rate_limited" | "failed"; fullNights?: string[] }
 
 export async function submitReservationAction(
   input: ReservationInput,
@@ -118,6 +119,9 @@ export async function submitReservationAction(
     console.error("[reservas] idempotency lookup failed:", error)
     return { ok: false, error: "failed" }
   }
+
+  // After the lookup above: retrying a booking that was already saved is not a new one.
+  if (await isRateLimited("reserva", [email, phone])) return { ok: false, error: "rate_limited" }
 
   const tentInfo = data.tentCount > 0 ? await getCampingTentInfo() : null
   if (data.tentCount > 0 && (!tentInfo || data.tentCount > Math.min(tentInfo.maxTents, data.numberOfPeople))) {

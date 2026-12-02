@@ -32,6 +32,7 @@ type Props = {
 export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
   const t = useTranslations("BoulderPost")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const locale = useLocale() === "en" ? "en" : "es"
   const tRoute = useTranslations("BoulderRoute")
   const [submitted, setSubmitted] = useState(false)
@@ -105,7 +106,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
       if (result.ok) {
         setSubmitted(true)
       } else {
-        setServerError("error" in result ? result.error : t("form.errorGeneral"))
+        setServerError(result.error === "rate_limited" ? tRateLimit("form") : t("form.errorGeneral"))
       }
     } catch {
       setServerError(t("form.errorGeneral"))

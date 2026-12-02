@@ -15,6 +15,7 @@ import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 export function LoginForm() {
   const t = useTranslations("Login")
   const locale = useLocale()
+  const tRateLimit = useTranslations("RateLimit")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -52,7 +53,7 @@ export function LoginForm() {
       const { data, error: signInError } = result
 
       if (signInError || !data?.user) {
-        setError(t("errors.invalid"))
+        setError(signInError?.status === 429 ? tRateLimit("login") : t("errors.invalid"))
         return
       }
 

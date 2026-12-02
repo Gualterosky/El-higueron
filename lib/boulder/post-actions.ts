@@ -10,6 +10,7 @@ import { boulderPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
+import { isRateLimited } from "@/lib/rate-limit/guard"
 import { getBoulderBaseId, getBoulderProblemId, getBoulderProblemOptions } from "@/lib/boulder/boulders"
 import {
   experienceDateSchema,
@@ -41,6 +42,7 @@ export async function submitBoulderPostAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = submitSchema.safeParse(data)
   if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (await isRateLimited("publicacion", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   const values = experiencePostValues(parsed.data)
 

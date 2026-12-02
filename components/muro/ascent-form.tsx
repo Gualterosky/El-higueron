@@ -52,6 +52,7 @@ type AscentFormValues = {
 export function AscentForm({ defaultRouteIds = [] }: Props) {
   const t = useTranslations("MuroRoute")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -130,7 +131,7 @@ export function AscentForm({ defaultRouteIds = [] }: Props) {
       if (result.ok) {
         setSubmitted(true)
       } else {
-        setServerError("error" in result ? result.error : t("ascentForm.errorGeneral"))
+        setServerError(result.error === "rate_limited" ? tRateLimit("form") : t("ascentForm.errorGeneral"))
       }
     } catch {
       setServerError(t("ascentForm.errorGeneral"))

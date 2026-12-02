@@ -517,6 +517,16 @@ export const communityPost = pgTable("community_post", {
   index("community_post_contact_id_idx").on(table.contactId),
 ])
 
+/** Public form/chat/login counters (lib/rate-limit). `key` is a hash: no IP,
+ *  email or phone is stored. Rows are deleted after their window ends. */
+export const rateLimit = pgTable("rate_limit", {
+  key: text("key").primaryKey(),
+  hits: integer("hits").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+}, (table) => [
+  index("rate_limit_reset_at_idx").on(table.resetAt),
+])
+
 export type User = typeof user.$inferSelect
 export type Contact = typeof contact.$inferSelect
 export type ContactVerification = typeof contactVerification.$inferSelect

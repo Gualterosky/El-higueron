@@ -1,7 +1,9 @@
 import { cache } from "react"
 import { headers } from "next/headers"
 import { redirect, unstable_rethrow } from "next/navigation"
+import { isAPIError } from "better-auth/api"
 import { auth } from "@/lib/auth"
+import { readWithRetry, type RetryResult } from "@/lib/auth/retry"
 import {
   homePathForRole,
   isRole,
@@ -49,33 +51,56 @@ function toAppSession(
   }
 }
 
+/** Thrown when the database did not answer: nobody knows if there is a session. */
+export class SessionUnavailableError extends Error {
+  constructor() {
+    super("The session could not be checked because the database did not answer.")
+    this.name = "SessionUnavailableError"
+  }
+}
+
 /** Deduped per request: layout and page both check the session, one DB read. */
-export const getSession = cache(async (): Promise<AppSession | null> => {
-  // Must stay outside try/catch so Next.js can opt the route into dynamic rendering.
+const readSession = cache(async (): Promise<RetryResult<AppSession | null>> => {
+  // Must stay outside readWithRetry so Next.js can opt the route into dynamic rendering.
   const requestHeaders = await headers()
 
-  try {
-    const raw = await auth.api.getSession({
-      headers: requestHeaders,
-    })
-    // Better Auth only blocks banned users at sign-in; a session opened before
-    // the ban must stop working too.
-    if (!raw || raw.user.banned) return null
-    return toAppSession(raw)
-  } catch (error) {
-    // Re-throw Next.js control-flow errors (dynamic bailout, redirect, notFound).
-    unstable_rethrow(error)
-    console.error("[auth] getSession failed:", error)
-    return null
-  }
+  const result = await readWithRetry<AppSession | null>(
+    async () => {
+      try {
+        const raw = await auth.api.getSession({ headers: requestHeaders })
+        // Better Auth only blocks banned users at sign-in; a session opened before
+        // the ban must stop working too.
+        return raw && !raw.user.banned ? toAppSession(raw) : null
+      } catch (error) {
+        // The session was deleted while it was being read: a real answer.
+        if (isAPIError(error) && error.status === "UNAUTHORIZED") return null
+        throw error
+      }
+    },
+    // Let Next.js control-flow errors through (dynamic bailout, redirect, notFound).
+    { rethrow: unstable_rethrow },
+  )
+
+  if (!result.ok) console.error("[auth] session check failed twice:", result.error)
+  return result
 })
 
+/** Session, or `null` if there is none or it could not be checked. Never grants access on failure. */
+export async function getSession(): Promise<AppSession | null> {
+  const result = await readSession()
+  return result.ok ? result.value : null
+}
+
+/** Pages only. If the database fails it throws (error.tsx) instead of sending to /login. */
 export async function requireSession(locale: string): Promise<AppSession> {
-  const session = await getSession()
-  if (!session) {
+  const result = await readSession()
+  if (!result.ok) {
+    throw new SessionUnavailableError()
+  }
+  if (!result.value) {
     redirect(`/${locale}/login`)
   }
-  return session
+  return result.value
 }
 
 export async function requireRole(

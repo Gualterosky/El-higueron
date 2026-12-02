@@ -54,6 +54,7 @@ type Props = {
 export function CommunityPostForm({ defaultActivity }: Props) {
   const t = useTranslations("Comunidad.form")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const locale = useLocale() === "en" ? "en" : "es"
   const tActivities = useTranslations("Comunidad.activities")
   const tLevels = useTranslations("Comunidad.levels")
@@ -118,7 +119,7 @@ export function CommunityPostForm({ defaultActivity }: Props) {
       if (result.ok) {
         setSubmitted(true)
       } else {
-        setServerError("error" in result ? result.error : t("errorGeneral"))
+        setServerError(result.error === "rate_limited" ? tRateLimit("form") : t("errorGeneral"))
       }
     } catch {
       setServerError(t("errorGeneral"))

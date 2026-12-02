@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { formatDate } from "@/lib/format-date"
 import { deleteContactAction } from "@/lib/contacts/actions"
 import { formatPhoneDisplay } from "@/lib/contacts/normalize"
 import type { AdminContact } from "@/lib/contacts/queries"
@@ -22,6 +23,7 @@ type Props = {
 }
 
 export function AdminContactsPanel({ contacts }: Props) {
+  const locale = useLocale()
   const t = useTranslations("Contacts")
   const [items, setItems] = useState<AdminContact[]>(contacts)
   const [isPending, startTransition] = useTransition()
@@ -70,7 +72,7 @@ export function AdminContactsPanel({ contacts }: Props) {
                   <TableCell>{c.email ?? "—"}</TableCell>
                   <TableCell>{c.phone ? formatPhoneDisplay(c.phone) : "—"}</TableCell>
                   <TableCell className="whitespace-nowrap">
-                    {c.lastSeenAt?.toLocaleDateString() ?? "—"}
+                    {c.lastSeenAt ? formatDate(c.lastSeenAt, locale) : "—"}
                   </TableCell>
                   <TableCell className="text-right">{c.submissionCount}</TableCell>
                   <TableCell>

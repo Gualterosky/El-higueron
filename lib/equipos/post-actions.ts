@@ -10,6 +10,7 @@ import { equipmentPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
+import { isRateLimited } from "@/lib/rate-limit/guard"
 import { isValidModeration, postIdSchema, type PostStatus } from "@/lib/posts/shared"
 
 /**
@@ -33,6 +34,7 @@ export async function submitEquipmentPostAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = submitSchema.safeParse(data)
   if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (await isRateLimited("publicacion", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   try {
     const contactId = await upsertContactFromSubmission({

@@ -23,6 +23,7 @@ import { CATEGORY_REQUIRES_RATING, CATEGORY_REQUIRES_URGENCY } from "@/lib/posts
 export function CampingPostForm() {
   const t = useTranslations("CampingPost")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -85,7 +86,7 @@ export function CampingPostForm() {
       if (result.ok) {
         setSubmitted(true)
       } else {
-        setServerError("error" in result ? result.error : t("form.errorGeneral"))
+        setServerError(result.error === "rate_limited" ? tRateLimit("form") : t("form.errorGeneral"))
       }
     } catch {
       setServerError(t("form.errorGeneral"))

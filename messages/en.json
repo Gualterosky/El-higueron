@@ -1,4 +1,13 @@
 {
+  "ErrorPage": {
+    "title": "We couldn't load this page",
+    "body": "This may be a short connection problem. Wait a few seconds and try again.",
+    "retry": "Try again"
+  },
+  "RateLimit": {
+    "form": "We received too many submissions in a short time. Wait a while and try again, or write to us on WhatsApp.",
+    "login": "There were too many attempts. Wait 10 minutes and try again."
+  },
   "Announcement": {
     "dismiss": "Close",
     "defaultCta": "Learn more",
@@ -2279,8 +2288,8 @@
           "ctaUrl": "Button link",
           "ctaNewTab": "Open in a new tab",
           "image": "Image",
-          "startsAt": "Show from",
-          "endsAt": "Show until",
+          "startsAt": "Show from (Colombia time)",
+          "endsAt": "Show until (Colombia time)",
           "frequency": "Frequency",
           "delay": "Delay before opening (seconds)"
         },
@@ -2702,6 +2711,7 @@
       "privacyRequired": "Authorize data processing before sending your message.",
       "invalidMessage": "Write a message before sending it.",
       "tooLong": "Your message is too long (maximum 2000 characters).",
+      "rateLimited": "You sent many messages in a short time. Wait a while or write to us on WhatsApp.",
       "unavailable": "The chat service is not available at this time."
     }
   },

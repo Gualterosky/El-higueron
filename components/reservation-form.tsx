@@ -65,6 +65,7 @@ function ForestRules() {
 export function ReservationForm({ tent, campingPricePerNight }: Props) {
   const t = useTranslations("Reservas.form")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const router = useRouter()
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState<{ emailSent: boolean; hadEmail: boolean } | null>(null)
@@ -171,6 +172,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
         setServerError(t("errorUnavailable", { dates: result.fullNights?.map(isoToDmy).join(", ") || t("selectedNights") }))
       }
       else if (result.error === "cancelled") setServerError(t("errorPreviouslyCancelled"))
+      else if (result.error === "rate_limited") setServerError(tRateLimit("form"))
       else setServerError(t("errorGeneral"))
     } catch {
       setServerError(t("errorGeneral"))

@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
 import {
   AlertTriangle,
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
+import { formatDate } from "@/lib/format-date"
 import type { ClimbPost, CampingPost, BoulderPost, EquipmentPost, PostReply } from "@/lib/db/schema"
 import {
   POST_CATEGORIES,
@@ -292,6 +293,7 @@ function CategoryFilterButton({
 type RepliesMap = Partial<Record<string, PostReply[]>>
 
 function MuroPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: ClimbPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
+  const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
@@ -361,7 +363,7 @@ function MuroPostsList({ initialPosts, repliesByPostId, t, router }: { initialPo
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {formatPostRoutes(post, t)} · {post.ascentDate} · {t("submittedOn")}{" "}
-                  {new Date(post.createdAt).toLocaleDateString()}
+                  {formatDate(post.createdAt, locale)}
                 </p>
                 {post.category === "review" && <StarRating rating={post.rating} />}
                 <p className="text-sm leading-relaxed text-foreground">{post.comment}</p>
@@ -398,6 +400,7 @@ function MuroPostsList({ initialPosts, repliesByPostId, t, router }: { initialPo
 // ── Camping posts list ───────────────────────────────────────────────────────
 
 function CampingPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: CampingPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
+  const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
@@ -467,7 +470,7 @@ function CampingPostsList({ initialPosts, repliesByPostId, t, router }: { initia
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {post.visitDate} · {t("submittedOn")}{" "}
-                  {new Date(post.createdAt).toLocaleDateString()}
+                  {formatDate(post.createdAt, locale)}
                 </p>
                 {post.category === "review" && <StarRating rating={post.rating} />}
                 <p className="text-sm leading-relaxed text-foreground">{post.comment}</p>
@@ -504,6 +507,7 @@ function CampingPostsList({ initialPosts, repliesByPostId, t, router }: { initia
 // ── Boulder posts list ───────────────────────────────────────────────────────
 
 function BoulderPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: BoulderPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
+  const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
@@ -573,7 +577,7 @@ function BoulderPostsList({ initialPosts, repliesByPostId, t, router }: { initia
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {formatPostProblems(post, t)} · {post.visitDate} · {t("submittedOn")}{" "}
-                  {new Date(post.createdAt).toLocaleDateString()}
+                  {formatDate(post.createdAt, locale)}
                 </p>
                 {post.category === "review" && <StarRating rating={post.rating} />}
                 <p className="text-sm leading-relaxed text-foreground">{post.comment}</p>
@@ -610,6 +614,7 @@ function BoulderPostsList({ initialPosts, repliesByPostId, t, router }: { initia
 // ── Equipment posts list (simplified: no category/urgency, always a review) ──
 
 function EquipmentPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: EquipmentPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
+  const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
 
@@ -660,7 +665,7 @@ function EquipmentPostsList({ initialPosts, repliesByPostId, t, router }: { init
                 <StatusBadge status={post.status as "pending" | "approved" | "hidden"} t={t} />
               </div>
               <p className="text-sm text-muted-foreground">
-                {t("submittedOn")} {new Date(post.createdAt).toLocaleDateString()}
+                {t("submittedOn")} {formatDate(post.createdAt, locale)}
               </p>
               <StarRating rating={post.rating} />
               <p className="text-sm leading-relaxed text-foreground">{post.comment}</p>
@@ -690,6 +695,7 @@ function EquipmentPostsList({ initialPosts, repliesByPostId, t, router }: { init
 // ── Inline replies section (inside each post card) ───────────────────────────
 
 function AdminRepliesSection({ initialReplies, router }: { postId: string; initialReplies: PostReply[]; router: AppRouter }) {
+  const locale = useLocale()
   const t = useTranslations("Panel.replies")
   const [replies, setReplies] = useState(initialReplies)
   const [expanded, setExpanded] = useState(false)
@@ -756,7 +762,7 @@ function AdminRepliesSection({ initialReplies, router }: { postId: string; initi
                         small
                       />
                       <span className="text-xs text-muted-foreground">
-                        {new Date(reply.createdAt).toLocaleDateString()}
+                        {formatDate(reply.createdAt, locale)}
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed text-muted-foreground">

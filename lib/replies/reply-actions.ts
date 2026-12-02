@@ -17,6 +17,7 @@ import {
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendReplyCreatedNotifications } from "@/lib/email/reply-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
+import { isRateLimited } from "@/lib/rate-limit/guard"
 import { isValidModeration, postIdSchema, postTypeSchema, type PostStatus, type PostType } from "@/lib/posts/shared"
 
 const submitSchema = z.object({
@@ -56,6 +57,7 @@ export async function submitReplyAction(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = submitSchema.safeParse(data)
   if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (await isRateLimited("respuesta", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   try {
     if (!(await isReplyablePost(parsed.data.postType, parsed.data.postId))) {

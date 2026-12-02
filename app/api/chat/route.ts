@@ -9,6 +9,7 @@ import { chatMessage, chatSession } from "@/lib/db/schema"
 import { getSiteSettings } from "@/lib/site-settings"
 import { formatCop } from "@/lib/reservas/pricing"
 import { ensureChatConsent } from "@/lib/privacy/consent"
+import { isRateLimited } from "@/lib/rate-limit/guard"
 import {
   buildChatClimbingFacts,
   buildCardsCatalogPrompt,
@@ -252,6 +253,10 @@ export async function POST(req: Request) {
     if (!openai) {
       console.error("[chat] OPENAI_API_KEY is not configured on the server")
       return NextResponse.json({ error: errors.unavailable }, { status: 503 })
+    }
+
+    if (await isRateLimited("chat")) {
+      return NextResponse.json({ error: errors.rateLimited }, { status: 429 })
     }
 
     // Record the visitor's decision before sending their message to OpenAI.

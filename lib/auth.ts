@@ -4,6 +4,8 @@ import { nextCookies } from "better-auth/next-js"
 import { admin, phoneNumber } from "better-auth/plugins"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
+import { hashRateLimitKey } from "@/lib/rate-limit/rules"
+import { consumeRateLimit } from "@/lib/rate-limit/store"
 
 const baseURL =
   process.env.BETTER_AUTH_URL ??
@@ -31,6 +33,26 @@ export const auth = betterAuth({
     enabled: true,
     // Allows default seed password "Mbs2024"; forced change requires 8+ chars.
     minPasswordLength: 7,
+  },
+  // Login attempts per IP, counted in Neon: the default in-memory counter is not
+  // shared between serverless instances. Enabled only in production (default).
+  rateLimit: {
+    customRules: {
+      "/get-session": false,
+      "/sign-in/*": { window: 10 * 60, max: 20 },
+    },
+    customStorage: {
+      get: async () => null,
+      set: async () => {},
+      consume: async (key, rule) => {
+        try {
+          return await consumeRateLimit([{ key: hashRateLimitKey(`auth:${key}`), max: rule.max, seconds: rule.window }])
+        } catch (error) {
+          console.error("[rate-limit] auth check failed, allowing the request:", error)
+          return { allowed: true, retryAfter: null }
+        }
+      },
+    },
   },
   user: {
     additionalFields: {

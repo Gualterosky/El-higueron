@@ -11,6 +11,7 @@ import { homePathForRole } from "@/lib/auth/roles"
 import { normalizeContact } from "@/lib/contacts/normalize"
 import { linkContactsToUser } from "@/lib/contacts/link"
 import { consentInsert } from "@/lib/privacy/consent"
+import { isRateLimited } from "@/lib/rate-limit/guard"
 
 export type ChangePasswordResult =
   | { ok: true; redirectTo: string }
@@ -75,7 +76,7 @@ const registerSchema = z.object({
 
 export type RegisterResult =
   | { ok: true; method: "email" | "phone"; identifier: string }
-  | { ok: false; error: "validation" | "taken" | "phone_unavailable" | "failed" }
+  | { ok: false; error: "validation" | "taken" | "phone_unavailable" | "rate_limited" | "failed" }
 
 export async function registerWithEmailOrPhone(input: {
   name: string
@@ -86,6 +87,7 @@ export async function registerWithEmailOrPhone(input: {
   const parsed = registerSchema.safeParse(input)
   const contact = parsed.success ? normalizeContact(parsed.data.identifier) : null
   if (!parsed.success || !contact) return { ok: false, error: "validation" }
+  if (await isRateLimited("registro", [contact.value])) return { ok: false, error: "rate_limited" }
 
   const { name, password } = parsed.data
 

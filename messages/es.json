@@ -1,4 +1,13 @@
 {
+  "ErrorPage": {
+    "title": "No pudimos cargar esta página",
+    "body": "Puede ser una falla corta de conexión. Espera unos segundos y vuelve a intentarlo.",
+    "retry": "Reintentar"
+  },
+  "RateLimit": {
+    "form": "Recibimos demasiados envíos en poco tiempo. Espera un rato y vuelve a intentarlo, o escríbenos por WhatsApp.",
+    "login": "Hubo demasiados intentos. Espera 10 minutos y vuelve a intentarlo."
+  },
   "Announcement": {
     "dismiss": "Cerrar",
     "defaultCta": "Ver más",
@@ -2279,8 +2288,8 @@
           "ctaUrl": "Enlace del botón",
           "ctaNewTab": "Abrir en una pestaña nueva",
           "image": "Imagen",
-          "startsAt": "Mostrar desde",
-          "endsAt": "Mostrar hasta",
+          "startsAt": "Mostrar desde (hora de Colombia)",
+          "endsAt": "Mostrar hasta (hora de Colombia)",
           "frequency": "Frecuencia",
           "delay": "Retraso al abrir (segundos)"
         },
@@ -2702,6 +2711,7 @@
       "privacyRequired": "Autoriza el tratamiento de datos antes de enviar el mensaje.",
       "invalidMessage": "Escribe un mensaje antes de enviarlo.",
       "tooLong": "Tu mensaje es demasiado largo (máximo 2000 caracteres).",
+      "rateLimited": "Enviaste muchos mensajes en poco tiempo. Espera un rato o escríbenos por WhatsApp.",
       "unavailable": "El servicio de chat no está disponible en este momento."
     }
   },

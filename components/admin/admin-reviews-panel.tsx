@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, Star } from "lucide-react"
 import {
   Bar,
@@ -33,6 +33,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
+import { toBogotaDate } from "@/lib/date"
+import { formatDate } from "@/lib/format-date"
 import { REVIEW_SOURCES, type ReviewSource, type ReviewStats, type UnifiedReview } from "@/lib/reviews/types"
 
 type Props = {
@@ -43,6 +45,7 @@ type Props = {
 const RATINGS = [5, 4, 3, 2, 1] as const
 
 export function AdminReviewsPanel({ initialReviews, stats }: Props) {
+  const locale = useLocale()
   const t = useTranslations("Panel.reviews")
   const tSources = useTranslations("Panel.reviews.sources")
 
@@ -55,8 +58,9 @@ export function AdminReviewsPanel({ initialReviews, stats }: Props) {
     return initialReviews.filter((review) => {
       if (sourceFilter !== "all" && review.source !== sourceFilter) return false
       if (ratingFilter !== "all" && review.rating !== Number(ratingFilter)) return false
-      if (dateFrom && review.createdAt < new Date(dateFrom)) return false
-      if (dateTo && review.createdAt > new Date(`${dateTo}T23:59:59`)) return false
+      const reviewDate = toBogotaDate(review.createdAt)
+      if (dateFrom && reviewDate < dateFrom) return false
+      if (dateTo && reviewDate > dateTo) return false
       return true
     })
   }, [initialReviews, sourceFilter, ratingFilter, dateFrom, dateTo])
@@ -192,7 +196,7 @@ export function AdminReviewsPanel({ initialReviews, stats }: Props) {
                     <Badge variant="secondary">{tSources(review.source)}</Badge>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {review.createdAt.toLocaleDateString()}
+                    {formatDate(review.createdAt, locale)}
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">{review.comment}</p>
@@ -290,7 +294,7 @@ export function AdminReviewsPanel({ initialReviews, stats }: Props) {
                     </Badge>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right text-sm text-muted-foreground">
-                    {review.createdAt.toLocaleDateString()}
+                    {formatDate(review.createdAt, locale)}
                   </TableCell>
                 </TableRow>
               ))

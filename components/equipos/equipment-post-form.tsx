@@ -18,6 +18,7 @@ import { PrivacyConsentField } from "@/components/privacy-consent-field"
 export function EquipmentPostForm() {
   const t = useTranslations("EquipmentPost")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const locale = useLocale() === "en" ? "en" : "es"
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -51,7 +52,7 @@ export function EquipmentPostForm() {
       if (result.ok) {
         setSubmitted(true)
       } else {
-        setServerError("error" in result ? result.error : t("form.errorGeneral"))
+        setServerError(result.error === "rate_limited" ? tRateLimit("form") : t("form.errorGeneral"))
       }
     } catch {
       setServerError(t("form.errorGeneral"))

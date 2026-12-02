@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 import { CalendarX } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
+import { PAGINA_EVENTO_VISIBLE } from "@/lib/eventos/config"
 import { getEventoActivo } from "@/lib/eventos/get-evento"
 import { EventoHero } from "@/components/evento/evento-hero"
 import { EventoBorradorAviso } from "@/components/evento/evento-borrador-aviso"
@@ -23,6 +25,9 @@ type Props = {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  // Página oculta: no exponer el título ni la descripción del evento.
+  if (!PAGINA_EVENTO_VISIBLE) return {}
+
   const { locale } = await params
   const tMeta = await getTranslations({ locale, namespace: "Meta" })
   const evento = await getEventoActivo(locale)
@@ -65,6 +70,10 @@ async function SinEvento() {
 export default async function EventoPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
+
+  // OCULTA a propósito: se reactiva con PAGINA_EVENTO_VISIBLE en
+  // lib/eventos/config.ts. Ver system_architecture.md (sección 9).
+  if (!PAGINA_EVENTO_VISIBLE) notFound()
 
   const evento = await getEventoActivo(locale)
 

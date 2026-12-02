@@ -1,6 +1,6 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Newspaper } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { formatDate } from "@/lib/format-date"
 import type { MyPublication } from "@/lib/cuenta/queries"
 
 type Props = {
@@ -31,6 +32,7 @@ function publicationLabel(p: MyPublication, t: (key: string) => string) {
 }
 
 export function CuentaPublicacionesPanel({ publications }: Props) {
+  const locale = useLocale()
   const t = useTranslations("Cuenta")
 
   return (
@@ -71,7 +73,7 @@ export function CuentaPublicacionesPanel({ publications }: Props) {
               publications.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="whitespace-nowrap">
-                    {p.kind === "reply" ? p.createdAt.toLocaleDateString() : p.date}
+                    {p.kind === "reply" ? formatDate(p.createdAt, locale) : p.date}
                   </TableCell>
                   <TableCell>{publicationLabel(p, t)}</TableCell>
                   <TableCell>

@@ -7,6 +7,7 @@ import { z } from "zod"
 import { MessageSquare, ChevronDown, ChevronUp, CheckCircle2 } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import { formatDate } from "@/lib/format-date"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -24,6 +25,7 @@ type Props = {
 }
 
 export function PostRepliesSection({ postId, postType, initialReplies }: Props) {
+  const locale = useLocale()
   const t = useTranslations("PostReply")
   const [replies, setReplies] = useState<PublicReply[]>(initialReplies)
   const [expanded, setExpanded] = useState(false)
@@ -72,7 +74,7 @@ export function PostRepliesSection({ postId, postType, initialReplies }: Props) 
                       {reply.authorName}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(reply.createdAt).toLocaleDateString()}
+                      {formatDate(reply.createdAt, locale)}
                     </span>
                     {reply.status === "pending" && (
                       <span className="text-xs text-amber-600">
@@ -126,6 +128,7 @@ type ReplyFormProps = {
 function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
   const t = useTranslations("PostReply")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const locale = useLocale() === "en" ? "en" : "es"
   const [serverError, setServerError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -162,7 +165,7 @@ function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
         }
         onSuccess(optimisticReply)
       } else {
-        setServerError("error" in result ? result.error : t("errorGeneral"))
+        setServerError(result.error === "rate_limited" ? tRateLimit("form") : t("errorGeneral"))
       }
     } catch {
       setServerError(t("errorGeneral"))

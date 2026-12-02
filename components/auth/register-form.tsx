@@ -16,6 +16,7 @@ import { PrivacyConsentField } from "@/components/privacy-consent-field"
 export function RegisterForm() {
   const t = useTranslations("Register")
   const tConsent = useTranslations("PrivacyConsent")
+  const tRateLimit = useTranslations("RateLimit")
   const locale = useLocale()
   const [error, setError] = useState<string | null>(null)
   const [privacyConsent, setPrivacyConsent] = useState(false)
@@ -60,6 +61,10 @@ export function RegisterForm() {
       })
 
       if (!registerResult.ok) {
+        if (registerResult.error === "rate_limited") {
+          setError(tRateLimit("form"))
+          return
+        }
         setError(t(registerResult.error === "taken" ? "errors.taken" : "errors.failed"))
         return
       }

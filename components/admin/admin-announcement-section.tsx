@@ -24,6 +24,7 @@ import {
   setAnnouncementEnabledAction,
   uploadAnnouncementImageAction,
 } from "@/lib/announcement/actions"
+import { bogotaInputToIso, isoToBogotaInput } from "@/lib/date"
 import { MAX_IMAGE_BYTES } from "@/lib/storage/image-limits"
 import {
   ANNOUNCEMENT_FREQUENCIES,
@@ -35,21 +36,6 @@ import {
 } from "@/lib/announcement/types"
 
 const NO_IMAGE_VALUE = "__none__"
-
-/** Converts an ISO UTC string into the local value expected by datetime-local. */
-function isoToLocalInput(iso: string): string {
-  if (!iso) return ""
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ""
-  const offset = date.getTimezoneOffset() * 60000
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
-}
-
-function localInputToIso(value: string): string {
-  if (!value) return ""
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString()
-}
 
 export function AdminAnnouncementSection({
   initialConfig = DEFAULT_ANNOUNCEMENT,
@@ -393,9 +379,9 @@ export function AdminAnnouncementSection({
             <Input
               id="starts-at"
               type="datetime-local"
-              value={isoToLocalInput(config.startsAt)}
+              value={isoToBogotaInput(config.startsAt)}
               onChange={(event) =>
-                update("startsAt", localInputToIso(event.target.value))
+                update("startsAt", bogotaInputToIso(event.target.value))
               }
             />
           </div>
@@ -404,9 +390,9 @@ export function AdminAnnouncementSection({
             <Input
               id="ends-at"
               type="datetime-local"
-              value={isoToLocalInput(config.endsAt)}
+              value={isoToBogotaInput(config.endsAt)}
               onChange={(event) =>
-                update("endsAt", localInputToIso(event.target.value))
+                update("endsAt", bogotaInputToIso(event.target.value))
               }
             />
           </div>

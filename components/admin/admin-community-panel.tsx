@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
 import {
   Ban,
@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
+import { formatDate } from "@/lib/format-date"
 import type { CommunityPost, PostReply } from "@/lib/db/schema"
 import {
   deleteCommunityPostAction,
@@ -148,6 +149,7 @@ function CommunityPostsList({
   t: TFunc
   router: AppRouter
 }) {
+  const locale = useLocale()
   const [posts, setPosts] = useState(initialPosts)
   const [, startTransition] = useTransition()
   const { activeFilter, setActiveFilter, counts, filteredPosts } = useActivityFilter(posts)
@@ -223,7 +225,7 @@ function CommunityPostsList({
                   <p className="text-sm text-muted-foreground">
                     {t("dateLabel")}: {post.eventDate} · {t("locationLabel")}:{" "}
                     {post.locationText || "—"} · {t("submittedOn")}{" "}
-                    {new Date(post.createdAt).toLocaleDateString()}
+                    {formatDate(post.createdAt, locale)}
                   </p>
                   {(post.level || post.gradeDetail) && (
                     <p className="text-sm text-muted-foreground">
@@ -346,6 +348,7 @@ function AdminRepliesSection({
   initialReplies: PostReply[]
   router: AppRouter
 }) {
+  const locale = useLocale()
   const t = useTranslations("Panel.replies")
   const [replies, setReplies] = useState(initialReplies)
   const [expanded, setExpanded] = useState(false)
@@ -402,7 +405,7 @@ function AdminRepliesSection({
                       <span className="text-xs font-medium text-foreground">{reply.authorName}</span>
                       <StatusBadge status={reply.status as "pending" | "approved" | "hidden"} t={t} small />
                       <span className="text-xs text-muted-foreground">
-                        {new Date(reply.createdAt).toLocaleDateString()}
+                        {formatDate(reply.createdAt, locale)}
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed text-muted-foreground">{reply.comment}</p>

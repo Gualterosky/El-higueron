@@ -2,6 +2,7 @@ import { cache } from "react"
 import { unstable_cache } from "next/cache"
 import { db } from "@/lib/db"
 import { boulderPost, campingPost, climbPost, equipmentPost } from "@/lib/db/schema"
+import { toBogotaDate } from "@/lib/date"
 import { normalizePostCategory, type PostStatus } from "@/lib/posts/shared"
 import type { ReviewFilters, ReviewSource, ReviewStats, UnifiedReview } from "@/lib/reviews/types"
 
@@ -157,7 +158,7 @@ export async function getReviewStats(filters?: ReviewFilters): Promise<ReviewSta
     bySource[review.source].count += 1
     bySourceSum[review.source] += review.rating
 
-    const month = review.createdAt.toISOString().slice(0, 7) // "YYYY-MM"
+    const month = toBogotaDate(review.createdAt).slice(0, 7) // "YYYY-MM"
     const bucket = monthlyBuckets.get(month) ?? { sum: 0, count: 0 }
     bucket.sum += review.rating
     bucket.count += 1

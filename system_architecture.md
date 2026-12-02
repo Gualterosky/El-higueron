@@ -5,6 +5,7 @@
 > Usuarios, Reservas o Comentarios/Publicaciones hay que leer este archivo, y
 > después de cualquier cambio significativo hay que actualizarlo.
 
+Límite de envíos en formularios, chat e ingreso: sección 23 (2026-12-02).
 Auditoría y refactor de 2026-12-02: seguridad, datos privados, rentas y peso de página (sección 22). **Empezar por ahí para conocer las reglas más recientes.**
 Nota 2026-11-11: añadida la sección 18 (Bitácora del Muro, admin) y la sección 17 (ideas de integración con theCrag, sin implementar).
 Revisión de consistencia documental 2026-11-30: estado de paneles, verificación de tipos e índices contrastado con el código y las migraciones; sin consulta nueva a Neon.
@@ -71,6 +72,7 @@ components/
   ui/                      Primitivas shadcn/Radix (no editar salvo necesidad real)
 lib/
   date.ts                   Fechas de calendario en hora de Colombia (bogotaToday, isoDateSchema…)
+  format-date.ts            Cómo se muestran fechas y horas en pantalla (sección 22.12)
   auth.ts, auth-client.ts   Instancia de Better Auth (servidor) y su cliente
   auth/                     session.ts (guardas de página), guards.ts (guardas de
                             Server Actions), roles.ts, actions.ts, user-actions.ts
@@ -80,6 +82,7 @@ lib/
   replies/                  Comentarios/respuestas a publicaciones (todas las familias)
   reservas/                 actions.ts, queries.ts, jobs.ts, occupancy.ts (Neon), pricing.ts (puro)
   calendar/                 Calendar institucional por OAuth o cuenta de servicio (solo servidor)
+  rate-limit/               Límite de envíos: rules.ts (puro), store.ts (Neon), guard.ts (sección 23)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
   site-settings*.ts         Modo mantenimiento, secciones ocultas y tarifas de ingreso
   chat/                     Server actions/queries del historial del chatbot
@@ -160,6 +163,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `chatSession` / `chatMessage` | Historial del chatbot público | FK `chatMessage.sessionId → chatSession.id` (cascade) |
 | `guide` | Guía/agencia profesional de la sección "Guías Profesionales" de `/escalada` | `position` ordena; `logoUrl` vive en R2 (opcional); `phone` = WhatsApp |
 | `wallMaintenanceLog` | Bitácora de mantenimiento del muro (cambios en chapas por ruta) | `routeId` referencia lógica a `MURO_ROUTES`; `createdByUserId` → `user.id` (set null); ver sección 18 |
+| `rateLimit` | Contador de envíos (sección 23) | `key` es un hash: nunca guarda IP, correo ni teléfono; las filas vencidas se borran solas |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
 
 **Nota de diseño importante:** `climbPost`/`campingPost`/`boulderPost`/`postReply`
@@ -200,7 +204,8 @@ Hay **dos capas independientes** y ambas son necesarias:
    sin volver a ejecutar su layout, así que el layout solo no basta. Llamarla
    dos veces no cuesta: `getSession` usa `cache()` de React y lee la BD una vez
    por petición. `getSession` devuelve `null` si la cuenta está bloqueada.
-   Protege la navegación, no las Server Actions.
+   Protege la navegación, no las Server Actions. Si la BD no responde, muestra
+   un aviso en vez de enviar a `/login` (sección 22.13).
 2. **Guardas de Server Action** (`lib/auth/guards.ts`): `getModeratorSession()`
    (admin+staff) y `getAdminSession()` (solo admin) — devuelven `null` si no
    autorizado, **sin redirigir** (una Server Action no puede redirigir al
@@ -517,10 +522,8 @@ aviso al **autor del post** si su contacto es email y distinto del de quien resp
 se le revela el contacto de quien responde) y copia a quien responde si dejó email. Si el
 post original ya no existe, solo se omite el contexto.
 
-**Límites conocidos:** no hay rate limit en formularios públicos, por lo que alguien
-podría usar el formulario/respuestas para disparar emails a un tercero o gastar cuota de
-Resend (mejora pendiente: límite por IP/correo o captcha). Las reservas de camping SÍ envían
-emails desde 2026-11 (ver sección 6) y comparten la misma limitación de rate limit.
+**Límite de envíos:** por IP y por correo/teléfono (sección 23). Captcha aplazado: sección 23.1.
+Las reservas de camping también envían emails (sección 6) y tienen su propio límite.
 
 Moderación (solo administrador/staff, ver sección 4):
 
@@ -1018,8 +1021,8 @@ resuelve en el servidor contra el catálogo curado
   imágenes compartidas con la página vía `lib/equipos/category-images.ts`).
 - `sec-*` → secciones públicas (escalada, muro, boulder, camping, equipos,
   reservas, visita, galeria, comunidad, guías `/escalada#guias-profesionales`,
-  contacto, el-lugar). /historia está oculta (404, borrador) y /evento está en
-  borrador: no tienen tarjeta. Contacto/comunidad van sin imagen.
+  contacto, el-lugar). /historia y /evento están ocultas (404): no
+  tienen tarjeta. Contacto/comunidad van sin imagen.
 
 Otras reglas: deduplicación por `href` (una tarjeta de categoría y la sección
 genérica no duplican `/equipos`), filtro por `hiddenSections` (las secciones
@@ -1083,11 +1086,8 @@ a aparecer desmarcado. No se almacena el consentimiento en el navegador.
   memoria; tarifas de ingreso siguen viniendo de `site_settings` y el
   precio/stock de renta no se promete desde la memoria. Tests puros:
   `lib/chat/request.test.ts` y `lib/chat/interactive-content.test.ts`.
-- **Pendiente operativo:** el endpoint de chat es público y no tiene límite
-  de solicitudes persistente; con una clave configurada, puede consumir cuota
-  por abuso. No agregar un límite solo en memoria del proceso (no funciona
-  entre instancias serverless): requiere infraestructura compartida o una
-  política de rate limiting definida antes de implementarlo.
+- **Límite de mensajes:** por IP, contado en Neon (sección 23). Responde 429.
+  No usar un contador en memoria del proceso: no se comparte entre instancias.
 
 ---
 
@@ -1147,6 +1147,11 @@ actualiza la documentación, no la lógica de negocio:
   flag `esBorrador` por evento (`EventoBorradorAviso`) — es una funcionalidad
   completa, no un borrador de código, pero vale la pena saber que un evento
   puede marcarse como borrador desde `lib/eventos/config.ts`.
+  **Página oculta (2026-12-02):** `/es/evento` y `/en/evento` responden 404 porque
+  `PAGINA_EVENTO_VISIBLE` es `false` en `lib/eventos/config.ts`; tampoco se
+  expone el título ni la descripción del evento en los metadatos. El código y
+  los textos se conservan para usarlos más adelante: para publicarla basta
+  poner la constante en `true`. No eliminar como código muerto.
 
 ---
 
@@ -1168,6 +1173,7 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar el algoritmo de recomendaciones por dificultad (Muro/Boulder) | `lib/muro/route-recommendations.ts` / `lib/boulder/boulder-recommendations.ts` |
 | Cambiar reglas de acceso a rutas por rol | `lib/auth/roles.ts` (`homePathForRole`) + `requireRole` en cada `page.tsx` + `proxy.ts` (prefijos protegidos) |
 | Ver todos los textos/traducciones de la UI | `messages/es.json`, `messages/en.json` + `pnpm check:i18n` |
+| Cambiar los límites de envíos de formularios, chat e ingreso | `lib/rate-limit/rules.ts` (`RATE_LIMITS`); ingreso en `lib/auth.ts` (`rateLimit`) — sección 23 |
 | Saber qué textos llegan al navegador | `i18n/client-messages.ts` (sección 22.4) |
 | Obtener "hoy" o validar una fecha | `lib/date.ts` — nunca `new Date().toISOString()` |
 | Subir imágenes desde un panel | `lib/storage/upload-image.ts` |
@@ -2628,8 +2634,8 @@ localmente en puerto aislado: `/es` y `/es/reservas` respondieron 200 y
 Esa verificación no sustituye configurar correctamente las variables de Vercel
 Production ni una prueba con datos reales controlados tras desplegar.
 Política/condiciones deben pasar revisión legal del responsable. La
-disponibilidad de carpas por fecha y protección antibots/rate limit del
-formulario siguen pendientes.
+disponibilidad de carpas por fecha y el captcha siguen pendientes (el límite de
+envíos se agregó el 2026-12-02, sección 23).
 
 **Verificación local antes de migrar:** `pnpm build` compiló y generó rutas,
 pero el prerender consultó la Neon antigua y registró errores
@@ -2811,7 +2817,7 @@ válidos y el mismo número de filas en las tablas afectadas.
      cuando la persona haya verificado.
    - Revisar también qué hacer con los contactos ya vinculados sin verificar.
    - Ver sección 12.4. Prioridad alta antes de recibir muchas reservas reales.
-2. **Sin límite de envíos** en formularios públicos y chat.
+2. ~~Sin límite de envíos~~: resuelto en la sección 23. Captcha aplazado: sección 23.1.
 3. `sendOTP` (`lib/auth.ts`) es un borrador y escribe el código en el log del
    servidor. No activar el ingreso por código así.
 4. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
@@ -2946,3 +2952,163 @@ clientes de las rentas:
 memoria, con todas las migraciones (salvo las sentencias repetidas de la 0005);
 `pnpm lint`, `tsc` y `pnpm check:i18n`. Con la migración
 aplicada, `pnpm build` genera las 132 páginas. **No comprobado:** el panel con una sesión real.
+
+### 22.12 Fechas en pantalla y errores de hidratación (2026-12-02)
+
+**Regla: en un componente no usar `toLocaleDateString()` ni
+`toLocaleTimeString()` sin idioma y zona horaria.** Usar `formatDate`,
+`formatTime` o `formatDateTime` de `lib/format-date.ts`.
+
+- **Problema.** El servidor (Vercel usa hora UTC) y el navegador podían escribir
+  la misma fecha distinto. Eso causa errores de hidratación y, desde las 7 p. m.
+  de Colombia, podía mostrar el día siguiente. Ni lint, ni `tsc`, ni el build lo
+  detectan.
+- **Corregido.** 15 fechas en 7 archivos: paneles de chatbot, comunidad,
+  contactos, publicaciones y reseñas, publicaciones de `/cuenta` y respuestas
+  públicas. Usan el idioma del sitio y la hora de Colombia.
+- **Formato.** Solo números y reloj de 24 horas. Los nombres de meses y
+  "a. m./p. m." pueden cambiar entre Node y cada navegador.
+- **Aviso que no es del sitio.** La clase `kapture-loaded` en `<body>` la agrega
+  la extensión de navegador Kapture MCP. No requiere cambios en el código.
+
+- **Reseñas (`/admin/resenas`).** El filtro de fechas y la gráfica por mes usan el
+  día de Colombia (`toBogotaDate`). Antes, "Desde" incluía reseñas de la noche
+  anterior, y las de la última noche del mes contaban en el mes siguiente.
+
+- **Anuncio emergente.** "Mostrar desde/hasta" se escribe y se muestra en hora de
+  Colombia, sin importar la zona del equipo. Todo campo `datetime-local` nuevo debe
+  usar `isoToBogotaInput` y `bogotaInputToIso` (`lib/date.ts`). Lo guardado no cambia.
+
+### 22.13 Fallas cortas de la base de datos en los paneles (2026-12-02)
+
+**Problema.** Si Neon no respondía, `getSession` devolvía `null`, igual que si no
+hubiera sesión. Un corte de segundos enviaba a `/login` a quien sí había entrado.
+
+- **Reintento.** `readWithRetry` (`lib/auth/retry.ts`) lee la sesión otra vez a los
+  0,4 s. Solo sirve para lecturas: repetir una escritura podría guardarla dos veces.
+- **Páginas.** Si falla dos veces, `requireSession` lanza `SessionUnavailableError` y
+  sale un aviso con "Reintentar". Sin respuesta de la BD nunca se da acceso.
+- **`app/[locale]/error.tsx`** atrapa las fallas de los layouts de admin, staff y
+  cuenta: el `error.tsx` de una carpeta no atrapa las de su propio `layout.tsx`.
+  También cubre las páginas públicas.
+- **Regla:** todo `error.tsx` debe usar `unstable_retry`, no `reset`. `reset` no
+  vuelve a pedir los datos al servidor, así que el botón no arreglaba nada. También
+  se corrigió en `/admin` y en los dos paneles de reservas.
+- **Server Actions.** Reintentan igual. Si vuelve a fallar, responden "sin permiso"
+  como antes: lanzar un error ahí podría borrar lo escrito en el formulario.
+
+### 22.14 Datos privados en los registros (2026-12-02)
+
+**Problema.** Cuando fallaba una consulta, el error traía sus valores (códigos de
+sesión, correos, teléfonos). Quedaban en el log del servidor y, en desarrollo, en la
+consola del navegador. El mensaje no decía la causa.
+
+- **Corregido en un solo lugar.** `withSafeErrors` (`lib/db/safe-errors.ts`) envuelve
+  el cliente en `lib/db/index.ts`. Cubre todas las consultas y `db.batch`, también
+  las de Better Auth.
+- **Qué se ve ahora.** `cause: fetch failed (ECONNRESET)` y `params: <hidden>`.
+  También se borran `detail` y `where` de Postgres, y el valor de los errores de
+  clase 22. Se conservan `code` y `constraint`, que usa el código.
+- **Regla:** todo cliente nuevo de base de datos debe pasar por `withSafeErrors`.
+  Después de actualizar Drizzle, correr
+  `pnpm exec tsx --test lib/db/safe-errors.test.ts`.
+
+**Pendiente (no corregido):** `sendOTP` (`lib/auth.ts`) escribe el teléfono y el
+código en el log. Es un borrador (punto 3 de la sección 22.7).
+
+---
+
+## 23. Límite de envíos (2026-12-02)
+
+```
+Server Action pública o /api/chat
+   │ 1. zod valida los datos
+   │ 2. isRateLimited(formulario, [correo, teléfono])   lib/rate-limit/guard.ts
+   │      a. cuenta la IP       → si pasa el tope, bloquea
+   │      b. cuenta el contacto → si pasa el tope, bloquea
+   │      c. si quedó bloqueado pero es admin o staff, lo deja pasar
+   │ 3. solo entonces guarda, envía correos o llama a OpenAI
+   ▼
+Neon: rate_limit (key = hash, hits, reset_at)
+```
+
+| Dónde | Por IP | Por correo o teléfono |
+|---|---|---|
+| Reservas | 10 por hora | 10 por día |
+| Publicaciones (muro, camping, boulder, equipos y comunidad, sumadas) | 10 por hora | 10 por día |
+| Respuestas | 10 por hora | 15 por día |
+| Registro | 10 por hora | 5 por hora |
+| Chat | 30 cada 10 min y 200 por día | — |
+| Ingreso (`/sign-in/*`, Better Auth) | 20 cada 10 min | — |
+
+- **Los topes por IP son amplios a propósito:** quienes usan el mismo WiFi o la
+  misma red celular pueden compartir IP.
+- **Un formulario público nuevo debe llamar a `isRateLimited`** después de validar
+  y antes de escribir o enviar. Ni lint, ni `tsc`, ni el build avisan si falta.
+- **La acción devuelve `error: "rate_limited"`** y el formulario muestra
+  `RateLimit.form`. El chat responde 429 con `Chat.api.rateLimited`.
+- **Reservas:** la revisión va después de `existingSubmission()`. Reintentar una
+  reserva ya guardada no cuenta. Los intentos sin cupo sí cuentan.
+- **Si Neon falla, se deja pasar** y queda en el log: perder una reserva real es
+  peor. Por eso el sitio sigue funcionando sin la migración, pero sin límites.
+- **Privacidad:** `key` es un HMAC con `BETTER_AUTH_SECRET`. Cambiar esa clave
+  reinicia los contadores. Las filas vencidas se borran con los envíos siguientes.
+- **IP:** `x-real-ip` o `x-forwarded-for`, que Vercel sobrescribe. Si se pone otro
+  proxy delante (p. ej. Cloudflare), revisar `getClientIp`: todos compartirían IP.
+  Sin IP o en local no hay límite por IP, pero sí por contacto.
+- **IPv6** se cuenta por red /64. En Gmail se ignoran los puntos y en todos los
+  correos lo que va después de `+`.
+- **Better Auth** cuenta en Neon con `customStorage.consume` y solo en producción.
+  `/get-session` queda fuera para no escribir en cada página.
+
+**También corregido:** los formularios de publicaciones y respuestas mostraban
+"Datos inválidos" o "Error al guardar" en español a quien usa el sitio en inglés.
+Ahora usan el texto traducido. Las acciones no deben devolver texto para mostrar.
+
+**Migración `drizzle/0024_heavy_speed_demon.sql`:** solo agrega la tabla
+`rate_limit` y su índice. **NO aplicada todavía:** aplicarla con `pnpm db:migrate`
+antes de publicar este código.
+
+**Pendiente (no empezar sin que el usuario lo pida):**
+1. **Captcha:** aplazado por el usuario. Ver la sección 23.1.
+2. **Una sola reserva puede ocupar todo el cupo:** se permiten hasta 50 personas y
+   30 noches, y la reserva pendiente ya descuenta cupo. El límite de envíos no lo
+   evita. Opciones: bajar esos máximos o liberar pendientes sin confirmar.
+3. **Política de privacidad:** no menciona el uso de la IP para evitar abusos.
+4. Las cargas directas a Cloudinary y el Google Forms de `/form` no pasan por este
+   servidor, así que no tienen este límite.
+5. Muchas conexiones distintas a la vez todavía pueden abusar del sitio.
+
+**Comprobado:** 27 pruebas, `tsc`, `pnpm check:i18n`, ESLint en las carpetas tocadas y `pnpm build` (132 páginas). El SQL se probó en Neon con una tabla temporal que se borró sola: cuenta, reinicia al vencer y limpia filas viejas. **No comprobado:** el bloqueo en el sitio real (falta la migración) ni los mensajes en pantalla.
+
+### 23.1 PARA MÁS ADELANTE: captcha (decidido por el usuario el 2026-12-02)
+
+**No se usa por ahora.** Al usuario le parece un poco molesto para los visitantes y
+el sitio todavía es pequeño, pero lo considera un tema importante. No empezar sin
+que lo pida. Hoy la protección son los límites de envíos de la sección 23.
+
+**Cuándo volver a proponerlo:** si llega spam a publicaciones o respuestas, si hay
+reservas falsas repetidas, si aparecen muchos `[rate-limit] blocked` en los logs,
+si sube sin explicación el consumo de Resend u OpenAI, o si crecen las visitas.
+
+**Propuesta:** Cloudflare Turnstile dentro del formulario, modo visible
+(`managed`). Casi nunca pide una acción y no exige mover el dominio a Cloudflare.
+No usar la pantalla de verificación antes de cargar la página: molesta a quien solo
+mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger imágenes.
+
+- **Dónde:** reservas, publicaciones, respuestas y registro. En el chat, solo al
+  comenzar la conversación. En el ingreso no, porque ya tiene límite de intentos.
+- **Cómo:** el widget entrega un código de un solo uso que vence a los 5 minutos. La
+  Server Action lo valida en el servidor con la clave secreta, después de zod e
+  `isRateLimited` y antes de escribir o enviar. Revisarlo solo en el navegador no
+  protege. Pedir un código nuevo después de cada envío fallido.
+- **Variables (nombres propuestos):** `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (pública) y
+  `TURNSTILE_SECRET_KEY` (secreta), en `.env.local` y en Vercel.
+- **Lo que debe hacer el usuario:** crear la cuenta de Cloudflare, registrar
+  `elhigueron.xyz` y copiar las claves.
+- **También hay que:** agregar textos es/en y mencionar a Cloudflare en las políticas
+  de privacidad y cookies.
+- **Por decidir:** qué hacer si Cloudflare falla (bloquear y ofrecer WhatsApp, o
+  dejar pasar con los límites de envíos).
+- **No evita** una reserva falsa hecha a mano: ver el punto 2 de pendientes de la
+  sección 23.

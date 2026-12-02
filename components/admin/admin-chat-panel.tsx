@@ -1,17 +1,19 @@
 "use client"
 
 import { useState } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { ChevronDown, ChevronUp, MessageSquare, Shrub } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { formatDateTime, formatTime } from "@/lib/format-date"
 import { getChatMessagesAction } from "@/lib/chat/chat-actions"
 import type { ChatMessage, ChatSession } from "@/lib/db/schema"
 
 type SessionWithCount = ChatSession & { messageCount: number }
 
 function SessionRow({ session }: { session: SessionWithCount }) {
+  const locale = useLocale()
   const t = useTranslations("Panel.chatbot")
   const [expanded, setExpanded] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
@@ -44,23 +46,12 @@ function SessionRow({ session }: { session: SessionWithCount }) {
           </p>
           <p className="text-xs text-muted-foreground">
             {t("dateLabel")}:{" "}
-            {new Date(session.createdAt).toLocaleDateString(undefined, {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {formatDateTime(session.createdAt, locale)}
             {session.createdAt.getTime() !== session.updatedAt.getTime() && (
               <>
                 {" · "}
                 {t("lastActivityLabel")}:{" "}
-                {new Date(session.updatedAt).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {formatDateTime(session.updatedAt, locale)}
               </>
             )}
           </p>
@@ -120,10 +111,7 @@ function SessionRow({ session }: { session: SessionWithCount }) {
                     {msg.botResponse}
                   </p>
                   <p className="mt-1.5 text-[10px] text-muted-foreground">
-                    {new Date(msg.createdAt).toLocaleTimeString(undefined, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {formatTime(msg.createdAt)}
                   </p>
                 </div>
               </div>

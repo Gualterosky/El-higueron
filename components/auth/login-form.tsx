@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation"
 import { signIn } from "@/lib/auth-client"
 import { homePathForRole, isRole } from "@/lib/auth/roles"
 import { normalizeContact } from "@/lib/contacts/normalize"
+import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 
 export function LoginForm() {
   const t = useTranslations("Login")
@@ -18,7 +19,7 @@ export function LoginForm() {
   const [isPending, startTransition] = useTransition()
 
   function navigateAfterAuth(path: string) {
-    window.location.assign(`/${locale}${path}`)
+    navigateWithFullReload(locale, path)
   }
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {

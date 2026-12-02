@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { CheckCircle2 } from "lucide-react"
@@ -90,8 +90,11 @@ export function CommunityPostForm({ defaultActivity }: Props) {
     },
   })
 
-  const activity = form.watch("activity")
-  const logisticsTags = form.watch("logisticsTags") ?? []
+  const activity = useWatch({ control: form.control, name: "activity" })
+  const logisticsTags = useWatch({ control: form.control, name: "logisticsTags" }) ?? []
+  const level = useWatch({ control: form.control, name: "level" })
+  const privacyConsent = useWatch({ control: form.control, name: "privacyConsent" })
+  const publicContactConsent = useWatch({ control: form.control, name: "publicContactConsent" })
   const tagOptions = ACTIVITY_LOGISTICS_TAGS[activity].map((tag) => ({
     value: tag,
     label: tTags(tag as Parameters<typeof tTags>[0]),
@@ -203,7 +206,7 @@ export function CommunityPostForm({ defaultActivity }: Props) {
         <div className="space-y-1.5">
           <Label>{t("level")}</Label>
           <Select
-            value={form.watch("level")}
+            value={level}
             onValueChange={(v) => form.setValue("level", v as ExperienceLevel, { shouldValidate: true })}
           >
             <SelectTrigger>
@@ -278,7 +281,7 @@ export function CommunityPostForm({ defaultActivity }: Props) {
       <PrivacyConsentField
         id="communityPrivacyConsent"
         purpose="comunidad"
-        checked={Boolean(form.watch("privacyConsent"))}
+        checked={Boolean(privacyConsent)}
         onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
         error={form.formState.errors.privacyConsent?.message}
       />
@@ -286,7 +289,7 @@ export function CommunityPostForm({ defaultActivity }: Props) {
         id="communityPublicContactConsent"
         purpose="comunidad"
         publicContact
-        checked={Boolean(form.watch("publicContactConsent"))}
+        checked={Boolean(publicContactConsent)}
         onChange={(checked) => form.setValue("publicContactConsent", checked, { shouldValidate: true })}
         error={form.formState.errors.publicContactConsent?.message}
       />

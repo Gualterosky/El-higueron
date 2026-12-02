@@ -1,3 +1,5 @@
+import { cache } from "react"
+import { unstable_cache } from "next/cache"
 import { db } from "@/lib/db"
 import { boulderPost, campingPost, climbPost, equipmentPost } from "@/lib/db/schema"
 import { normalizePostCategory, type PostStatus } from "@/lib/posts/shared"
@@ -12,12 +14,29 @@ import type { ReviewFilters, ReviewSource, ReviewStats, UnifiedReview } from "@/
  * (everything else stores rating = 0, see CATEGORY_REQUIRES_RATING).
  */
 
+function baseReviewColumns<
+  T extends typeof climbPost | typeof campingPost | typeof boulderPost | typeof equipmentPost,
+>(table: T) {
+  return {
+    id: table.id,
+    rating: table.rating,
+    comment: table.comment,
+    authorName: table.authorName,
+    status: table.status,
+    createdAt: table.createdAt,
+  }
+}
+
 async function fetchAllRawReviews(): Promise<UnifiedReview[]> {
   const [muro, camping, boulder, equipos] = await Promise.all([
-    db.select().from(climbPost),
-    db.select().from(campingPost),
-    db.select().from(boulderPost),
-    db.select().from(equipmentPost),
+    db.select({ ...baseReviewColumns(climbPost), category: climbPost.category }).from(climbPost),
+    db
+      .select({ ...baseReviewColumns(campingPost), category: campingPost.category })
+      .from(campingPost),
+    db
+      .select({ ...baseReviewColumns(boulderPost), category: boulderPost.category })
+      .from(boulderPost),
+    db.select(baseReviewColumns(equipmentPost)).from(equipmentPost),
   ])
 
   const toUnified = (
@@ -68,16 +87,47 @@ function applyFilters(reviews: UnifiedReview[], filters?: ReviewFilters): Unifie
   })
 }
 
-/** All reviews across the 4 sources, newest first, with optional filters. */
+/** Per-request dedupe: the admin page calls getAllReviewsUnified() and
+ *  getReviewStats() in parallel; both share one set of 4 queries. */
+const fetchAllRawReviewsDeduped = cache(fetchAllRawReviews)
+
+export const PUBLIC_REVIEWS_TAG = "public-reviews"
+
+/** Cross-request cache for the public home section, so each home visit does
+ *  not run 4 full-table queries against Neon. Every post/review mutation
+ *  already calls revalidatePath("/", "layout"), which also purges this entry;
+ *  `revalidate` is only a safety net. unstable_cache serializes to JSON, so
+ *  dates travel as ISO strings and are rebuilt in getPublicReviews(). */
+const cachedPublicRawReviews = unstable_cache(
+  async () =>
+    (await fetchAllRawReviews()).map((review) => ({
+      ...review,
+      createdAt: review.createdAt.toISOString(),
+    })),
+  ["public-reviews"],
+  { tags: [PUBLIC_REVIEWS_TAG], revalidate: 300 },
+)
+
+function sortNewestFirst(reviews: UnifiedReview[]): UnifiedReview[] {
+  return reviews.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+}
+
+/** All reviews across the 4 sources, newest first, with optional filters.
+ *  Always fresh (admin use). */
 export async function getAllReviewsUnified(filters?: ReviewFilters): Promise<UnifiedReview[]> {
-  const all = await fetchAllRawReviews()
-  return applyFilters(all, filters).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+  const all = await fetchAllRawReviewsDeduped()
+  return sortNewestFirst(applyFilters(all, filters))
 }
 
 /** Reviews visible to the public (never "hidden") — same moderation rule
- *  already used by getApproved*() in each source's post-queries.ts. */
-export async function getPublicReviews(filters?: Omit<ReviewFilters, "statuses">) {
-  return getAllReviewsUnified({ ...filters, statuses: ["pending", "approved"] })
+ *  already used by getApproved*() in each source's post-queries.ts. Served
+ *  from cachedPublicRawReviews. */
+export async function getPublicReviews(
+  filters?: Omit<ReviewFilters, "statuses">,
+): Promise<UnifiedReview[]> {
+  const cached = await cachedPublicRawReviews()
+  const all = cached.map((review) => ({ ...review, createdAt: new Date(review.createdAt) }))
+  return sortNewestFirst(applyFilters(all, { ...filters, statuses: ["pending", "approved"] }))
 }
 
 function emptyStatsForSources(sources: readonly ReviewSource[]): ReviewStats["bySource"] {

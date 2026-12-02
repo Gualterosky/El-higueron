@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Star, CheckCircle2 } from "lucide-react"
@@ -41,7 +41,8 @@ export function EquipmentPostForm() {
     },
   })
 
-  const rating = form.watch("rating")
+  const rating = useWatch({ control: form.control, name: "rating" })
+  const privacyConsent = useWatch({ control: form.control, name: "privacyConsent" })
 
   async function onSubmit(data: FormValues) {
     setServerError(null)
@@ -147,7 +148,7 @@ export function EquipmentPostForm() {
       <PrivacyConsentField
         id="equipmentPrivacyConsent"
         purpose="publicacion"
-        checked={Boolean(form.watch("privacyConsent"))}
+        checked={Boolean(privacyConsent)}
         onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
         error={form.formState.errors.privacyConsent?.message}
       />

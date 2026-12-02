@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Star, CheckCircle2, Link2, CheckCircle, Upload } from "lucide-react"
@@ -82,8 +82,11 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
     },
   })
 
-  const rating = form.watch("rating")
-  const category = form.watch("category")
+  const rating = useWatch({ control: form.control, name: "rating" })
+  const category = useWatch({ control: form.control, name: "category" })
+  const urgencyLevel = useWatch({ control: form.control, name: "urgencyLevel" })
+  const privacyConsent = useWatch({ control: form.control, name: "privacyConsent" })
+  const socialMediaUrl = useWatch({ control: form.control, name: "socialMediaUrl" })
 
   function handleProblemsChange(next: string[]) {
     setSelectedProblems(next)
@@ -240,7 +243,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
 
       {category === CATEGORY_REQUIRES_URGENCY && (
         <UrgencyLevelField
-          value={form.watch("urgencyLevel")}
+          value={urgencyLevel}
           onChange={(v) => form.setValue("urgencyLevel", v, { shouldValidate: true })}
           error={form.formState.errors.urgencyLevel?.message}
         />
@@ -293,8 +296,15 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
           </button>
         </div>
 
-        {showSocialInput && <SocialUrlField form={form} t={t} />}
-        {showUploadInput && form.watch("privacyConsent") && (
+        {showSocialInput && (
+          <SocialUrlField
+            url={socialMediaUrl ?? ""}
+            registration={form.register("socialMediaUrl")}
+            error={form.formState.errors.socialMediaUrl?.message}
+            t={t}
+          />
+        )}
+        {showUploadInput && privacyConsent && (
           <MediaUploader
             onUrlsChange={setUploadedUrls}
             labels={{
@@ -304,7 +314,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
             }}
           />
         )}
-        {showUploadInput && !form.watch("privacyConsent") && (
+        {showUploadInput && !privacyConsent && (
           <p className="text-sm text-muted-foreground">{tConsent("uploadFirst")}</p>
         )}
       </div>
@@ -312,7 +322,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
       <PrivacyConsentField
         id="boulderPrivacyConsent"
         purpose="publicacion"
-        checked={Boolean(form.watch("privacyConsent"))}
+        checked={Boolean(privacyConsent)}
         onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
         error={form.formState.errors.privacyConsent?.message}
       />
@@ -335,14 +345,13 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
 }
 
 type SocialUrlFieldProps = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  form: any
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any
+  url: string
+  registration: UseFormRegisterReturn<"socialMediaUrl">
+  error?: string
+  t: ReturnType<typeof useTranslations>
 }
 
-function SocialUrlField({ form, t }: SocialUrlFieldProps) {
-  const url: string = form.watch("socialMediaUrl") ?? ""
+function SocialUrlField({ url, registration, error, t }: SocialUrlFieldProps) {
   const platform = url.startsWith("https://") ? detectPlatform(url) : null
 
   const platformLabels: Record<string, string> = {
@@ -360,7 +369,7 @@ function SocialUrlField({ form, t }: SocialUrlFieldProps) {
         type="url"
         placeholder={t("form.socialMediaUrlPlaceholder")}
         suppressHydrationWarning
-        {...form.register("socialMediaUrl")}
+        {...registration}
       />
       {platform && (
         <p className="flex items-center gap-1 text-xs text-forest">
@@ -369,9 +378,9 @@ function SocialUrlField({ form, t }: SocialUrlFieldProps) {
         </p>
       )}
       <p className="text-xs text-muted-foreground">{t("form.socialMediaUrlHint")}</p>
-      {form.formState.errors.socialMediaUrl && (
+      {error && (
         <p className="text-xs text-destructive" role="alert">
-          {form.formState.errors.socialMediaUrl.message}
+          {error}
         </p>
       )}
     </div>

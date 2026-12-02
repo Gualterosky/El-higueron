@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { AlertTriangle, CalendarDays, CalendarCheck, CheckCircle2, Info, Mail, Phone, Tent, Users } from "lucide-react"
@@ -125,11 +125,13 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
     defaultValues: { nights: 1, numberOfPeople: 1, needTent: false, tentCount: 1, privacyConsent: false },
   })
 
-  const arrivalDate = form.watch("arrivalDate")
-  const nights = Number(form.watch("nights"))
-  const people = Number(form.watch("numberOfPeople"))
-  const needTent = Boolean(form.watch("needTent"))
-  const tentCount = needTent ? Number(form.watch("tentCount")) || 0 : 0
+  const arrivalDate = useWatch({ control: form.control, name: "arrivalDate" })
+  const nights = Number(useWatch({ control: form.control, name: "nights" }))
+  const people = Number(useWatch({ control: form.control, name: "numberOfPeople" }))
+  const needTent = Boolean(useWatch({ control: form.control, name: "needTent" }))
+  const tentCountValue = useWatch({ control: form.control, name: "tentCount" })
+  const privacyConsent = useWatch({ control: form.control, name: "privacyConsent" })
+  const tentCount = needTent ? Number(tentCountValue) || 0 : 0
 
   const nightsValid = Number.isInteger(nights) && nights >= 1 && nights <= MAX_NIGHTS
   const peopleValid = Number.isInteger(people) && people >= 1 && people <= MAX_PEOPLE
@@ -396,7 +398,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
       <PrivacyConsentField
         id="reservationPrivacyConsent"
         purpose="reserva"
-        checked={Boolean(form.watch("privacyConsent"))}
+        checked={Boolean(privacyConsent)}
         onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
         error={errors.privacyConsent?.message}
       />

@@ -1562,6 +1562,11 @@
   "Maintenance": {
     "title": "This site is under maintenance",
     "body": "We are working to improve your experience. Please check back soon at El Higuerón.",
+    "contactPrompt": "If you need information while the site is unavailable, contact us:",
+    "phoneLabel": "Phone",
+    "whatsappLabel": "WhatsApp",
+    "emailLabel": "Email",
+    "legalLine": "{razonSocial} · NIT {nit} · RNT {rnt}",
     "loginLink": "Admin access"
   },
   "Register": {

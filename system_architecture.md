@@ -1172,12 +1172,18 @@ vista pública consolidada.
 ```
 lib/reviews/types.ts       — vocabulario (ReviewSource, UnifiedReview, ReviewStats)
 lib/reviews/aggregate.ts
-   │ getAllReviewsUnified(filters?) — 4 selects (uno por tabla), normaliza a
-   │   UnifiedReview, filtra category="review" (climbPost/campingPost/
-   │   boulderPost) — equipmentPost no tiene columna category, así que sus
-   │   filas siempre cuentan como reseña.
+   │ getAllReviewsUnified(filters?) — 4 selects de columnas mínimas para
+   │   UnifiedReview (uno por tabla), normaliza, filtra category="review"
+   │   (climbPost/campingPost/boulderPost) — equipmentPost no tiene columna
+   │   category, así que sus filas siempre cuentan como reseña.
    │ getPublicReviews(filters?) — igual, pero solo status "pending"|"approved"
    │   (nunca "hidden"), mismo criterio que getApproved*() de cada fuente.
+   │   Lee de `unstable_cache` (tag `public-reviews`, revalidate 300 s): la
+   │   portada no repite las 4 consultas en cada visita. Toda mutación de
+   │   posts ya llama `revalidatePath("/", "layout")`, que purga esa entrada;
+   │   las fechas viajan como ISO en el caché y se reconstruyen como Date.
+   │   getAllReviewsUnified (admin) NO usa ese caché (siempre fresco), solo
+   │   `React.cache` para que /admin/resenas no ejecute las consultas 2 veces.
    │ getReviewStats(filters?) — promedio general, promedio por servicio,
    │   distribución 1-5, tendencia mensual, alerta de reseñas <= 2 estrellas.
    ▼
@@ -1190,8 +1196,9 @@ components/admin/admin-reviews-panel.tsx (client) — app/[locale]/admin/resenas
 components/reviews/public-reviews-section.tsx (server) +
 components/reviews/public-reviews-client.tsx (client, filtros/orden/"ver más")
    Montado en app/[locale]/page.tsx (home), después de la Galería y antes del
-   CTA final. Usa getPublicReviews(); si no hay ninguna reseña, la sección no
-   se renderiza (return null).
+   CTA final. Omite consultas cuando `getMaintenanceMode()` es true y captura
+   fallos transitorios de BD para no tumbar el home/mantenimiento; si no hay
+   ninguna reseña o falla la lectura, la sección no se renderiza (return null).
 ```
 
 Notas:
@@ -2560,3 +2567,69 @@ buzón institucional real al desplegar.
 `getSiteSettings()` al fallar Neon usa fallback de tarifas: en build con
 migración pendiente puede parecer que se generaron páginas válidas. Tratar
 las advertencias de esquema del build como bloqueo para publicar.
+
+---
+
+## 21. Rendimiento del entorno local (`pnpm dev`) — diagnóstico 2026-12-02
+
+Síntoma: "al arrancar el sitio es muy lento". El log `.next/dev/logs/next-development.log`
+mostró: `⚠ Slow filesystem detected` (benchmark 521 ms), ~56 s compilando
+`proxy` y ~4 min compilando `/[locale]` en la primera visita.
+
+Causa principal (no es código): el repositorio vive en `L:`, una partición del
+disco **mecánico** (HDD Toshiba MQ04, SATA) — el equipo tiene un SSD M.2 en `C:`.
+Turbopack lee miles de archivos de `node_modules` y escribe su caché en
+`.next/dev/cache` (llegó a 3.5 GB); en HDD cada acceso aleatorio es lento, y la
+CPU (i7-7500U, 2 núcleos) alarga la compilación.
+
+Acciones recomendadas, en orden de impacto:
+1. Mover el repositorio a `C:` (SSD) y volver a correr `pnpm install`.
+2. Excluir la carpeta del proyecto del análisis en tiempo real de Windows
+   Defender (lo hace el usuario; es un ajuste de seguridad del equipo).
+3. Si `.next/dev/cache` crece de nuevo a varios GB, borrar `.next` con el
+   servidor detenido (se regenera solo).
+4. Para solo *ver* el sitio sin editar: `pnpm build` una vez y luego
+   `pnpm start` — las páginas ya compiladas responden al instante.
+
+Notas de código relacionadas:
+- Las 24 advertencias de ESLint no afectaban el arranque (React Compiler no
+  está activado en `next.config.mjs`). Se corrigieron todas el 2026-12-02,
+  `pnpm lint` queda en 0 errores / 0 advertencias (ver 21.1).
+- Pendiente (no hecho): `app/[locale]/layout.tsx` pasa **todos** los mensajes
+  (~150 KB por idioma) a `NextIntlClientProvider`, que se serializan en cada
+  página. Limitar a los namespaces usados por componentes cliente reduciría el
+  HTML, pero hay que verificar cada `useTranslations` cliente: una key ausente
+  solo falla en runtime (ver "Corrección de bugs" en AGENTS.md).
+
+### 21.1 Limpieza de advertencias de ESLint (2026-12-02)
+
+Convenciones que quedan establecidas para código nuevo:
+
+- **Formularios con React Hook Form: usar `useWatch`, nunca `form.watch()`.**
+  `form.watch()` hace que React Compiler omita el componente
+  (`react-hooks/incompatible-library`). Patrón:
+  `const x = useWatch({ control: form.control, name: "x" })`, declarado al
+  inicio del componente (es un hook: nunca dentro de un ternario o JSX).
+  Migrados: `reservation-form.tsx`, `muro/ascent-form.tsx`,
+  `boulder/boulder-post-form.tsx`, `camping/camping-post-form.tsx`,
+  `equipos/equipment-post-form.tsx`, `comunidad/community-post-form.tsx`,
+  `posts/post-reply-section.tsx`.
+- `SocialUrlField` (boulder/camping/muro) ya no recibe `form: any`; recibe
+  `url`, `registration` (`form.register("socialMediaUrl")`), `error` y `t`.
+- **Navegación post-login:** `lib/auth/full-reload-navigation.ts`
+  (`navigateWithFullReload`) centraliza la recarga completa tras login,
+  registro y cambio forzado de contraseña. Es intencional (commit 1b1c5e6:
+  `router.push` dejaba /admin en blanco en producción); NO reemplazar por
+  `router.push`. Construye una URL absoluta del mismo origen.
+- `components/contact-field.tsx`: desestructurar el `field` de
+  `useController` (incluido `ref`) en vez de leer `field.x`, o la regla
+  `react-hooks/refs` trata cada acceso como lectura de ref durante render.
+- Fuentes externas del navegador (matchMedia, Embla) se leen con
+  `useSyncExternalStore`, no con `setState` dentro de `useEffect`:
+  `hooks/use-mobile.ts`, `components/ui/carousel.tsx` (además se corrigió que
+  no se desuscribía de `reInit`).
+- `components/ui/sidebar.tsx`: el ancho del skeleton se deriva de `useId()`
+  (estable y igual en servidor/cliente) en lugar de `Math.random()`.
+- Nota: `components/ui/carousel.tsx` y `components/ui/sidebar.tsx` (y por tanto
+  `hooks/use-mobile.ts`) no se usan hoy en ninguna página; son primitivas de
+  shadcn conservadas para uso futuro.

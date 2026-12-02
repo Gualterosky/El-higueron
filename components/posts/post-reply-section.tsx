@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { MessageSquare, ChevronDown, ChevronUp, CheckCircle2 } from "lucide-react"
@@ -143,6 +143,7 @@ function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
     resolver: zodResolver(schema),
     defaultValues: { privacyConsent: false },
   })
+  const privacyConsent = useWatch({ control: form.control, name: "privacyConsent" })
 
   async function onSubmit(data: FormValues) {
     setServerError(null)
@@ -236,7 +237,7 @@ function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
       <PrivacyConsentField
         id={`replyPrivacyConsent-${postId}`}
         purpose="respuesta"
-        checked={Boolean(form.watch("privacyConsent"))}
+        checked={Boolean(privacyConsent)}
         onChange={(checked) => form.setValue("privacyConsent", checked, { shouldValidate: true })}
         error={form.formState.errors.privacyConsent?.message}
       />

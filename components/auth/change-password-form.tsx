@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { completeForcedPasswordChange } from "@/lib/auth/actions"
+import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 
 export function ChangePasswordForm() {
   const t = useTranslations("ChangePassword")
@@ -47,7 +48,7 @@ export function ChangePasswordForm() {
         return
       }
 
-      window.location.assign(`/${locale}${result.redirectTo}`)
+      navigateWithFullReload(locale, result.redirectTo)
     })
   }
 

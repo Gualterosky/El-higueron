@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 import { getPublicReviews } from "@/lib/reviews/aggregate"
+import { getMaintenanceMode } from "@/lib/site-settings"
 import { PublicReviewsClient } from "@/components/reviews/public-reviews-client"
 
 /** Home page section: aggregated reviews from the 4 review sources
@@ -7,7 +8,19 @@ import { PublicReviewsClient } from "@/components/reviews/public-reviews-client"
  *  reviews (never "hidden", same rule as each source's public feed) and
  *  hands them to a client component for sorting/filtering. */
 export async function PublicReviewsSection() {
-  const [reviews, t] = await Promise.all([getPublicReviews(), getTranslations("Home.reviews")])
+  if (await getMaintenanceMode()) return null
+
+  let reviews: Awaited<ReturnType<typeof getPublicReviews>>
+  let t: Awaited<ReturnType<typeof getTranslations<"Home.reviews">>>
+  try {
+    ;[reviews, t] = await Promise.all([
+      getPublicReviews(),
+      getTranslations("Home.reviews"),
+    ])
+  } catch (error) {
+    console.error("[reviews] PublicReviewsSection failed:", error)
+    return null
+  }
 
   if (reviews.length === 0) return null
 

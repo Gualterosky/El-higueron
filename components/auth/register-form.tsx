@@ -6,24 +6,24 @@ import { Loader2, UserPlus } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { Link, useRouter } from "@/i18n/navigation"
+import { Link } from "@/i18n/navigation"
 import { signIn } from "@/lib/auth-client"
 import { registerWithEmailOrPhone } from "@/lib/auth/actions"
 import { homePathForRole, isRole } from "@/lib/auth/roles"
+import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
 
 export function RegisterForm() {
   const t = useTranslations("Register")
   const tConsent = useTranslations("PrivacyConsent")
   const locale = useLocale()
-  const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [privacyConsent, setPrivacyConsent] = useState(false)
   const [consentError, setConsentError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function navigateAfterAuth(path: string) {
-    window.location.assign(`/${locale}${path}`)
+    navigateWithFullReload(locale, path)
   }
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {

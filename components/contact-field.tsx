@@ -22,8 +22,14 @@ export function ContactField<T extends FieldValues>({
   placeholder,
   hint,
 }: ContactFieldProps<T>) {
-  const { field, fieldState } = useController({ control, name })
-  const value = typeof field.value === "string" ? field.value : ""
+  // Destructured on purpose: reading `field.x` off the object that also holds
+  // `field.ref` makes the React Compiler treat every access as a ref read
+  // during render (react-hooks/refs).
+  const {
+    field: { value: fieldValue, name: fieldName, onChange, onBlur, ref: inputRef },
+    fieldState,
+  } = useController({ control, name })
+  const value = typeof fieldValue === "string" ? fieldValue : ""
   const detected = useMemo(() => normalizeContact(value), [value])
 
   const hintNode = detected ? (
@@ -47,14 +53,14 @@ export function ContactField<T extends FieldValues>({
       <Label htmlFor={name}>{label}</Label>
       <Input
         id={name}
-        name={field.name}
+        name={fieldName}
         placeholder={placeholder}
         autoComplete="off"
         suppressHydrationWarning
         value={value}
-        onChange={field.onChange}
-        onBlur={field.onBlur}
-        ref={field.ref}
+        onChange={onChange}
+        onBlur={onBlur}
+        ref={inputRef}
       />
       {hintNode}
       {fieldState.error ? (

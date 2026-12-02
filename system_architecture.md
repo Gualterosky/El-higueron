@@ -3016,6 +3016,17 @@ consola del navegador. El mensaje no decía la causa.
 **Pendiente (no corregido):** `sendOTP` (`lib/auth.ts`) escribe el teléfono y el
 código en el log. Es un borrador (punto 3 de la sección 22.7).
 
+### 22.15 Revisión antes de publicar (2026-12-02)
+
+- **Base de datos (solo lectura):** 25 de 25 migraciones registradas. 27 tablas, 276
+  columnas, 34 índices y 19 llaves foráneas coinciden con el código.
+- **Proyecto:** `tsc`, `pnpm lint`, `pnpm check:i18n`, 47 pruebas y `pnpm build`
+  (132 páginas) sin errores. `pnpm-lock.yaml` coincide con `package.json`.
+- **Build servido en local:** 76 páginas públicas con 200; 48 rutas de panel sin
+  sesión van al login; `/evento` e `/historia` dan 404 a propósito.
+- **No comprobado:** variables de Vercel Production, paneles con sesión real, envío
+  real de formularios y correos.
+
 ---
 
 ## 23. Límite de envíos (2026-12-02)
@@ -3066,8 +3077,8 @@ Neon: rate_limit (key = hash, hits, reset_at)
 Ahora usan el texto traducido. Las acciones no deben devolver texto para mostrar.
 
 **Migración `drizzle/0024_heavy_speed_demon.sql`:** solo agrega la tabla
-`rate_limit` y su índice. **NO aplicada todavía:** aplicarla con `pnpm db:migrate`
-antes de publicar este código.
+`rate_limit` y su índice. **Ya está aplicada** en la Neon de `.env.local`
+(comprobado el 2026-12-02, sección 22.15).
 
 **Pendiente (no empezar sin que el usuario lo pida):**
 1. **Captcha:** aplazado por el usuario. Ver la sección 23.1.
@@ -3079,7 +3090,7 @@ antes de publicar este código.
    servidor, así que no tienen este límite.
 5. Muchas conexiones distintas a la vez todavía pueden abusar del sitio.
 
-**Comprobado:** 27 pruebas, `tsc`, `pnpm check:i18n`, ESLint en las carpetas tocadas y `pnpm build` (132 páginas). El SQL se probó en Neon con una tabla temporal que se borró sola: cuenta, reinicia al vencer y limpia filas viejas. **No comprobado:** el bloqueo en el sitio real (falta la migración) ni los mensajes en pantalla.
+**Comprobado:** 27 pruebas, `tsc`, `pnpm check:i18n`, ESLint en las carpetas tocadas y `pnpm build` (132 páginas). El SQL se probó en Neon con una tabla temporal que se borró sola: cuenta, reinicia al vencer y limpia filas viejas. **No comprobado:** el bloqueo en el sitio real ni los mensajes en pantalla.
 
 ### 23.1 PARA MÁS ADELANTE: captcha (decidido por el usuario el 2026-12-02)
 

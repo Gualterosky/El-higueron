@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless"
 import { drizzle } from "drizzle-orm/neon-http"
+import { withSafeErrors } from "./safe-errors"
 import * as schema from "./schema"
 
 /**
@@ -15,7 +16,7 @@ function createDb() {
   }
 
   const sql = neon(url)
-  return drizzle(sql, { schema })
+  return withSafeErrors(drizzle(sql, { schema }))
 }
 
 const globalForDb = globalThis as unknown as {

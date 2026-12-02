@@ -3,6 +3,22 @@ import { db } from "@/lib/db"
 import { postReply } from "@/lib/db/schema"
 import type { PostType } from "@/lib/posts/shared"
 
+/** Only these columns may reach the browser: `contactInfo` (email/phone of the
+ *  person who replied) is private and must never be part of a public payload. */
+const publicReplyColumns = {
+  id: postReply.id,
+  postId: postReply.postId,
+  authorName: postReply.authorName,
+  comment: postReply.comment,
+  status: postReply.status,
+  createdAt: postReply.createdAt,
+}
+
+export type PublicReply = Pick<
+  typeof postReply.$inferSelect,
+  keyof typeof publicReplyColumns
+>
+
 /**
  * Replies for a batch of posts of the same type.
  * The whole filter runs in SQL (single round-trip, no full-table scan) — callers
@@ -11,10 +27,10 @@ import type { PostType } from "@/lib/posts/shared"
 export async function getApprovedRepliesByPosts(
   postType: PostType,
   postIds: string[]
-) {
+): Promise<PublicReply[]> {
   if (postIds.length === 0) return []
   return db
-    .select()
+    .select(publicReplyColumns)
     .from(postReply)
     .where(
       and(

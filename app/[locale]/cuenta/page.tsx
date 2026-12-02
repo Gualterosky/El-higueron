@@ -1,5 +1,5 @@
 import { setRequestLocale } from "next-intl/server"
-import { getSession } from "@/lib/auth/session"
+import { requireRole } from "@/lib/auth/session"
 import { CuentaHomePanel } from "@/components/cuenta/cuenta-home-panel"
 
 type Props = {
@@ -9,7 +9,7 @@ type Props = {
 export default async function CuentaPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const session = await getSession()
+  const session = await requireRole(locale, ["visitante"])
 
-  return <CuentaHomePanel userName={session?.user.name ?? ""} />
+  return <CuentaHomePanel userName={session.user.name} />
 }

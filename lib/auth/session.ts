@@ -1,3 +1,4 @@
+import { cache } from "react"
 import { headers } from "next/headers"
 import { redirect, unstable_rethrow } from "next/navigation"
 import { auth } from "@/lib/auth"
@@ -48,7 +49,8 @@ function toAppSession(
   }
 }
 
-export async function getSession(): Promise<AppSession | null> {
+/** Deduped per request: layout and page both check the session, one DB read. */
+export const getSession = cache(async (): Promise<AppSession | null> => {
   // Must stay outside try/catch so Next.js can opt the route into dynamic rendering.
   const requestHeaders = await headers()
 
@@ -56,7 +58,9 @@ export async function getSession(): Promise<AppSession | null> {
     const raw = await auth.api.getSession({
       headers: requestHeaders,
     })
-    if (!raw) return null
+    // Better Auth only blocks banned users at sign-in; a session opened before
+    // the ban must stop working too.
+    if (!raw || raw.user.banned) return null
     return toAppSession(raw)
   } catch (error) {
     // Re-throw Next.js control-flow errors (dynamic bailout, redirect, notFound).
@@ -64,7 +68,7 @@ export async function getSession(): Promise<AppSession | null> {
     console.error("[auth] getSession failed:", error)
     return null
   }
-}
+})
 
 export async function requireSession(locale: string): Promise<AppSession> {
   const session = await getSession()

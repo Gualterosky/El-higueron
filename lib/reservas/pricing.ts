@@ -1,3 +1,5 @@
+import { isIsoDate } from "@/lib/date"
+
 /**
  * Pure camping reservation calculations. Prices come from site settings, so
  * callers must provide the current rate or the rate captured for a booking.
@@ -6,20 +8,12 @@
 export const MAX_NIGHTS = 30
 export const MAX_PEOPLE = 50
 
-export function bogotaToday(): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date())
-  const part = (key: string) => parts.find((item) => item.type === key)?.value ?? ""
-  return `${part("year")}-${part("month")}-${part("day")}`
-}
-
 export function listCampingNights(arrivalDate: string, nights: number): string[] {
   if (!Number.isInteger(nights) || nights < 1 || nights > MAX_NIGHTS) return []
   const departure = calcDepartureDate(arrivalDate, nights)
   if (!departure) return []
+  if (!isIsoDate(arrivalDate)) return []
   const first = Date.parse(`${arrivalDate}T00:00:00Z`)
-  if (new Date(first).toISOString().slice(0, 10) !== arrivalDate) return []
   return Array.from({ length: nights }, (_, index) =>
     new Date(first + index * 86_400_000).toISOString().slice(0, 10))
 }

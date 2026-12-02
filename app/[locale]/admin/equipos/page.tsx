@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server"
+import { requireRole } from "@/lib/auth/session"
 import { AdminEquipmentPanel } from "@/components/admin/admin-equipment-panel"
 import { getAllEquipmentItems, getAllEquipmentItemRentals } from "@/lib/equipos/item-queries"
 
@@ -9,6 +10,7 @@ type Props = {
 export default async function AdminEquipmentPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
+  await requireRole(locale, ["administrador"])
   const [items, rentals] = await Promise.all([
     getAllEquipmentItems(),
     getAllEquipmentItemRentals(),

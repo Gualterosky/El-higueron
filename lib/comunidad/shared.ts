@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { bogotaToday } from "@/lib/date"
 
 /**
  * Validation primitives and vocabulary for the community matchmaking module
@@ -74,16 +75,9 @@ export function filterLogisticsTags(activity: CommunityActivity, tags: string[])
   return tags.filter((tag) => allowed.has(tag))
 }
 
-/** ISO YYYY-MM-DD for "today", used both to block past dates on submission
- *  and to detect expired plans. Comparing plain ISO date strings avoids
- *  timezone-of-day issues (no time component is ever stored). */
-export function todayIsoDate(): string {
-  return new Date().toISOString().split("T")[0]
-}
-
 /** A plan is "expired" starting the day after its event date — computed on
  *  every read, never stored, so it can't drift out of sync. */
-export function isCommunityEventExpired(eventDate: string, today: string = todayIsoDate()): boolean {
+export function isCommunityEventExpired(eventDate: string, today: string = bogotaToday()): boolean {
   return eventDate < today
 }
 

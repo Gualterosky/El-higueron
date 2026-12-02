@@ -11,16 +11,3 @@ export function homePathForRole(role: Role): "/admin" | "/staff" | "/cuenta" {
   if (role === "staff") return "/staff"
   return "/cuenta"
 }
-
-export function canAccessPath(role: Role, pathWithoutLocale: string): boolean {
-  if (pathWithoutLocale.startsWith("/admin")) {
-    return role === "administrador"
-  }
-  if (pathWithoutLocale.startsWith("/staff")) {
-    return role === "administrador" || role === "staff"
-  }
-  if (pathWithoutLocale.startsWith("/cuenta")) {
-    return role === "visitante"
-  }
-  return true
-}

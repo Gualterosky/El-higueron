@@ -7,7 +7,7 @@ import { z } from "zod"
 import { db } from "@/lib/db"
 import { guide, guideLink } from "@/lib/db/schema"
 import { getModeratorSession } from "@/lib/auth/guards"
-import { isR2Configured, missingR2EnvVars, uploadToR2 } from "@/lib/storage/r2"
+import { uploadImageFromForm, type UploadImageResult } from "@/lib/storage/upload-image"
 import { GUIDE_LINK_ICONS, MAX_GUIDE_LINKS, normalizeGuideLinkUrl } from "@/lib/guias/types"
 
 /**
@@ -18,82 +18,11 @@ import { GUIDE_LINK_ICONS, MAX_GUIDE_LINKS, normalizeGuideLinkUrl } from "@/lib/
 
 // ── Image upload ──────────────────────────────────────────────────────────────
 
-const R2_PREFIX = "Guias"
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-}
-
-export type UploadGuideLogoResult =
-  | { ok: true; url: string }
-  | {
-      ok: false
-      error:
-        | "unauthorized"
-        | "missing_file"
-        | "invalid_type"
-        | "too_large"
-        | "not_configured"
-        | "failed"
-      message?: string
-    }
-
-function slugify(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 60)
-}
-
 export async function uploadGuideLogoAction(
   formData: FormData,
-): Promise<UploadGuideLogoResult> {
-  if (!(await getModeratorSession())) {
-    return { ok: false, error: "unauthorized" }
-  }
-
-  if (!isR2Configured()) {
-    const missing = missingR2EnvVars()
-    console.error("[guias] uploadGuideLogoAction: faltan variables R2:", missing.join(", "))
-    return {
-      ok: false,
-      error: "not_configured",
-      message: `Faltan variables de entorno: ${missing.join(", ")}`,
-    }
-  }
-
-  const file = formData.get("file")
-  if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, error: "missing_file" }
-  }
-
-  const extension = ALLOWED_IMAGE_TYPES[file.type]
-  if (!extension) {
-    return { ok: false, error: "invalid_type" }
-  }
-
-  if (file.size > MAX_IMAGE_BYTES) {
-    return { ok: false, error: "too_large" }
-  }
-
-  const baseName = slugify(file.name.replace(/\.[^.]+$/, "")) || "guia"
-  const fileName = `${baseName}-${Date.now()}.${extension}`
-
-  try {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const url = await uploadToR2(`${R2_PREFIX}/${fileName}`, buffer, file.type)
-    return { ok: true, url }
-  } catch (error) {
-    console.error("[guias] uploadGuideLogoAction failed:", error)
-    const message = error instanceof Error ? error.message : String(error)
-    return { ok: false, error: "failed", message }
-  }
+): Promise<UploadImageResult> {
+  if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
+  return uploadImageFromForm(formData, { prefix: "Guias", fallbackName: "guia" })
 }
 
 // ── CRUD + reorder ────────────────────────────────────────────────────────────

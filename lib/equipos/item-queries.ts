@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm"
+import { asc, desc, eq, isNotNull, max, min } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { equipmentItem, equipmentItemRental } from "@/lib/db/schema"
 import { formatEquipmentItemCode } from "@/lib/equipos/types"
@@ -59,21 +59,20 @@ export type EquipmentCategoryPriceRange = {
  *  Se usa en la página pública para mostrar el rango "min - max". */
 export async function getEquipmentCategoryPriceRanges(): Promise<Map<string, EquipmentCategoryPriceRange>> {
   const rows = await db
-    .select({ category: equipmentItem.category, price: equipmentItem.price })
+    .select({
+      category: equipmentItem.category,
+      minPrice: min(equipmentItem.price),
+      maxPrice: max(equipmentItem.price),
+    })
     .from(equipmentItem)
+    .where(isNotNull(equipmentItem.price))
+    .groupBy(equipmentItem.category)
 
   const ranges = new Map<string, EquipmentCategoryPriceRange>()
-  for (const row of rows) {
-    if (row.price == null) continue
-    const existing = ranges.get(row.category)
-    if (!existing) {
-      ranges.set(row.category, { category: row.category, minPrice: row.price, maxPrice: row.price })
-    } else {
-      if (row.price < existing.minPrice) existing.minPrice = row.price
-      if (row.price > existing.maxPrice) existing.maxPrice = row.price
-    }
+  for (const { category, minPrice, maxPrice } of rows) {
+    if (minPrice == null || maxPrice == null) continue
+    ranges.set(category, { category, minPrice, maxPrice })
   }
-
   return ranges
 }
 
@@ -114,7 +113,7 @@ export type AvailableEquipmentItem = {
 /** Items currently available to rent (status = "disponible"), for the public
  *  catalog page. Rented / maintenance items are excluded. */
 export async function getAvailableEquipmentItems(): Promise<AvailableEquipmentItem[]> {
-  const rows = await db
+  return db
     .select({
       category: equipmentItem.category,
       name: equipmentItem.name,
@@ -123,12 +122,6 @@ export async function getAvailableEquipmentItems(): Promise<AvailableEquipmentIt
     .from(equipmentItem)
     .where(eq(equipmentItem.status, "disponible"))
     .orderBy(asc(equipmentItem.seq))
-
-  return rows.map((row) => ({
-    category: row.category,
-    name: row.name,
-    talla: row.talla,
-  }))
 }
 
 /** All item rental movements (newest date first) with the rented item joined in. */

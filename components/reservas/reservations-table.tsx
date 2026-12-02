@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
+import { toBogotaDate } from "@/lib/date"
 import { Check, RefreshCcw, X } from "lucide-react"
 import { useRouter } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
@@ -173,7 +174,7 @@ export function ReservationsTable({ data, status, search }: Props) {
                   {booking.changes.length > 0 && <div className="mt-3">
                     <p className="font-medium">{t("history")}</p>
                     {booking.changes.map((change, i) => <p key={i} className="text-muted-foreground">
-                      {formatDate(change.at.toISOString().slice(0, 10))} · {change.actorName ?? t("unknown")} · {change.previousStatus} → {change.nextStatus}
+                      {formatDate(toBogotaDate(change.at))} · {change.actorName ?? t("unknown")} · {change.previousStatus} → {change.nextStatus}
                       {change.reason ? ` · ${change.reason}` : ""}
                     </p>)}
                   </div>}

@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server"
+import { requireRole } from "@/lib/auth/session"
 import { AdminReservationsPanel } from "@/components/admin/admin-reservations-panel"
 import { getReservationsPage } from "@/lib/reservas/queries"
 
@@ -10,6 +11,7 @@ type Props = {
 export default async function AdminReservationsPage({ params, searchParams }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
+  await requireRole(locale, ["administrador"])
   const { status = "pending", q = "", page = "1" } = await searchParams
   const safeStatus = ["all", "pending", "confirmed", "cancelled", "upcoming"].includes(status) ? status : "pending"
   const data = await getReservationsPage({

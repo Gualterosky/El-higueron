@@ -1,5 +1,4 @@
-"use server"
-
+import "server-only"
 import { eq, inArray, desc } from "drizzle-orm"
 import { db } from "@/lib/db"
 import {

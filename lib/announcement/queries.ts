@@ -6,7 +6,7 @@ import {
   DEFAULT_ANNOUNCEMENT,
   MAX_ANNOUNCEMENT_DELAY_SECONDS,
   isAnnouncementFrequency,
-  isAnnouncementLive,
+  isAnnouncementPublishable,
   toAnnouncementPayload,
   type AnnouncementConfig,
   type AnnouncementPayload,
@@ -73,12 +73,12 @@ export const getAnnouncement = unstable_cache(
   { tags: [ANNOUNCEMENT_TAG] },
 )
 
-/** Payload for the public modal, or null when the announcement is not live. */
+/** Payload for the public modal, or null when there is nothing to publish. */
 export async function getLiveAnnouncement(
   locale: string,
 ): Promise<AnnouncementPayload | null> {
   const config = await getAnnouncement()
-  if (!isAnnouncementLive(config)) return null
+  if (!isAnnouncementPublishable(config)) return null
   return toAnnouncementPayload(config, locale)
 }
 

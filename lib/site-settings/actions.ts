@@ -1,7 +1,7 @@
 "use server"
 
 import { z } from "zod"
-import { getSession } from "@/lib/auth/session"
+import { getAdminSession } from "@/lib/auth/guards"
 import {
   isContentSection,
   setHiddenSection,
@@ -34,20 +34,8 @@ export type SetHiddenSectionResult =
   | { ok: true; section: ContentSection; hidden: boolean }
   | { ok: false; error: "unauthorized" | "failed" | "invalid_section" }
 
-async function requireAdmin() {
-  const session = await getSession()
-  if (
-    !session ||
-    session.user.role !== "administrador" ||
-    session.user.mustChangePassword
-  ) {
-    return null
-  }
-  return session
-}
-
 export async function setSitePricesAction(input: SitePrices): Promise<SetSitePricesResult> {
-  if (!(await requireAdmin())) return { ok: false, error: "unauthorized" }
+  if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }
 
   const parsed = sitePricesSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "invalid_price" }
@@ -62,7 +50,7 @@ export async function setSitePricesAction(input: SitePrices): Promise<SetSitePri
 }
 
 export async function setCampingCapacityAction(capacity: number | null): Promise<SetCampingCapacityResult> {
-  if (!(await requireAdmin())) return { ok: false, error: "unauthorized" }
+  if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }
   if (!z.number().int().min(1).max(500).nullable().safeParse(capacity).success) {
     return { ok: false, error: "invalid_capacity" }
   }
@@ -80,9 +68,10 @@ export async function setCampingCapacityAction(capacity: number | null): Promise
 export async function setMaintenanceModeAction(
   enabled: boolean,
 ): Promise<SetMaintenanceModeResult> {
-  if (!(await requireAdmin())) {
+  if (!(await getAdminSession())) {
     return { ok: false, error: "unauthorized" }
   }
+  if (typeof enabled !== "boolean") return { ok: false, error: "failed" }
 
   try {
     await setMaintenanceMode(enabled)
@@ -97,13 +86,14 @@ export async function setHiddenSectionAction(
   section: string,
   hidden: boolean,
 ): Promise<SetHiddenSectionResult> {
-  if (!(await requireAdmin())) {
+  if (!(await getAdminSession())) {
     return { ok: false, error: "unauthorized" }
   }
 
   if (!isContentSection(section)) {
     return { ok: false, error: "invalid_section" }
   }
+  if (typeof hidden !== "boolean") return { ok: false, error: "failed" }
 
   try {
     await setHiddenSection(section, hidden)

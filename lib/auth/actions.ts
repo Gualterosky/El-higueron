@@ -2,10 +2,12 @@
 
 import { eq } from "drizzle-orm"
 import { headers } from "next/headers"
+import { z } from "zod"
 import { auth } from "@/lib/auth"
+import { getSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { privacyConsent, user } from "@/lib/db/schema"
-import { homePathForRole, isRole } from "@/lib/auth/roles"
+import { homePathForRole } from "@/lib/auth/roles"
 import { normalizeContact } from "@/lib/contacts/normalize"
 import { linkContactsToUser } from "@/lib/contacts/link"
 import { consentInsert } from "@/lib/privacy/consent"
@@ -18,19 +20,21 @@ export async function completeForcedPasswordChange(input: {
   currentPassword: string
   newPassword: string
 }): Promise<ChangePasswordResult> {
-  const requestHeaders = await headers()
-  const session = await auth.api.getSession({ headers: requestHeaders })
+  const session = await getSession()
 
   if (!session) {
     return { ok: false, error: "unauthorized" }
   }
 
   if (!session.user.mustChangePassword) {
-    const role = isRole(session.user.role) ? session.user.role : "visitante"
-    return { ok: true, redirectTo: homePathForRole(role) }
+    return { ok: true, redirectTo: homePathForRole(session.user.role) }
   }
 
-  if (input.newPassword.length < 8) {
+  if (
+    typeof input?.currentPassword !== "string" ||
+    typeof input.newPassword !== "string" ||
+    input.newPassword.length < 8
+  ) {
     return { ok: false, error: "too_short" }
   }
 
@@ -45,7 +49,7 @@ export async function completeForcedPasswordChange(input: {
         newPassword: input.newPassword,
         revokeOtherSessions: true,
       },
-      headers: requestHeaders,
+      headers: await headers(),
     })
   } catch {
     return { ok: false, error: "invalid_current" }
@@ -59,9 +63,15 @@ export async function completeForcedPasswordChange(input: {
     })
     .where(eq(user.id, session.user.id))
 
-  const role = isRole(session.user.role) ? session.user.role : "visitante"
-  return { ok: true, redirectTo: homePathForRole(role) }
+  return { ok: true, redirectTo: homePathForRole(session.user.role) }
 }
+
+const registerSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  identifier: z.string().trim().min(1).max(200),
+  password: z.string().min(8).max(128),
+  privacyConsent: z.literal(true),
+})
 
 export type RegisterResult =
   | { ok: true; method: "email" | "phone"; identifier: string }
@@ -73,12 +83,11 @@ export async function registerWithEmailOrPhone(input: {
   password: string
   privacyConsent: boolean
 }): Promise<RegisterResult> {
-  const contact = normalizeContact(input.identifier)
-  if (!contact || !input.name.trim() || input.password.length < 8 || input.privacyConsent !== true) {
-    return { ok: false, error: "validation" }
-  }
+  const parsed = registerSchema.safeParse(input)
+  const contact = parsed.success ? normalizeContact(parsed.data.identifier) : null
+  if (!parsed.success || !contact) return { ok: false, error: "validation" }
 
-  const name = input.name.trim()
+  const { name, password } = parsed.data
 
   try {
     if (contact.kind === "email") {
@@ -88,7 +97,7 @@ export async function registerWithEmailOrPhone(input: {
         body: {
           name,
           email: contact.value,
-          password: input.password,
+          password,
         },
       })) as { user: { id: string } }
 
@@ -119,7 +128,7 @@ export async function registerWithEmailOrPhone(input: {
       body: {
         name,
         email: placeholderEmail,
-        password: input.password,
+        password,
       },
     })) as { user: { id: string } }
 

@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server"
+import { requireRole } from "@/lib/auth/session"
 import { AdminPostsPanel } from "@/components/admin/admin-posts-panel"
 import { getAllPosts } from "@/lib/muro/post-queries"
 import { getAllCampingPosts } from "@/lib/camping/post-queries"
@@ -13,6 +14,7 @@ type Props = {
 export default async function AdminPostsPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
+  await requireRole(locale, ["administrador"])
   const [posts, campingPosts, boulderPosts, equipmentPosts, replies] = await Promise.all([
     getAllPosts(),
     getAllCampingPosts(),

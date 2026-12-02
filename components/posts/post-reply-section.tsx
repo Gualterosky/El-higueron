@@ -14,18 +14,18 @@ import { Textarea } from "@/components/ui/textarea"
 import { ContactField } from "@/components/contact-field"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import { submitReplyAction } from "@/lib/replies/reply-actions"
-import type { PostReply } from "@/lib/db/schema"
+import type { PublicReply } from "@/lib/replies/reply-queries"
 import type { PostType } from "@/lib/posts/shared"
 
 type Props = {
   postId: string
   postType: PostType
-  initialReplies: PostReply[]
+  initialReplies: PublicReply[]
 }
 
 export function PostRepliesSection({ postId, postType, initialReplies }: Props) {
   const t = useTranslations("PostReply")
-  const [replies, setReplies] = useState<PostReply[]>(initialReplies)
+  const [replies, setReplies] = useState<PublicReply[]>(initialReplies)
   const [expanded, setExpanded] = useState(false)
   const [showForm, setShowForm] = useState(false)
 
@@ -120,7 +120,7 @@ type ReplyFormProps = {
   postId: string
   postType: PostType
   onCancel: () => void
-  onSuccess: (reply: PostReply) => void
+  onSuccess: (reply: PublicReply) => void
 }
 
 function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
@@ -152,14 +152,11 @@ function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
       if (result.ok) {
         setSubmitted(true)
         // Add optimistic reply to parent list
-        const optimisticReply: PostReply = {
+        const optimisticReply: PublicReply = {
           id: crypto.randomUUID(),
-          postType,
           postId,
           authorName: data.authorName,
           comment: data.comment,
-          contactInfo: data.contactInfo,
-          contactId: null,
           status: "pending",
           createdAt: new Date(),
         }

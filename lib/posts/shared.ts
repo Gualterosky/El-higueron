@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { pastOrTodayDateSchema } from "@/lib/date"
 
 /**
  * Validation primitives shared by the three post flows (muro, camping, boulder)
@@ -66,8 +67,12 @@ export const URGENCY_RANK: Record<UrgencyLevel, number> = {
   low: 1,
 }
 
-/** Ids are generated with crypto.randomUUID(); reject anything that is not one. */
-export const postIdSchema = z.string().uuid()
+export const postIdSchema = z.string().trim().min(1).max(100)
+
+/** Validates the two arguments of every moderation action. */
+export function isValidModeration(id: unknown, status: unknown): boolean {
+  return postIdSchema.safeParse(id).success && postStatusSchema.safeParse(status).success
+}
 
 /** Optional social embed link. Only https is allowed to avoid javascript:/data: URLs. */
 export const httpsUrlSchema = z
@@ -80,17 +85,73 @@ export const httpsUrlSchema = z
   .optional()
   .nullable()
 
+const CLOUDINARY_CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+
+/** Only files uploaded by MediaUploader to this site's Cloudinary account. Any
+ *  other URL would make every visitor's browser call a server chosen by whoever
+ *  wrote the post. */
+function isOwnMediaUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "res.cloudinary.com" &&
+      (!CLOUDINARY_CLOUD || url.pathname.startsWith(`/${CLOUDINARY_CLOUD}/`))
+    )
+  } catch {
+    return false
+  }
+}
+
 /** Cloudinary URLs produced by MediaUploader: max 3 images + 1 video. */
 export const mediaUrlsSchema = z
-  .array(z.string().trim().url().max(500))
+  .array(z.string().trim().max(500).refine(isOwnMediaUrl, "invalid_media_url"))
   .max(4)
   .optional()
   .nullable()
 
-export type ActionOk = { ok: true }
-export type ActionError = { ok: false; error: string }
-export type ActionResult = ActionOk | ActionError
+/** Fields shared by the muro, camping and boulder review forms. */
+export const experiencePostFields = {
+  authorName: z.string().trim().min(2).max(100),
+  category: postCategorySchema,
+  comment: z.string().trim().min(5).max(2000),
+  contactInfo: z.string().trim().min(3).max(200),
+  rating: z.number().int().min(0).max(5),
+  urgencyLevel: urgencyLevelSchema.optional().nullable(),
+  socialMediaUrl: httpsUrlSchema,
+  mediaUrls: mediaUrlsSchema,
+  locale: z.enum(["es", "en"]).optional(),
+  privacyConsent: z.boolean().refine(Boolean),
+}
 
-export const UNAUTHORIZED: ActionError = { ok: false, error: "unauthorized" }
-export const INVALID_INPUT: ActionError = { ok: false, error: "Datos inválidos" }
-export const SAVE_FAILED: ActionError = { ok: false, error: "Error al guardar" }
+export const experienceDateSchema = pastOrTodayDateSchema
+
+/** Reviews need 1-5 stars; incidents need an urgency level. */
+export function refineExperiencePost(
+  data: { category: PostCategory; rating: number; urgencyLevel?: UrgencyLevel | null },
+  ctx: z.RefinementCtx,
+) {
+  if (data.category === CATEGORY_REQUIRES_RATING && data.rating < 1) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["rating"], message: "invalid_rating" })
+  }
+  if (data.category === CATEGORY_REQUIRES_URGENCY && !data.urgencyLevel) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["urgencyLevel"], message: "invalid_urgency" })
+  }
+}
+
+/** Column values that depend on the category (stored and emailed the same way). */
+export function experiencePostValues(data: {
+  category: PostCategory
+  rating: number
+  urgencyLevel?: UrgencyLevel | null
+  socialMediaUrl?: string | null
+  mediaUrls?: string[] | null
+}) {
+  return {
+    rating: data.category === CATEGORY_REQUIRES_RATING ? data.rating : 0,
+    urgencyLevel:
+      data.category === CATEGORY_REQUIRES_URGENCY ? data.urgencyLevel ?? null : null,
+    socialMediaUrl: data.socialMediaUrl?.trim() || null,
+    mediaUrls: data.mediaUrls?.length ? data.mediaUrls : null,
+  }
+}

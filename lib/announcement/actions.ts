@@ -1,8 +1,7 @@
 "use server"
 
-import { getSession } from "@/lib/auth/session"
+import { getAdminSession } from "@/lib/auth/guards"
 import {
-  getAnnouncement,
   saveAnnouncement,
   setAnnouncementEnabled,
 } from "@/lib/announcement/queries"
@@ -11,18 +10,8 @@ import {
   MAX_ANNOUNCEMENT_DELAY_SECONDS,
   type AnnouncementConfig,
 } from "@/lib/announcement/types"
-import { getR2PublicUrl, listR2Objects, uploadToR2 } from "@/lib/storage/r2"
-
-/** Uploaded announcement images live in the "Novedades/" prefix of the R2 media bucket. */
-const R2_PREFIX = "Novedades"
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "image/avif": "avif",
-}
+import { getR2PublicUrl, listR2Objects } from "@/lib/storage/r2"
+import { uploadImageFromForm, type UploadImageResult } from "@/lib/storage/upload-image"
 
 export type SaveAnnouncementResult =
   | { ok: true; config: AnnouncementConfig }
@@ -32,28 +21,9 @@ export type ToggleAnnouncementResult =
   | { ok: true; enabled: boolean }
   | { ok: false; error: "unauthorized" | "failed" }
 
-export type UploadAnnouncementImageResult =
-  | { ok: true; url: string }
-  | {
-      ok: false
-      error: "unauthorized" | "missing_file" | "invalid_type" | "too_large" | "failed"
-    }
-
 export type ListMediaImagesResult =
   | { ok: true; images: string[] }
   | { ok: false; error: "unauthorized" | "failed" }
-
-async function requireAdmin() {
-  const session = await getSession()
-  if (
-    !session ||
-    session.user.role !== "administrador" ||
-    session.user.mustChangePassword
-  ) {
-    return null
-  }
-  return session
-}
 
 function sanitizeText(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return ""
@@ -75,15 +45,10 @@ function sanitizeIsoDate(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString()
 }
 
-export async function getAnnouncementConfigAction(): Promise<AnnouncementConfig | null> {
-  if (!(await requireAdmin())) return null
-  return getAnnouncement()
-}
-
 export async function saveAnnouncementAction(
   input: AnnouncementConfig,
 ): Promise<SaveAnnouncementResult> {
-  if (!(await requireAdmin())) {
+  if (!(await getAdminSession())) {
     return { ok: false, error: "unauthorized" }
   }
 
@@ -132,7 +97,7 @@ export async function saveAnnouncementAction(
 export async function setAnnouncementEnabledAction(
   enabled: boolean,
 ): Promise<ToggleAnnouncementResult> {
-  if (!(await requireAdmin())) {
+  if (!(await getAdminSession())) {
     return { ok: false, error: "unauthorized" }
   }
 
@@ -145,54 +110,21 @@ export async function setAnnouncementEnabledAction(
   }
 }
 
-function slugify(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 60)
-}
-
+/** Announcement images live in the "Novedades/" prefix of the R2 media bucket. */
 export async function uploadAnnouncementImageAction(
   formData: FormData,
-): Promise<UploadAnnouncementImageResult> {
-  if (!(await requireAdmin())) {
-    return { ok: false, error: "unauthorized" }
-  }
-
-  const file = formData.get("file")
-  if (!(file instanceof File) || file.size === 0) {
-    return { ok: false, error: "missing_file" }
-  }
-
-  const extension = ALLOWED_IMAGE_TYPES[file.type]
-  if (!extension) {
-    return { ok: false, error: "invalid_type" }
-  }
-
-  if (file.size > MAX_IMAGE_BYTES) {
-    return { ok: false, error: "too_large" }
-  }
-
-  const baseName =
-    slugify(file.name.replace(/\.[^.]+$/, "")) || "novedad"
-  const fileName = `${baseName}-${Date.now()}.${extension}`
-
-  try {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const url = await uploadToR2(`${R2_PREFIX}/${fileName}`, buffer, file.type)
-    return { ok: true, url }
-  } catch (error) {
-    console.error("[announcement] uploadAnnouncementImageAction failed:", error)
-    return { ok: false, error: "failed" }
-  }
+): Promise<UploadImageResult> {
+  if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }
+  return uploadImageFromForm(formData, {
+    prefix: "Novedades",
+    fallbackName: "novedad",
+    allowGif: true,
+  })
 }
 
 /** Lists every image already stored in the R2 media bucket so the admin can reuse one. */
 export async function listMediaImagesAction(): Promise<ListMediaImagesResult> {
-  if (!(await requireAdmin())) {
+  if (!(await getAdminSession())) {
     return { ok: false, error: "unauthorized" }
   }
 

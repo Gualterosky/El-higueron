@@ -7,8 +7,12 @@ export const dynamic = "force-dynamic"
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET
   const provided = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? ""
-  if (!secret || provided.length !== secret.length ||
-    !timingSafeEqual(Buffer.from(provided), Buffer.from(secret))) {
+  // Compare bytes: non-ASCII input can match in characters but not in bytes,
+  // and timingSafeEqual throws when the lengths differ.
+  const expectedBytes = Buffer.from(secret ?? "")
+  const providedBytes = Buffer.from(provided)
+  if (!secret || providedBytes.length !== expectedBytes.length ||
+    !timingSafeEqual(providedBytes, expectedBytes)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
   try {

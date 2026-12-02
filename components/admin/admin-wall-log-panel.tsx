@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { useTranslations } from "next-intl"
+import { bogotaToday } from "@/lib/date"
 import { useRouter } from "@/i18n/navigation"
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -77,12 +78,6 @@ function formatDate(date: string) {
   const [year, month, day] = date.split("-")
   if (!year || !month || !day) return date
   return `${day}/${month}/${year}`
-}
-
-function todayIso() {
-  const now = new Date()
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-  return local.toISOString().slice(0, 10)
 }
 
 /** "1-3, 7" → [1,2,3,7]; null if the text is not valid. */
@@ -407,8 +402,8 @@ function EntryFormDialog({
               type="date"
               required
               min={WALL_INAUGURATION_DATE}
-              max={todayIso()}
-              defaultValue={entry?.changeDate ?? todayIso()}
+              max={bogotaToday()}
+              defaultValue={entry?.changeDate ?? bogotaToday()}
               className="h-10"
             />
           </div>

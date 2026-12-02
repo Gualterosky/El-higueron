@@ -290,14 +290,7 @@ function CreateUserDialog({
         setError(t(`createDialog.errors.${errKey}` as Parameters<typeof t>[0]) ?? t("createDialog.errors.create_failed"))
         return
       }
-      onCreated({
-        id: crypto.randomUUID(),
-        name,
-        email,
-        role,
-        banned: false,
-        createdAt: new Date(),
-      })
+      onCreated(result.data)
     })
   }
 

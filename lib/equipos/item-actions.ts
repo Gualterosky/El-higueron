@@ -2,10 +2,11 @@
 
 import { randomUUID } from "crypto"
 import { revalidatePath } from "next/cache"
-import { eq, max } from "drizzle-orm"
+import { and, eq, max, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { equipmentItem, equipmentItemRental } from "@/lib/db/schema"
+import { isoDateSchema } from "@/lib/date"
 import { getModeratorSession } from "@/lib/auth/guards"
 import { EQUIPMENT_ITEM_CATEGORIES } from "@/lib/equipos/types"
 
@@ -56,6 +57,15 @@ async function seqIsTaken(seq: number, excludeId?: string): Promise<boolean> {
     .from(equipmentItem)
     .where(eq(equipmentItem.seq, seq))
   if (excludeId) return rows.some((row) => row.id !== excludeId)
+  return rows.length > 0
+}
+
+async function itemExists(id: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: equipmentItem.id })
+    .from(equipmentItem)
+    .where(eq(equipmentItem.id, id))
+    .limit(1)
   return rows.length > 0
 }
 
@@ -167,23 +177,20 @@ export async function setEquipmentItemMaintenanceAction(
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
   try {
-    const [item] = await db
-      .select({ status: equipmentItem.status })
-      .from(equipmentItem)
-      .where(eq(equipmentItem.id, id))
-
-    if (!item) return { ok: false, error: "not_found" }
-    // A rented item can't go to maintenance; it must be returned first.
-    if (maintenance && item.status === "rentado") return { ok: false, error: "not_available" }
-    if (!maintenance && item.status === "rentado") return { ok: false, error: "not_available" }
-
-    await db
+    // A rented item can't change here; it must be returned first. The condition
+    // is part of the UPDATE so a rental registered meanwhile is never overwritten.
+    const updated = await db
       .update(equipmentItem)
       .set({
         status: maintenance ? "mantenimiento" : "disponible",
         updatedAt: new Date(),
       })
-      .where(eq(equipmentItem.id, id))
+      .where(and(eq(equipmentItem.id, id), ne(equipmentItem.status, "rentado")))
+      .returning({ id: equipmentItem.id })
+
+    if (updated.length === 0) {
+      return { ok: false, error: (await itemExists(id)) ? "not_available" : "not_found" }
+    }
 
     revalidateEquipmentPaths()
     return { ok: true }
@@ -193,13 +200,8 @@ export async function setEquipmentItemMaintenanceAction(
   }
 }
 
-const isoDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date")
-  .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), "invalid_date")
-
 const rentalSchema = z.object({
-  itemId: z.string().min(1),
+  itemId: z.string().min(1).max(100),
   rentedAt: isoDateSchema,
 })
 
@@ -213,30 +215,26 @@ export async function createEquipmentItemRentalAction(
 
   const parsed = rentalSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "validation" }
-  const data = parsed.data
+  const { itemId, rentedAt } = parsed.data
 
   try {
-    const [item] = await db
-      .select({ status: equipmentItem.status })
-      .from(equipmentItem)
-      .where(eq(equipmentItem.id, data.itemId))
-
-    if (!item) return { ok: false, error: "not_found" }
-    if (item.status !== "disponible") return { ok: false, error: "not_available" }
-
     const id = randomUUID()
-    await db.insert(equipmentItemRental).values({
-      id,
-      itemId: data.itemId,
-      rentedAt: data.rentedAt,
-      returnedAt: null,
-      registeredByUserId: session.user.id,
-    })
+    // neon-http has no interactive transactions: claiming the item and inserting
+    // the rental in one statement is what prevents renting it twice.
+    const result = await db.execute(sql`
+      WITH claimed AS (
+        UPDATE ${equipmentItem} SET status = 'rentado', updated_at = now()
+        WHERE id = ${itemId} AND status = 'disponible'
+        RETURNING id
+      )
+      INSERT INTO ${equipmentItemRental} (id, item_id, rented_at, registered_by_user_id)
+      SELECT ${id}, claimed.id, ${rentedAt}, ${session.user.id} FROM claimed
+      RETURNING id
+    `)
 
-    await db
-      .update(equipmentItem)
-      .set({ status: "rentado", updatedAt: new Date() })
-      .where(eq(equipmentItem.id, data.itemId))
+    if (result.rows.length === 0) {
+      return { ok: false, error: (await itemExists(itemId)) ? "not_available" : "not_found" }
+    }
 
     revalidateEquipmentPaths()
     return { ok: true, id }
@@ -252,22 +250,21 @@ export async function markEquipmentItemRentalReturnedAction(
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
   try {
-    const [rental] = await db
-      .select({ itemId: equipmentItemRental.itemId })
-      .from(equipmentItemRental)
-      .where(eq(equipmentItemRental.id, rentalId))
+    // Only an active rental frees the item: repeating the click must not change
+    // the return date nor free an item that has been rented again.
+    const result = await db.execute(sql`
+      WITH closed AS (
+        UPDATE ${equipmentItemRental} SET returned_at = now()
+        WHERE id = ${rentalId} AND returned_at IS NULL
+        RETURNING item_id
+      ), freed AS (
+        UPDATE ${equipmentItem} SET status = 'disponible', updated_at = now()
+        WHERE id IN (SELECT item_id FROM closed)
+      )
+      SELECT item_id FROM closed
+    `)
 
-    if (!rental) return { ok: false, error: "not_found" }
-
-    await db
-      .update(equipmentItemRental)
-      .set({ returnedAt: new Date() })
-      .where(eq(equipmentItemRental.id, rentalId))
-
-    await db
-      .update(equipmentItem)
-      .set({ status: "disponible", updatedAt: new Date() })
-      .where(eq(equipmentItem.id, rental.itemId))
+    if (result.rows.length === 0) return { ok: false, error: "not_found" }
 
     revalidateEquipmentPaths()
     return { ok: true }
@@ -283,18 +280,20 @@ export async function cancelEquipmentItemRentalAction(
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
   try {
-    const [rental] = await db
-      .select({ itemId: equipmentItemRental.itemId })
-      .from(equipmentItemRental)
-      .where(eq(equipmentItemRental.id, rentalId))
+    // Deleting an already returned rental must not free the item: it may be
+    // rented again or in maintenance.
+    const result = await db.execute(sql`
+      WITH removed AS (
+        DELETE FROM ${equipmentItemRental} WHERE id = ${rentalId}
+        RETURNING item_id, returned_at
+      ), freed AS (
+        UPDATE ${equipmentItem} SET status = 'disponible', updated_at = now()
+        WHERE id IN (SELECT item_id FROM removed WHERE returned_at IS NULL)
+      )
+      SELECT item_id FROM removed
+    `)
 
-    if (!rental) return { ok: false, error: "not_found" }
-
-    await db.delete(equipmentItemRental).where(eq(equipmentItemRental.id, rentalId))
-    await db
-      .update(equipmentItem)
-      .set({ status: "disponible", updatedAt: new Date() })
-      .where(eq(equipmentItem.id, rental.itemId))
+    if (result.rows.length === 0) return { ok: false, error: "not_found" }
 
     revalidateEquipmentPaths()
     return { ok: true }

@@ -5,6 +5,7 @@
 > Usuarios, Reservas o Comentarios/Publicaciones hay que leer este archivo, y
 > después de cualquier cambio significativo hay que actualizarlo.
 
+Auditoría y refactor de 2026-12-02: seguridad, datos privados, rentas y peso de página (sección 22). **Empezar por ahí para conocer las reglas más recientes.**
 Nota 2026-11-11: añadida la sección 18 (Bitácora del Muro, admin) y la sección 17 (ideas de integración con theCrag, sin implementar).
 Revisión de consistencia documental 2026-11-30: estado de paneles, verificación de tipos e índices contrastado con el código y las migraciones; sin consulta nueva a Neon.
 Auditoría/refactor de 2026-09-18: índices de BD aplicados (sección 14).
@@ -55,7 +56,8 @@ app/
                             y dos vistas en borrador (ver sección 9)
     cuenta/                 Panel visitante (role="visitante"): listados reales,
                             portada con contadores provisionales (ver sección 9)
-    muro/, boulder/, camping/  Páginas públicas de contenido + formularios de publicación
+                              (boulder/ y muro/ tienen layout.tsx con assertSectionVisible)
+  muro/, boulder/, camping/  Páginas públicas de contenido + formularios de publicación
     reservas/               Formulario público de reservas
     login/, registro/, cambiar-contrasena/  Flujo de autenticación
   api/
@@ -68,6 +70,7 @@ components/
   media/progressive-image.tsx  Imagen con anillo de % real de descarga + unload al salir del viewport (15.7)
   ui/                      Primitivas shadcn/Radix (no editar salvo necesidad real)
 lib/
+  date.ts                   Fechas de calendario en hora de Colombia (bogotaToday, isoDateSchema…)
   auth.ts, auth-client.ts   Instancia de Better Auth (servidor) y su cliente
   auth/                     session.ts (guardas de página), guards.ts (guardas de
                             Server Actions), roles.ts, actions.ts, user-actions.ts
@@ -82,12 +85,14 @@ lib/
   chat/                     Server actions/queries del historial del chatbot
   eventos/                  Sistema de eventos configurable para /evento
   email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts, reply-notifications.ts y reservation-notifications.ts
+  storage/upload-image.ts   Subida de imágenes única (equipos, guías, novedades); solo servidor
   storage/r2.ts             Cliente de Cloudflare R2 (imágenes estáticas del sitio, sección 15)
   media/gallery.ts          Lista dinámicamente las fotos de /galeria desde R2 (sección 15.6)
   media/next-image-url.ts   URL del Image Optimizer de Next para fetch manual con progreso (15.7)
 hooks/
   use-in-viewport.ts        IntersectionObserver con mount/unmount según viewport (15.7)
-i18n/                       Configuración de next-intl (routing, request, navigation)
+i18n/                       Configuración de next-intl (routing, request, navigation) y
+                            client-messages.ts (qué textos viajan al navegador, sección 22.4)
 messages/                   es.json / en.json — todos los textos de la UI
 drizzle/                    Migraciones SQL generadas + snapshot de metadatos
 proxy.ts                    Middleware: locale routing + guard de cookie de sesión
@@ -174,6 +179,9 @@ solo una recomendación:
 - `campingPost(status)`, `reservation(status)`.
 - `chatMessage(session_id)`, `session(user_id)`.
 
+**Índices agregados el 2026-12-02:** `drizzle/0022_glossy_maverick.sql` suma 12
+`CREATE INDEX` (no cambia datos) y **ya está aplicada a Neon**. Ver sección 22.5.
+
 Migración generada en `drizzle/0012_cultured_cardiac.sql` (solo `CREATE INDEX`,
 no destructiva, no reescribe datos) y **ya aplicada a Neon** con `pnpm db:push`
 (autorizado explícitamente por el usuario el 2026-09-18).
@@ -185,8 +193,12 @@ no destructiva, no reescribe datos) y **ya aplicada a Neon** con `pnpm db:push`
 Hay **dos capas independientes** y ambas son necesarias:
 
 1. **Guardas de página** (`lib/auth/session.ts`): `requireRole(locale, roles)`
-   se llama en `layout.tsx`/`page.tsx` de rutas protegidas y **redirige** si no
-   corresponde. Protege la navegación, no las Server Actions.
+   **redirige** si no corresponde. Va en el `layout.tsx` **y también en cada
+   `page.tsx`** de `/admin`, `/staff` y `/cuenta`: Next puede pedir una página
+   sin volver a ejecutar su layout, así que el layout solo no basta. Llamarla
+   dos veces no cuesta: `getSession` usa `cache()` de React y lee la BD una vez
+   por petición. `getSession` devuelve `null` si la cuenta está bloqueada.
+   Protege la navegación, no las Server Actions.
 2. **Guardas de Server Action** (`lib/auth/guards.ts`): `getModeratorSession()`
    (admin+staff) y `getAdminSession()` (solo admin) — devuelven `null` si no
    autorizado, **sin redirigir** (una Server Action no puede redirigir al
@@ -207,6 +219,9 @@ Hay **dos capas independientes** y ambas son necesarias:
   administrador** (`getAdminSession()`).
 - Gestión de usuarios (`lib/auth/user-actions.ts`) y configuración del sitio
   (`lib/site-settings/actions.ts`): **solo administrador**.
+- **Cuándo usar `"use server"`:** solo en archivos de Server Actions que llama
+  el navegador. Los archivos de lectura interna llevan `import "server-only"`.
+- Contactos (listar y borrar): **solo administrador**.
 - Historial del chatbot (`getChatMessagesAction`): **solo administrador**
   (puede contener datos de contacto de visitantes).
 
@@ -245,15 +260,21 @@ components/admin/admin-users-panel.tsx (client)
    │ createUserAction / updateUserAction / deleteUserAction / resetUserPasswordAction
    ▼
 lib/auth/user-actions.ts ("use server")
-   │ requireAdmin() vía auth.api.getSession (Better Auth)
-   │ - createUserAction  → auth.api.createUser (Better Auth admin plugin)
-   │ - updateUserAction  → valida "no quitar admin al último admin" → db.update(user)
-   │ - resetUserPasswordAction → auth.api.setUserPassword + mustChangePassword=true
-   │ - deleteUserAction  → bloquea borrar administradores → db.delete(user)
+   │ getAdminSession() + zod en todas las acciones
+   │ - createUserAction  → auth.api.createUser SIN headers (llamada de servidor) → devuelve la fila creada
+   │ - updateUserAction  → no deja el sitio sin admin activo; bloquear también borra sus sesiones
+   │ - resetUserPasswordAction → auth.$context (hash + internalAdapter) + mustChangePassword=true
+   │                             + cierra sus sesiones
+   │ - deleteUserAction  → bloquea borrar administradores; desvincula sus rentas y borra la fila
    ▼
 Neon Postgres: tabla `user` (+ `session`/`account` en cascade)
 ```
 
+- ⚠️ El plugin `admin` de Better Auth solo da permisos al rol literal `"admin"`,
+  que este sitio no usa. Por eso `auth.api.createUser`/`setUserPassword` con los
+  headers de la petición respondían siempre FORBIDDEN (bug hasta 2026-12-02). No
+  volver a pasar `headers`: así `/api/auth/admin/*` sigue cerrado por HTTP y el
+  permiso lo decide `getAdminSession()`.
 - El login/registro/cambio de contraseña usan `authClient` (`lib/auth-client.ts`,
   cliente de Better Auth) directamente desde `components/auth/*`, sin pasar por
   Server Actions propias, excepto el cambio de contraseña forzado
@@ -431,8 +452,10 @@ components/muro/ascent-form.tsx (o camping-post-form / boulder-post-form)
    │ submit*PostAction(data)     [público, sin auth — cualquier visitante puede publicar]
    ▼
 lib/{muro,camping,boulder}/post-actions.ts ("use server")
-   │ zod schema (lib/posts/shared.ts: httpsUrlSchema, mediaUrlsSchema)
-   │ db.insert(*Post) con status="pending"
+   │ zod (lib/posts/shared.ts: experiencePostFields + refineExperiencePost):
+   │   fecha real y no futura (hora de Colombia), ruta/problema existente,
+   │   fotos y video SOLO de la cuenta de Cloudinary del sitio
+   │ db.insert(*Post) con status="pending"; correos con after() tras responder
    ▼
 Neon Postgres: climbPost / campingPost / boulderPost
    ▲
@@ -442,12 +465,16 @@ Neon Postgres: climbPost / campingPost / boulderPost
    ▼
 components/{muro,camping,boulder}/*-publications.tsx (Server Component, noStore())
    │ + lib/replies/reply-queries.ts::getApprovedRepliesByPosts(postType, postIds)
-   │   (una sola query SQL con `inArray` + `eq(postType)`, no trae toda la tabla)
+   │   (una sola query SQL con `inArray` + `eq(postType)`, no trae toda la tabla;
+   │   devuelve PublicReply: NUNCA incluye contactInfo)
    ▼
 components/posts/post-reply-section.tsx (client)
    │ submitReplyAction(data)     [público, sin auth]
    ▼
-lib/replies/reply-actions.ts ("use server") → postReply
+lib/replies/reply-actions.ts ("use server")
+   │ isReplyablePost(): el post debe existir y no estar oculto
+   ▼
+postReply
 ```
 
 **Notificaciones por email (Resend, añadido 2026-11):** tras el `db.insert` exitoso
@@ -807,7 +834,9 @@ si no viene calcula `seq = max+1` y valida que no esté en uso),
 `deleteEquipmentItemAction`,
 `setEquipmentItemMaintenanceAction`, `createEquipmentItemRentalAction` (solo
 items `disponible`), `markEquipmentItemRentalReturnedAction`,
-`cancelEquipmentItemRentalAction`. La subida de imagen reutiliza
+`cancelEquipmentItemRentalAction`. Las cuatro cambian el estado en **una sola
+sentencia SQL** (CTE o `UPDATE` condicional): no se puede rentar dos veces el
+mismo objeto ni liberar uno que ya se volvió a rentar (sección 22.3). La subida de imagen reutiliza
 `uploadEquipmentImageAction` (`lib/equipos/actions.ts` — ese archivo ahora solo
 contiene esta Server Action de subida de imagen; el resto de acciones legacy se
 eliminó).
@@ -899,16 +928,16 @@ se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
 
 ```
 components/admin/admin-announcement-section.tsx (client, dentro de AdminContentPanel)
-  → lib/announcement/actions.ts ("use server", requireAdmin)
+  → lib/announcement/actions.ts ("use server", getAdminSession)
       setAnnouncementEnabledAction / saveAnnouncementAction
         → lib/announcement/queries.ts (saveAnnouncement)
             → tabla site_announcement (fila única "default")
             → updateTag("site-announcement") + revalidatePath("/", "layout")
-      uploadAnnouncementImageAction → escribe en public/media/Novedades/<slug>-<ts>.<ext>
-      listMediaImagesAction → lista imágenes existentes de public/media
+      uploadAnnouncementImageAction → R2, prefijo Novedades/ (lib/storage/upload-image.ts)
+      listMediaImagesAction → lista imágenes existentes del bucket R2
 
 app/[locale]/layout.tsx (server)
-  → getLiveAnnouncement(locale)  // enabled + ventana de fechas + contenido mínimo
+  → getLiveAnnouncement(locale)  // enabled + contenido mínimo + no terminado
       → components/layout-shell.tsx → components/announcement-modal.tsx (solo rutas públicas)
 ```
 
@@ -917,10 +946,10 @@ Notas:
   y hace fallback al otro si uno está vacío.
 - La frecuencia (`always` | `once` | `daily`) se aplica en el cliente con
   `localStorage` bajo la clave `higueron:announcement:v<version>`.
-- La subida escribe en el sistema de archivos: **solo funciona en entornos con
-  disco escribible** (local / servidor propio). En hosting serverless de solo
-  lectura la acción devuelve `read_only` y el admin debe subir la imagen al
-  repositorio en `public/media` y pegar la ruta.
+- La ventana de fechas se comprueba en el navegador
+  (`isWithinAnnouncementWindow`): las páginas estáticas no se vuelven a generar
+  cuando llega la fecha de inicio. Consecuencia: el texto programado ya viaja en
+  el HTML antes de mostrarse; no usar el pop-up para información confidencial.
 
 ---
 
@@ -1133,8 +1162,11 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar las guías/agencias de la sección "Guías Profesionales" de `/escalada` | `lib/guias/types.ts` (íconos de botón extra + `formatWhatsappUrl`) + `lib/guias/actions.ts` (mutaciones admin+staff, subida de logo a R2) + `lib/guias/queries.ts` (lecturas) + `components/admin/admin-guides-panel.tsx` (panel) + `components/guias/professional-guides.tsx` (sección pública) |
 | Ver/modificar contactos acumulados y su vínculo con cuentas | `lib/contacts/*` (normalización, upsert, link, queries) + `components/admin/admin-contacts-panel.tsx` + `scripts/backfill-contacts.ts` |
 | Cambiar el algoritmo de recomendaciones por dificultad (Muro/Boulder) | `lib/muro/route-recommendations.ts` / `lib/boulder/boulder-recommendations.ts` |
-| Cambiar reglas de acceso a rutas por rol | `lib/auth/roles.ts` (`canAccessPath`, `homePathForRole`) + `proxy.ts` (prefijos protegidos) |
-| Ver todos los textos/traducciones de la UI | `messages/es.json`, `messages/en.json` |
+| Cambiar reglas de acceso a rutas por rol | `lib/auth/roles.ts` (`homePathForRole`) + `requireRole` en cada `page.tsx` + `proxy.ts` (prefijos protegidos) |
+| Ver todos los textos/traducciones de la UI | `messages/es.json`, `messages/en.json` + `pnpm check:i18n` |
+| Saber qué textos llegan al navegador | `i18n/client-messages.ts` (sección 22.4) |
+| Obtener "hoy" o validar una fecha | `lib/date.ts` — nunca `new Date().toISOString()` |
+| Subir imágenes desde un panel | `lib/storage/upload-image.ts` |
 | Configurar el evento activo de `/evento` | `lib/eventos/config.ts` (estructura) + `messages/*.json` bajo `Evento.content` (textos) |
 | Cambiar datos legales del prestador (razón social, NIT, RNT) | `lib/legal-info.ts` — fuente única; los textos/etiquetas viven en `messages/*.json` (`Footer.legal`, `Contacto.legal`) |
 | Cambiar el agregador de reseñas (dashboard admin y sección pública en home) | `lib/reviews/types.ts` (vocabulario) + `lib/reviews/aggregate.ts` (une las 4 tablas de posts en memoria, nunca las muta) — ver sección 11.b |
@@ -1147,6 +1179,7 @@ actualiza la documentación, no la lógica de negocio:
 
 ```
 pnpm lint             # ESLint (eslint-config-next 16, flat config en eslint.config.mjs)
+pnpm check:i18n       # Textos: claves faltantes es/en y namespaces excluidos del navegador
 pnpm build            # Next build — comprueba tipos y compilación/páginas
 pnpm db:generate      # Genera migración SQL desde lib/db/schema.ts
 pnpm db:migrate       # Aplica migraciones en Neon
@@ -1238,7 +1271,8 @@ Notas:
   formularios públicos; muestra un indicador de correo o teléfono mientras el
   usuario escribe.
 - `lib/contacts/upsert.ts` busca o crea el registro `contact` y actualiza
-  `lastSeenAt` y `submissionCount`. Falla de forma silenciosa: nunca bloquea
+  `lastSeenAt` y `submissionCount` en un solo `INSERT … ON CONFLICT` (dos envíos
+  simultáneos ya no chocan). No es una Server Action. Falla de forma silenciosa: nunca bloquea
   el envío original.
 
 ### 12.3 Flujo de registro
@@ -2599,11 +2633,8 @@ Notas de código relacionadas:
 - Las 24 advertencias de ESLint no afectaban el arranque (React Compiler no
   está activado en `next.config.mjs`). Se corrigieron todas el 2026-12-02,
   `pnpm lint` queda en 0 errores / 0 advertencias (ver 21.1).
-- Pendiente (no hecho): `app/[locale]/layout.tsx` pasa **todos** los mensajes
-  (~150 KB por idioma) a `NextIntlClientProvider`, que se serializan en cada
-  página. Limitar a los namespaces usados por componentes cliente reduciría el
-  HTML, pero hay que verificar cada `useTranslations` cliente: una key ausente
-  solo falla en runtime (ver "Corrección de bugs" en AGENTS.md).
+- Hecho el 2026-12-02: `app/[locale]/layout.tsx` ya no envía todos los mensajes
+  al navegador, solo los que usan los componentes cliente (sección 22.4).
 
 ### 21.1 Limpieza de advertencias de ESLint (2026-12-02)
 
@@ -2637,3 +2668,107 @@ Convenciones que quedan establecidas para código nuevo:
 - Nota: `components/ui/carousel.tsx` y `components/ui/sidebar.tsx` (y por tanto
   `hooks/use-mobile.ts`) no se usan hoy en ninguna página; son primitivas de
   shadcn conservadas para uso futuro.
+
+---
+
+## 22. Auditoría y refactor 2026-12-02 (`/optimizacion`)
+
+### 22.1 Datos privados y permisos (corregido)
+
+| Problema | Corrección |
+|---|---|
+| El correo/teléfono de quien respondía una publicación viajaba en el HTML público | `getApprovedRepliesByPosts` selecciona solo columnas públicas (`PublicReply`) |
+| `lib/contacts/{link,queries,upsert}.ts` y `lib/cuenta/queries.ts` tenían `"use server"`: funciones internas sin permisos marcadas como endpoints | `server-only` (o sin directiva en `upsert.ts`, que también usa el script de backfill) |
+| Las páginas de admin/staff dependían solo de la guarda del layout | `requireRole` en cada `page.tsx` |
+| El staff podía borrar contactos, contra la sección 12.6 | `getAdminSession()` |
+| Bloquear a un usuario no cerraba su sesión | Se borran sus sesiones y `getSession` ignora cuentas bloqueadas |
+| `mediaUrls` aceptaba cualquier URL | Solo `https://res.cloudinary.com/<cuenta del sitio>/` |
+| Detección de red social por texto parcial (`youtube.otrositio.com`) | Dominio exacto o subdominio |
+
+### 22.2 Usuarios (corregido)
+
+- Crear usuario y restablecer contraseña fallaban siempre (sección 5).
+  Comprobado con Better Auth 1.6.27 y su adaptador en memoria: antes FORBIDDEN,
+  ahora crea el usuario y permite entrar con la contraseña nueva.
+- Borrar a alguien del staff que hubiera registrado rentas fallaba por la FK.
+- El panel inventaba un id para el usuario recién creado; ahora usa el real.
+- Los registros nuevos se guardaban con rol `"user"`. `admin({ defaultRole:
+  "visitante" })` lo corrige hacia adelante. Las filas antiguas con `"user"`
+  siguen funcionando porque `isRole` las trata como visitante.
+
+### 22.3 Fechas, rentas, comentarios (corregido)
+
+- **"Hoy" en hora de Colombia.** Varios formularios usaban UTC: desde las 7 p. m.
+  el sitio creía que ya era mañana (planes de Comunidad vencidos antes de tiempo,
+  rentas con fecha del día siguiente). Todo usa `lib/date.ts`.
+- Rentas de equipos atómicas (sección 6.b.1). SQL probado en Postgres en memoria.
+- Respuestas solo a publicaciones que existen y no están ocultas.
+- Los correos de publicaciones y respuestas se envían con `after()`: el visitante
+  no espera a Resend.
+- Ocultar Boulder ahora también oculta `/boulder/BLDRxx`.
+- El cron de reservas compara bytes (un encabezado con tildes producía error 500)
+  y atiende primero lo menos intentado.
+- El chat guarda una autorización por conversación, no una por mensaje.
+
+### 22.4 Textos que viajan al navegador
+
+`i18n/client-messages.ts` excluye los namespaces que solo usa el servidor
+(`SERVER_ONLY_NAMESPACES`) y los de paneles (`PANEL_ONLY_NAMESPACES`, que agregan
+los layouts de admin/staff/cuenta). **Si un componente cliente empieza a usar uno
+excluido, hay que sacarlo de la lista**; `pnpm check:i18n` falla si se olvida.
+Ejecutarlo junto a `pnpm lint` y `pnpm build`.
+
+### 22.5 Base de datos — índices aplicados
+
+`drizzle/0022_glossy_maverick.sql` se aplicó el 2026-12-02 con `pnpm db:migrate`,
+autorizado por el usuario, a la Neon de `.env.local`. Antes: 22 migraciones
+registradas y solo la 0022 pendiente. Después: 23 registradas, 12 de 12 índices
+válidos y el mismo número de filas en las tablas afectadas.
+Esto no demuestra qué base usa Vercel Production: si es otra, hay que aplicarla
+también allí.
+
+### 22.6 Limpieza
+
+- Dependencias quitadas: `date-fns`, `autoprefixer` (nadie las importaba).
+- Archivos quitados: `components/admin/coming-soon-badge.tsx`,
+  `components/theme-provider.tsx`.
+- Código unificado: subida de imágenes, validación de publicaciones, fechas,
+  guarda de administrador.
+- Se conservan las primitivas `components/ui/*` sin uso (decisión de la sección
+  21.1): no entran en el build.
+
+### 22.7 Observaciones abiertas (no se tocaron)
+
+1. **Vinculación de contactos sin verificar.** Quien se registre con el correo o
+   teléfono de otra persona ve en `/cuenta` las reservas y publicaciones de ese
+   contacto. Depende de la verificación pendiente (sección 12.4). Prioridad alta.
+2. **Sin límite de envíos** en formularios públicos y chat.
+3. `sendOTP` (`lib/auth.ts`) es un borrador y escribe el código en el log del
+   servidor. No activar el ingreso por código así.
+4. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
+   Borrarlas también es una decisión de negocio. Al 2026-12-02 hay 1 así (muro).
+5. `0005_redundant_proteus.sql` repite tablas de 0001 y 0004: `pnpm db:migrate`
+   sobre una base **vacía** falla. La base actual no se afecta.
+6. `better-auth` 1.6.27 pide `drizzle-orm` ≥ 0.45.2 y `zod` 4 como peers; el
+   proyecto usa 0.44.7 y 3.25.76. Funciona hoy; actualizar por separado.
+7. Los listados de publicaciones, contactos y chats no están paginados.
+8. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`,
+   contadores de `/cuenta`, `/aviso-legal`, `/historia`, Google Calendar,
+   theCrag.
+
+### 22.8 Verificación
+
+Comprobado el 2026-12-02:
+- `pnpm lint`, `tsc --noEmit`, `pnpm check:i18n` y `pnpm build`: sin errores.
+- 17 pruebas existentes: todas pasan.
+- Migraciones 0000-0022 y SQL de rentas, contactos y borrado de usuarios, en
+  Postgres en memoria (no en Neon).
+- Build servido en local: 48 páginas públicas es/en con 200 y sin textos
+  faltantes; 10 rutas de panel con cookie falsa redirigen al login.
+- Cada página pública envía unos 83 KB menos de textos (sin comprimir).
+
+No comprobado: los paneles con una sesión real, el envío real de formularios y
+correos, ni el despliegue en Vercel. La única respuesta
+guardada es de una publicación borrada y no se muestra, así
+que la corrección del contacto expuesto se verificó por columnas y tipos, no con
+una fila real.

@@ -1,7 +1,5 @@
-"use server"
-
 import { randomUUID } from "crypto"
-import { eq, sql } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { contact } from "@/lib/db/schema"
 import { normalizeContact } from "./normalize"
@@ -18,6 +16,10 @@ type UpsertContactInput = {
  * Returns the contact id or null when the raw string cannot be normalized.
  * Never throws — failures are logged and swallowed so the original submission
  * is never blocked.
+ *
+ * NOT a Server Action on purpose: "use server" would expose it as a public
+ * endpoint. It has no `server-only` import either, because
+ * scripts/backfill-contacts.ts runs it outside Next.js.
  */
 export async function upsertContactFromSubmission(
   input: UpsertContactInput,
@@ -26,47 +28,36 @@ export async function upsertContactFromSubmission(
   if (!normalized) return null
 
   const { kind, value } = normalized
-  const cleanName = input.name?.trim() || null
+  const now = new Date()
 
   try {
-    const existingRows = await db
-      .select()
-      .from(contact)
-      .where(kind === "email" ? eq(contact.email, value) : eq(contact.phone, value))
-      .limit(1)
-    const existing = existingRows[0]
-
-    const now = new Date()
-
-    if (existing) {
-      await db
-        .update(contact)
-        .set({
-          name: existing.name ?? cleanName,
+    // One atomic statement: two simultaneous submissions from the same person
+    // can no longer collide on the unique email/phone and lose the link.
+    const [row] = await db
+      .insert(contact)
+      .values({
+        id: randomUUID(),
+        email: kind === "email" ? value : null,
+        phone: kind === "phone" ? value : null,
+        name: input.name?.trim() || null,
+        source: input.source,
+        firstSeenAt: now,
+        lastSeenAt: now,
+        submissionCount: 1,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: kind === "email" ? contact.email : contact.phone,
+        set: {
+          name: sql`coalesce(${contact.name}, excluded.name)`,
           lastSeenAt: now,
           submissionCount: sql`${contact.submissionCount} + 1`,
           updatedAt: now,
-        })
-        .where(eq(contact.id, existing.id))
-      return existing.id
-    }
-
-    const id = randomUUID()
-    await db.insert(contact).values({
-      id,
-      email: kind === "email" ? value : null,
-      phone: kind === "phone" ? value : null,
-      name: cleanName,
-      emailVerified: false,
-      phoneVerified: false,
-      source: input.source,
-      firstSeenAt: now,
-      lastSeenAt: now,
-      submissionCount: 1,
-      createdAt: now,
-      updatedAt: now,
-    })
-    return id
+        },
+      })
+      .returning({ id: contact.id })
+    return row?.id ?? null
   } catch (error) {
     console.error("[contacts] upsertContactFromSubmission failed:", error)
     return null

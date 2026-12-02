@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { ContactChannel, NormalizedContact } from "./types"
+import type { NormalizedContact } from "./types"
 
 /**
  * Best-effort normalization of free-form contact strings (email or phone).
@@ -49,12 +49,6 @@ export function normalizePhone(raw: string): string | null {
 
   // Could not confidently normalize; do not pollute the contact table.
   return null
-}
-
-export function detectContactChannel(raw: string): ContactChannel {
-  if (normalizeEmail(raw) !== null) return "email"
-  if (normalizePhone(raw) !== null) return "phone"
-  return "unknown"
 }
 
 export function normalizeContact(raw: string): NormalizedContact | null {

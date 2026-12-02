@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { bogotaToday } from "@/lib/date"
 import { useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
 import { Loader2, Package, Pencil, Plus, RotateCcw, Trash2, Wrench, X } from "lucide-react"
@@ -964,7 +965,7 @@ function RegisterRentalDialog({
               name="rentedAt"
               type="date"
               required
-              defaultValue={new Date().toISOString().slice(0, 10)}
+              defaultValue={bogotaToday()}
               className="h-10"
             />
           </div>

@@ -2,6 +2,7 @@
 
 import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { z } from "zod"
 import { getModeratorSession } from "@/lib/auth/guards"
 import { db } from "@/lib/db"
@@ -9,7 +10,7 @@ import { equipmentPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
-import { postStatusSchema, type PostStatus } from "@/lib/posts/shared"
+import { isValidModeration, postIdSchema, type PostStatus } from "@/lib/posts/shared"
 
 /**
  * Comments about the equipment rental section: simplified compared to
@@ -50,16 +51,17 @@ export async function submitEquipmentPostAction(
       rating: parsed.data.rating,
       status: "pending",
     }), consentInsert("equipos", id)])
-    await sendPostCreatedNotifications({
+    after(() => sendPostCreatedNotifications({
       type: "equipos",
       authorName: parsed.data.authorName,
       contactInfo: parsed.data.contactInfo,
       comment: parsed.data.comment,
       locale: parsed.data.locale,
       rating: parsed.data.rating,
-    })
+    }))
     return { ok: true }
-  } catch {
+  } catch (error) {
+    console.error("[equipos] submitEquipmentPostAction failed:", error)
     return { ok: false, error: "Error al guardar" }
   }
 }
@@ -71,7 +73,7 @@ export async function updateEquipmentPostStatusAction(
   status: PostStatus
 ): Promise<{ ok: boolean }> {
   if (!(await getModeratorSession())) return { ok: false }
-  if (!postStatusSchema.safeParse(status).success) return { ok: false }
+  if (!isValidModeration(id, status)) return { ok: false }
 
   try {
     await db.update(equipmentPost).set({ status }).where(eq(equipmentPost.id, id))
@@ -85,6 +87,7 @@ export async function updateEquipmentPostStatusAction(
 
 export async function deleteEquipmentPostAction(id: string): Promise<{ ok: boolean }> {
   if (!(await getModeratorSession())) return { ok: false }
+  if (!postIdSchema.safeParse(id).success) return { ok: false }
 
   try {
     await db.delete(equipmentPost).where(eq(equipmentPost.id, id))

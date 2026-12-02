@@ -2,9 +2,7 @@ import "server-only"
 import { eq, inArray, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { campingNightOccupancy, siteSettings } from "@/lib/db/schema"
-import { bogotaToday, listCampingNights } from "@/lib/reservas/pricing"
-
-export { bogotaToday, listCampingNights } from "@/lib/reservas/pricing"
+import { bogotaToday } from "@/lib/date"
 
 /** Never use cached settings for a capacity decision. */
 export async function getCampingCapacity(): Promise<number | null> {

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
+import { bogotaToday } from "@/lib/date"
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -116,20 +117,19 @@ function formatIsoDate(dateStr: string | null): string {
   return `${d}/${m}/${y}`
 }
 
-function toIsoDate(date: Date): string {
-  return date.toISOString().slice(0, 10)
+/** Calendar date `days` before an ISO date (pure UTC math, no timezone drift). */
+function daysBefore(isoDate: string, days: number): string {
+  return new Date(Date.parse(`${isoDate}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
 }
 
 function computePresetDates(preset: DatePreset): { from: string; to: string } {
   if (preset === "all") return { from: "", to: "" }
-  const now = new Date()
-  const to = toIsoDate(now)
+  const to = bogotaToday()
   if (preset === "year") {
-    return { from: `${now.getUTCFullYear()}-01-01`, to }
+    return { from: `${to.slice(0, 4)}-01-01`, to }
   }
   const days = preset === "30d" ? 30 : preset === "90d" ? 90 : 180
-  const start = new Date(now.getTime() - (days - 1) * 24 * 60 * 60 * 1000)
-  return { from: toIsoDate(start), to }
+  return { from: daysBefore(to, days - 1), to }
 }
 
 function escapeCsvCell(value: string | number): string {
@@ -347,7 +347,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = `rentas-equipos-${toIsoDate(new Date())}.csv`
+    link.download = `rentas-equipos-${bogotaToday()}.csv`
     link.click()
     URL.revokeObjectURL(url)
   }

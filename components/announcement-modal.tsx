@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import type { AnnouncementPayload } from "@/lib/announcement/types"
+import { isWithinAnnouncementWindow, type AnnouncementPayload } from "@/lib/announcement/types"
 
 const STORAGE_PREFIX = "higueron:announcement"
 
@@ -60,6 +60,7 @@ export function AnnouncementModal({
 
   useEffect(() => {
     if (!announcement || forceOpen) return
+    if (!isWithinAnnouncementWindow(announcement)) return
     if (wasDismissed(announcement)) return
 
     const timeout = window.setTimeout(

@@ -2,7 +2,6 @@ import { normalizeEmail } from "@/lib/contacts/normalize"
 import { normalizePostCategory, urgencyLevelSchema, type PostType } from "@/lib/posts/shared"
 import {
   getBoulderProblemLabels,
-  getCategoryLabel,
   getCommunityLabels,
   getMuroRouteLabels,
   getSectionInfo,

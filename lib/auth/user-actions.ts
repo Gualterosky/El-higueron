@@ -1,12 +1,21 @@
 "use server"
 
-import { eq, asc } from "drizzle-orm"
-import { headers } from "next/headers"
+import { and, asc, count, eq, ne } from "drizzle-orm"
+import { z } from "zod"
 import { auth } from "@/lib/auth"
+import { getAdminSession } from "@/lib/auth/guards"
 import { db } from "@/lib/db"
-import { user } from "@/lib/db/schema"
-import type { Role } from "@/lib/auth/roles"
-import { isRole } from "@/lib/auth/roles"
+import { equipmentItemRental, session, user } from "@/lib/db/schema"
+import { ROLES, isRole, type Role } from "@/lib/auth/roles"
+
+/**
+ * User management (admin only). Every action starts with getAdminSession().
+ *
+ * The Better Auth `admin` plugin only grants its permissions to a role literally
+ * called "admin", which this app does not use ("administrador"), so calling its
+ * endpoints with the caller's headers is always rejected. That is kept on
+ * purpose: /api/auth/admin/* stays closed over HTTP, and the checks live here.
+ */
 
 export type UserRow = {
   id: string
@@ -21,21 +30,14 @@ type ActionResult<T = undefined> =
   | (T extends undefined ? { ok: true } : { ok: true; data: T })
   | { ok: false; error: string }
 
-/** Returns the session user or throws if unauthorized / not an admin. */
-async function requireAdmin() {
-  const requestHeaders = await headers()
-  const session = await auth.api.getSession({ headers: requestHeaders })
-  if (!session || session.user.role !== "administrador") {
-    throw new Error("unauthorized")
-  }
-  return session
-}
+const idSchema = z.string().min(1).max(100)
 
 // ── List ──────────────────────────────────────────────────────────────────────
 
 export async function listUsersAction(): Promise<ActionResult<UserRow[]>> {
+  if (!(await getAdminSession())) return { ok: false, error: "fetch_failed" }
+
   try {
-    await requireAdmin()
     const rows = await db
       .select({
         id: user.id,
@@ -54,106 +56,134 @@ export async function listUsersAction(): Promise<ActionResult<UserRow[]>> {
     }))
 
     return { ok: true, data: users }
-  } catch {
+  } catch (error) {
+    console.error("[users] listUsersAction failed:", error)
     return { ok: false, error: "fetch_failed" }
   }
 }
 
 // ── Create ────────────────────────────────────────────────────────────────────
 
-export type CreateUserInput = {
-  name: string
-  email: string
-  password: string
-  role: Role
-  mustChangePassword: boolean
-}
+const createUserSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().toLowerCase().email().max(200),
+  // Same bounds as Better Auth (lib/auth.ts minPasswordLength / default max).
+  password: z.string().min(7).max(128),
+  role: z.enum(ROLES),
+  mustChangePassword: z.boolean(),
+})
+
+export type CreateUserInput = z.infer<typeof createUserSchema>
 
 export async function createUserAction(
   input: CreateUserInput,
-): Promise<ActionResult> {
-  try {
-    const requestHeaders = await headers()
+): Promise<ActionResult<UserRow>> {
+  if (!(await getAdminSession())) return { ok: false, error: "create_failed" }
 
-    // The admin plugin's createUser endpoint verifies the caller is an admin
-    // and creates the user WITHOUT creating a session — safe to call from server actions.
+  const parsed = createUserSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "create_failed" }
+  const data = parsed.data
+
+  try {
+    const [existing] = await db
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, data.email))
+      .limit(1)
+    if (existing) return { ok: false, error: "email_taken" }
+
+    // Called without headers = trusted server call (authorization checked above).
+    // It creates the user WITHOUT opening a session for it.
     const result = await auth.api.createUser({
       body: {
-        name: input.name,
-        email: input.email,
-        password: input.password,
-        // The admin plugin's own `role` type is "user" | "admin" (its default
-        // permission statements), but this app overrides the `role` column via
-        // `user.additionalFields.role` in lib/auth.ts with its own union
-        // ("administrador" | "staff" | "visitante"). The plugin just writes
-        // whatever string it's given to that column, so this cast is safe.
-        role: input.role as "user" | "admin",
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        // The plugin types `role` as "user" | "admin", but it just writes the
+        // string to the column, whose union is defined in lib/auth.ts.
+        role: data.role as "user" | "admin",
         data: {
-          mustChangePassword: input.mustChangePassword,
+          mustChangePassword: data.mustChangePassword,
           emailVerified: true,
         },
       },
-      headers: requestHeaders,
     })
 
-    if (!result?.user?.id) {
-      return { ok: false, error: "create_failed" }
-    }
+    if (!result?.user?.id) return { ok: false, error: "create_failed" }
 
-    return { ok: true }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "unknown"
-    if (
-      message.toLowerCase().includes("unique") ||
-      message.toLowerCase().includes("duplicate") ||
-      message.toLowerCase().includes("already exists") ||
-      message.includes("USER_ALREADY_EXISTS")
-    ) {
-      return { ok: false, error: "email_taken" }
+    return {
+      ok: true,
+      data: {
+        id: result.user.id,
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        banned: false,
+        createdAt: new Date(result.user.createdAt),
+      },
     }
-    return { ok: false, error: "create_failed" }
+  } catch (error) {
+    console.error("[users] createUserAction failed:", error)
+    const message = error instanceof Error ? error.message.toLowerCase() : ""
+    const taken = ["unique", "duplicate", "already exists"].some((text) => message.includes(text))
+    return { ok: false, error: taken ? "email_taken" : "create_failed" }
   }
 }
 
 // ── Update ────────────────────────────────────────────────────────────────────
 
-export type UpdateUserInput = {
-  id: string
-  role: Role
-  banned: boolean
-}
+const updateUserSchema = z.object({
+  id: idSchema,
+  role: z.enum(ROLES),
+  banned: z.boolean(),
+})
+
+export type UpdateUserInput = z.infer<typeof updateUserSchema>
 
 export async function updateUserAction(
   input: UpdateUserInput,
 ): Promise<ActionResult> {
+  if (!(await getAdminSession())) return { ok: false, error: "update_failed" }
+
+  const parsed = updateUserSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "update_failed" }
+  const data = parsed.data
+
   try {
-    await requireAdmin()
+    const [current] = await db
+      .select({ role: user.role })
+      .from(user)
+      .where(eq(user.id, data.id))
+      .limit(1)
+    if (!current) return { ok: false, error: "update_failed" }
 
-    const rows = await db.select({ role: user.role }).from(user).where(eq(user.id, input.id)).limit(1)
-    if (!rows.length) return { ok: false, error: "not_found" }
-
-    // Prevent stripping admin from the only admin account
-    if (rows[0].role === "administrador" && input.role !== "administrador") {
-      const adminCount = await db
-        .select({ id: user.id })
+    // Never leave the site without a working administrator.
+    const losesAdminAccess = data.role !== "administrador" || data.banned
+    if (current.role === "administrador" && losesAdminAccess) {
+      const [others] = await db
+        .select({ total: count() })
         .from(user)
-        .where(eq(user.role, "administrador"))
-      if (adminCount.length <= 1) {
-        return { ok: false, error: "last_admin" }
-      }
+        .where(
+          and(eq(user.role, "administrador"), eq(user.banned, false), ne(user.id, data.id)),
+        )
+      if (others.total === 0) return { ok: false, error: "last_admin" }
     }
 
-    await db
+    const update = db
       .update(user)
-      .set({
-        role: input.role,
-        banned: input.banned,
-        updatedAt: new Date(),
-      })
-      .where(eq(user.id, input.id))
+      .set({ role: data.role, banned: data.banned, updatedAt: new Date() })
+      .where(eq(user.id, data.id))
+
+    // A blocked account must lose the sessions it already has open.
+    if (data.banned) {
+      await db.batch([update, db.delete(session).where(eq(session.userId, data.id))])
+    } else {
+      await update
+    }
 
     return { ok: true }
-  } catch {
+  } catch (error) {
+    console.error("[users] updateUserAction failed:", error)
     return { ok: false, error: "update_failed" }
   }
 }
@@ -161,43 +191,53 @@ export async function updateUserAction(
 // ── Reset password ────────────────────────────────────────────────────────────
 
 export async function resetUserPasswordAction(id: string): Promise<ActionResult> {
-  try {
-    const requestHeaders = await headers()
+  if (!(await getAdminSession())) return { ok: false, error: "reset_failed" }
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "reset_failed" }
 
-    // Fetch the target user to determine which default password to use
-    const rows = await db
+  try {
+    // The target's role decides which default password to use.
+    const [target] = await db
       .select({ role: user.role })
       .from(user)
       .where(eq(user.id, id))
       .limit(1)
 
-    if (!rows.length) return { ok: false, error: "not_found" }
-    if (rows[0].role === "administrador") return { ok: false, error: "cannot_reset_admin" }
+    if (!target || target.role === "administrador") return { ok: false, error: "reset_failed" }
 
-    const role = isRole(rows[0].role) ? rows[0].role : "visitante"
     const defaultPassword =
-      role === "staff"
+      target.role === "staff"
         ? process.env.DEFAULT_PASSWORD_STAFF
         : process.env.DEFAULT_PASSWORD_VISITANTE
 
-    if (!defaultPassword) {
-      return { ok: false, error: "no_default_password" }
+    if (!defaultPassword) return { ok: false, error: "no_default_password" }
+
+    const { internalAdapter, password } = await auth.$context
+    const hashed = await password.hash(defaultPassword)
+    const accounts = await internalAdapter.findAccounts(id)
+    if (accounts.some((item) => item.providerId === "credential")) {
+      await internalAdapter.updatePassword(id, hashed)
+    } else {
+      await internalAdapter.createAccount({
+        userId: id,
+        providerId: "credential",
+        accountId: id,
+        password: hashed,
+      })
     }
 
-    // admin plugin's setUserPassword changes password without needing the old one
-    await auth.api.setUserPassword({
-      body: { userId: id, newPassword: defaultPassword },
-      headers: requestHeaders,
-    })
-
-    // Force the user to change the password on their next login
-    await db
-      .update(user)
-      .set({ mustChangePassword: true, updatedAt: new Date() })
-      .where(eq(user.id, id))
+    // Force a password change on next login and close sessions opened with the
+    // old password.
+    await db.batch([
+      db
+        .update(user)
+        .set({ mustChangePassword: true, updatedAt: new Date() })
+        .where(eq(user.id, id)),
+      db.delete(session).where(eq(session.userId, id)),
+    ])
 
     return { ok: true }
-  } catch {
+  } catch (error) {
+    console.error("[users] resetUserPasswordAction failed:", error)
     return { ok: false, error: "reset_failed" }
   }
 }
@@ -205,19 +245,31 @@ export async function resetUserPasswordAction(id: string): Promise<ActionResult>
 // ── Delete ────────────────────────────────────────────────────────────────────
 
 export async function deleteUserAction(id: string): Promise<ActionResult> {
+  if (!(await getAdminSession())) return { ok: false, error: "delete_failed" }
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "delete_failed" }
+
   try {
-    await requireAdmin()
+    const [target] = await db
+      .select({ role: user.role })
+      .from(user)
+      .where(eq(user.id, id))
+      .limit(1)
+    if (!target) return { ok: false, error: "delete_failed" }
+    if (target.role === "administrador") return { ok: false, error: "cannot_delete_admin" }
 
-    const rows = await db.select({ role: user.role }).from(user).where(eq(user.id, id)).limit(1)
-    if (!rows.length) return { ok: false, error: "not_found" }
-    if (rows[0].role === "administrador") {
-      return { ok: false, error: "cannot_delete_admin" }
-    }
-
-    await db.delete(user).where(eq(user.id, id))
+    // Rentals keep their history, but the FK to the person who registered them
+    // has no ON DELETE rule: without this, deleting that staff user always failed.
+    await db.batch([
+      db
+        .update(equipmentItemRental)
+        .set({ registeredByUserId: null })
+        .where(eq(equipmentItemRental.registeredByUserId, id)),
+      db.delete(user).where(eq(user.id, id)),
+    ])
 
     return { ok: true }
-  } catch {
+  } catch (error) {
+    console.error("[users] deleteUserAction failed:", error)
     return { ok: false, error: "delete_failed" }
   }
 }

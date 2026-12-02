@@ -1,5 +1,4 @@
-"use server"
-
+import "server-only"
 import { eq, inArray, or } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { contact } from "@/lib/db/schema"
@@ -62,22 +61,6 @@ export async function linkContactsToUser(
     return ids
   } catch (error) {
     console.error("[contacts] linkContactsToUser failed:", error)
-    return null
-  }
-}
-
-/**
- * Find the primary contact for a user, preferring one linked to a verified email.
- */
-export async function getPrimaryContactForUser(userId: string) {
-  try {
-    const rows = await db
-      .select()
-      .from(contact)
-      .where(eq(contact.userId, userId))
-      .orderBy(contact.createdAt)
-    return rows[0] ?? null
-  } catch {
     return null
   }
 }

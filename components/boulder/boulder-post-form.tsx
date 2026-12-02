@@ -5,6 +5,7 @@ import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Star, CheckCircle2, Link2, CheckCircle, Upload } from "lucide-react"
+import { bogotaToday } from "@/lib/date"
 import { useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -153,7 +154,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
           <Input
             id="boulderVisitDate"
             type="date"
-            max={new Date().toISOString().split("T")[0]}
+            max={bogotaToday()}
             suppressHydrationWarning
             {...form.register("visitDate")}
           />

@@ -1,5 +1,5 @@
 import "server-only"
-import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { reservation, reservationNotification } from "@/lib/db/schema"
 import { isCalendarSyncEnabled, syncCalendarEvent } from "@/lib/calendar/google-calendar"
@@ -7,7 +7,8 @@ import {
   sendReservationNotification,
   type ReservationNotificationKind,
 } from "@/lib/email/reservation-notifications"
-import { getNightOccupancy, listCampingNights } from "@/lib/reservas/occupancy"
+import { getNightOccupancy } from "@/lib/reservas/occupancy"
+import { listCampingNights } from "@/lib/reservas/pricing"
 import { reconcileCalendarJob } from "@/lib/reservas/calendar-reconciliation"
 
 const KINDS: ReservationNotificationKind[] = ["pre_admin", "pre_customer", "confirmed", "cancelled"]
@@ -103,7 +104,9 @@ export async function processPendingReservationJobs(limit = 20): Promise<number>
     process.env.RESEND_API_KEY
       ? db.select({ reservationId: reservationNotification.reservationId }).from(reservationNotification)
         .where(and(inArray(reservationNotification.status, ["pending", "failed", "skipped"]),
-          sql`${reservationNotification.attempts} < 3`)).limit(limit)
+          sql`${reservationNotification.attempts} < 3`,
+          sql`(${reservationNotification.lockedUntil} is null or ${reservationNotification.lockedUntil} < now())`))
+        .orderBy(asc(reservationNotification.attempts), asc(reservationNotification.createdAt)).limit(limit)
       : Promise.resolve([]),
     isCalendarSyncEnabled()
       ? db.select({ id: reservation.id }).from(reservation)
@@ -114,7 +117,8 @@ export async function processPendingReservationJobs(limit = 20): Promise<number>
       : Promise.resolve([]),
   ])
   const ids = [...new Set([...notifications.map((row) => row.reservationId), ...calendars.map((row) => row.id)])]
-  for (const id of ids.slice(0, limit)) {
+    .slice(0, limit)
+  for (const id of ids) {
     try {
       await processReservationJobs(id)
     } catch (error) {

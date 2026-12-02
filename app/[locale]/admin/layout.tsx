@@ -1,6 +1,8 @@
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import { NextIntlClientProvider } from "next-intl"
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server"
 import { PanelShell } from "@/components/panel/panel-shell"
 import { Toaster } from "@/components/ui/sonner"
+import { panelClientMessages } from "@/i18n/client-messages"
 import { requireRole } from "@/lib/auth/session"
 
 export const dynamic = "force-dynamic"
@@ -13,9 +15,10 @@ type Props = {
 export default async function AdminLayout({ children, params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const [session, t] = await Promise.all([
+  const [session, t, messages] = await Promise.all([
     requireRole(locale, ["administrador"]),
     getTranslations("Panel"),
+    getMessages(),
   ])
 
   const translations = {
@@ -38,11 +41,11 @@ export default async function AdminLayout({ children, params }: Props) {
   }
 
   return (
-    <>
+    <NextIntlClientProvider messages={panelClientMessages(messages)}>
       <PanelShell role="administrador" panel="admin" userName={session.user.name} translations={translations}>
         {children}
       </PanelShell>
       <Toaster position="bottom-right" richColors />
-    </>
+    </NextIntlClientProvider>
   )
 }

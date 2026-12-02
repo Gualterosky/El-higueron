@@ -8,8 +8,6 @@
  *  bookings; "muro"/"boulder" remain so legacy rows keep rendering in the admin panel. */
 export const RESERVATION_TYPES = ["camping", "muro", "boulder"] as const
 
-export type ReservationType = (typeof RESERVATION_TYPES)[number]
-
 export const RESERVATION_STATUSES = ["pending", "confirmed", "cancelled"] as const
 
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number]

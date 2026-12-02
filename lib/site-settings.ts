@@ -147,28 +147,13 @@ function invalidateSiteSettingsCache() {
 }
 
 export async function setMaintenanceMode(enabled: boolean): Promise<void> {
-  const [existing] = await db
-    .select()
-    .from(siteSettings)
-    .where(eq(siteSettings.id, SITE_SETTINGS_ID))
-    .limit(1)
-
-  if (existing) {
-    await db
-      .update(siteSettings)
-      .set({
-        maintenanceMode: enabled,
-        updatedAt: new Date(),
-      })
-      .where(eq(siteSettings.id, SITE_SETTINGS_ID))
-  } else {
-    await db.insert(siteSettings).values({
-      id: SITE_SETTINGS_ID,
-      maintenanceMode: enabled,
-      updatedAt: new Date(),
+  await db
+    .insert(siteSettings)
+    .values({ id: SITE_SETTINGS_ID, maintenanceMode: enabled })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: { maintenanceMode: enabled, updatedAt: new Date() },
     })
-  }
-
   invalidateSiteSettingsCache()
 }
 
@@ -177,29 +162,13 @@ export async function setHiddenSection(
   hidden: boolean,
 ): Promise<void> {
   const column = SECTION_COLUMN[section]
-  const [existing] = await db
-    .select()
-    .from(siteSettings)
-    .where(eq(siteSettings.id, SITE_SETTINGS_ID))
-    .limit(1)
-
-  if (existing) {
-    await db
-      .update(siteSettings)
-      .set({
-        [column]: hidden,
-        updatedAt: new Date(),
-      })
-      .where(eq(siteSettings.id, SITE_SETTINGS_ID))
-  } else {
-    await db.insert(siteSettings).values({
-      id: SITE_SETTINGS_ID,
-      maintenanceMode: false,
-      [column]: hidden,
-      updatedAt: new Date(),
+  await db
+    .insert(siteSettings)
+    .values({ id: SITE_SETTINGS_ID, [column]: hidden })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: { [column]: hidden, updatedAt: new Date() },
     })
-  }
-
   invalidateSiteSettingsCache()
 }
 

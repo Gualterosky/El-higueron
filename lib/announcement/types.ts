@@ -44,6 +44,10 @@ export type AnnouncementPayload = {
   imageAlt: string
   frequency: AnnouncementFrequency
   delaySeconds: number
+  /** Display window (ISO UTC or ""). Public pages can be static, so the browser
+   *  must re-check it: see isWithinAnnouncementWindow. */
+  startsAt: string
+  endsAt: string
 }
 
 export const DEFAULT_ANNOUNCEMENT: AnnouncementConfig = {
@@ -92,33 +96,38 @@ export function toAnnouncementPayload(
     imageAlt: config.imageAlt.trim(),
     frequency: config.frequency,
     delaySeconds: config.delaySeconds,
+    startsAt: config.startsAt,
+    endsAt: config.endsAt,
   }
 }
 
-/** True when the announcement should be visible right now. */
-export function isAnnouncementLive(
+export function isWithinAnnouncementWindow(
+  { startsAt, endsAt }: Pick<AnnouncementConfig, "startsAt" | "endsAt">,
+  now: Date = new Date(),
+): boolean {
+  const start = Date.parse(startsAt)
+  const end = Date.parse(endsAt)
+  if (!Number.isNaN(start) && now.getTime() < start) return false
+  return Number.isNaN(end) || now.getTime() <= end
+}
+
+/** True when there is something to publish and it has not ended yet. The start
+ *  date is left to the browser (isWithinAnnouncementWindow): a static page is
+ *  not rendered again when that moment arrives. */
+export function isAnnouncementPublishable(
   config: AnnouncementConfig,
   now: Date = new Date(),
 ): boolean {
   if (!config.enabled) return false
 
-  const hasContent =
-    Boolean(config.titleEs.trim()) ||
-    Boolean(config.titleEn.trim()) ||
-    Boolean(config.bodyEs.trim()) ||
-    Boolean(config.bodyEn.trim()) ||
-    Boolean(config.imageUrl.trim())
+  const hasContent = [
+    config.titleEs,
+    config.titleEn,
+    config.bodyEs,
+    config.bodyEn,
+    config.imageUrl,
+  ].some((value) => value.trim())
   if (!hasContent) return false
 
-  if (config.startsAt) {
-    const start = new Date(config.startsAt)
-    if (!Number.isNaN(start.getTime()) && now < start) return false
-  }
-
-  if (config.endsAt) {
-    const end = new Date(config.endsAt)
-    if (!Number.isNaN(end.getTime()) && now > end) return false
-  }
-
-  return true
+  return isWithinAnnouncementWindow({ startsAt: "", endsAt: config.endsAt }, now)
 }

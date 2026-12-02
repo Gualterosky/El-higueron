@@ -15,10 +15,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { submitReservationAction } from "@/lib/reservas/actions"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
+import { bogotaToday } from "@/lib/date"
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
-  bogotaToday,
   calcDepartureDate,
   calcReservationTotals,
   formatCop,

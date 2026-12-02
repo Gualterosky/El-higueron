@@ -49,7 +49,8 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    admin(),
+    // Without this, the plugin stores new sign-ups with its own role "user".
+    admin({ defaultRole: "visitante" }),
     phoneNumber({
       // Verification/SMS provider is not configured yet. The plugin is enabled
       // so users can sign in with phone+password once their phone number is set.

@@ -1,8 +1,9 @@
 import { and, count, desc, eq, gte, ilike, inArray, or, type SQL } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { reservation, reservationNotification, reservationStatusHistory, user } from "@/lib/db/schema"
-import { getNightOccupancy, getUpcomingOccupancy, listCampingNights, type NightOccupancy } from "@/lib/reservas/occupancy"
-import { bogotaToday } from "@/lib/reservas/pricing"
+import { getNightOccupancy, getUpcomingOccupancy, type NightOccupancy } from "@/lib/reservas/occupancy"
+import { bogotaToday } from "@/lib/date"
+import { listCampingNights } from "@/lib/reservas/pricing"
 
 export type ReservationRow = typeof reservation.$inferSelect
 

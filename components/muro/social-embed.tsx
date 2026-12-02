@@ -16,11 +16,14 @@ export type SocialPlatform =
 export function detectPlatform(url: string): SocialPlatform {
   try {
     const { hostname } = new URL(url)
-    if (hostname.includes("youtube") || hostname.includes("youtu.be")) return "youtube"
-    if (hostname.includes("vimeo")) return "vimeo"
-    if (hostname.includes("instagram")) return "instagram"
-    if (hostname.includes("facebook") || hostname.includes("fb.watch")) return "facebook"
-    if (hostname.includes("tiktok")) return "tiktok"
+    // Exact domain or subdomain: "youtube.evil.com" is not YouTube.
+    const isHost = (...domains: string[]) =>
+      domains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`))
+    if (isHost("youtube.com", "youtube-nocookie.com", "youtu.be")) return "youtube"
+    if (isHost("vimeo.com")) return "vimeo"
+    if (isHost("instagram.com")) return "instagram"
+    if (isHost("facebook.com", "fb.watch")) return "facebook"
+    if (isHost("tiktok.com")) return "tiktok"
   } catch {}
   return "unknown"
 }

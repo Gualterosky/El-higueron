@@ -1,7 +1,6 @@
 import type { MuroRouteMeta } from "@/lib/muro/routes"
 
 export const WALL_INAUGURATION_DATE = "2024-09-14"
-export const WALL_INITIAL_BOLT_TYPE = "acero_inoxidable"
 
 export const ANCHOR_TYPES = ["acero_inoxidable", "acero_galvanizado"] as const
 export type AnchorType = (typeof ANCHOR_TYPES)[number]

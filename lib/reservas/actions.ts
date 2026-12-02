@@ -13,24 +13,16 @@ import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isCalendarSyncEnabled } from "@/lib/calendar/google-calendar"
 import { processReservationJobs } from "@/lib/reservas/jobs"
-import { getNightOccupancy, listCampingNights } from "@/lib/reservas/occupancy"
-import { bogotaToday } from "@/lib/reservas/occupancy"
+import { bogotaToday, isoDateSchema } from "@/lib/date"
+import { getNightOccupancy } from "@/lib/reservas/occupancy"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
   calcDepartureDate,
   calcReservationTotals,
+  listCampingNights,
 } from "@/lib/reservas/pricing"
-
-/** ISO calendar date (YYYY-MM-DD) that the browser <input type="date"> produces. */
-const isoDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date")
-  .refine((value) => {
-    const date = new Date(`${value}T00:00:00Z`)
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  }, "invalid_date")
 
 /**
  * Server-side contract for the camping booking form.

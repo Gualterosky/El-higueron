@@ -38,7 +38,9 @@ export const contact = pgTable("contact", {
   submissionCount: integer("submission_count").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-})
+}, (table) => [
+  index("contact_user_id_idx").on(table.userId),
+])
 
 /** Verification tokens for claiming a contact (email or WhatsApp/SMS OTP).
  *  Active once the project has a mail/SMS provider configured. */
@@ -98,7 +100,9 @@ export const account = pgTable("account", {
   password: text("password"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-})
+}, (table) => [
+  index("account_user_id_idx").on(table.userId),
+])
 
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
@@ -107,7 +111,9 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-})
+}, (table) => [
+  index("verification_identifier_idx").on(table.identifier),
+])
 
 /** Singleton site configuration (id = "default"). */
 export const siteSettings = pgTable("site_settings", {
@@ -181,6 +187,7 @@ export const climbPost = pgTable("climb_post", {
 }, (table) => [
   index("climb_post_route_id_idx").on(table.routeId),
   index("climb_post_status_idx").on(table.status),
+  index("climb_post_contact_id_idx").on(table.contactId),
 ])
 
 /** Anonymous chatbot conversation sessions (one per browser). */
@@ -238,6 +245,8 @@ export const reservation = pgTable("reservation", {
 }, (table) => [
   index("reservation_status_idx").on(table.status),
   index("reservation_type_status_arrival_idx").on(table.type, table.status, table.arrivalDate),
+  index("reservation_contact_id_idx").on(table.contactId),
+  index("reservation_created_at_idx").on(table.createdAt),
 ])
 
 /** Occupied people per camping night (departure day is never a night). */
@@ -297,6 +306,7 @@ export const campingPost = pgTable("camping_post", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("camping_post_status_idx").on(table.status),
+  index("camping_post_contact_id_idx").on(table.contactId),
 ])
 
 /** Boulder ascent posts submitted from the boulder page (or from the
@@ -332,6 +342,7 @@ export const boulderPost = pgTable("boulder_post", {
 }, (table) => [
   index("boulder_post_boulder_name_idx").on(table.boulderName),
   index("boulder_post_status_idx").on(table.status),
+  index("boulder_post_contact_id_idx").on(table.contactId),
 ])
 
 /** Replies to any post type (muro, camping, boulder, equipos). No star rating. */
@@ -348,6 +359,7 @@ export const postReply = pgTable("post_reply", {
 }, (table) => [
   index("post_reply_post_type_post_id_idx").on(table.postType, table.postId),
   index("post_reply_status_idx").on(table.status),
+  index("post_reply_contact_id_idx").on(table.contactId),
 ])
 
 /** Comments/reviews about the equipment rental section as a whole (not tied to
@@ -363,7 +375,9 @@ export const equipmentPost = pgTable("equipment_post", {
   rating: integer("rating").notNull(),
   status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-})
+}, (table) => [
+  index("equipment_post_contact_id_idx").on(table.contactId),
+])
 
 /** A single physical piece of rentable equipment (new item-level inventory,
  *  added 2026-11 as the replacement for the legacy catalog model below).
@@ -387,6 +401,7 @@ export const equipmentItem = pgTable("equipment_item", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   index("equipment_item_status_idx").on(table.status),
+  index("equipment_item_category_idx").on(table.category),
 ])
 
 /** A rental movement of a single physical equipment item. */
@@ -492,7 +507,9 @@ export const communityPost = pgTable("community_post", {
   // never stored (see lib/comunidad/shared.ts::getCommunityDisplayStatus).
   eventStatus: text("event_status").notNull().default("open"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-})
+}, (table) => [
+  index("community_post_contact_id_idx").on(table.contactId),
+])
 
 export type User = typeof user.$inferSelect
 export type Contact = typeof contact.$inferSelect

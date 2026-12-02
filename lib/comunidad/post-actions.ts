@@ -2,20 +2,21 @@
 
 import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { z } from "zod"
 import { getModeratorSession } from "@/lib/auth/guards"
+import { bogotaToday, isoDateSchema } from "@/lib/date"
 import { db } from "@/lib/db"
 import { communityPost } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
-import { postStatusSchema, type PostStatus } from "@/lib/posts/shared"
+import { isValidModeration, postIdSchema, type PostStatus } from "@/lib/posts/shared"
 import {
   communityActivitySchema,
   communityEventStatusSchema,
   experienceLevelSchema,
   filterLogisticsTags,
-  todayIsoDate,
   type CommunityEventStatus,
 } from "@/lib/comunidad/shared"
 
@@ -24,7 +25,7 @@ const submitSchema = z
     authorName: z.string().trim().min(2).max(100),
     contactInfo: z.string().trim().min(3).max(200),
     activity: communityActivitySchema,
-    eventDate: z.string().min(1),
+    eventDate: isoDateSchema,
     locationText: z.string().trim().max(200).default(""),
     level: experienceLevelSchema.optional().nullable(),
     gradeDetail: z.string().trim().max(100).optional().nullable(),
@@ -36,7 +37,7 @@ const submitSchema = z
     publicContactConsent: z.boolean().refine(Boolean),
   })
   .superRefine((data, ctx) => {
-    if (data.eventDate < todayIsoDate()) {
+    if (data.eventDate < bogotaToday()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["eventDate"], message: "invalid_date" })
     }
   })
@@ -76,7 +77,7 @@ export async function submitCommunityPostAction(
       status: "pending",
       eventStatus: "open",
     }), consentInsert("comunidad", id), consentInsert("comunidad", id, "public_contact")])
-    await sendPostCreatedNotifications({
+    after(() => sendPostCreatedNotifications({
       type: "comunidad",
       authorName: parsed.data.authorName,
       contactInfo: parsed.data.contactInfo,
@@ -89,7 +90,7 @@ export async function submitCommunityPostAction(
         level: parsed.data.level ?? null,
         maxParticipants: parsed.data.maxParticipants ?? null,
       },
-    })
+    }))
     return { ok: true }
   } catch (error) {
     console.error("[comunidad] submitCommunityPostAction failed:", error)
@@ -104,7 +105,7 @@ export async function updateCommunityPostStatusAction(
   status: PostStatus
 ): Promise<{ ok: boolean }> {
   if (!(await getModeratorSession())) return { ok: false }
-  if (!postStatusSchema.safeParse(status).success) return { ok: false }
+  if (!isValidModeration(id, status)) return { ok: false }
 
   try {
     await db.update(communityPost).set({ status }).where(eq(communityPost.id, id))
@@ -124,6 +125,7 @@ export async function updateCommunityEventStatusAction(
   eventStatus: CommunityEventStatus
 ): Promise<{ ok: boolean }> {
   if (!(await getModeratorSession())) return { ok: false }
+  if (!postIdSchema.safeParse(id).success) return { ok: false }
   if (!communityEventStatusSchema.safeParse(eventStatus).success) return { ok: false }
 
   try {
@@ -138,6 +140,7 @@ export async function updateCommunityEventStatusAction(
 
 export async function deleteCommunityPostAction(id: string): Promise<{ ok: boolean }> {
   if (!(await getModeratorSession())) return { ok: false }
+  if (!postIdSchema.safeParse(id).success) return { ok: false }
 
   try {
     await db.delete(communityPost).where(eq(communityPost.id, id))

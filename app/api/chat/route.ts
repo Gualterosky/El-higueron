@@ -8,7 +8,7 @@ import { db } from "@/lib/db"
 import { chatMessage, chatSession } from "@/lib/db/schema"
 import { getSiteSettings } from "@/lib/site-settings"
 import { formatCop } from "@/lib/reservas/pricing"
-import { consentInsert } from "@/lib/privacy/consent"
+import { ensureChatConsent } from "@/lib/privacy/consent"
 import {
   buildChatClimbingFacts,
   buildCardsCatalogPrompt,
@@ -255,7 +255,7 @@ export async function POST(req: Request) {
     }
 
     // Record the visitor's decision before sending their message to OpenAI.
-    await consentInsert("chat", sessionId ?? crypto.randomUUID())
+    await ensureChatConsent(sessionId ?? crypto.randomUUID())
     const { prices, hiddenSections } = await getSiteSettings()
     const systemPrompt = getSystemInstructions(locale, prices)
 

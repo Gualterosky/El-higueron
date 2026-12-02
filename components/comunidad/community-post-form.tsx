@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { CheckCircle2 } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
+import { bogotaToday } from "@/lib/date"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -25,7 +26,6 @@ import {
   ACTIVITY_LOGISTICS_TAGS,
   COMMUNITY_ACTIVITIES,
   EXPERIENCE_LEVELS,
-  todayIsoDate,
   type CommunityActivity,
   type ExperienceLevel,
 } from "@/lib/comunidad/shared"
@@ -60,7 +60,7 @@ export function CommunityPostForm({ defaultActivity }: Props) {
   const tTags = useTranslations("Comunidad.logisticsTags")
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
-  const minDate = todayIsoDate()
+  const minDate = bogotaToday()
 
   const schema = z.object({
     authorName: z.string().min(2, t("errorMin2")).max(100),

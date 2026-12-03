@@ -16,12 +16,12 @@ const ChatBot = dynamic(() => import("@/components/chat-bot").then((mod) => mod.
   ssr: false,
 })
 
-const AUTH_ROUTES = ["/login", "/registro", "/cambiar-contrasena"]
+const AUTH_ROUTES = ["/login", "/registro", "/cambiar-contrasena", "/recuperar-contrasena"]
 const PANEL_PREFIXES = ["/admin", "/staff", "/cuenta"]
 
 /** Routes reachable while the public site is in maintenance mode. */
 const MAINTENANCE_ALLOWED = [
-  "/login", "/admin", "/cambiar-contrasena",
+  "/login", "/admin", "/cambiar-contrasena", "/recuperar-contrasena",
   "/politica-de-privacidad", "/terminos-y-condiciones",
   "/politica-de-cookies", "/politica-de-reembolsos",
 ] as const

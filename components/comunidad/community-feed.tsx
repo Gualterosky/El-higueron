@@ -169,7 +169,7 @@ function CommunityCard({ post }: { post: CommunityFeedPost }) {
       {post.logisticsTags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {post.logisticsTags.map((tag) => (
-            <Badge key={tag} variant="outline" className="border-orange/40 text-orange">
+            <Badge key={tag} variant="outline" className="border-orange/40 text-orange-dark">
               {tTags(tag as Parameters<typeof tTags>[0])}
             </Badge>
           ))}

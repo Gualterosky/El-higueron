@@ -75,7 +75,7 @@ export function EquipmentCategoryCard({
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-xl font-bold leading-tight text-forest">{name}</h3>
           {priceText && (
-            <p className="shrink-0 rounded-lg bg-orange/10 px-2.5 py-1 text-right text-sm font-bold text-orange">
+            <p className="shrink-0 rounded-lg bg-orange/10 px-2.5 py-1 text-right text-sm font-bold text-orange-dark">
               {priceText}
             </p>
           )}

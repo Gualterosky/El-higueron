@@ -48,8 +48,8 @@ beforeEach(async () => {
   userId = await createUser("ana@prueba.test", "+573001112233")
 })
 
-const save = (values: ProfileValues) =>
-  updateProfile({ db: db as unknown as typeof appDb }, userId, values)
+const save = (values: ProfileValues, verifiedEmail?: string) =>
+  updateProfile({ db: db as unknown as typeof appDb }, userId, values, verifiedEmail)
 
 const row = async (id = userId) => (await db.select().from(user).where(eq(user.id, id)))[0]
 
@@ -88,7 +88,14 @@ test("wrong data is rejected with a reason", () => {
 })
 
 test("after the change, the new email and phone sign in and the old ones do not", async () => {
-  assert.equal(await save({ name: "Ana Paz", email: "nueva@prueba.test", phone: "+573009998877" }), null)
+  assert.equal(
+    await save(
+      { name: "Ana Paz", email: "nueva@prueba.test", phone: "+573009998877" },
+      "nueva@prueba.test",
+    ),
+    null,
+  )
+  assert.equal((await row()).emailVerified, true)
   assert.equal((await row()).name, "Ana Paz")
   const byEmail = (email: string) => signIn("/sign-in/email", { email, password: PASSWORD })
   const byPhone = (phoneNumber: string) =>
@@ -99,7 +106,15 @@ test("after the change, the new email and phone sign in and the old ones do not"
   assert.equal(await byPhone("+573001112233"), 401)
 })
 
-test("a new value is not verified; an unchanged one keeps its mark", async () => {
+test("a new email is not saved without its code", async () => {
+  const before = await row()
+  const values = { name: "Otra", email: "nueva@prueba.test", phone: "+573009998877" }
+  assert.equal(await save(values), "code_required")
+  assert.equal(await save(values, "otra@prueba.test"), "code_required")
+  assert.deepEqual(await row(), before)
+})
+
+test("a new phone is not verified; an unchanged email keeps its mark", async () => {
   await save({ name: "Otra", email: "ana@prueba.test", phone: "+573009998877" })
   const saved = await row()
   assert.equal(saved.emailVerified, true)
@@ -127,14 +142,17 @@ test("without email, the technical one follows the phone", async () => {
 test("the role and other accounts do not change", async () => {
   const other = await createUser("luis@prueba.test")
   const before = await row(other)
-  await save({ name: "Ana", email: "nueva@prueba.test", phone: null })
+  await save({ name: "Ana", email: "nueva@prueba.test", phone: null }, "nueva@prueba.test")
   assert.deepEqual(await row(other), before)
   assert.equal((await row()).role, "visitante")
 })
 
 test("typing another person's email does not show their bookings", async () => {
   await db.insert(contact).values({ id: "c1", email: "victima@prueba.test" })
-  assert.equal(await save({ name: "Ana", email: "victima@prueba.test", phone: null }), null)
+  assert.equal(
+    await save({ name: "Ana", email: "victima@prueba.test", phone: null }),
+    "code_required",
+  )
   const [untouched] = await db.select().from(contact).where(eq(contact.id, "c1"))
   assert.equal(untouched.userId, null)
 })

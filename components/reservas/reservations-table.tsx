@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { retryReservationJobsAction, updateReservationStatusAction } from "@/lib/reservas/actions"
 import { formatCop, listCampingNights } from "@/lib/reservas/pricing"
-import { isReservationStatus, RESERVATION_TYPES } from "@/lib/reservas/types"
+import { isReservationStatus, RESERVATION_TYPES, SYSTEM_CANCEL_REASONS } from "@/lib/reservas/types"
 import type { ReservationPage } from "@/lib/reservas/queries"
 
 type Props = {
@@ -34,6 +34,21 @@ function formatDate(date: string | null | undefined) {
 function knownSyncStatus(status: string | null): status is "pending" | "failed" | "skipped" | "ok" | "sent" | "obsolete" {
   return status != null && ["pending", "failed", "skipped", "ok", "sent", "obsolete"].includes(status)
 }
+
+const NOTICE_LABELS = {
+  pre_admin: "adminEmail",
+  pre_customer: "customerEmail",
+  confirmed: "confirmationEmail",
+  cancelled: "cancellationEmail",
+  expired: "expiredEmail",
+  cancelled_admin: "cancelledAdminEmail",
+  expired_admin: "expiredAdminEmail",
+} as const
+
+const isNoticeKind = (kind: string): kind is keyof typeof NOTICE_LABELS => kind in NOTICE_LABELS
+
+const isSystemReason = (reason: string): reason is (typeof SYSTEM_CANCEL_REASONS)[number] =>
+  (SYSTEM_CANCEL_REASONS as readonly string[]).includes(reason)
 
 export function ReservationsTable({ data, status, search }: Props) {
   const t = useTranslations("Panel.reservations")
@@ -133,7 +148,7 @@ export function ReservationsTable({ data, status, search }: Props) {
                       {(RESERVATION_TYPES as readonly string[]).includes(booking.type)
                         ? t(`types.${booking.type}` as "types.muro") : booking.type}
                     </Badge>}
-                    {needsAttention && <Badge variant="outline" className="border-orange text-orange">{t("syncAttention")}</Badge>}
+                    {needsAttention && <Badge variant="outline" className="border-orange text-orange-dark">{t("syncAttention")}</Badge>}
                   </div>
                 </div>
                 <details className="mt-3 border-t pt-3 text-sm">
@@ -152,9 +167,7 @@ export function ReservationsTable({ data, status, search }: Props) {
                     {booking.notifications.length > 0 && <div className="sm:col-span-2">
                       <p className="font-medium">{t("notificationTitle")}</p>
                       {booking.notifications.map((notice) => <p key={notice.kind} className="text-xs text-muted-foreground">
-                        {notice.kind === "pre_admin" ? t("adminEmail") : notice.kind === "pre_customer" ? t("customerEmail")
-                          : notice.kind === "confirmed" ? t("confirmationEmail")
-                            : notice.kind === "cancelled" ? t("cancellationEmail") : t("unknown")}:
+                        {isNoticeKind(notice.kind) ? t(NOTICE_LABELS[notice.kind]) : t("unknown")}:
                         {" "}{knownSyncStatus(notice.status) ? t(`sync.${notice.status}`) : t("unknown")}
                         {notice.lastError && ` (${notice.lastError})`}
                       </p>)}
@@ -174,8 +187,8 @@ export function ReservationsTable({ data, status, search }: Props) {
                   {booking.changes.length > 0 && <div className="mt-3">
                     <p className="font-medium">{t("history")}</p>
                     {booking.changes.map((change, i) => <p key={i} className="text-muted-foreground">
-                      {formatDate(toBogotaDate(change.at))} · {change.actorName ?? t("unknown")} · {change.previousStatus} → {change.nextStatus}
-                      {change.reason ? ` · ${change.reason}` : ""}
+                      {formatDate(toBogotaDate(change.at))} · {change.reason === "expired" ? t("systemActor") : change.actorName ?? t("unknown")} · {change.previousStatus} → {change.nextStatus}
+                      {change.reason ? ` · ${isSystemReason(change.reason) ? t(`systemReasons.${change.reason}`) : change.reason}` : ""}
                     </p>)}
                   </div>}
                 </details>
@@ -206,7 +219,7 @@ export function ReservationsTable({ data, status, search }: Props) {
                   {needsAttention && <Button variant="ghost" size="sm" disabled={busy === booking.id} onClick={() => retry(booking.id)}>
                     <RefreshCcw className="h-4 w-4" />{t("retry")}
                   </Button>}
-                  {!booking.contactEmail && booking.status !== "cancelled" && <span className="self-center text-xs text-orange">{t("manualContact")}</span>}
+                  {!booking.contactEmail && booking.status !== "cancelled" && <span className="self-center text-xs text-orange-dark">{t("manualContact")}</span>}
                 </div>
               </article>
             )

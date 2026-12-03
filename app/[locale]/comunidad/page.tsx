@@ -4,6 +4,7 @@ import { assertSectionVisible } from "@/lib/site-settings"
 import { isCommunityActivity } from "@/lib/comunidad/shared"
 import { CommunityFeedSection } from "@/components/comunidad/community-feed-section"
 import { CommunityPostForm } from "@/components/comunidad/community-post-form"
+import { MountainSilhouette } from "@/components/mountain-silhouette"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -24,7 +25,7 @@ export default async function ComunidadPage({ params, searchParams }: Props) {
       {/* Hero */}
       <section className="bg-forest py-20 lg:py-28">
         <div className="container mx-auto px-4 text-center lg:px-8">
-          <Users className="mx-auto mb-4 h-10 w-10 text-orange" />
+          <Users className="mx-auto mb-4 h-10 w-10 text-orange-light" />
           <h1 className="mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl">
             {t("hero.title")}
           </h1>
@@ -58,6 +59,10 @@ export default async function ComunidadPage({ params, searchParams }: Props) {
           </div>
         </div>
       </section>
+
+      <div className="bg-beige">
+        <MountainSilhouette variant="footer" />
+      </div>
     </div>
   )
 }

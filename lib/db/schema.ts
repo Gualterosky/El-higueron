@@ -42,19 +42,24 @@ export const contact = pgTable("contact", {
   index("contact_user_id_idx").on(table.userId),
 ]).enableRLS()
 
-/** Verification tokens for claiming a contact (email or WhatsApp/SMS OTP).
- *  Active once the project has a mail/SMS provider configured. */
+/** One-time codes that prove who owns an email (or, later, a phone).
+ *  `target` is the email the code was sent to. `contactId` is not used yet:
+ *  it is kept for phone codes. See lib/auth/email-codes.ts. */
 export const contactVerification = pgTable("contact_verification", {
   id: text("id").primaryKey(),
-  contactId: text("contact_id")
-    .notNull()
-    .references(() => contact.id, { onDelete: "cascade" }),
+  contactId: text("contact_id").references(() => contact.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
   channel: text("channel").notNull(), // "email" | "phone"
+  purpose: text("purpose").notNull(), // EmailCodePurpose
+  target: text("target").notNull(),
   tokenHash: text("token_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
   expiresAt: timestamp("expires_at").notNull(),
   usedAt: timestamp("used_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-}).enableRLS()
+}, (table) => [
+  index("contact_verification_target_idx").on(table.target, table.purpose, table.createdAt),
+]).enableRLS()
 
 /** Versioned proof of an affirmative privacy choice, linked to the submitted row.
  *  A logical reference is used because submissions live in several tables. */
@@ -82,6 +87,21 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
 }, (table) => [
   index("session_user_id_idx").on(table.userId),
+]).enableRLS()
+
+/** Accounts that their owner closed. A row with `cancelledAt` was recovered in time.
+ *  Its own table and not a column of `user`: Better Auth reads every column of `user`,
+ *  so nobody could sign in until the migration is applied. */
+export const accountClosure = pgTable("account_closure", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  requestedAt: timestamp("requested_at").notNull(),
+  deleteAt: timestamp("delete_at").notNull(),
+  cancelledAt: timestamp("cancelled_at"),
+  locale: text("locale").notNull().default("es"),
+}, (table) => [
+  index("account_closure_delete_at_idx").on(table.deleteAt),
 ]).enableRLS()
 
 export const account = pgTable("account", {
@@ -123,6 +143,8 @@ export const siteSettings = pgTable("site_settings", {
   climbingPrice: integer("climbing_price").notNull().default(DEFAULT_SITE_PRICES.climbing),
   campingPrice: integer("camping_price").notNull().default(DEFAULT_SITE_PRICES.camping),
   campingCapacityPerNight: integer("camping_capacity_per_night"),
+  // Pending camping requests older than this are released. null = never.
+  pendingReservationHours: integer("pending_reservation_hours"),
   hideEscalada: boolean("hide_escalada").notNull().default(false),
   hideMuro: boolean("hide_muro").notNull().default(false),
   hideBoulder: boolean("hide_boulder").notNull().default(false),
@@ -517,6 +539,14 @@ export const communityPost = pgTable("community_post", {
 }, (table) => [
   index("community_post_contact_id_idx").on(table.contactId),
 ]).enableRLS()
+
+/** Photos and videos of deleted accounts that are still in Cloudinary. The cron
+ *  removes them (lib/media/cloudinary-delete.ts) and then the row. */
+export const mediaDeletion = pgTable("media_deletion", {
+  url: text("url").primaryKey(),
+  attempts: integer("attempts").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}).enableRLS()
 
 /** Public form/chat/login counters (lib/rate-limit). `key` is a hash: no IP,
  *  email or phone is stored. Rows are deleted after their window ends. */

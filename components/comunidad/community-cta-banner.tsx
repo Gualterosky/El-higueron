@@ -25,7 +25,7 @@ export async function CommunityCtaBanner({ locale, activity }: Props) {
           <p className="text-sm text-muted-foreground">{t("body")}</p>
         </div>
       </div>
-      <Button asChild size="sm" className="shrink-0 bg-orange text-white hover:bg-orange/90">
+      <Button asChild size="sm" className="shrink-0 bg-orange text-white hover:bg-orange-dark">
         <Link href={`/comunidad?activity=${activity}`}>{t("cta")}</Link>
       </Button>
     </div>

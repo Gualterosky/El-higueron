@@ -19,13 +19,21 @@ const CATEGORIES = [
 
 type Props = {
   userName: string
+  /** The account was being closed and its owner came back. */
+  recovered: boolean
 }
 
-export function CuentaHomePanel({ userName }: Props) {
+export function CuentaHomePanel({ userName, recovered }: Props) {
   const t = useTranslations("Cuenta")
 
   return (
     <div className="space-y-8">
+      {recovered ? (
+        <p role="status" className="rounded-xl border border-forest/30 bg-forest/5 px-4 py-3 text-sm font-medium text-forest">
+          {t("home.recovered")}
+        </p>
+      ) : null}
+
       {/* Welcome */}
       <div className="space-y-1">
         <h2 className="text-2xl font-semibold text-forest">{t("welcome", { name: userName })}</h2>

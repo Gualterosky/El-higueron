@@ -58,7 +58,7 @@ beforeEach(async () => {
     body: { name: "Visitante", email: EMAIL, password: PASSWORD, role: "visitante" as "user" },
   })
   userId = created.user.id
-  await db.update(user).set({ phoneNumber: PHONE }).where(eq(user.id, userId))
+  await db.update(user).set({ phoneNumber: PHONE, emailVerified: true }).where(eq(user.id, userId))
 })
 
 function post(path: string, body: unknown, headers: Record<string, string> = {}) {
@@ -149,13 +149,9 @@ test("signing out closes the session", async () => {
 
 test("a request from another site is rejected", async () => {
   const cookie = cookieFrom(await signInEmail(PASSWORD))
-  const response = await post(
-    "/change-password",
-    { currentPassword: PASSWORD, newPassword: NEW_PASSWORD },
-    { cookie, origin: "https://sitio-falso.example" },
-  )
+  const response = await post("/sign-out", {}, { cookie, origin: "https://sitio-falso.example" })
   assert.equal(response.status, 403)
-  assert.equal((await signInEmail(PASSWORD)).status, 200)
+  assert.equal((await currentSession(cookie))?.user.id, userId)
 })
 
 test("too many attempts are blocked", async () => {
@@ -266,7 +262,13 @@ test("resetting twice leaves only the last password working", async () => {
 
 test("resetting one account does not touch another", async () => {
   await auth.api.createUser({
-    body: { name: "Otra", email: "otra@prueba.test", password: PASSWORD, role: "visitante" as "user" },
+    body: {
+      name: "Otra",
+      email: "otra@prueba.test",
+      password: PASSWORD,
+      role: "visitante" as "user",
+      data: { emailVerified: true },
+    },
   })
   const otherCookie = cookieFrom(await signInEmail(PASSWORD, "otra@prueba.test"))
   await resetPasswordToTemporary(deps(), userId)

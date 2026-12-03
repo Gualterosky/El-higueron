@@ -168,7 +168,7 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
 
               <div className="rounded-xl bg-beige p-6">
                 <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
-                  <AlertTriangle className="h-5 w-5 text-orange" />
+                  <AlertTriangle className="h-5 w-5 text-orange-dark" />
                   {t("tipsTitle")}
                 </h3>
                 <ul className="space-y-2">
@@ -221,7 +221,7 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
               )}
             </div>
 
-            <Button asChild className="bg-orange text-white hover:bg-orange/90">
+            <Button asChild className="bg-orange text-white hover:bg-orange-dark">
               <Link href="/muro">{t("allRoutes")}</Link>
             </Button>
 
@@ -252,7 +252,7 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
             {t("cta.subtitle")}
           </p>
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
+            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
               <Link href="/equipos">{t("cta.equipos")}</Link>
             </Button>
             <Button

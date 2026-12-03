@@ -2,7 +2,7 @@ import esMessages from "@/messages/es.json"
 import enMessages from "@/messages/en.json"
 import { MURO_ROUTES } from "@/lib/muro/routes"
 import { BOULDERS } from "@/lib/boulder/boulders"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { photoUrl } from "@/lib/media/photos"
 import {
   EQUIPMENT_CATEGORY_IMAGES,
   PUBLIC_EQUIPMENT_CATEGORIES,
@@ -42,7 +42,7 @@ type Messages = typeof esMessages
 
 /** Foto del sector Bendito Sea usada en las fichas del muro mientras las
  *  rutas individuales no tienen foto propia (sus `image` son placeholders). */
-const MURO_SECTOR_IMAGE = `${R2_BASE_URL}/Muro%20bendito%20sea/Img02.jpg`
+const MURO_SECTOR_IMAGE = photoUrl("wallSun")
 
 function at(obj: object, key: string): unknown {
   return (obj as Record<string, unknown>)[key]
@@ -104,7 +104,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-escalada",
       section: "escalada",
       href: "/escalada",
-      imageUrl: `${R2_BASE_URL}/Muro%20bendito%20sea/Img01.jpg`,
+      imageUrl: photoUrl("wallTwoClimbers"),
       kind: "section",
       title: msgs.Nav.links.escalada,
     },
@@ -120,7 +120,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-boulder",
       section: "boulder",
       href: "/boulder",
-      imageUrl: `${R2_BASE_URL}/Boulders/IMG_20250920_092321682_HDR.jpg`,
+      imageUrl: photoUrl("boulderFestival"),
       kind: "section",
       title: msgs.Footer.links.boulder,
     },
@@ -128,7 +128,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-camping",
       section: "camping",
       href: "/camping",
-      imageUrl: `${R2_BASE_URL}/Camping/IMG_20260116_175442021_MFNR.jpg`,
+      imageUrl: photoUrl("tentMist"),
       kind: "section",
       title: msgs.Nav.links.camping,
     },
@@ -136,7 +136,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-equipos",
       section: "equipos",
       href: "/equipos",
-      imageUrl: `${R2_BASE_URL}/Muro%20bendito%20sea/Img09.jpg`,
+      imageUrl: photoUrl("wallGroup"),
       kind: "section",
       title: msgs.Nav.links.equipos,
     },
@@ -144,7 +144,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-reservas",
       section: "reservas",
       href: "/reservas",
-      imageUrl: `${R2_BASE_URL}/Camping/IMG_20250225_134602260_HDR.jpg`,
+      imageUrl: photoUrl("tentBlue"),
       kind: "section",
       title: msgs.Footer.links.reservas,
     },
@@ -152,7 +152,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-visita",
       section: "visita",
       href: "/visita",
-      imageUrl: `${R2_BASE_URL}/Muro%20bendito%20sea/IMG_20250322_174755948_HDR.jpg`,
+      imageUrl: photoUrl("wallMountain"),
       kind: "section",
       title: msgs.Nav.links.visita,
     },
@@ -160,7 +160,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-galeria",
       section: "galeria",
       href: "/galeria",
-      imageUrl: `${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250225_135937239_HDR.jpg`,
+      imageUrl: photoUrl("mountainMist"),
       kind: "section",
       title: msgs.Nav.links.galeria,
     },
@@ -176,7 +176,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-guias",
       section: "escalada",
       href: "/escalada#guias-profesionales",
-      imageUrl: `${R2_BASE_URL}/Muro%20bendito%20sea/Img07.jpg`,
+      imageUrl: photoUrl("climberBelayer"),
       kind: "section",
       title: msgs.Escalada.guides.title,
     },
@@ -192,7 +192,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       id: "sec-el-lugar",
       section: null,
       href: "/el-lugar",
-      imageUrl: `${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250126_162909418_HDR.jpg`,
+      imageUrl: photoUrl("mountainDog"),
       kind: "link",
       title: msgs.Footer.links.elLugar,
     },

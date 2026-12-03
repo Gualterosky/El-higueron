@@ -20,6 +20,7 @@
     "media:clean": "tsx --env-file=.env.local scripts/media-clean.ts",
     "test": "tsx --test \"lib/**/*.test.ts\" \"tests/**/*.test.ts\"",
     "db:backup": "tsx --env-file=.env.local scripts/db-backup.ts",
+    "db:backup:download": "tsx --env-file=.env.local scripts/db-backup-download.ts",
     "db:restore": "tsx --env-file=.env.local scripts/db-restore.ts",
     "audit:ui": "tsx scripts/audit-ui.ts"
   },

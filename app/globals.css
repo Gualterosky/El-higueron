@@ -37,13 +37,16 @@
   --ring: oklch(0.45 0.1 145);
 
   /* Custom colors for the camping theme */
+  --silhouette-height: clamp(72px, 14vw, 200px);
   --forest: oklch(0.35 0.08 150);
   --forest-light: oklch(0.45 0.1 145);
   --beige: oklch(0.92 0.03 80);
   --beige-dark: oklch(0.85 0.04 75);
   --stone: oklch(0.55 0.02 80);
-  --orange: oklch(0.65 0.18 50);
-  --orange-hover: oklch(0.60 0.20 50);
+  /* orange: behind white text. dark: text on light, hover. light: text on green or black. */
+  --orange: oklch(0.575 0.165 48);
+  --orange-dark: oklch(0.5 0.145 47);
+  --orange-light: oklch(0.82 0.13 62);
 
   --chart-1: oklch(0.35 0.08 150);
   --chart-2: oklch(0.45 0.1 145);
@@ -86,8 +89,9 @@
   --beige: oklch(0.30 0.03 80);
   --beige-dark: oklch(0.25 0.03 80);
   --stone: oklch(0.50 0.02 80);
-  --orange: oklch(0.70 0.18 50);
-  --orange-hover: oklch(0.65 0.20 50);
+  --orange: oklch(0.575 0.165 48);
+  --orange-dark: oklch(0.5 0.145 47);
+  --orange-light: oklch(0.82 0.13 62);
   --chart-1: oklch(0.55 0.12 145);
   --chart-2: oklch(0.60 0.12 145);
   --chart-3: oklch(0.70 0.18 50);
@@ -108,6 +112,7 @@
   --font-mono: 'Geist Mono', 'Geist Mono Fallback';
   --font-brand: var(--font-joti-one);
   --font-title: var(--font-salsa);
+  --font-subtitle: var(--font-faculty-glyphic);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -133,7 +138,8 @@
   --color-beige-dark: var(--beige-dark);
   --color-stone: var(--stone);
   --color-orange: var(--orange);
-  --color-orange-hover: var(--orange-hover);
+  --color-orange-dark: var(--orange-dark);
+  --color-orange-light: var(--orange-light);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -230,6 +236,67 @@
 
 .animation-delay-400 {
   animation-delay: 400ms;
+}
+
+/* Blocks that appear while scrolling. Without JavaScript: browsers that do not
+   support it, and people who asked for less motion, just see the block.
+   "backwards" matters: once visible nothing of the animation is left, so a fixed
+   element inside (a full-screen view) is not trapped. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: fadeInUp linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+
+    .silhouette {
+      view-timeline-name: --silhouette;
+    }
+
+    .silhouette-far,
+    .silhouette-mesa {
+      animation: silhouetteRise linear both;
+      animation-timeline: --silhouette;
+      animation-range: entry 0% cover 60%;
+    }
+
+    .silhouette-far {
+      --silhouette-from: 50px;
+      --silhouette-to: -14px;
+    }
+
+    .silhouette-mesa {
+      --silhouette-from: 28px;
+      --silhouette-to: 0px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-in-up,
+  .animate-fade-in,
+  .animate-pop-in,
+  .animate-pulse-ring,
+  .animate-gentle-float,
+  .animate-bounce {
+    animation: none;
+  }
+}
+
+/* Pixels here are units of the silhouette's viewBox. */
+@keyframes silhouetteRise {
+  from {
+    transform: translateY(var(--silhouette-from));
+  }
+
+  to {
+    transform: translateY(var(--silhouette-to));
+  }
 }
 
 @keyframes popIn {

@@ -110,7 +110,7 @@ export async function EventoPremios({ evento }: { evento: Evento }) {
     <section className="bg-forest py-16 lg:py-24">
       <div className="container mx-auto px-4 lg:px-8">
         <div className="mb-12 text-center">
-          <span className="mb-2 block text-sm font-medium uppercase tracking-wider text-orange">
+          <span className="mb-2 block text-sm font-medium uppercase tracking-wider text-orange-light">
             {t("sections.premios.eyebrow")}
           </span>
           <h2 className="text-balance text-3xl font-bold text-white md:text-4xl">
@@ -120,7 +120,7 @@ export async function EventoPremios({ evento }: { evento: Evento }) {
         <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2">
           {evento.premios.map((p) => (
             <div key={p.posicion} className="rounded-2xl bg-white/10 p-6 backdrop-blur-sm">
-              <span className="mb-1 block text-sm font-medium uppercase tracking-wider text-orange">
+              <span className="mb-1 block text-sm font-medium uppercase tracking-wider text-orange-light">
                 {p.posicion}
               </span>
               <p className="mb-2 text-lg font-semibold text-white">{p.descripcion}</p>
@@ -200,7 +200,7 @@ export async function EventoInscripcion({ evento }: { evento: Evento }) {
                   <span
                     className={
                       plan.destacado
-                        ? "text-3xl font-bold text-orange"
+                        ? "text-3xl font-bold text-orange-light"
                         : "text-3xl font-bold text-forest"
                     }
                   >
@@ -218,7 +218,7 @@ export async function EventoInscripcion({ evento }: { evento: Evento }) {
                       <CheckCircle
                         className={
                           plan.destacado
-                            ? "mt-0.5 h-5 w-5 shrink-0 text-orange"
+                            ? "mt-0.5 h-5 w-5 shrink-0 text-orange-light"
                             : "mt-0.5 h-5 w-5 shrink-0 text-forest"
                         }
                       />

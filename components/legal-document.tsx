@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { LEGAL_INFO } from "@/lib/legal-info"
+import { MountainSilhouette } from "@/components/mountain-silhouette"
 
 export type LegalDocumentKey = "privacy" | "terms" | "cookies" | "refunds"
 
@@ -68,7 +69,7 @@ export async function LegalDocument({ locale, document, children }: {
           {sections.map((section, index) => (
             <section key={section.heading} className="rounded-xl border border-forest/10 bg-white px-5 py-6 shadow-sm sm:px-8 sm:py-8">
               <div className="mb-4 flex items-center gap-3">
-                <span className="text-xs font-semibold tracking-widest text-orange">{String(index + 1).padStart(2, "0")}</span>
+                <span className="text-xs font-semibold tracking-widest text-orange-dark">{String(index + 1).padStart(2, "0")}</span>
                 <h2 className="text-xl font-bold text-forest sm:text-2xl">{section.heading}</h2>
               </div>
               <div className="space-y-3 text-sm leading-7 text-foreground/80 sm:text-base">
@@ -108,6 +109,8 @@ export async function LegalDocument({ locale, document, children }: {
           </section>
         </div>
       </div>
+
+      <MountainSilhouette variant="footer" />
     </div>
   )
 }

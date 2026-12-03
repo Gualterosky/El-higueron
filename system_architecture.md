@@ -7,6 +7,8 @@
 
 Auditoría completa de 2026-12-02 (seguridad, errores, copias, accesibilidad): sección 24. **Empezar por ahí para conocer las reglas más recientes.**
 Tareas pendientes a desarrollar: sección 24.13.
+Fotos del sitio y rediseño de las páginas públicas (2026-12-03): sección 26.
+Contraseña, sesiones, cierre de cuenta, cancelar o liberar reservas y copias automáticas (2026-12-03): sección 27.
 Ideas de contenido nuevo aprobadas para más adelante: sección 24.14.
 Límite de envíos en formularios, chat e ingreso: sección 23 (2026-12-02).
 Letras del sitio, dónde se usa cada una y reglas: sección "Tipografías del sitio" (2026-12-02).
@@ -64,10 +66,11 @@ app/
                               (boulder/ y muro/ tienen layout.tsx con assertSectionVisible)
   muro/, boulder/, camping/  Páginas públicas de contenido + formularios de publicación
     reservas/               Formulario público de reservas
-    login/, registro/, cambiar-contrasena/  Flujo de autenticación
+    login/, registro/, cambiar-contrasena/, recuperar-contrasena/  Flujo de autenticación
   api/
     auth/[...all]/route.ts  Handler de Better Auth (todas las rutas /api/auth/*)
     chat/route.ts           Endpoint del chatbot (OpenAI) con persistencia opcional
+    cron/                   Tareas programadas: reservation-sync (cada hora) y db-backup (semanal)
 components/
   admin/, staff/, cuenta/, panel/   Paneles por rol (client components)
   muro/, camping/, boulder/, posts/ UI de publicaciones y respuestas (comentarios)
@@ -88,7 +91,8 @@ lib/
   reservas/                 actions.ts, queries.ts, jobs.ts, occupancy.ts (Neon), pricing.ts (puro)
   calendar/                 Calendar institucional por OAuth o cuenta de servicio (solo servidor)
   monitoring/               Errores: limpieza de datos, guardado y avisos (sección 24.5)
-  backup/                   Copia y restauración de la base; solo scripts y pruebas (sección 24.7)
+  backup/                   Copia y restauración de la base (24.7) y copia semanal (27.6)
+  cron/authorize.ts         Comprueba CRON_SECRET; toda ruta de api/cron debe usarlo
   client/run-action.ts      Server Actions con aviso si falla internet (sección 24.5)
   rate-limit/               Límite de envíos: rules.ts (puro), store.ts (Neon), guard.ts (sección 23)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
@@ -100,6 +104,7 @@ lib/
   storage/panel-images.ts   Qué archivos de R2 se pueden borrar (sección 15.8)
   storage/unused-images.ts  Borra una imagen de R2 si nada la usa (sección 15.8)
   storage/r2.ts             Cliente de Cloudflare R2 (imágenes estáticas del sitio, sección 15)
+  media/photos.ts           Catálogo de fotos de las páginas (sección 26.1)
   media/gallery.ts          Lista dinámicamente las fotos de /galeria desde R2 (sección 15.6)
   media/next-image-url.ts   URL del Image Optimizer de Next para fetch manual con progreso (15.7)
 hooks/
@@ -163,6 +168,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `session` | Sesión activa (Better Auth) | FK `userId → user.id` (cascade) |
 | `account` | Credenciales por proveedor (Better Auth) | FK `userId → user.id` (cascade) |
 | `verification` | Tokens de verificación (Better Auth) | — |
+| `contactVerification` | Códigos de un solo uso enviados por correo (sección 25) | `target` (correo), `purpose` (`registro`\|`ingreso`\|`perfil`), `tokenHash`, `attempts`; FK `userId → user.id` (cascade). `contactId` sin uso todavía |
 | `siteSettings` | Fila única (`id = "default"`) con `maintenanceMode`, `season` (logo, sección 4.2), flags `hide*` y tarifas `climbingPrice` (COP/persona/día), `campingPrice` (COP/persona/noche) | — |
 | `siteAnnouncement` | Fila única (`id = "default"`) con el pop-up de noticias: `enabled`, textos es/en (título, subtítulo, cuerpo, CTA), `ctaUrl`/`ctaNewTab`, `imageUrl`/`imageAlt`, ventana `startsAt`/`endsAt`, `frequency`, `delaySeconds`, `version` | `version` se auto-incrementa al cambiar el contenido para volver a mostrar el pop-up a quien ya lo cerró |
 | `climbPost` | Publicación de ascenso en el Muro | `routeId` referencia lógica a `MURO_ROUTES` (no FK real) |
@@ -340,7 +346,8 @@ Neon Postgres: tabla `user` (+ `session`/`account` en cascade)
   permiso lo decide `getAdminSession()`.
 - El login/registro/cambio de contraseña usan `authClient` (`lib/auth-client.ts`,
   cliente de Better Auth) directamente desde `components/auth/*`, sin pasar por
-  Server Actions propias, excepto el cambio de contraseña forzado
+  Server Actions propias, excepto el registro, los códigos por correo (sección 25)
+  y el cambio de contraseña forzado
   (`lib/auth/actions.ts::completeForcedPasswordChange`).
 - `proxy.ts` (middleware) es la primera línea de defensa: si la cookie de
   sesión de Better Auth no existe y la ruta empieza por `/admin`, `/staff`,
@@ -1164,16 +1171,17 @@ actualiza la documentación, no la lógica de negocio:
   consulta `getMyPublications` (muro, camping, boulder y respuestas) y
   `/cuenta/reservas` consulta `getMyReservations` mediante `contact.userId`
   (`lib/cuenta/queries.ts`). Ambas listas muestran filas reales o un estado
-  vacío si no hay contactos vinculados; son de solo lectura (sección 12.5).
+  vacío si no hay contactos vinculados (sección 12.5). Las publicaciones son de solo
+  lectura; las reservas de camping se pueden cancelar (sección 27.4).
 - **Mi perfil (2026-12-02):** `/cuenta/perfil`, `/staff/perfil` y `/admin/perfil`
   usan `components/panel/profile-panel.tsx`. Cada quien ve y edita **solo** su nombre,
   correo y teléfono. El rol no se muestra. Flujo: `updateMyProfileAction`
   (`lib/auth/profile-actions.ts`, el id sale de la sesión) → `parseProfile` → límite
   `perfil` → `updateProfile` (`lib/auth/profile.ts`) → fila `user`.
   - Debe quedar al menos un correo o un teléfono, y ninguno puede ser de otra cuenta.
-  - **Sin verificación, por decisión del usuario.** Al cambiar un dato, su marca
-    `emailVerified` / `phoneNumberVerified` queda en falso. La verificación por correo
-    se agregará con la tarea 1 de la sección 24.13.
+  - **Un correo nuevo exige un código** (sección 25). El teléfono no se verifica
+    (24.13, tarea 1).
+  - La misma página tiene contraseña, sesiones abiertas y cierre de cuenta (sección 27).
   - **Cambiar el correo o teléfono no vincula contactos:** si lo hiciera, bastaría
     escribir el correo de otra persona para ver sus reservas. Las que ya estaban
     vinculadas se conservan.
@@ -1253,12 +1261,19 @@ actualiza la documentación, no la lógica de negocio:
 | Obtener "hoy" o validar una fecha | `lib/date.ts` — nunca `new Date().toISOString()` |
 | Subir imágenes desde un panel | `lib/storage/upload-image.ts` |
 | Ver o cambiar el registro de errores | `lib/monitoring/*` + `instrumentation.ts` + `/admin/errores` — sección 24.5 |
-| Cambiar el restablecimiento de contraseñas | `lib/auth/password-recovery.ts` + `lib/auth/password-policy.ts` — sección 24.2 |
-| Copiar o restaurar la base | `lib/backup/*` + `scripts/db-backup.ts` / `db-restore.ts` — sección 24.7 |
+| Cambiar los códigos por correo (duración, intentos, envío) | `lib/auth/email-codes.ts`, `lib/auth/email-verification.ts`, `lib/auth/send-email-code.ts` — sección 25 |
+| Cambiar cómo se recupera o cambia una contraseña | `lib/auth/password-recovery.ts` + `lib/auth/security-actions.ts` + `lib/auth/password-policy.ts` — sección 27.1 |
+| Cambiar los avisos de seguridad | `lib/auth/security-notice.ts` + `lib/email/security-template.ts` — sección 27.2 |
+| Cambiar las sesiones abiertas o el cierre de cuenta | `lib/auth/sessions.ts`, `lib/auth/close-account.ts` — secciones 27.3 y 27.5 |
+| Cambiar quién puede cancelar o cuándo se libera una reserva | `lib/reservas/release.ts` + funciones de la migración 0029 — sección 27.4 |
+| Copiar o restaurar la base | `lib/backup/*` + `scripts/db-backup.ts` / `db-restore.ts` / `db-backup-download.ts` — secciones 24.7 y 27.6 |
 | Configurar el evento activo de `/evento` | `lib/eventos/config.ts` (estructura) + `messages/*.json` bajo `Evento.content` (textos) |
 | Cambiar datos legales del prestador (razón social, NIT, RNT) | `lib/legal-info.ts` — fuente única; los textos/etiquetas viven en `messages/*.json` (`Footer.legal`, `Contacto.legal`) |
 | Cambiar el agregador de reseñas (dashboard admin y sección pública en home) | `lib/reviews/types.ts` (vocabulario) + `lib/reviews/aggregate.ts` (une las 4 tablas de posts en memoria, nunca las muta) — ver sección 11.b |
 | Subir/listar imágenes estáticas del sitio (galería, equipos, novedades) en Cloudflare R2 | `lib/storage/r2.ts` (cliente) + `pnpm media:download`/`pnpm media:sync` (`scripts/media-download.ts`/`scripts/media-sync.ts`, carpeta local `public/media/` gitignored) + `lib/equipos/actions.ts::uploadEquipmentImageAction` / `lib/announcement/actions.ts::uploadAnnouncementImageAction`/`listMediaImagesAction` — ver sección 15 |
+| Cambiar una foto de una página o su descripción | `lib/media/photos.ts` + `Photos` en `messages/{es,en}.json` — sección 26.1 |
+| Cambiar el cierre con foto de las páginas | `components/page-closing.tsx` — sección 26.2 |
+| Cambiar la silueta de montañas o dónde aparece | `components/mountain-silhouette.tsx` — sección 26.6 |
 | Cambiar qué fotos aparecen en la Galería pública | Ya no es código: agrega/edita/borra archivos en `public/media/{Boulders,Camping,"Muro bendito sea",Naturaleza-paisajes}/` y corre `pnpm media:sync` — se refleja solo (ISR, hasta 1 min). Ver `lib/media/gallery.ts` y sección 15.6 |
 
 ---
@@ -1271,6 +1286,7 @@ pnpm test             # Pruebas automáticas, con base en memoria (sección 24.6
 pnpm audit:ui         # Responsive y accesibilidad, con pnpm start abierto (sección 24.8)
 pnpm db:backup        # Copia cifrada de la base; --check la prueba (sección 24.7)
 pnpm db:restore       # Revisa o restaura una copia (sección 24.7)
+pnpm db:backup:download # Lista o baja las copias automáticas (sección 27.6)
 pnpm check:i18n       # Textos: claves faltantes es/en y namespaces excluidos del navegador
 pnpm build            # Next build — comprueba tipos y compilación/páginas
 pnpm db:generate      # Genera migración SQL desde lib/db/schema.ts
@@ -1324,7 +1340,8 @@ components/admin/admin-reviews-panel.tsx (client) — app/[locale]/admin/resenas
    mutación aquí.
    ▼
 components/reviews/public-reviews-section.tsx (server) +
-components/reviews/public-reviews-client.tsx (client, filtros/orden/"ver más")
+components/reviews/public-reviews-client.tsx (client, filtros/orden/"ver más";
+   la primera de la lista sale destacada y las demás en un carrusel manual, sección 26.2)
    Montado en app/[locale]/page.tsx (home), después de la Galería y antes del
    CTA final. Omite consultas cuando `getMaintenanceMode()` es true y captura
    fallos transitorios de BD para no tumbar el home/mantenimiento; si no hay
@@ -1352,8 +1369,8 @@ Notas:
 - Las tablas `climbPost`, `campingPost`, `boulderPost`, `postReply` y
   `reservation` conservan su campo de contacto original (`contactInfo`) y ahora
   tienen una FK nullable `contactId` que apunta a `contact`.
-- `contact.userId` se llena al crear una cuenta, vinculando datos anónimos
-  previos con el usuario de Better Auth.
+- `contact.userId` une los datos anónimos previos con una cuenta: por correo, solo
+  después de un código correcto (sección 25); por teléfono, al crear la cuenta.
 
 ### 12.2 Normalización y autodetección
 
@@ -1378,21 +1395,17 @@ Notas:
   placeholder (`phone-<digitos>@phone.elhigueron.xyz`) porque Better Auth aún
   requiere un email en el registro base; el `phoneNumber` del usuario se
   escribe después en la fila `user`.
-- Tras crear el usuario, `lib/contacts/link.ts` asocia los contactos
-  existentes que coincidan por correo o teléfono.
+- Con correo, la cuenta se crea **después** del código (sección 25) y
+  `lib/contacts/claim.ts` le entrega su contacto. Con teléfono, la cuenta se crea al
+  enviar el formulario y `lib/contacts/link.ts` la une al contacto de ese teléfono.
 
-### 12.4 Verificación (PENDIENTE)
+### 12.4 Verificación
 
-> Pasos concretos, riesgo y decisión vigente: sección 22.7, punto 1.
-
-- La arquitectura está preparada para verificación obligatoria de correo y
-  teléfono, pero **no se activó envío real de OTP/WhatsApp** porque aún no se
-  cuenta con proveedor de email/SMS/WhatsApp.
-- `contactVerification` (`lib/db/schema.ts`) guarda tokens de reclamación
-  cuando se implemente el envío.
-- El plugin `phoneNumber` de Better Auth está habilitado (`lib/auth/create-auth.ts` y
-  `lib/auth-client.ts`) solo para entrar con teléfono y contraseña. Sus rutas de
-  código están cerradas (sección 24.2); hay que abrirlas al tener proveedor.
+- **Correo: hecho el 2026-12-03.** Ver la sección 25.
+- **Teléfono: PENDIENTE.** No hay proveedor de SMS o WhatsApp. El usuario decidió el
+  2026-12-03 dejarlo igual y **pidió que se le recuerde** (sección 24.13, tarea 1).
+- El plugin `phoneNumber` de Better Auth está habilitado solo para entrar con teléfono
+  y contraseña. Sus rutas de código están cerradas (sección 24.2).
 
 ### 12.5 Paneles y backfill
 
@@ -2224,6 +2237,7 @@ las sirve desde su propio dominio: el navegador del visitante no llama a Google.
 | Títulos h1 y h2 dentro del `<main>` público | Salsa | Sola (`site-type`) | `lib/fonts/site.ts` |
 | Títulos fuera de ese `<main>` o que no son h1/h2 | Salsa | Clase `font-title` | `lib/fonts/site.ts` |
 | Subtítulo centrado que sigue a un h1 o h2 | Faculty Glyphic | Sola (`h1/h2 + p.mx-auto`) | `lib/fonts/site.ts` |
+| Subtítulo a la izquierda sobre una foto (portada y cierres) | Faculty Glyphic | Clase `font-subtitle` | `lib/fonts/site.ts` |
 | h1 de Muro y sus rutas | Protest Guerrilla | Sola (`zone-type`) | `lib/fonts/muro.ts` |
 | h1 de Boulder y sus bloques | Gasoek One | Sola (`zone-type`) | `lib/fonts/boulder.ts` |
 | h1 de Camping | Peralta | Sola (`zone-type`) | `lib/fonts/camping.ts` |
@@ -2234,7 +2248,8 @@ las sirve desde su propio dominio: el navegador del visitante no llama a Google.
   (`panel/panel-frame.tsx`, `panel/panel-shell.tsx`), ingreso, registro, cambio de contraseña, mantenimiento y su vista previa en el panel.
 - **`font-title` (títulos puestos a mano):** ingreso, registro, cambio de contraseña,
   mantenimiento, aviso de novedades (`announcement-modal.tsx`), tarjeta de
-  principiantes en `/escalada` y las dos tarjetas de aventura de la portada.
+  principiantes en `/escalada`, tarjetas con foto de la portada, reseña destacada, filas
+  de rutas (`muro/routes-list.tsx`), clima y normas de `/visita` y título de la foto ampliada.
 - **`site-type`:** en el `<main>` de `components/layout-shell.tsx`.
 - **`zone-type` y `--font-zone`:** en el `layout.tsx` de muro, boulder y camping.
 - **Reglas CSS:** `app/globals.css`, bloque "Public site lettering".
@@ -2246,7 +2261,7 @@ las sirve desde su propio dominio: el navegador del visitante no llama a Google.
 - Títulos de los paneles admin, staff y cuenta; tablas, botones y formularios.
 - Tarjetas pequeñas (h3 y `CardTitle`), números grandes y calificaciones.
 - Encabezados pequeños del pie de página y la ventana del chatbot.
-- Subtítulos alineados a la izquierda y párrafos: son textos para leer.
+- Subtítulos alineados a la izquierda (salvo sobre una foto, con `font-subtitle`) y párrafos.
 - Sello "RNT" y textos de los documentos legales (sus títulos sí usan Salsa).
 - `app/global-error.tsx`: aparece cuando el sitio falla y no puede depender de letras.
 - Correos (`lib/email/templates.ts`): muchos clientes, como Gmail, no las cargan.
@@ -2378,8 +2393,9 @@ Formularios públicos (registro, reserva, posts, replies, chat)
 ### Política de privacidad (auditoría 2026-11-30)
 
 - `LegalPages.privacy` en `messages/{es,en}.json` declara su propia fecha de
-  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` quedó en
-  `2026-11-30.1` para las constancias **futuras** de autorización: la revisión
+  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` es `2026-12-03.6` desde
+  que se agregaron los sistemas de la sección 27 (la `.1` fue por los códigos, sección 25).
+  Los términos y los reembolsos también tienen fecha 2026-12-03. Antes quedó en `2026-11-30.1` para las constancias **futuras** de autorización: la revisión
   del chat explicitó seguimiento interno, solución de problemas y revisión de
   preguntas frecuentes. No modifica las constancias existentes; evaluar si el
   responsable debe informar el cambio a titulares.
@@ -2466,7 +2482,8 @@ Formularios públicos (registro, reserva, posts, replies, chat)
 
 - `LegalPages.refunds` en `messages/{es,en}.json` tiene fecha propia. El
   formulario solo crea solicitudes pendientes sin pago, anticipo ni contrato
-  automático; la cancelación de la reserva libera cupo, pero el código no
+  automático; la cancelación de la reserva libera cupo (también desde `/cuenta` o al vencer
+  una solicitud, sección 27.4), pero el código no
   gestiona cobros, devoluciones ni alternativas comerciales. Si se recibe un
   pago por otro canal, las condiciones pactadas y los derechos deben atenderse
   manualmente. No presentar la recomendación de avisar con 24 h como plazo de
@@ -2597,6 +2614,9 @@ no se solicita hora de entrada). `lib/reservas/occupancy.ts` lee aforo
 directamente de Neon, sin `getSiteSettings()` cacheado/fallback, y muestra
 ocupación/restante por noche. La página admin de configuración permite editar
 aforo; admin y staff lo consultan pero staff no lo modifica.
+
+4. `cancel_camping_by_visitor` y `expire_camping_reservation` (migración 0029) revisan sus
+   reglas con la fila bloqueada y después llaman a `change_camping_reservation`. Sección 27.4.
 
 ### Paneles y notificaciones
 
@@ -2958,19 +2978,8 @@ válidos y el mismo número de filas en las tablas afectadas.
 
 ### 22.7 Observaciones abiertas (no se tocaron)
 
-1. **TAREA PENDIENTE (decidido por el usuario el 2026-12-02): verificación de
-   usuarios nuevos y vinculación de contactos.** La vinculación automática **se
-   deja activa** por ahora; no desactivarla sin pedir confirmación.
-   - Riesgo que sigue abierto: quien se registre con el correo o teléfono de otra
-     persona ve en `/cuenta` las reservas y publicaciones de ese contacto.
-   - Falta: enviar un código al correo o WhatsApp al registrarse, guardar el token
-     en `contactVerification` (la tabla ya existe) y marcar `emailVerified` /
-     `phoneVerified`.
-   - Después: llamar a `linkContactsToUser` con `requireVerified: true`
-     (`lib/contacts/link.ts`, ya soportado) desde `lib/auth/actions.ts`, y solo
-     cuando la persona haya verificado.
-   - Revisar también qué hacer con los contactos ya vinculados sin verificar.
-   - Ver sección 12.4. Prioridad alta antes de recibir muchas reservas reales.
+1. **Verificación de usuarios nuevos:** por correo, resuelta el 2026-12-03 (sección
+   25). Por teléfono sigue pendiente (sección 24.13, tarea 1).
 2. ~~Sin límite de envíos~~: resuelto en la sección 23. Captcha aplazado: sección 23.1.
 3. ~~`sendOTP` escribe el código en el log~~: resuelto en la sección 24.2. Sigue
    siendo un borrador.
@@ -3010,7 +3019,7 @@ una fila real.
    `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL` y `CRON_SECRET`.
 4. Subir los cambios. **Hasta desplegarlos, el sitio publicado conserva los
    problemas de la sección 22.1.**
-5. Verificación de usuarios nuevos (22.7, punto 1) y demás puntos de 22.7.
+5. Demás puntos de 22.7.
 
 ### 22.10 Contraste sobre el verde `accent` (2026-12-02)
 
@@ -3197,8 +3206,12 @@ Neon: rate_limit (key = hash, hits, reset_at)
 | Reservas | 10 por hora | 10 por día |
 | Publicaciones (muro, camping, boulder, equipos y comunidad, sumadas) | 10 por hora | 10 por día |
 | Respuestas | 10 por hora | 15 por día |
-| Registro | 10 por hora | 5 por hora |
+| Registro con teléfono | 10 por hora | 5 por hora |
+| Pedir un código por correo (sección 25) | 10 por hora | 5 por hora |
+| Escribir un código | 30 por hora | 25 por hora |
 | Editar Mi perfil (no aplica a admin ni staff) | 30 por hora | 10 por hora |
+| Cambiar la contraseña o cerrar la cuenta (`clave`; sí aplica a admin y staff) | 30 por hora | 10 por hora |
+| Cancelar una reserva propia (`cancelacion`) | 30 por hora | 20 por hora |
 | Chat | 30 cada 10 min y 200 por día | — |
 | Ingreso (`/sign-in/*`, Better Auth) | 20 cada 10 min | — |
 
@@ -3234,7 +3247,8 @@ Ahora usan el texto traducido. Las acciones no deben devolver texto para mostrar
 1. **Captcha:** aplazado por el usuario. Ver la sección 23.1.
 2. **Una sola reserva puede ocupar todo el cupo:** se permiten hasta 50 personas y
    30 noches, y la reserva pendiente ya descuenta cupo. El límite de envíos no lo
-   evita. Opciones: bajar esos máximos o liberar pendientes sin confirmar.
+   evita. Desde 2026-12-03 se pueden liberar las pendientes viejas (sección 27.4), pero
+   **viene apagado**. Otra opción: bajar esos máximos.
 3. **Política de privacidad:** no menciona el uso de la IP para evitar abusos.
 4. Las cargas directas a Cloudinary y el Google Forms de `/form` no pasan por este
    servidor, así que no tienen este límite.
@@ -3285,7 +3299,7 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
 | Claves en el navegador | Ninguna. Revisados 53 archivos del sitio publicado y 86 del build |
 | Base de datos y RLS | No había RLS. Escrita y probada; **falta aplicar la migración 0026** |
 | Ingreso | Corregidas las contraseñas conocidas y las rutas sin uso (24.2) |
-| Datos de otra persona | Consultas correctas. Sigue abierto el registro sin verificar (22.7, punto 1) |
+| Datos de otra persona | Consultas correctas. Correo verificado desde 2026-12-03 (25); falta el teléfono (24.13, tarea 1) |
 | Inyección SQL y XSS | No se encontró ninguna. Reforzado (24.3) |
 | Dependencias | De 78 avisos a 10; ninguno se puede usar contra el sitio (24.4) |
 | Rutas de la API | Todas responden lo esperado |
@@ -3295,7 +3309,7 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
 | Copias de seguridad | No había. Creadas y probadas con la base real (24.7) |
 | Responsive | 9 desbordes corregidos; 0 en 44 páginas y 5 anchos (24.8) |
 | Pagos y webhooks | **No existen en el sitio** (24.9) |
-| Accesibilidad | 7 de 8 tipos de problema corregidos; falta el naranja (24.8) |
+| Accesibilidad | 8 tipos de problema corregidos (24.8, 26.7); falta el verde de WhatsApp |
 
 ### 24.2 Ingreso y contraseñas
 
@@ -3311,14 +3325,14 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
   teléfono, y un código correcto abría la sesión sin contraseña.
 - `sendOTP` ya no escribe el teléfono ni el código en el registro.
 - Mínimo de 8 caracteres en todas partes (`lib/auth/password-policy.ts`).
-- Límite de intentos también en `/change-password` y `/verify-password`.
+- `/change-password` y `/verify-password` están cerradas (404) desde 2026-12-03: el cambio
+  pasa por una Server Action con límite y aviso (sección 27.1).
 - `localhost` ya no es un origen permitido en Vercel.
 - `lib/auth.ts` solo conecta la base; la configuración vive en `create-auth.ts`
   para poder probarla con una base en memoria.
 
-**Pendiente (24.13, tarea 2):** "olvidé mi contraseña" para el visitante **no existe**. Hoy solo un
-administrador puede darle una contraseña temporal. Al administrador principal no lo
-puede restablecer nadie desde el panel.
+**"Olvidé mi contraseña":** hecho el 2026-12-03 para todas las cuentas con correo verificado,
+también la del administrador principal (sección 27.1).
 
 ### 24.3 Datos, inyección y encabezados
 
@@ -3408,6 +3422,7 @@ y fallaba. Se corrigió el archivo; la base actual no cambia.
 - **No comprobado:** restaurar en una base de Neon real y la retención del historial
   de Neon (Settings → History retention), que es la primera opción ante un borrado
   reciente.
+- **Copia semanal automática:** sección 27.6. Está apagada hasta crear el bucket.
 - No cubre las fotos: las de R2 se bajan con `pnpm media:download`. Las de Cloudinary
   no tienen copia.
 
@@ -3420,10 +3435,8 @@ y fallaba. Se corrigió el archivo; la base actual no cambia.
   Escalada, Muro, Boulder y sus fichas. Listas sin nombre para lectores de pantalla,
   orden de títulos, enlaces muy pequeños y zonas repetidas. Enlace "Saltar al
   contenido".
-- **Pendiente, decisión de marca (24.13, tarea 5):** el naranja `#e26500` con blanco tiene un contraste
-  de 3,45 y la norma pide 4,5. `#c25600` (4,54) cumple en botones y textos sobre
-  blanco. Sobre el verde hace falta uno más claro: `#ff8a2b` (4,62). También el verde
-  de WhatsApp con texto blanco (1,98).
+- **Naranja:** corregido el 2026-12-03 (26.7). Sigue pendiente el verde de WhatsApp con texto
+  blanco (1,98).
 - **No comprobado:** los paneles con sesión real y un lector de pantalla real.
 
 ### 24.9 Pagos y webhooks
@@ -3448,7 +3461,7 @@ probar con claves de prueba.
 
 Estado comprobado el 2026-12-02 en la noche (solo lectura): las 28 migraciones están
 aplicadas en Neon (última: `0027_steady_arachne`) y las tablas, columnas e índices
-coinciden con el código. **No hay migraciones pendientes.** Pasan lint, traducciones,
+coinciden con el código. **Desde el 2026-12-03 faltan de la `0028` a la `0032` (sección 27.7).** Pasan lint, traducciones,
 119 pruebas y build. El sitio publicado todavía es la versión anterior. Sus 9
 identificadores de registros revisados existen en esta base: todo indica que es la misma.
 
@@ -3480,7 +3493,8 @@ Lo que puede esperar está en la sección 24.13.
 
 | Variable | `.env.local` | Vercel | Si falta |
 |---|---|---|---|
-| `BACKUP_PASSPHRASE` | Sí | **No** | No se pueden hacer ni abrir copias |
+| `BACKUP_PASSPHRASE` | Sí | Sí, la **misma** (copia semanal, 27.6) | No se pueden hacer ni abrir copias |
+| `R2_BACKUP_*` (tres) | Solo para bajar copias | Sí (Production) | No hay copia semanal |
 | `RESTORE_DATABASE_URL` | Solo mientras se restaura | **No** | No pasa nada |
 | `ERROR_ALERT_EMAIL` | No | Opcional (Production) | No llegan correos; los errores se ven en `/admin/errores` |
 
@@ -3501,8 +3515,8 @@ sitio usan la misma base, así que los errores locales **también aparecen en**
 **`BACKUP_PASSPHRASE`: hacer copias**
 - Guardarla también en un gestor de contraseñas. Si se cambia, las copias anteriores
   siguen necesitando la clave vieja.
-- Hacer `pnpm db:backup` cada semana y antes de cada `pnpm db:migrate`. No es
-  automático. Llevar el archivo fuera del equipo.
+- Hacer `pnpm db:backup` cada semana y antes de cada `pnpm db:migrate`, aunque
+  la copia semanal esté activa (27.6). Llevar el archivo fuera del equipo.
 
 **`RESTORE_DATABASE_URL`: se borró o se dañó la base**
 
@@ -3534,36 +3548,32 @@ fecha y actualizar la sección que corresponda.
 
 | # | Tarea | Prioridad | Quién la hace |
 |---|---|---|---|
-| 1 | Verificar el correo o teléfono al registrarse | **Alta** | Desarrollo + usuario |
-| 2 | "Olvidé mi contraseña" para visitantes | Media | Desarrollo |
+| 1 | Verificar el **teléfono** (el correo quedó hecho el 2026-12-03) | **Alta** | Desarrollo + usuario |
+| ~~2~~ | ~~"Olvidé mi contraseña"~~ **Hecho el 2026-12-03 (27.1)** | — | — |
 | 3 | Entrar a la base con menos permisos | Media | Usuario + desarrollo |
 | 4 | Direcciones de Instagram y Facebook | Baja | Usuario da las direcciones |
-| 5 | Contraste del naranja | Baja | Usuario decide el color |
+| 5 | ~~Contraste del naranja~~ (hecho, 26.7) | — | — |
 | 6 | Dirección propia para las imágenes | Media | Usuario (Cloudflare y Vercel) |
 | 7 | Ensayar una restauración en Neon | Media | Usuario, con guía |
 | 8 | Buscar claves en el historial de git | Media | Usuario (los agentes no usan git) |
-| 9 | Explicar los pasos para cerrar una cuenta | Media | Usuario decide + desarrollo |
+| ~~9~~ | ~~Cerrar una cuenta~~ **Hecho el 2026-12-03 (27.5)** | — | — |
 | 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
 
-**1. Verificar el registro (la más importante).**
-- *Riesgo:* quien se registre con el correo o teléfono de otra persona ve sus reservas
-  y publicaciones en `/cuenta`. Resolverla antes de recibir muchas reservas reales.
-- *Qué hacer:* los pasos están en la sección 22.7, punto 1. Por correo se puede usar
-  Resend; por teléfono falta un proveedor de SMS o WhatsApp.
-- *Cuidado:* la vinculación automática sigue activa por decisión del usuario.
-- *También:* verificar el correo nuevo al editarlo en Mi perfil (`lib/auth/profile.ts`).
-  Según el usuario, el teléfono se puede cambiar sin verificación.
+**1. Verificar el teléfono (la más importante).**
 
-**2. "Olvidé mi contraseña".**
-- *Hoy:* solo un administrador puede dar una contraseña temporal. Al administrador
-  principal no lo puede restablecer nadie desde el panel.
-- *Qué hacer:* enviar por correo un enlace de un solo uso y corta duración. Better Auth
-  ya lo trae: configurar `sendResetPassword` en `lib/auth/create-auth.ts` y quitar
-  `/request-password-reset` y `/reset-password` de `DISABLED_AUTH_PATHS`.
-- *Cuidado:* responder lo mismo exista o no la cuenta, limitar los envíos, cerrar las
-  sesiones abiertas, quitar `mustChangePassword` y no enviar a las cuentas creadas solo
-  con teléfono (su correo `@phone.elhigueron.xyz` no es real). Agregar pruebas en
-  `tests/auth/`.
+> **Instrucción para agentes de IA:** el usuario pidió el 2026-12-03 que se le
+> **recuerde más adelante**. Recordárselo cuando hable de reservas, usuarios, SMS o
+> WhatsApp, o cuando prepare una publicación del sitio. No empezar sin que lo pida.
+
+- *Correo:* hecho el 2026-12-03, también en Mi perfil. Ver la sección 25.
+- *Riesgo que sigue abierto:* quien se registre con el **teléfono** de otra persona ve
+  sus reservas y publicaciones en `/cuenta`.
+- *Qué falta:* un proveedor de SMS o WhatsApp. Los códigos ya existen
+  (`lib/auth/email-codes.ts`): se agrega el canal `phone` y el envío.
+- *Mientras tanto, opciones:* ocultar esas reservas en `/cuenta` o quitar el registro
+  con teléfono.
+
+**2. "Olvidé mi contraseña".** Hecho el 2026-12-03. Sección 27.1.
 
 **3. Permisos de la base.**
 - *Riesgo:* el sitio entra como `neondb_owner`, que puede borrar tablas y se salta RLS.
@@ -3579,11 +3589,7 @@ fecha y actualizar la sección que corresponda.
 - *Qué hacer:* poner las direcciones reales en un solo lugar (por ejemplo
   `lib/legal-info.ts`) y abrirlas en otra pestaña. Si no existen, quitar los botones.
 
-**5. Contraste del naranja.**
-- *Hoy:* `--orange` con blanco da 3,45 y la norma pide 4,5 en textos normales.
-- *Propuesta:* `#c25600` (4,54) en botones y en textos sobre blanco; `#ff8a2b` (4,62) en
-  textos sobre el verde oscuro. Revisar también el botón verde de WhatsApp.
-- *Cómo:* variables de `app/globals.css`; comprobar con `pnpm audit:ui`.
+**5. Contraste del naranja.** Hecho el 2026-12-03 (26.7). Queda el botón verde de WhatsApp.
 
 **6. Dirección de las imágenes.**
 - *Hoy:* salen de `pub-….r2.dev`, que Cloudflare limita y no recomienda para sitios
@@ -3606,15 +3612,8 @@ fecha y actualizar la sección que corresponda.
 - *Qué hacer:* revisar el historial con una herramienta como `gitleaks`. Si aparece una
   clave real, **cambiarla** en su servicio; borrarla del historial no basta.
 
-**9. Pasos para cerrar una cuenta.**
-- *Hoy:* la política de privacidad dice que se puede pedir borrar los datos, pero no los
-  pasos para cerrar la cuenta. Tampoco hay un botón en `/cuenta`: solo un administrador
-  puede borrarla en `/admin/usuarios`.
-- *Decisión del usuario:* si se pide por Contacto o con un botón en Mi perfil, qué pasa
-  con sus reservas y publicaciones, y en cuánto tiempo se responde.
-- *Qué hacer:* escribir los pasos en la política (`LegalPages.privacy`, español e inglés),
-  actualizar su fecha y enlazarlos desde `/cuenta/perfil`.
-- *Cuidado:* cerrar la cuenta no borra el historial de reservas y publicaciones.
+**9. Cerrar una cuenta.** Hecho el 2026-12-03, con botón en Mi perfil y pasos en la política.
+Sección 27.5.
 
 **10. Menores de edad.**
 - *Hoy:* el registro no pide la edad y la política no dice si un menor puede crear una
@@ -3789,3 +3788,355 @@ En Colombia "invierno" es la época de lluvias y "verano" la seca. En inglés no
 - No publicar datos sin que el usuario los confirme.
 - No requieren pagar por plantillas. Jiro (`jiro.build`) se revisó el 2026-12-02 solo
   como inspiración visual: no se compró ni se instaló nada.
+
+---
+
+## 25. Verificación del correo con códigos (2026-12-03)
+
+### 25.1 Cómo funciona
+
+```
+Registro con correo
+   register-form.tsx → registerWithEmailOrPhone   envía el código; NO crea la cuenta
+                     → confirmRegistration        código correcto → crea la cuenta
+Cuenta que nunca se verificó
+   login-form.tsx → signIn.email → EMAIL_NOT_VERIFIED
+                  → sendSignInCode                exige la contraseña correcta
+                  → confirmSignInCode             contraseña + código
+Cambio de correo en Mi perfil
+   profile-panel.tsx → updateMyProfileAction      responde code_required y envía el código
+                     → updateMyProfileAction      con el código → guarda
+```
+
+- Los formularios muestran `components/auth/email-code-step.tsx`.
+- **Código:** 6 números, 10 minutos, 5 intentos, un solo uso y uno nuevo por minuto. Al
+  enviar otro, el anterior deja de servir. En la base solo hay un HMAC.
+- Sirve solo para el correo, el uso (`purpose`) y la cuenta con que se pidió.
+- `requireEmailVerification` (`create-auth.ts`) solo afecta el ingreso con correo. El
+  ingreso con teléfono no cambia. Better Auth no envía ningún correo.
+- Con ese ajuste, `auth.api.signUpEmail` **finge éxito** si el correo ya existe. Para
+  crear cuentas usar `createVisitorAccount` o `createUser`, que sí dan error.
+- El código nunca va en el asunto del correo: los asuntos quedan en el registro.
+
+### 25.2 Qué ve cada cuenta
+
+- `claimVerifiedEmail` entrega el contacto del correo a quien lo demostró, aunque otra
+  cuenta lo tuviera. Si no existe, lo crea, para que sus próximas reservas aparezcan.
+- `/cuenta` muestra contactos de correo solo si están verificados. Los de teléfono, sí.
+- Si alguien abrió antes una cuenta con un correo ajeno y sin verificar, el dueño real se
+  queda con ella al registrarse: cambia la contraseña, se cierran las sesiones y se
+  quitan los contactos de otros correos o teléfonos. Si esa cuenta tiene teléfono, su
+  dueño la conserva con el teléfono y solo pierde el correo.
+- Una cuenta verificada, de staff o de administrador nunca se entrega así.
+- Las cuentas creadas desde `/admin/usuarios` quedan verificadas, como antes.
+
+### 25.3 Qué pasa si algo falla
+
+- **Resend no responde:** el código se borra y se muestra un aviso. Quien ya está
+  verificado entra normal.
+- **En desarrollo y sin `RESEND_API_KEY`:** el código sale en la consola. En producción,
+  nunca.
+- El cron `/api/cron/reservation-sync` borra los códigos vencidos hace más de un día.
+- Los códigos gastan la misma cuota de Resend que los correos de reservas.
+
+### 25.4 Para publicar (en este orden)
+
+1. `pnpm db:backup`.
+2. `pnpm db:migrate` (migración `0028_fixed_morbius`). Agrega columnas, marca como
+   verificados a administradores y staff, y cierra las sesiones de visitantes con correo
+   sin verificar. **Sin ella el registro con correo falla, también en local.**
+3. Publicar el código. Confirmar `RESEND_API_KEY` en Vercel Production.
+4. Registrar una cuenta de prueba con un correo real.
+
+**Estado de Neon el 2026-12-03 (solo lectura):** 28 migraciones aplicadas, tabla de
+códigos vacía, 1 administrador verificado, 1 visitante sin verificar (2 sesiones).
+
+### 25.5 Comprobado
+
+- 138 pruebas (19 nuevas o cambiadas en `tests/auth/`), lint, `tsc`, textos y build.
+- En el navegador, con base en memoria: registro con correo, código incorrecto, reserva
+  anterior visible, cambio de correo, ingreso de una cuenta sin verificar (en inglés),
+  registro con teléfono y pantalla de 320 px.
+- **No comprobado:** la llegada de un correo real, la migración en Neon y Vercel.
+
+### 25.6 Propuestas del 2026-12-03
+
+**Hechas el mismo día (sección 27):** recuperar y cambiar la contraseña, avisos de seguridad,
+cancelar y liberar reservas, cerrar la cuenta, sesiones abiertas y copias automáticas.
+
+**Sin aprobar (no empezar sin que el usuario lo pida):**
+- Segundo paso para administradores y staff: con solo la contraseña se ven los datos de todos.
+- Verificar el teléfono (24.13, tarea 1). El usuario pidió que se le recuerde.
+
+---
+
+## 26. Fotos y rediseño de las páginas públicas (2026-12-03)
+
+### 26.1 Fotos: cada una lleva su descripción
+
+**Qué pasaba.** La foto se elegía en la página y su descripción (`alt`) se escribía aparte.
+Por eso había 28 descripciones en español también en `/en`, y otras que no eran verdad
+(un baño descrito como "Carpas", ramas como "Paisaje de montaña"). Ni `tsc`, ni ESLint, ni
+la compilación, ni `check:i18n` detectan eso.
+
+**Cómo funciona ahora.**
+
+| Pieza | Para qué |
+|---|---|
+| `lib/media/photos.ts` | Lista de fotos con un nombre (`tentMist`) y su archivo en R2 |
+| `Photos` en `messages/{es,en}.json` | Una descripción por foto e idioma, con el mismo nombre |
+| `components/media/site-photo.tsx` | Muestra la foto con su descripción (Server Component) |
+| `lib/media/photos.test.ts` | Falla si falta una descripción, si se repite o si alguien escribe `alt="..."` a mano |
+
+Reglas:
+
+1. Foto nueva en una página: agregarla al catálogo y describirla en los dos idiomas.
+2. La descripción dice **lo que se ve**, no el nombre de la sección.
+3. No usar fotos con textos o bandas de redes: en `Muro bendito sea`, `Img01` a `Img10`;
+   en `Boulders`, `Img20` e `Img21`. `Fogata1` y `Fogata5` son el mismo archivo.
+4. El chatbot (`lib/chat/interactive-content.ts`) usa el mismo catálogo con `photoUrl()`.
+
+Fuera del catálogo a propósito: equipos, guías, novedades y rutas (vienen de la base o de
+su propio archivo) y la galería (lista automática, sección 15.6; su descripción es
+"categoría, foto N de M").
+
+**Faltan fotos reales:** noche o estrellas, fogata encendida y talleres. Por eso "Talleres"
+es la única tarjeta sin foto.
+
+### 26.2 Diseño
+
+| Página | Cambio |
+|---|---|
+| Inicio | Portada con la meseta y título abajo a la izquierda; mosaico de experiencias (deslizable en celular) que reemplaza "Lo que encontrarás"; dos fotos grandes que crecen con el cursor; dos fotos superpuestas en "Sobre el lugar" |
+| Galería | Mosaico que respeta la forma de cada foto, de a 48 con "Ver más"; vista ampliada en `gallery-lightbox.tsx` (Radix): flechas, Escape y regreso a la foto |
+| Reseñas | Una destacada y las demás en carrusel manual; conserva filtros y orden |
+| Muro | Filas con número, nombre, nivel y altura, y filtro (`muro/routes-list.tsx`, `lib/muro/route-grades.ts`) |
+| Visita | Íconos de clima y normas numeradas con líneas finas |
+| Inicio, escalada, muro, boulder, camping, visita y equipos | Cierre con foto ancha: `components/page-closing.tsx` |
+
+- **Secciones ocultas:** el mosaico se reacomoda solo (`tileSpan` en `app/[locale]/page.tsx`).
+- **Galería:** R2 no dice el tamaño de las fotos. Se conoce al cargar (`onRatio` de
+  `ProgressiveImage`) y se guarda para que la página no salte.
+- **Movimiento al bajar:** clase `reveal` en `globals.css`, sin JavaScript. Si el navegador no
+  lo admite, o la persona pidió menos movimiento, el bloque se ve normal. No ponerla dentro de un
+  contenedor con `overflow-hidden`; ahí se usa `overflow-clip`.
+- **Menos movimiento:** las animaciones de entrada también se apagan con `prefers-reduced-motion`.
+
+### 26.3 Pendiente
+
+- **Verde de WhatsApp con texto blanco:** contraste 1,98. Ya estaba así y no se cambió.
+- **Para confirmar con el usuario:** "más de 15 rutas" frente a 15; "Talleres: próximamente"
+  frente a su horario en `/visita`; foto del problema PP01 (`lib/boulder/boulders.ts`), que es
+  `Img21` y tiene texto de redes.
+- El evento (`lib/eventos/`, oculto) todavía usa fotos con texto de redes.
+
+### 26.4 Comprobado
+
+`lint`, `check:i18n`, 144 pruebas y compilación. `audit:ui` en 44 páginas y 5 tamaños: sin
+desbordes; quedan solo avisos de contraste. Se probó en una copia con el mantenimiento apagado y
+fotos locales; no se cambió nada en la base.
+
+### 26.5 Fotos que faltan (lista entregada al usuario el 2026-12-03)
+
+Todas en JPG, sin textos, logos ni filtros, de 2000 px o más en el lado largo.
+Cuando el usuario entregue una: subirla a R2, agregarla al catálogo (26.1) y tacharla aquí.
+
+**A. Espacios vacíos hoy**
+
+| N.º | Dónde | Qué se debe ver | Forma |
+|---|---|---|---|
+| 1–15 | `/muro/MBS01` a `/muro/MBS15` | Cada ruta completa, del piso al final, al centro | Vertical 3:4 |
+| 16 | Inicio, tarjeta "Talleres" | Personas en un taller, en la mitad de arriba | Vertical 4:5 |
+
+Las 15 rutas apuntan a `/placeholder.svg` (`lib/muro/routes.ts`), un archivo que no existe: la
+página sale con la foto rota en la portada, en el detalle y en las recomendaciones. Ni la
+compilación ni las pruebas lo detectan.
+
+**B. Hay foto, pero no muestra lo que dice el texto**
+
+| N.º | Dónde | Qué se debe ver | Forma |
+|---|---|---|---|
+| 17 | Camping, portada | Carpa iluminada de noche con estrellas | Horizontal 16:9 |
+| 18 | Camping, "Noches junto al fuego" | Fogata encendida con personas alrededor | Horizontal 4:3 |
+| 19–21 | Camping, tres fotos de fogata | Fuego de cerca; manos calentándose; comida o bebida junto al fuego | Horizontal 4:3 |
+| 22 | Inicio, tarjeta "Senderismo" | Personas caminando por un sendero, en la mitad de arriba | Vertical 4:5 |
+| 23 | Equipos, portada | Cascos, cuerda, arnés y pies de gato juntos | Horizontal 16:9 |
+| 24 | Boulder, introducción | Una persona escalando un bloque, con crashpad abajo | Horizontal 4:3 |
+| 25 | `/boulder/BLDR01`, problema PP01 | El bloque, sin textos de redes | Horizontal 4:3 |
+| 26 | El Lugar, "Más de 70 años de historia" | Foto antigua del lugar o de su gente | Horizontal 4:3 |
+
+**C. La foto sirve, pero es pequeña y se puede ver borrosa**
+
+| N.º | Dónde | Qué se debe ver | Forma |
+|---|---|---|---|
+| 27 | Inicio "Escalada", `/escalada` y Visita "Horarios" | Escalador en el muro, al centro | Horizontal 4:3 |
+| 28 | Muro, introducción | Escalador en la roca con huecos | Horizontal 4:3 |
+| 29 | Muro, seguridad | Escalador y quien lo asegura, ambos con casco | Horizontal 4:3 |
+| 30 | Escalada, seguridad | Grupo con casco al pie del muro | Horizontal 4:3 |
+| 31 | Visita, fotos pequeñas | Escalador en lo alto de la pared | Horizontal 4:3 |
+
+### 26.6 Silueta de montañas
+
+Pieza: `components/mountain-silhouette.tsx`. Movimiento y alto: `.silhouette*` y
+`--silhouette-height` en `app/globals.css`.
+
+| Opción | Dónde | Color |
+| --- | --- | --- |
+| A, `variant="hero"`: borde de abajo de la foto de portada | Inicio, visita, camping y el-lugar | El de la sección siguiente (`text-beige` en inicio; crema por defecto) |
+| B, `variant="footer"`: último bloque, antes del pie | Galería, comunidad, reservas y los 4 documentos legales | Tres verdes; el de adelante es el del pie |
+
+Reglas:
+
+1. A solo en fotos de paisaje cuya sección siguiente sea un fondo liso claro. No va en muro,
+   escalada ni equipos (la portada es la pared, y taparía a los escaladores) ni en boulder
+   (después sigue otra foto).
+2. B solo donde la página termina en fondo claro liso. No va donde termina en foto
+   (`PageClosing`, contacto) ni en sección verde (el-lugar).
+3. La portada con A usa `overflow-clip` (con `overflow-hidden` no hay movimiento) y deja
+   `pb-(--silhouette-height)` o más, para que no tape texto ni botones. Fuera del inicio el alto
+   es menor: `[--silhouette-height:clamp(56px,9vw,130px)]`.
+4. Al cambiar la foto de una portada con A, revisar `object-[...]`: hoy está ajustado para que se
+   vean la carpa (camping) y el perro (el-lugar).
+5. Visita, camping y el-lugar llevan un verde **muy suave** sobre la foto: `bg-forest/35` más
+   `from-black/5 via-black/30 to-transparent` para leer el texto, que usa `text-shadow-lg`. El
+   usuario lo pidió así: debe notarse el verde y también la foto (al 50–70 % tapaba el paisaje;
+   al 15 % no se notaba). El inicio tiene su propia sombra y se deja como está.
+
+### 26.7 Los tres naranjas
+
+Definidos en `app/globals.css`. Elegir según el fondo, no según el gusto:
+
+| Clase | Color | Cuándo |
+| --- | --- | --- |
+| `bg-orange` | `#c35200` | Botones y etiquetas con texto blanco. También estrellas y bordes |
+| `text-orange-dark`, `hover:bg-orange-dark` | `#a24100` | Textos e íconos sobre fondo claro; botón al pasar el mouse |
+| `text-orange-light` | `#ffb066` | Textos e íconos sobre verde, negro o foto oscura |
+
+- No usar `text-orange` en textos ni `hover:bg-orange/90`: pierden contraste. `text-orange` solo
+  queda en las estrellas (`fill-orange text-orange`).
+- Correos (`lib/email/templates.ts`, `COLORS`): todos los colores que llevan texto blanco cumplen 4,5.
+- Ni `tsc` ni la compilación detectan esto; se comprueba con `pnpm audit:ui`.
+
+---
+
+## 27. Contraseña, sesiones, reservas y copias automáticas (2026-12-03)
+
+### 27.1 Recuperar y cambiar la contraseña
+
+```
+/login → /recuperar-contrasena      recover-password-form.tsx
+   requestPasswordRecovery          responde lo mismo exista o no la cuenta; envía en after()
+   confirmPasswordRecovery          código + contraseña nueva → recoverPassword
+Mi perfil                           security-panel.tsx → changeMyPassword → completePasswordChange
+```
+
+- Usa los códigos de la sección 25 con `purpose: "recuperar"`. Un código equivocado, vencido o de
+  una cuenta que no existe da el **mismo error**.
+- Sirve para visitantes, staff y administradores. No sirve para cuentas bloqueadas, creadas solo
+  con teléfono, o con teléfono y un correo sin verificar.
+- Cambia la contraseña, quita `mustChangePassword` y cierra **todas** las sesiones. En una cuenta
+  sin verificar, además verifica el correo y quita los contactos de otros correos o teléfonos.
+- Cambiarla en Mi perfil pide la actual y cierra las otras sesiones.
+
+### 27.2 Avisos de seguridad por correo
+
+- `sendSecurityNotice` envía en `after()`: si el correo falla, la acción no se pierde.
+- Se avisa: contraseña cambiada, contraseña restablecida por un administrador, correo o teléfono
+  cambiado (al correo **anterior**) y cuenta cerrada.
+- Nunca llevan contraseñas ni códigos. Las cuentas solo con teléfono no reciben avisos.
+
+### 27.3 Sesiones abiertas
+
+- `listOpenSessions` muestra navegador, sistema y fecha. No muestra la IP ni el token.
+- `closeSessions` cierra una o todas menos la actual, y solo las de esa persona.
+- Las rutas de Better Auth que entregan tokens (`/list-sessions`, `/revoke-*`) están cerradas.
+
+### 27.4 Cancelar y liberar reservas (solo camping)
+
+| | Cancelar desde `/cuenta/reservas` | Liberar solicitudes sin confirmar |
+|---|---|---|
+| Quién | El visitante | El cron de cada hora |
+| Cuándo | Hasta el día antes de llegar | Tras 24, 48, 72 o 168 horas |
+| Qué reservas | Pendientes y confirmadas | Solo pendientes, de hoy en adelante |
+| Condición | Vinculada por **correo verificado** | **Apagado por defecto**; se elige en `/admin/contenido` |
+| Avisos | Cliente y equipo | Cliente (si dio correo) y equipo |
+
+- **Por teléfono no se puede cancelar:** no está verificado y bastaría escribir el de otra persona.
+  Se le pide que escriba al equipo.
+- La decisión la toma SQL con la fila bloqueada: una reserva recién confirmada no se libera y dos
+  cancelaciones juntas devuelven el cupo una sola vez.
+- El plazo está en `site_settings.pending_reservation_hours`. `getSiteSettings` **no** lo lee: así el
+  sitio funciona aunque falte la migración.
+- `reservation_notification.kind` nuevos: `expired`, `cancelled_admin`, `expired_admin`.
+
+### 27.5 Cerrar la cuenta (30 días de espera, pedido por el usuario el 2026-12-03)
+
+```
+Mi perfil → closeMyAccount       pide la contraseña, cierra sesiones y guarda account_closure
+   antes de 30 días: entra       session.create.after (create-auth.ts) → reopenAccount
+   después de 30 días            session.create.before lo rechaza; el cron de cada hora
+                                 llama a deleteClosedAccounts y la borra para siempre
+```
+
+- Solo visitantes. Las de staff y administrador las cierra un administrador en `/admin/usuarios`,
+  donde también se ve la fecha en que se borrará cada cuenta.
+- **Durante los 30 días no se borra nada** y sus contactos siguen vinculados. Nadie más puede
+  registrarse con ese correo.
+- **Solo entrar la recupera.** Cambiar la contraseña con el código no basta. Una cuenta bloqueada
+  por un administrador (`banned`) no puede entrar, así que tampoco se recupera.
+- **Con una reserva activa no se puede cerrar** (`account_has_active_booking`): pendiente o
+  confirmada y sin pasar el día de salida. También cuentan las hechas con teléfono. Si reserva sin
+  cuenta durante los 30 días, el borrado espera a que pase esa visita.
+- **Qué se borra** (`delete_closed_account`, migración 0032, todo o nada): nombre, datos de ingreso,
+  sesiones, códigos, publicaciones con las respuestas que recibieron, respuestas propias, reservas
+  canceladas o sin confirmar y la ficha de contacto si ya no tiene reservas.
+- **Qué se conserva:** reservas confirmadas de visitas que ya pasaron, con sus datos, y las constancias
+  de autorización. El usuario decidió el 2026-12-03 **no** registrar si una reserva está pagada.
+- **Solo se borra lo hecho con un correo verificado.** Un teléfono no está verificado: bastaría
+  registrar el de otra persona para borrar lo suyo. Lo hecho con teléfono queda sin vínculo.
+- **Fotos y videos:** pasan a `media_deletion`, salvo los que use otra publicación. El cron los borra
+  de Cloudinary (`lib/media/cloudinary-delete.ts`) si existen `CLOUDINARY_API_KEY` y
+  `CLOUDINARY_API_SECRET`; si no, esperan. Se deja de intentar después de 24 fallos.
+- El cron nunca borra una cuenta con una sesión posterior al cierre, ni una de staff o administrador.
+- Avisos por correo: al cerrarla (con la fecha límite), al recuperarla y al borrarse.
+- `account_closure` es una tabla aparte y no una columna de `user`: Better Auth lee todas las columnas
+  de `user`, y sin la migración nadie podría entrar.
+- El navegador llama a `signOut()` después: borrar las cookies desde el servidor falla con las
+  `__Secure-`.
+
+### 27.6 Copias automáticas
+
+- `/api/cron/db-backup`, cada **lunes** a las 3 a. m. de Colombia (`vercel.json`). El usuario la
+  pidió semanal el 2026-12-03 porque hay pocos usuarios. Si crece, volver a diaria. Solo lee la base.
+- Guarda una copia cifrada en un bucket de R2 **privado**, con claves propias. Se niega a usar el
+  bucket público de las fotos. Vuelve a leer lo guardado antes de borrar copias viejas.
+- Conserva 35 días y **siempre** las 5 más nuevas.
+- Sin las variables no hace nada. `/admin/errores` muestra si está apagada, al día o atrasada (más
+  de 8 días).
+- `pnpm db:backup:download` lista las copias; con `latest` o un nombre, la baja a `backups/`.
+
+### 27.7 Para publicar (en este orden)
+
+1. `pnpm db:backup` y `pnpm db:migrate` (aplica de la `0028` a la `0032`; ver la sección 25.4).
+2. Publicar el código.
+3. Copias: en Cloudflare R2 crear un bucket nuevo **sin acceso público** y sin jurisdicción (EU, US…),
+   que usa otra dirección. La clave se crea en R2 → Overview → Account Details → API Tokens →
+   Manage, con permiso Object Read & Write solo para ese bucket.
+4. En Vercel Production: `R2_BACKUP_BUCKET_NAME`, `R2_BACKUP_ACCESS_KEY_ID`,
+   `R2_BACKUP_SECRET_ACCESS_KEY` y `BACKUP_PASSPHRASE` (la misma de `.env.local`). Confirmar
+   `R2_ACCOUNT_ID` y `CRON_SECRET`. Publicar de nuevo.
+5. Después del primer lunes, revisar la tarjeta de copias en `/admin/errores`.
+6. Para borrar fotos de cuentas cerradas: `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` en Vercel.
+7. Si se quiere, elegir el plazo de las solicitudes en `/admin/contenido`.
+
+### 27.8 Comprobado
+
+- 200 pruebas (62 nuevas: `tests/auth/security.test.ts`, `tests/reservas/release.test.ts`,
+  `lib/backup/automatic.test.ts`, `lib/cron/authorize.test.ts`,
+  `tests/media/cloudinary-delete.test.ts`), lint, `tsc`, textos y build.
+- En el navegador, con base en memoria y pantalla de 320 px: recuperar la contraseña, sesiones,
+  cancelar una reserva, cerrar la cuenta (antes de los 30 días de espera), plazo de las solicitudes y
+  tarjeta de copias.
+- **No comprobado:** la llegada de un correo real, las migraciones en Neon, Vercel, un bucket real y
+  las pantallas de los 30 días en el navegador (sí con pruebas automáticas).
+- **Visto y no cambiado:** a 320 px, el pop-up de `/admin/contenido` se sale 7 px. Ya estaba así.

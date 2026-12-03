@@ -1,6 +1,5 @@
 import {setRequestLocale} from 'next-intl/server'
 import {getTranslations} from 'next-intl/server'
-import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { CircleDot, Shield, Trees, TrendingUp, AlertTriangle, Footprints, MessageSquare } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -9,7 +8,8 @@ import { assertSectionVisible } from "@/lib/site-settings"
 import { BoulderPublications } from "@/components/boulder/boulder-publications"
 import { BoulderPostForm } from "@/components/boulder/boulder-post-form"
 import { BOULDERS } from "@/lib/boulder/boulders"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 
 export default async function BoulderPage({
   params,
@@ -53,14 +53,7 @@ export default async function BoulderPage({
       {/* Hero Section */}
       <section className="relative flex min-h-[60vh] items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Boulders/IMG_20250920_092321682_HDR.jpg`}
-            alt={t('hero.imageAlt')}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
+          <SitePhoto name="boulderMist" sizes="100vw" priority />
           <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
         </div>
         
@@ -77,14 +70,7 @@ export default async function BoulderPage({
       {/* Hero Image Destacada */}
       <section className="relative overflow-hidden">
         <div className="relative aspect-[21/9] w-full">
-          <Image
-            src={`${R2_BASE_URL}/Boulders/IMG_20250920_162115607_MFNR.jpg`}
-            alt={t('banner.imageAlt')}
-            fill
-            sizes="100vw"
-            className="object-cover object-center"
-            priority
-          />
+          <SitePhoto name="boulderFestival" sizes="100vw" className="object-cover object-center" priority />
           <div className="absolute inset-0 bg-gradient-to-t from-forest/80 via-forest/20 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-8 lg:p-16">
             <p className="text-lg font-medium text-white/90 lg:text-2xl">
@@ -116,14 +102,8 @@ export default async function BoulderPage({
               </p>
             </div>
 
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/Img17.jpg`}
-                alt={t('intro.imageAlt')}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="boulderMoss" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
           </div>
         </div>
@@ -132,7 +112,7 @@ export default async function BoulderPage({
       {/* Galería de Boulder */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t('gallery.title')}
             </h2>
@@ -141,97 +121,28 @@ export default async function BoulderPage({
             </p>
           </div>
 
-          {/* Fila principal: 2 imágenes grandes */}
           <div className="mb-4 grid gap-4 md:grid-cols-2">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/IMG_20250914_143103460_MFNR.jpg`}
-                alt="Boulder en roca natural"
-                fill
-                sizes="(min-width: 768px) 50vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/IMG_20250920_100731134_MFNR.jpg`}
-                alt="Escalada en bloque"
-                fill
-                sizes="(min-width: 768px) 50vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
+            {(["boulderTall", "boulderEdge"] as const).map((photo) => (
+              <div key={photo} className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+                <SitePhoto
+                  name={photo}
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="object-cover transition-transform duration-300 hover:scale-105"
+                />
+              </div>
+            ))}
           </div>
 
-          {/* Fila secundaria: 3 imágenes */}
-          <div className="mb-4 grid gap-4 md:grid-cols-3">
-            <div className="relative aspect-square overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/IMG_20250920_100954059_HDR.jpg`}
-                alt="Detalle de agarre en boulder"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/Img18.jpg`}
-                alt="Problema de boulder"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/Img20.jpg`}
-                alt="Escalador trabajando problema"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-          </div>
-
-          {/* Fila tercera: 4 imágenes pequeñas */}
-          <div className="grid gap-4 sm:grid-cols-4">
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/Img21.jpg`}
-                alt="Boulder zona 1"
-                fill
-                sizes="(min-width: 640px) 25vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/Img22.jpg`}
-                alt="Boulder zona 2"
-                fill
-                sizes="(min-width: 640px) 25vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/Img23.jpg`}
-                alt="Boulder zona 3"
-                fill
-                sizes="(min-width: 640px) 25vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/IMG_20260430_120707095_HDR.jpg`}
-                alt="Vista de la zona de boulder"
-                fill
-                sizes="(min-width: 640px) 25vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {(["boulderMeadow", "boulderPeople", "boulderTrees"] as const).map((photo) => (
+              <div key={photo} className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+                <SitePhoto
+                  name={photo}
+                  sizes="(min-width: 640px) 33vw, 100vw"
+                  className="object-cover transition-transform duration-300 hover:scale-105"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -239,7 +150,7 @@ export default async function BoulderPage({
       {/* Boulder Features */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t('features.title')}
             </h2>
@@ -250,7 +161,7 @@ export default async function BoulderPage({
           
           <div className="grid gap-8 md:grid-cols-3">
             {boulderFeatures.map((feature) => (
-              <Card key={feature.title} className="border-none bg-white shadow-sm">
+              <Card key={feature.title} className="reveal border-none bg-white shadow-sm">
                 <CardContent className="flex flex-col items-center p-8 text-center">
                   <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-forest">
                     <feature.icon className="h-8 w-8 text-white" />
@@ -267,7 +178,7 @@ export default async function BoulderPage({
       {/* Boulder Levels */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <TrendingUp className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -303,7 +214,7 @@ export default async function BoulderPage({
       {/* Boulders Section */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <CircleDot className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -333,7 +244,7 @@ export default async function BoulderPage({
                       <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-forest text-sm font-bold text-white">
                         {boulder.number}
                       </div>
-                      <span className="text-xs font-semibold text-orange">{maxLevel}</span>
+                      <span className="text-xs font-semibold text-orange-dark">{maxLevel}</span>
                       <CardTitle className="text-sm leading-tight">{boulderListItem?.name}</CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -351,20 +262,14 @@ export default async function BoulderPage({
       <section className="bg-forest py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/IMG_20260430_120745606_HDR.jpg`}
-                alt={t('crashpads.imageAlt')}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="boulderSpotters" sizes="(min-width: 1024px) 50vw, 100vw" className="object-bottom object-cover" />
             </div>
             
             <div>
               <div className="mb-4 flex items-center gap-2">
-                <Shield className="h-5 w-5 text-orange" />
-                <span className="text-sm font-medium uppercase tracking-wider text-orange">
+                <Shield className="h-5 w-5 text-orange-light" />
+                <span className="text-sm font-medium uppercase tracking-wider text-orange-light">
                   {t('crashpads.eyebrow')}
                 </span>
               </div>
@@ -381,7 +286,7 @@ export default async function BoulderPage({
               <ul className="space-y-3">
                 {safetyTips.map((tip, index) => (
                   <li key={index} className="flex items-start gap-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-light" />
                     <span className="text-white/90">{tip}</span>
                   </li>
                 ))}
@@ -394,7 +299,7 @@ export default async function BoulderPage({
       {/* Publications Section */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <MessageSquare className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -424,25 +329,14 @@ export default async function BoulderPage({
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 lg:py-28">
-        <div className="container mx-auto px-4 text-center lg:px-8">
-          <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-            {t('cta.title')}
-          </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
-            {t('cta.subtitle')}
-          </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-              <Link href="/equipos">{t('cta.primary')}</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
-              <Link href="/contacto">{t('cta.secondary')}</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <PageClosing photo="boulderStoneWall" title={t('cta.title')} subtitle={t('cta.subtitle')}>
+        <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+          <Link href="/equipos">{t('cta.primary')}</Link>
+        </Button>
+        <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+          <Link href="/contacto">{t('cta.secondary')}</Link>
+        </Button>
+      </PageClosing>
     </div>
   )
 }

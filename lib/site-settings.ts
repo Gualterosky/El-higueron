@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { eq, getTableColumns } from "drizzle-orm"
 import { unstable_cache, revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
@@ -53,7 +53,7 @@ const SECTION_COLUMN: Record<
 }
 
 function rowToSettings(
-  row: typeof siteSettings.$inferSelect | undefined,
+  row: Omit<typeof siteSettings.$inferSelect, "pendingReservationHours"> | undefined,
 ): AppSiteSettings {
   if (!row) {
     return {
@@ -85,8 +85,11 @@ function rowToSettings(
 }
 
 async function readSiteSettings(): Promise<AppSiteSettings> {
+  // Only what the site shows: a column that is newer than the database must not
+  // turn every setting into its default.
+  const { pendingReservationHours: _, ...columns } = getTableColumns(siteSettings)
   const [row] = await db
-    .select()
+    .select(columns)
     .from(siteSettings)
     .where(eq(siteSettings.id, SITE_SETTINGS_ID))
     .limit(1)
@@ -162,6 +165,17 @@ export async function setMaintenanceMode(enabled: boolean): Promise<void> {
       set: { maintenanceMode: enabled, updatedAt: new Date() },
     })
   invalidateSiteSettingsCache()
+}
+
+/** Hours before a pending camping request is released. null = never. */
+export async function setPendingReservationHours(hours: number | null): Promise<void> {
+  await db
+    .insert(siteSettings)
+    .values({ id: SITE_SETTINGS_ID, pendingReservationHours: hours })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: { pendingReservationHours: hours, updatedAt: new Date() },
+    })
 }
 
 /** Changes the season (and so the logo) without touching other settings. */

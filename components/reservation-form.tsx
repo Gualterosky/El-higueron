@@ -197,7 +197,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" noValidate>
       <div className="flex gap-3 rounded-xl border border-orange/30 bg-orange/10 p-4">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange" aria-hidden />
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-dark" aria-hidden />
         <div>
           <p className="mb-1 text-sm font-semibold text-foreground">{t("importantTitle")}</p>
           <p className="text-sm text-muted-foreground">

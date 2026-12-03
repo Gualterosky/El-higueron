@@ -27,7 +27,15 @@ test("the migrations build the whole database from zero", async () => {
     )
     assert.deepEqual(
       functions.rows.map((row) => row.proname).sort(),
-      ["change_camping_reservation", "claim_camping_nights", "set_camping_capacity"],
+      [
+        "account_has_active_booking",
+        "cancel_camping_by_visitor",
+        "change_camping_reservation",
+        "claim_camping_nights",
+        "delete_closed_account",
+        "expire_camping_reservation",
+        "set_camping_capacity",
+      ],
     )
   } finally {
     await close()

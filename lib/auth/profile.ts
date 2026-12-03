@@ -10,9 +10,9 @@ import { user } from "@/lib/db/schema"
  * here: the Server Action in profile-actions.ts does it. Not a Server Action on
  * purpose.
  *
- * Nothing is verified yet (decided by the owner). For that reason a new email or
- * phone is NOT linked to existing contacts: anyone could type another person's
- * email and see their bookings.
+ * A new email needs a code before it is saved: with a typing mistake the person
+ * could not sign in again. A new phone is not verified yet (decided by the owner),
+ * so it is NOT linked to existing contacts.
  */
 
 type Deps = { db: Pick<typeof appDb, "select" | "update"> }
@@ -32,6 +32,7 @@ export type ProfileError =
   | "contact_required"
   | "email_taken"
   | "phone_taken"
+  | "code_required"
 
 export type ProfileValues = { name: string; email: string | null; phone: string | null }
 
@@ -75,6 +76,8 @@ export async function updateProfile(
   { db }: Deps,
   userId: string,
   values: ProfileValues,
+  /** The email proved with a code right now, if any. */
+  verifiedEmail?: string,
 ): Promise<ProfileError | null> {
   const { name, phone } = values
   // Better Auth needs an email: without one, use the technical one of that phone.
@@ -104,6 +107,9 @@ export async function updateProfile(
   if (phone && others.some((other) => other.phone === phone)) return "phone_taken"
   if (others.length > 0) return values.email ? "email_taken" : "phone_taken"
 
+  const isNewEmail = values.email !== null && values.email !== current.email
+  if (isNewEmail && values.email !== verifiedEmail) return "code_required"
+
   try {
     await db
       .update(user)
@@ -111,8 +117,8 @@ export async function updateProfile(
         name,
         email,
         phoneNumber: phone,
-        // A new value has not been verified by anybody.
-        emailVerified: email === current.email && current.emailVerified,
+        // A new phone, or the technical email, has not been verified by anybody.
+        emailVerified: email === current.email ? current.emailVerified : isNewEmail,
         phoneNumberVerified: phone === current.phone && current.phoneVerified,
         updatedAt: new Date(),
       })

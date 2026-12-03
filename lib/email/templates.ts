@@ -59,10 +59,10 @@ export type ReplyEmailData = {
 
 const COLORS = {
   forest: "#1f4d3a",
-  orange: "#e8731a",
+  orange: "#c35200",
   blue: "#2b6cb0",
   purple: "#6b46c1",
-  urgency: { low: "#2f855a", medium: "#d69e2e", high: "#dd6b20", critical: "#c53030" } as Record<UrgencyKey, string>,
+  urgency: { low: "#2f855a", medium: "#8a6100", high: "#c2410c", critical: "#c53030" } as Record<UrgencyKey, string>,
   incidentDefault: "#c53030",
 }
 
@@ -127,7 +127,7 @@ function renderLayout(l: Layout): string {
     : ""
 
   const badge = l.badge
-    ? `<span style="display:inline-block;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:bold;letter-spacing:.04em">${escapeHtml(l.badge)}</span>`
+    ? `<span style="display:inline-block;background:rgba(0,0,0,.2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:bold;letter-spacing:.04em">${escapeHtml(l.badge)}</span>`
     : ""
   const list = l.list
     ? `<section style="margin-top:18px"><h2 style="font-size:15px;color:#1f4d3a">${escapeHtml(l.list.title)}</h2><ul style="font-size:13px;line-height:1.7;padding-left:20px">${l.list.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>`
@@ -528,22 +528,56 @@ export function buildReservationEmails(d: ReservationEmailData): { admin: Render
 }
 
 export function buildReservationStatusEmail(
-  d: ReservationEmailData & { status: "confirmed" | "cancelled" },
+  d: ReservationEmailData & { status: "confirmed" | "cancelled" | "expired" },
 ): RenderedEmail {
   const l = d.locale
   const confirmed = d.status === "confirmed"
+  const expired = d.status === "expired"
   return {
     subject: confirmed
       ? pick(l, "Tu reserva de camping fue confirmada", "Your camping booking is confirmed")
-      : pick(l, "Tu solicitud de camping fue cancelada", "Your camping request was cancelled"),
+      : expired
+        ? pick(l, "Tu solicitud de camping venció", "Your camping request expired")
+        : pick(l, "Tu solicitud de camping fue cancelada", "Your camping request was cancelled"),
     html: renderLayout({
       accent: confirmed ? COLORS.forest : COLORS.orange,
-      title: confirmed ? pick(l, "Reserva confirmada", "Booking confirmed") : pick(l, "Reserva cancelada", "Booking cancelled"),
+      title: confirmed ? pick(l, "Reserva confirmada", "Booking confirmed")
+        : expired ? pick(l, "Solicitud vencida", "Request expired")
+          : pick(l, "Reserva cancelada", "Booking cancelled"),
       intro: confirmed
         ? pick(l, "El equipo confirmó tu estancia. Conserva este correo y contáctanos si tienes dudas.", "Our team confirmed your stay. Keep this email and contact us if you have questions.")
-        : pick(l, "Tu solicitud fue cancelada y el cupo quedó liberado. Contáctanos si necesitas aclaraciones.", "Your request was cancelled and its places released. Contact us if you have questions."),
+        : expired
+          ? pick(l, "Tu solicitud no se confirmó a tiempo y el cupo quedó libre. Si todavía quieres venir, haz una nueva solicitud o escríbenos.", "Your request was not confirmed in time and its places were released. If you still want to come, send a new request or write to us.")
+          : pick(l, "Tu solicitud fue cancelada y el cupo quedó liberado. Contáctanos si necesitas aclaraciones.", "Your request was cancelled and its places released. Contact us if you have questions."),
       rows: reservationRows(d),
       links: [{ label: pick(l, "Términos y condiciones", "Terms and conditions"), url: `${d.siteUrl}/${l}/terminos-y-condiciones` }],
+      footer: footer(l),
+    }),
+  }
+}
+
+/** Tells the team that places were released without them doing anything. */
+export function buildReservationReleasedAdminEmail(
+  d: ReservationEmailData & { kind: "cancelled_admin" | "expired_admin" },
+): RenderedEmail {
+  const l = d.locale
+  const expired = d.kind === "expired_admin"
+  const contactRows: { label: string; value: string }[] = []
+  if (d.email) contactRows.push({ label: pick(l, "Correo", "Email"), value: d.email })
+  if (d.phone) contactRows.push({ label: pick(l, "Teléfono", "Phone"), value: d.phone })
+  const title = expired
+    ? pick(l, "Venció una solicitud de camping", "A camping request expired")
+    : pick(l, "Un cliente canceló su reserva", "A customer cancelled their booking")
+  return {
+    subject: `${title} · ${oneLine(d.name)} · ${isoToDmy(d.arrivalDate)}`,
+    html: renderLayout({
+      accent: COLORS.orange,
+      title,
+      intro: expired
+        ? pick(l, "Nadie la confirmó a tiempo y el cupo quedó libre. Si fue un descuido, contacta al cliente.", "Nobody confirmed it in time and its places were released. If this was a mistake, contact the customer.")
+        : pick(l, "La canceló desde su cuenta y el cupo quedó libre. No tienes que hacer nada.", "They cancelled it from their account and its places were released. You do not need to do anything."),
+      rows: [{ label: pick(l, "Nombre", "Name"), value: d.name }, ...contactRows, ...reservationRows(d)],
+      button: { label: pick(l, "Abrir panel de reservas", "Open reservations panel"), url: `${d.siteUrl}/${l}/admin/reservas` },
       footer: footer(l),
     }),
   }

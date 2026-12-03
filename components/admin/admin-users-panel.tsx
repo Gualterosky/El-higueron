@@ -1,11 +1,12 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
 import { Copy, KeyRound, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { formatDate } from "@/lib/format-date"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -67,6 +68,7 @@ type Props = {
 
 export function AdminUsersPanel({ initialUsers }: Props) {
   const t = useTranslations("Panel.users")
+  const locale = useLocale()
   const router = useRouter()
   const [users, setUsers] = useState(initialUsers)
 
@@ -142,6 +144,11 @@ export function AdminUsersPanel({ initialUsers }: Props) {
                       >
                         {u.banned ? t("status.banned") : t("status.active")}
                       </Badge>
+                      {u.deleteAt ? (
+                        <p className="mt-1 text-xs text-destructive">
+                          {t("status.closing", { date: formatDate(u.deleteAt, locale) })}
+                        </p>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">

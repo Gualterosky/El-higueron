@@ -4,14 +4,13 @@ import { db } from "@/lib/db"
 import { reservation, reservationNotification } from "@/lib/db/schema"
 import { isCalendarSyncEnabled, syncCalendarEvent } from "@/lib/calendar/google-calendar"
 import {
+  RESERVATION_NOTIFICATION_KINDS,
   sendReservationNotification,
   type ReservationNotificationKind,
 } from "@/lib/email/reservation-notifications"
 import { getNightOccupancy } from "@/lib/reservas/occupancy"
 import { listCampingNights } from "@/lib/reservas/pricing"
 import { reconcileCalendarJob } from "@/lib/reservas/calendar-reconciliation"
-
-const KINDS: ReservationNotificationKind[] = ["pre_admin", "pre_customer", "confirmed", "cancelled"]
 
 async function sendQueuedNotification(id: string, reservationId: string) {
   if (!process.env.RESEND_API_KEY) return
@@ -27,7 +26,7 @@ async function sendQueuedNotification(id: string, reservationId: string) {
   if (!job) return
   const [booking] = await db.select().from(reservation).where(eq(reservation.id, reservationId)).limit(1)
   const kind = job.kind as ReservationNotificationKind
-  if (!booking || !KINDS.includes(kind) ||
+  if (!booking || !RESERVATION_NOTIFICATION_KINDS.includes(kind) ||
     (kind.startsWith("pre_") && booking.status !== "pending") ||
     (kind === "confirmed" && booking.status !== "confirmed")) {
     await db.update(reservationNotification).set({ status: "obsolete", lockedUntil: null })

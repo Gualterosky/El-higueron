@@ -10,6 +10,7 @@ import { AdminAnnouncementSection } from "@/components/admin/admin-announcement-
 import { AdminSeasonSection } from "@/components/admin/admin-season-section"
 import { AdminPricesSection } from "@/components/admin/admin-prices-section"
 import { AdminCampingCapacitySection } from "@/components/admin/admin-camping-capacity-section"
+import { AdminPendingReleaseSection } from "@/components/admin/admin-pending-release-section"
 import { runAction } from "@/lib/client/run-action"
 import type { NightOccupancy } from "@/lib/reservas/occupancy"
 import {
@@ -38,6 +39,7 @@ export function AdminContentPanel({
   initialSeason,
   initialPrices,
   initialCampingCapacity,
+  initialPendingHours,
   upcomingOccupancy,
 }: {
   initialMaintenance?: boolean
@@ -46,6 +48,7 @@ export function AdminContentPanel({
   initialSeason: Season
   initialPrices: SitePrices
   initialCampingCapacity: number | null
+  initialPendingHours: number | null
   upcomingOccupancy: NightOccupancy[]
 }) {
   const t = useTranslations("Panel.content")
@@ -143,6 +146,7 @@ export function AdminContentPanel({
       <AdminSeasonSection initialSeason={initialSeason} />
       <AdminPricesSection initialPrices={initialPrices} />
       <AdminCampingCapacitySection initialCapacity={initialCampingCapacity} upcoming={upcomingOccupancy} />
+      <AdminPendingReleaseSection initialHours={initialPendingHours} />
 
       <AdminAnnouncementSection initialConfig={initialAnnouncement} />
 
@@ -182,7 +186,7 @@ export function AdminContentPanel({
         {maintenance ? (
           <div className="overflow-hidden rounded-xl border border-amber-700/30 bg-stone-800 text-beige">
             <div className="flex flex-col items-center gap-3 px-6 py-10 text-center sm:px-10">
-              <Construction className="h-10 w-10 text-orange" aria-hidden />
+              <Construction className="h-10 w-10 text-orange-light" aria-hidden />
               <p className="font-brand text-xl text-beige">
                 El Higuerón
               </p>

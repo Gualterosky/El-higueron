@@ -32,13 +32,13 @@ export function EventoHero({ evento }: { evento: Evento }) {
         <div className="animate-fade-in-up animation-delay-300 mb-8 flex flex-col items-center justify-center gap-4 text-white/90 sm:flex-row sm:gap-8">
           {evento.fecha && (
             <div className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-orange" />
+              <Calendar className="h-5 w-5 text-orange-light" />
               <span>{evento.fecha}</span>
             </div>
           )}
           {evento.lugar && (
             <div className="flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-orange" />
+              <MapPin className="h-5 w-5 text-orange-light" />
               <span>{evento.lugar}</span>
             </div>
           )}
@@ -48,7 +48,7 @@ export function EventoHero({ evento }: { evento: Evento }) {
           <Button
             asChild
             size="lg"
-            className="animate-fade-in-up animation-delay-400 bg-orange text-white hover:bg-orange/90"
+            className="animate-fade-in-up animation-delay-400 bg-orange text-white hover:bg-orange-dark"
           >
             <a href="#inscripcion">{evento.textoCta}</a>
           </Button>

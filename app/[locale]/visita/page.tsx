@@ -1,11 +1,11 @@
-import Image from "next/image"
-import { MapPin, Cloud, Shirt, Clock, Leaf, Flame, Trash2, AlertTriangle, Car, CheckCircle } from "lucide-react"
+import { MapPin, Clock, Sun, CloudRain, ThermometerSnowflake, Car, CheckCircle } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { assertSectionVisible } from "@/lib/site-settings"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
+import { MountainSilhouette } from "@/components/mountain-silhouette"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 import { ExternalContentGate } from "@/components/external-media-consent"
 
 type Props = {
@@ -20,43 +20,18 @@ export default async function VisitaPage({ params }: Props) {
 
   const howToGetThere = t.raw("location.items") as string[]
 
-  const weatherRecommendations = [
-    {
-      icon: Cloud,
-      title: t("weather.variable.title"),
-      description: t("weather.variable.description"),
-    },
-    {
-      icon: Shirt,
-      title: t("weather.clothing.title"),
-      description: t("weather.clothing.description"),
-    },
+  const weatherSigns = [
+    { icon: Sun, label: t("weather.signs.sun") },
+    { icon: CloudRain, label: t("weather.signs.rain") },
+    { icon: ThermometerSnowflake, label: t("weather.signs.cold") },
   ]
 
   const clothingList = t.raw("clothing.items") as string[]
 
-  const basicRules = [
-    {
-      icon: Leaf,
-      title: t("rules.nature.title"),
-      description: t("rules.nature.description"),
-    },
-    {
-      icon: Trash2,
-      title: t("rules.trash.title"),
-      description: t("rules.trash.description"),
-    },
-    {
-      icon: Flame,
-      title: t("rules.fire.title"),
-      description: t("rules.fire.description"),
-    },
-    {
-      icon: AlertTriangle,
-      title: t("rules.safety.title"),
-      description: t("rules.safety.description"),
-    },
-  ]
+  const basicRules = (["nature", "trash", "fire", "safety"] as const).map((key) => ({
+    title: t(`rules.${key}.title`),
+    description: t(`rules.${key}.description`),
+  }))
 
   const schedule = t.raw("schedule.rows") as Array<{
     category: string
@@ -67,20 +42,14 @@ export default async function VisitaPage({ params }: Props) {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative flex min-h-[50vh] items-center justify-center overflow-hidden">
+      <section className="relative flex min-h-[64vh] items-center justify-center overflow-clip pb-(--silhouette-height) [--silhouette-height:clamp(56px,9vw,130px)]">
         <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Muro%20bendito%20sea/IMG_20250322_174755948_HDR.jpg`}
-            alt={t("hero.imageAlt")}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
+          <SitePhoto name="wallMountain" sizes="100vw" className="object-cover object-[center_35%]" priority />
+          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
+          <MountainSilhouette variant="hero" />
         </div>
 
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
+        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
           <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
             {t("hero.title")}
           </h1>
@@ -118,7 +87,7 @@ export default async function VisitaPage({ params }: Props) {
               </ul>
 
               <div className="mt-8">
-                <Button asChild className="bg-orange text-white hover:bg-orange/90">
+                <Button asChild className="bg-orange text-white hover:bg-orange-dark">
                   <Link href="/contacto">{t("location.cta")}</Link>
                 </Button>
               </div>
@@ -146,7 +115,7 @@ export default async function VisitaPage({ params }: Props) {
       {/* Weather & Clothing */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t("weather.title")}
             </h2>
@@ -155,82 +124,49 @@ export default async function VisitaPage({ params }: Props) {
             </p>
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-3">
-            {/* Weather Cards */}
-            <div className="flex flex-col gap-6 lg:col-span-2">
-              {weatherRecommendations.map((item) => (
-                <Card key={item.title} className="border-none bg-white shadow-sm">
-                  <CardContent className="flex items-start gap-4 p-6">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest">
-                      <item.icon className="h-6 w-6 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="mb-2 text-lg font-semibold text-foreground">{item.title}</h3>
-                      <p className="text-muted-foreground">{item.description}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+          <ul className="reveal mb-12 grid grid-cols-3 border-y border-forest/20 py-8 text-center">
+            {weatherSigns.map((sign) => (
+              <li key={sign.label} className="flex flex-col items-center gap-3 px-2">
+                <sign.icon aria-hidden="true" className="h-10 w-10 text-forest md:h-14 md:w-14" strokeWidth={1.25} />
+                <span className="font-title text-lg text-forest md:text-2xl">{sign.label}</span>
+              </li>
+            ))}
+          </ul>
 
-            {/* Clothing List */}
-            <Card className="border-none bg-white shadow-sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shirt className="h-5 w-5 text-forest" />
-                  {t("clothing.cardTitle")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="grid gap-3">
-                  {clothingList.map((item, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 shrink-0 text-forest" />
-                      <span className="text-sm text-muted-foreground">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+          <div className="grid gap-10 lg:grid-cols-3 lg:gap-12">
+            {(["variable", "clothing"] as const).map((key) => (
+              <div key={key} className="reveal">
+                <h3 className="font-title mb-3 text-2xl text-foreground">{t(`weather.${key}.title`)}</h3>
+                <p className="leading-relaxed text-muted-foreground">{t(`weather.${key}.description`)}</p>
+              </div>
+            ))}
+
+            <div className="reveal">
+              <h3 className="font-title mb-3 text-2xl text-foreground">{t("clothing.cardTitle")}</h3>
+              <ul>
+                {clothingList.map((item) => (
+                  <li key={item} className="flex items-center gap-3 border-b border-forest/15 py-2.5 last:border-none">
+                    <CheckCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-forest" />
+                    <span className="text-muted-foreground">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
           {/* Activity Images - Diverse */}
-          <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img03.jpg`}
-                alt="Escalada deportiva"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="mountainClouds" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/Img22.jpg`}
-                alt="Boulder en la naturaleza"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="treeMist" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250225_134710067_HDR.jpg`}
-                alt="Carpas en el camping"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="climberMist" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250126_162909418_HDR.jpg`}
-                alt="Paisaje de montaña"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="mountainMist" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
           </div>
         </div>
@@ -239,7 +175,7 @@ export default async function VisitaPage({ params }: Props) {
       {/* Basic Rules */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
               {t("rules.title")}
             </h2>
@@ -248,51 +184,31 @@ export default async function VisitaPage({ params }: Props) {
             </p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            {basicRules.map((rule) => (
-              <div
+          <ol className="mx-auto max-w-4xl border-t border-border">
+            {basicRules.map((rule, index) => (
+              <li
                 key={rule.title}
-                className="flex items-start gap-4 rounded-xl border border-border bg-card p-6 transition-all hover:border-forest hover:shadow-sm"
+                className="reveal grid grid-cols-[3.5rem_1fr] gap-x-4 border-b border-border py-7 md:grid-cols-[7rem_16rem_1fr] md:items-baseline md:gap-x-6"
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-beige">
-                  <rule.icon className="h-6 w-6 text-forest" />
-                </div>
-                <div>
-                  <h3 className="mb-2 text-lg font-semibold text-foreground">{rule.title}</h3>
-                  <p className="text-muted-foreground">{rule.description}</p>
-                </div>
-              </div>
+                <span aria-hidden="true" className="font-title row-span-2 text-4xl text-forest/60 md:row-span-1 md:text-6xl">
+                  {index + 1}
+                </span>
+                <h3 className="font-title text-xl text-foreground md:text-2xl">{rule.title}</h3>
+                <p className="mt-2 text-muted-foreground md:mt-0">{rule.description}</p>
+              </li>
             ))}
-          </div>
+          </ol>
 
           {/* Activity Images - Diverse */}
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
+          <div className="mt-12 grid grid-cols-3 gap-3 sm:gap-4">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img06.jpg`}
-                alt="Escaladores en el muro"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="bromeliad" sizes="33vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20260117_080602542_HDR.jpg`}
-                alt="Fogata en el camping"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="firepitGrass" sizes="33vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/IMG_20250920_100731134_MFNR.jpg`}
-                alt="Boulder con crashpad"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="stoneSteps" sizes="33vw" />
             </div>
           </div>
         </div>
@@ -304,8 +220,8 @@ export default async function VisitaPage({ params }: Props) {
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
               <div className="mb-4 flex items-center gap-2">
-                <Clock className="h-5 w-5 text-orange" />
-                <span className="text-sm font-medium uppercase tracking-wider text-orange">
+                <Clock className="h-5 w-5 text-orange-light" />
+                <span className="text-sm font-medium uppercase tracking-wider text-orange-light">
                   {t("schedule.eyebrow")}
                 </span>
               </div>
@@ -323,7 +239,7 @@ export default async function VisitaPage({ params }: Props) {
                     className="flex items-center justify-between rounded-lg bg-white/10 px-4 py-3"
                   >
                     <div>
-                      <span className="block text-xs font-semibold uppercase tracking-wider text-orange">{item.category}</span>
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-orange-light">{item.category}</span>
                       <span className="font-medium text-white">{item.day}</span>
                     </div>
                     <span className="text-sm text-white/80">{item.hours}</span>
@@ -332,80 +248,39 @@ export default async function VisitaPage({ params }: Props) {
               </div>
             </div>
 
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img05.jpg`}
-                alt="Escalador en ruta"
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="climberYellow" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
           </div>
 
           {/* Activities Gallery */}
-          <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Boulders/IMG_20250920_092321682_HDR.jpg`}
-                alt="Zona de boulder"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="boulderFestival" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250225_134602260_HDR.jpg`}
-                alt="Camping entre árboles"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="tentWhite" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img11.jpg`}
-                alt="Vista del muro"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="climberHigh" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250121_174841943_MFNR.jpg`}
-                alt="Atardecer en la montaña"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
+              <SitePhoto name="meadowArrow" sizes="(min-width: 1024px) 25vw, 50vw" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 lg:py-28">
-        <div className="container mx-auto px-4 text-center lg:px-8">
-          <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-            {t("cta.title")}
-          </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
-            {t("cta.subtitle")}
-          </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-              <Link href="/contacto">{t("cta.primary")}</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
-              <a href="https://wa.me/573172973537" target="_blank" rel="noopener noreferrer">
-                {t("cta.whatsapp")}
-              </a>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <PageClosing photo="mountainCloudy" title={t("cta.title")} subtitle={t("cta.subtitle")}>
+        <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+          <Link href="/contacto">{t("cta.primary")}</Link>
+        </Button>
+        <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+          <a href="https://wa.me/573172973537" target="_blank" rel="noopener noreferrer">
+            {t("cta.whatsapp")}
+          </a>
+        </Button>
+      </PageClosing>
     </div>
   )
 }

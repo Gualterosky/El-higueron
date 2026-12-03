@@ -681,9 +681,9 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
 
           <Card className="border-orange/30 bg-orange/5">
             <CardContent className="flex items-start gap-3 pt-6">
-              <TrendingDown className="mt-0.5 h-5 w-5 shrink-0 text-orange" />
+              <TrendingDown className="mt-0.5 h-5 w-5 shrink-0 text-orange-dark" />
               <div className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-orange">
+                <p className="text-xs font-medium uppercase tracking-wide text-orange-dark">
                   {td("insights.leastViableMonth")}
                 </p>
                 <p className="text-lg font-semibold text-foreground">
@@ -940,7 +940,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                               {td("monthlyTable.aboveAvg")}
                             </Badge>
                           ) : (
-                            <Badge className="gap-1 border-transparent bg-orange/15 text-orange">
+                            <Badge className="gap-1 border-transparent bg-orange/15 text-orange-dark">
                               <ArrowDownRight className="h-3 w-3" />
                               {td("monthlyTable.belowAvg")}
                             </Badge>

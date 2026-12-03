@@ -61,7 +61,7 @@ async function BoulderBlockPublicationsContent({ boulderId, locale }: Props) {
                 <Link
                   key={value}
                   href={`/boulder/${baseId}`}
-                  className="rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-orange transition-colors hover:bg-orange/20"
+                  className="rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-orange-dark transition-colors hover:bg-orange/20"
                 >
                   {boulderName(baseId)}
                   {problemId ? ` · ${problemId}` : ""}

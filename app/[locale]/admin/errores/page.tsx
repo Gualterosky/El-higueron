@@ -1,6 +1,8 @@
 import { setRequestLocale } from "next-intl/server"
 import { requireRole } from "@/lib/auth/session"
+import { BackupStatusCard } from "@/components/admin/backup-status-card"
 import { AdminErrorsPanel } from "@/components/admin/admin-errors-panel"
+import { getBackupStatus } from "@/lib/backup/automatic"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import { listErrorEvents } from "@/lib/monitoring/store"
 
@@ -23,5 +25,12 @@ export default async function AdminErrorsPage({ params }: Props) {
   setRequestLocale(locale)
   await requireRole(locale, ["administrador"])
 
-  return <AdminErrorsPanel events={await loadEvents()} />
+  const [events, backups] = await Promise.all([loadEvents(), getBackupStatus()])
+
+  return (
+    <>
+      <BackupStatusCard status={backups} />
+      <AdminErrorsPanel events={events} />
+    </>
+  )
 }

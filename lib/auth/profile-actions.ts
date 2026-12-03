@@ -1,30 +1,117 @@
 "use server"
 
+import { eq } from "drizzle-orm"
 import { getAuthorizedSession } from "@/lib/auth/guards"
+import { isEmailCode } from "@/lib/auth/email-code-format"
+import { consumeEmailCode, type ConsumeCodeResult } from "@/lib/auth/email-codes"
 import { parseProfile, updateProfile, type ProfileError, type ProfileInput } from "@/lib/auth/profile"
 import { ROLES } from "@/lib/auth/roles"
+import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
+import { sendEmailCode, type SendCodeResult } from "@/lib/auth/send-email-code"
+import { claimVerifiedEmail } from "@/lib/contacts/claim"
 import { db } from "@/lib/db"
+import { user } from "@/lib/db/schema"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 
 export type UpdateProfileResult =
   | { ok: true }
-  | { ok: false; error: ProfileError | "unauthorized" | "rate_limited" | "failed" }
+  /** A code was sent to the new email: call again with it. */
+  | { ok: false; error: "code_required"; email: string }
+  | {
+      ok: false
+      error:
+        | Exclude<ProfileError, "code_required">
+        | Extract<ConsumeCodeResult, { ok: false }>["error"]
+        | Extract<SendCodeResult, { ok: false }>["error"]
+        | "unauthorized"
+        | "rate_limited"
+        | "failed"
+    }
+
+async function readLogin(userId: string) {
+  const [noticeEmail, [row]] = await Promise.all([
+    getNoticeEmail(userId),
+    db.select({ email: user.email, phone: user.phoneNumber }).from(user).where(eq(user.id, userId)).limit(1),
+  ])
+  return { noticeEmail, email: row?.email, phone: row?.phone }
+}
+
+/** The notice goes to the OLD email: whoever lost the account must find out. */
+async function noticeIfLoginChanged(
+  userId: string,
+  before: Awaited<ReturnType<typeof readLogin>>,
+  locale?: string,
+) {
+  try {
+    const now = await readLogin(userId)
+    if (now.email !== before.email || now.phone !== before.phone) {
+      sendSecurityNotice(before.noticeEmail, "login_changed", locale)
+    }
+  } catch (error) {
+    // The profile is already saved.
+    console.error("[profile] the security notice failed:", error)
+  }
+}
 
 /** Everyone changes only their own account: the id comes from the session. */
-export async function updateMyProfileAction(input: ProfileInput): Promise<UpdateProfileResult> {
+export async function updateMyProfileAction(
+  input: ProfileInput & { code?: string; locale?: string },
+): Promise<UpdateProfileResult> {
   const session = await getAuthorizedSession(ROLES)
   if (!session) return { ok: false, error: "unauthorized" }
 
   const parsed = parseProfile(input)
-  if (!parsed.ok) return parsed
+  if (!parsed.ok) return { ok: false, error: parsed.error as Exclude<ProfileError, "code_required"> }
+  const { values } = parsed
+  const userId = session.user.id
 
   if (await isRateLimited("perfil", [session.user.email])) {
     return { ok: false, error: "rate_limited" }
   }
 
   try {
-    const error = await updateProfile({ db }, session.user.id, parsed.values)
-    return error ? { ok: false, error } : { ok: true }
+    const withoutCode = input.code === undefined
+    if (withoutCode || !values.email) {
+      const before = await readLogin(userId)
+      const error = await updateProfile({ db }, userId, values)
+      if (!error) {
+        await noticeIfLoginChanged(userId, before, input.locale)
+        return { ok: true }
+      }
+      if (error !== "code_required" || !values.email) {
+        return { ok: false, error: error as Exclude<ProfileError, "code_required"> }
+      }
+
+      if (await isRateLimited("codigo_correo", [values.email])) {
+        return { ok: false, error: "rate_limited" }
+      }
+      const sent = await sendEmailCode({
+        purpose: "perfil",
+        email: values.email,
+        userId,
+        locale: input.locale === "en" ? "en" : "es",
+      })
+      // "wait": the code sent a moment ago still works.
+      if (!sent.ok && sent.error !== "wait") return sent
+      return { ok: false, error: "code_required", email: values.email }
+    }
+
+    if (!isEmailCode(input.code)) return { ok: false, error: "invalid_code" }
+    if (await isRateLimited("verificacion", [values.email])) {
+      return { ok: false, error: "rate_limited" }
+    }
+    const consumed = await consumeEmailCode(
+      { db },
+      { purpose: "perfil", email: values.email, userId, code: input.code },
+    )
+    if (!consumed.ok) return consumed
+
+    const before = await readLogin(userId)
+    const error = await updateProfile({ db }, userId, values, values.email)
+    if (error) return { ok: false, error: error as Exclude<ProfileError, "code_required"> }
+    await claimVerifiedEmail({ db }, { userId, email: values.email, name: values.name })
+    await noticeIfLoginChanged(userId, before, input.locale)
+    return { ok: true }
   } catch (error) {
     console.error("[profile] updateMyProfileAction failed:", error)
     return { ok: false, error: "failed" }

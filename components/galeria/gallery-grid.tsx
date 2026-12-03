@@ -1,13 +1,37 @@
 "use client"
 
-import { useState } from "react"
-import { X, ChevronLeft, ChevronRight } from "lucide-react"
+import { useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { ProgressiveImage } from "@/components/media/progressive-image"
+import { GalleryLightbox, galleryTileId } from "@/components/galeria/gallery-lightbox"
 import type { GalleryImage } from "@/lib/media/gallery"
 
 const categoryKeys = ["all", "escalada", "boulder", "camping", "naturaleza"] as const
+
+/** Mosaic columns per screen width, widest first. */
+const COLUMN_QUERIES = [
+  ["(min-width: 1280px)", 4],
+  ["(min-width: 768px)", 3],
+] as const
+const MIN_COLUMNS = 2
+
+/** Photos shown at first and added each time. */
+const PAGE_SIZE = 48
+
+function subscribeToWidth(onChange: () => void) {
+  const queries = COLUMN_QUERIES.map(([query]) => window.matchMedia(query))
+  queries.forEach((query) => query.addEventListener("change", onChange))
+  return () => queries.forEach((query) => query.removeEventListener("change", onChange))
+}
+
+function useColumns(): number {
+  return useSyncExternalStore(
+    subscribeToWidth,
+    () => COLUMN_QUERIES.find(([query]) => window.matchMedia(query).matches)?.[1] ?? MIN_COLUMNS,
+    () => MIN_COLUMNS,
+  )
+}
 
 type Props = {
   images: GalleryImage[]
@@ -17,25 +41,21 @@ export function GalleryGrid({ images }: Props) {
   const t = useTranslations("Galeria")
   const [selectedCategory, setSelectedCategory] = useState<(typeof categoryKeys)[number]>("all")
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const columnCount = useColumns()
 
   const filteredImages = selectedCategory === "all"
     ? images
     : images.filter((image) => image.category === selectedCategory)
 
-  const openLightbox = (index: number) => setLightboxIndex(index)
-  const closeLightbox = () => setLightboxIndex(null)
-
-  const goToPrevious = () => {
-    if (lightboxIndex !== null) {
-      setLightboxIndex(lightboxIndex === 0 ? filteredImages.length - 1 : lightboxIndex - 1)
-    }
-  }
-
-  const goToNext = () => {
-    if (lightboxIndex !== null) {
-      setLightboxIndex(lightboxIndex === filteredImages.length - 1 ? 0 : lightboxIndex + 1)
-    }
-  }
+  // The photos are dealt out like cards: a photo never jumps to another column
+  // when the real size of the ones above it is known.
+  const columns = Array.from({ length: columnCount }, (_, column) =>
+    filteredImages
+      .slice(0, visibleCount)
+      .map((image, index) => ({ image, index }))
+      .filter(({ index }) => index % columnCount === column),
+  )
 
   return (
     <div className="flex flex-col">
@@ -59,12 +79,16 @@ export function GalleryGrid({ images }: Props) {
               <Button
                 key={category}
                 variant={selectedCategory === category ? "default" : "outline"}
+                aria-pressed={selectedCategory === category}
                 className={
                   selectedCategory === category
                     ? "bg-forest text-white hover:bg-forest-light"
                     : "border-forest text-forest hover:bg-forest hover:text-white"
                 }
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => {
+                  setSelectedCategory(category)
+                  setVisibleCount(PAGE_SIZE)
+                }}
               >
                 {t(`filters.${category}`)}
               </Button>
@@ -73,92 +97,90 @@ export function GalleryGrid({ images }: Props) {
         </div>
       </section>
 
-      {/* Gallery Grid */}
+      {/* Mosaic */}
       <section className="py-12 lg:py-20">
         <div className="container mx-auto px-4 lg:px-8">
           {filteredImages.length === 0 ? (
             <p className="text-center text-muted-foreground">{t("empty")}</p>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filteredImages.map((image, index) => (
-                <div
-                  key={image.src}
-                  className="group relative cursor-pointer overflow-hidden rounded-xl"
-                  onClick={() => openLightbox(index)}
-                >
-                  <div className="relative aspect-[4/3]">
-                    <ProgressiveImage
-                      src={image.src}
-                      alt={t(`filters.${image.category}`)}
-                      optimizeWidth={640}
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+            <div className="flex gap-3 sm:gap-4">
+              {columns.map((column, columnIndex) => (
+                <div key={columnIndex} className="flex min-w-0 flex-1 flex-col gap-3 sm:gap-4">
+                  {column.map(({ image, index }) => (
+                    <GalleryTile
+                      key={image.src}
+                      id={galleryTileId(index)}
+                      image={image}
+                      alt={t("photoAlt", {
+                        category: t(`filters.${image.category}`),
+                        number: index + 1,
+                        total: filteredImages.length,
+                      })}
+                      label={t(`filters.${image.category}`)}
+                      onOpen={() => setLightboxIndex(index)}
                     />
-                  </div>
-                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-forest/70 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100">
-                    <div className="p-4">
-                      <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
-                        {t(`filters.${image.category}`)}
-                      </span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               ))}
             </div>
           )}
+
+          {visibleCount < filteredImages.length ? (
+            <div className="mt-10 text-center">
+              <Button
+                variant="outline"
+                className="border-forest text-forest hover:bg-forest hover:text-white"
+                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              >
+                {t("showMore")}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </section>
 
-      {/* Lightbox */}
-      {lightboxIndex !== null && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
-          onClick={closeLightbox}
-        >
-          <button
-            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
-            onClick={closeLightbox}
-            aria-label={t("lightbox.close")}
-          >
-            <X className="h-6 w-6" />
-          </button>
-
-          <button
-            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
-            onClick={(e) => { e.stopPropagation(); goToPrevious(); }}
-            aria-label={t("lightbox.prev")}
-          >
-            <ChevronLeft className="h-6 w-6" />
-          </button>
-
-          <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
-            onClick={(e) => { e.stopPropagation(); goToNext(); }}
-            aria-label={t("lightbox.next")}
-          >
-            <ChevronRight className="h-6 w-6" />
-          </button>
-
-          <div
-            className="relative max-h-[80vh] max-w-4xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <ProgressiveImage
-              key={filteredImages[lightboxIndex].src}
-              src={filteredImages[lightboxIndex].src}
-              alt={t(`filters.${filteredImages[lightboxIndex].category}`)}
-              mode="natural"
-              optimizeWidth={1200}
-              className="mx-auto max-h-[80vh] rounded-lg"
-              naturalPlaceholderClassName="h-[60vh] w-[80vw] max-w-4xl rounded-lg bg-stone-800"
-            />
-            <div className="mt-4 text-center">
-              <span className="mt-1 inline-block text-sm text-white/70">
-                {lightboxIndex + 1} / {filteredImages.length}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+      <GalleryLightbox images={filteredImages} index={lightboxIndex} onIndexChange={setLightboxIndex} />
     </div>
+  )
+}
+
+type TileProps = {
+  id: string
+  image: GalleryImage
+  alt: string
+  label: string
+  onOpen: () => void
+}
+
+function GalleryTile({ id, image, alt, label, onOpen }: TileProps) {
+  // The bucket does not say the size of each photo: it is known once loaded, and
+  // kept so that the page does not move when the photo is released from memory.
+  const [ratio, setRatio] = useState(4 / 3)
+
+  return (
+    <button
+      id={id}
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      className="group relative block w-full overflow-hidden rounded-xl bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+      style={{ aspectRatio: ratio }}
+    >
+      {/* The name does not depend on the photo being loaded. */}
+      <span className="sr-only">{alt}</span>
+      <ProgressiveImage
+        src={image.src}
+        alt=""
+        optimizeWidth={640}
+        onRatio={setRatio}
+        className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-left text-sm font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      >
+        {label}
+      </span>
+    </button>
   )
 }

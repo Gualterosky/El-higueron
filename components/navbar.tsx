@@ -171,7 +171,7 @@ export function Navbar({
           {showReservasCta ? (
             <Button
               asChild
-              className="hidden bg-orange text-white hover:bg-orange/90 xl:inline-flex"
+              className="hidden bg-orange text-white hover:bg-orange-dark xl:inline-flex"
             >
               <Link href="/reservas">{t("cta")}</Link>
             </Button>
@@ -248,7 +248,7 @@ export function Navbar({
                 </Button>
               )}
               {showReservasCta ? (
-                <Button asChild className="w-full bg-orange text-white hover:bg-orange/90">
+                <Button asChild className="w-full bg-orange text-white hover:bg-orange-dark">
                   <Link href="/reservas" onClick={() => setIsOpen(false)}>
                     {t("cta")}
                   </Link>

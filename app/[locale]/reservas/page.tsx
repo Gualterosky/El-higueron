@@ -4,6 +4,7 @@ import { CalendarCheck } from "lucide-react"
 import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { ReservationForm } from "@/components/reservation-form"
+import { MountainSilhouette } from "@/components/mountain-silhouette"
 
 // Tent price/availability come from the DB and change from the admin panel.
 export const dynamic = "force-dynamic"
@@ -37,7 +38,7 @@ export default async function ReservasPage({ params }: Props) {
       <section className="relative flex min-h-[40vh] items-center justify-center overflow-hidden bg-forest">
         <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange/20">
-            <CalendarCheck className="h-8 w-8 text-orange" />
+            <CalendarCheck className="h-8 w-8 text-orange-light" />
           </div>
           <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl">
             {t("hero.title")}
@@ -64,6 +65,10 @@ export default async function ReservasPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      <div className="bg-beige">
+        <MountainSilhouette variant="footer" />
+      </div>
     </div>
   )
 }

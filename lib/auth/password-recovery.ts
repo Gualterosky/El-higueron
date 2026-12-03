@@ -1,8 +1,11 @@
 import { randomInt } from "node:crypto"
-import { eq } from "drizzle-orm"
+import { and, eq, isNull, ne, or } from "drizzle-orm"
 import type { Auth } from "@/lib/auth/create-auth"
 import type { db as appDb } from "@/lib/db"
-import { session, user } from "@/lib/db/schema"
+import { contact, session, user } from "@/lib/db/schema"
+import { consumeEmailCode } from "@/lib/auth/email-codes"
+import { isPhoneAccountEmail } from "@/lib/auth/phone-account"
+import { claimVerifiedEmail } from "@/lib/contacts/claim"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 
 /**
@@ -10,7 +13,7 @@ import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-po
  * user-actions.ts and actions.ts do it. Not a Server Action on purpose.
  */
 
-type Deps = { auth: Auth; db: Pick<typeof appDb, "select" | "update" | "delete"> }
+type Deps = { auth: Auth; db: Pick<typeof appDb, "select" | "insert" | "update" | "delete"> }
 
 // Without 0/O, 1/l/I: an administrator reads this out or copies it by hand.
 const ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -19,6 +22,40 @@ const ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 export function generateTemporaryPassword(): string {
   const group = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("")
   return Array.from({ length: 4 }, group).join("-")
+}
+
+/** Saves a password without asking for the old one. Check who asks before calling it. */
+export async function setPassword(
+  { auth }: Pick<Deps, "auth">,
+  userId: string,
+  newPassword: string,
+): Promise<void> {
+  const { internalAdapter, password } = await auth.$context
+  const hashed = await password.hash(newPassword)
+  const accounts = await internalAdapter.findAccounts(userId)
+  if (accounts.some((item) => item.providerId === "credential")) {
+    await internalAdapter.updatePassword(userId, hashed)
+  } else {
+    await internalAdapter.createAccount({
+      userId,
+      providerId: "credential",
+      accountId: userId,
+      password: hashed,
+    })
+  }
+}
+
+/** For an account that goes to the real owner of its email: what came from another
+ *  email or phone does not go with it. */
+export async function dropOtherContacts(
+  { db }: Pick<Deps, "db">,
+  userId: string,
+  email: string,
+): Promise<void> {
+  await db
+    .update(contact)
+    .set({ userId: null, updatedAt: new Date() })
+    .where(and(eq(contact.userId, userId), or(isNull(contact.email), ne(contact.email, email))))
 }
 
 export type ResetPasswordResult =
@@ -41,20 +78,7 @@ export async function resetPasswordToTemporary(
   await db.update(user).set({ mustChangePassword: true, updatedAt: new Date() }).where(eq(user.id, userId))
 
   const temporaryPassword = generateTemporaryPassword()
-  const { internalAdapter, password } = await auth.$context
-  const hashed = await password.hash(temporaryPassword)
-  const accounts = await internalAdapter.findAccounts(userId)
-  if (accounts.some((item) => item.providerId === "credential")) {
-    await internalAdapter.updatePassword(userId, hashed)
-  } else {
-    await internalAdapter.createAccount({
-      userId,
-      providerId: "credential",
-      accountId: userId,
-      password: hashed,
-    })
-  }
-
+  await setPassword({ auth }, userId, temporaryPassword)
   await db.delete(session).where(eq(session.userId, userId))
   return { ok: true, temporaryPassword }
 }
@@ -105,4 +129,69 @@ export async function completePasswordChange(
     .set({ mustChangePassword: false, updatedAt: new Date() })
     .where(eq(user.id, input.userId))
   return null
+}
+
+// ── "I forgot my password" ───────────────────────────────────────────────────
+
+/**
+ * The account that can recover its password with a code sent to that email.
+ * Not for blocked accounts, nor for accounts opened with a phone: their email is
+ * technical, or somebody typed it without proving it.
+ */
+export async function findRecoverableAccount(
+  { db }: Pick<Deps, "db">,
+  email: string,
+): Promise<{ id: string; name: string; emailVerified: boolean } | null> {
+  if (isPhoneAccountEmail(email)) return null
+  const [found] = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      banned: user.banned,
+      emailVerified: user.emailVerified,
+      phone: user.phoneNumber,
+    })
+    .from(user)
+    .where(eq(user.email, email))
+    .limit(1)
+  if (!found || found.banned || (!found.emailVerified && found.phone)) return null
+  return { id: found.id, name: found.name, emailVerified: found.emailVerified }
+}
+
+export type RecoverPasswordResult =
+  | { ok: true; userId: string }
+  /** One answer for "wrong", "expired" and "no account": it must not tell them apart. */
+  | { ok: false; error: "invalid_code" }
+
+export async function recoverPassword(
+  deps: Deps,
+  input: { email: string; code: string; newPassword: string },
+): Promise<RecoverPasswordResult> {
+  const { db } = deps
+  const { email, code, newPassword } = input
+  const account = await findRecoverableAccount(deps, email)
+  if (!account) return { ok: false, error: "invalid_code" }
+
+  const consumed = await consumeEmailCode(deps, {
+    purpose: "recuperar",
+    email,
+    userId: account.id,
+    code,
+  })
+  if (!consumed.ok) return { ok: false, error: "invalid_code" }
+
+  // The email in the condition: it may have changed while the code was on its way.
+  const proved = await db
+    .update(user)
+    .set({ emailVerified: true, updatedAt: new Date() })
+    .where(and(eq(user.id, account.id), eq(user.email, email)))
+    .returning({ id: user.id })
+  if (proved.length === 0) return { ok: false, error: "invalid_code" }
+
+  if (!account.emailVerified) await dropOtherContacts(deps, account.id, email)
+  await setPassword(deps, account.id, newPassword)
+  await db.delete(session).where(eq(session.userId, account.id))
+  await db.update(user).set({ mustChangePassword: false }).where(eq(user.id, account.id))
+  await claimVerifiedEmail(deps, { userId: account.id, email, name: account.name })
+  return { ok: true, userId: account.id }
 }

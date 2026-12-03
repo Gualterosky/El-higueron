@@ -23,6 +23,11 @@ export const auth = createAuth({
     ...(process.env.VERCEL ? [] : ["http://localhost:3000"]),
   ],
   consumeRateLimit,
+  onAccountReopened: async (userId, locale) => {
+    // Loaded here: scripts also use this file and cannot load "server-only".
+    const { getNoticeEmail, sendSecurityNotice } = await import("@/lib/auth/security-notice")
+    sendSecurityNotice(await getNoticeEmail(userId), "account_reopened", locale)
+  },
 })
 
 export type Session = typeof auth.$Infer.Session

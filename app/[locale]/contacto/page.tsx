@@ -1,10 +1,9 @@
-import Image from "next/image"
 import { MessageCircle, Mail, MapPin, Instagram, Facebook, ShieldCheck } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { LEGAL_INFO } from "@/lib/legal-info"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
 
 const whatsappNumber = "573172973537"
 
@@ -38,7 +37,7 @@ export default async function ContactoPage({ params }: Props) {
       {/* Contact Cards */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t("findUs.title")}
             </h2>
@@ -195,13 +194,7 @@ export default async function ContactoPage({ params }: Props) {
 
       {/* Image Section */}
       <section className="relative h-[40vh] overflow-hidden">
-        <Image
-          src={`${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250126_165116990_HDR.jpg`}
-          alt={t("banner.imageAlt")}
-          fill
-          sizes="100vw"
-          className="object-cover"
-        />
+        <SitePhoto name="mountainSunny" sizes="100vw" />
         <div className="absolute inset-0 bg-gradient-to-t from-forest/60 to-transparent" />
         <div className="absolute bottom-8 left-0 right-0 text-center">
           <p className="text-lg font-medium text-white">

@@ -1,66 +1,25 @@
 import "server-only"
-import { eq, inArray, or } from "drizzle-orm"
+import { and, eq, isNull, or } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { contact } from "@/lib/db/schema"
-import { normalizeEmail, normalizePhone } from "./normalize"
-
-type LinkContactsInput = {
-  userId: string
-  email?: string
-  phone?: string
-  /**
-   * When true, only verified contacts are eligible for automatic linking.
-   * Verification requires a mail/SMS provider (currently pending).
-   */
-  requireVerified?: boolean
-}
+import { normalizePhone } from "./normalize"
 
 /**
- * Link a freshly-created user to any existing contacts that match the
- * identifiers provided during registration. Returns the matched contact ids
- * or null when none were found.
+ * Links a new account to the contact with its phone.
+ *
+ * The phone is NOT verified: there is no SMS/WhatsApp provider yet and the owner
+ * decided to leave it like this (system_architecture.md 24.13). Emails do not come
+ * through here: see claim.ts.
  */
-export async function linkContactsToUser(
-  input: LinkContactsInput,
-): Promise<string[] | null> {
-  const { userId } = input
-  const email = input.email ? normalizeEmail(input.email) : null
-  const phone = input.phone ? normalizePhone(input.phone) : null
-
-  if (!email && !phone) return null
-
-  const conditions = []
-  if (email) conditions.push(eq(contact.email, email))
-  if (phone) conditions.push(eq(contact.phone, phone))
-
+export async function linkPhoneContactToUser(userId: string, rawPhone: string): Promise<void> {
+  const phone = normalizePhone(rawPhone)
+  if (!phone) return
   try {
-    const matches = await db
-      .select()
-      .from(contact)
-      .where(or(...conditions))
-
-    if (!matches.length) return null
-
-    const eligible = matches.filter((c) => {
-      if (c.userId && c.userId !== userId) return false
-      if (input.requireVerified) {
-        if (c.email && c.email === email && !c.emailVerified) return false
-        if (c.phone && c.phone === phone && !c.phoneVerified) return false
-      }
-      return true
-    })
-
-    if (!eligible.length) return null
-
-    const ids = eligible.map((c) => c.id)
     await db
       .update(contact)
       .set({ userId, updatedAt: new Date() })
-      .where(inArray(contact.id, ids))
-
-    return ids
+      .where(and(eq(contact.phone, phone), or(isNull(contact.userId), eq(contact.userId, userId))))
   } catch (error) {
-    console.error("[contacts] linkContactsToUser failed:", error)
-    return null
+    console.error("[contacts] linkPhoneContactToUser failed:", error)
   }
 }

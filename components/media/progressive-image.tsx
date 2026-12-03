@@ -31,6 +31,8 @@ type Props = {
    */
   mode?: "fill" | "natural"
   naturalPlaceholderClassName?: string
+  /** Called with width / height once the photo is loaded. */
+  onRatio?: (ratio: number) => void
 }
 
 /**
@@ -50,6 +52,7 @@ export function ProgressiveImage({
   quality = 75,
   mode = "fill",
   naturalPlaceholderClassName,
+  onRatio,
 }: Props) {
   const { ref, inView } = useInViewport<HTMLDivElement>()
   const [progress, setProgress] = useState(0)
@@ -148,7 +151,14 @@ export function ProgressiveImage({
     <div ref={ref} className={cn("absolute inset-0 overflow-hidden", containerClassName)}>
       {finalSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={finalSrc} alt={alt} className={cn("h-full w-full", className)} />
+        <img
+          src={finalSrc}
+          alt={alt}
+          className={cn("h-full w-full", className)}
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            if (naturalWidth > 0 && naturalHeight > 0) onRatio?.(naturalWidth / naturalHeight)
+          }}
+        />
       ) : inView ? (
         <div className="flex h-full w-full items-center justify-center bg-stone-100">
           <ProgressRing percentage={progress} />
@@ -166,7 +176,7 @@ function ProgressRing({ percentage }: { percentage: number }) {
   const offset = circumference - (percentage / 100) * circumference
 
   return (
-    <div className="relative flex h-14 w-14 items-center justify-center">
+    <div aria-hidden="true" className="relative flex h-14 w-14 items-center justify-center">
       <svg className="h-14 w-14 -rotate-90" viewBox="0 0 48 48">
         <circle
           cx="24" cy="24" r={radius} fill="none" strokeWidth="4"

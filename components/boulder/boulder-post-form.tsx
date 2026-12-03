@@ -338,7 +338,7 @@ export function BoulderPostForm({ defaultProblemIds = [] }: Props) {
 
       <Button
         type="submit"
-        className="w-full bg-orange text-white hover:bg-orange/90"
+        className="w-full bg-orange text-white hover:bg-orange-dark"
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? t("form.submitting") : t("form.submit")}

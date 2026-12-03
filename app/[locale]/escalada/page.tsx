@@ -1,7 +1,6 @@
 import { unstable_rethrow } from "next/navigation"
 import {setRequestLocale} from 'next-intl/server'
 import {getTranslations} from 'next-intl/server'
-import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { Mountain, Shield, AlertTriangle, CircleDot, Package, DollarSign, Users, CheckCircle, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -9,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProfessionalGuides } from "@/components/guias/professional-guides"
 import { getAllGuides } from "@/lib/guias/queries"
 import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 
 // Entry rates are edited from the admin panel and must not be baked into HTML.
 export const dynamic = "force-dynamic"
@@ -37,7 +37,7 @@ export default async function EscaladaPage({
       description: t('modalities.muro.description'),
       icon: Mountain,
       href: "/muro" as const,
-      image: `${R2_BASE_URL}/Muro%20bendito%20sea/Img07.jpg`,
+      photo: "climberYellow" as const,
       routes: t('modalities.muro.routes'),
       height: t('modalities.muro.height'),
       section: "muro" as const,
@@ -47,7 +47,7 @@ export default async function EscaladaPage({
       description: t('modalities.boulder.description'),
       icon: CircleDot,
       href: "/boulder" as const,
-      image: `${R2_BASE_URL}/Boulders/IMG_20250920_100731134_MFNR.jpg`,
+      photo: "boulderFestival" as const,
       routes: t('modalities.boulder.routes'),
       height: t('modalities.boulder.height'),
       section: "boulder" as const,
@@ -71,14 +71,7 @@ export default async function EscaladaPage({
       {/* Hero Section */}
       <section className="relative flex min-h-[60vh] items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img01.jpg`}
-            alt={t('hero.imageAlt')}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
+          <SitePhoto name="wallTwoClimbers" sizes="100vw" className="object-cover object-[center_62%]" priority />
           <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
         </div>
 
@@ -95,7 +88,7 @@ export default async function EscaladaPage({
       {/* Climbing Modalities */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <Mountain className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -112,12 +105,10 @@ export default async function EscaladaPage({
 
           <div className="grid gap-8 lg:grid-cols-2">
             {climbingModalities.map((modality) => (
-              <Card key={modality.title} className="group overflow-hidden border-border transition-all hover:border-forest hover:shadow-lg">
+              <Card key={modality.title} className="group overflow-hidden border-border pt-0 transition-all hover:border-forest hover:shadow-lg">
                 <div className="relative aspect-video overflow-hidden">
-                  <Image
-                    src={modality.image}
-                    alt={modality.title}
-                    fill
+                  <SitePhoto
+                    name={modality.photo}
                     sizes="(min-width: 1024px) 50vw, 100vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
@@ -193,7 +184,7 @@ export default async function EscaladaPage({
 
               <div className="rounded-xl border border-orange/30 bg-orange/10 p-6">
                 <div className="mb-3 flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-orange" />
+                  <AlertTriangle className="h-5 w-5 text-orange-dark" />
                   <span className="font-semibold text-foreground">{t('pricing.important')}</span>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -207,8 +198,8 @@ export default async function EscaladaPage({
               <Card className="border-forest bg-forest text-white">
                 <CardHeader>
                   <div className="mb-2 flex items-center gap-2">
-                    <Users className="h-5 w-5 text-orange" />
-                    <span className="text-sm font-medium uppercase tracking-wider text-orange">
+                    <Users className="h-5 w-5 text-orange-light" />
+                    <span className="text-sm font-medium uppercase tracking-wider text-orange-light">
                       {t('beginners.eyebrow')}
                     </span>
                   </div>
@@ -223,12 +214,12 @@ export default async function EscaladaPage({
                   <ul className="space-y-2 text-white/90">
                     {beginnersItems.map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 shrink-0 text-orange" />
+                        <CheckCircle className="h-4 w-4 shrink-0 text-orange-light" />
                         {item}
                       </li>
                     ))}
                   </ul>
-                  <Button asChild size="lg" className="h-auto min-h-10 w-full whitespace-normal bg-orange text-white hover:bg-orange/90">
+                  <Button asChild size="lg" className="h-auto min-h-10 w-full whitespace-normal bg-orange text-white hover:bg-orange-dark">
                     <a href="#guias-profesionales">{t('guides.cta')}</a>
                   </Button>
                 </CardContent>
@@ -270,8 +261,8 @@ export default async function EscaladaPage({
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
               <div className="mb-4 flex items-center gap-2">
-                <Shield className="h-5 w-5 text-orange" />
-                <span className="text-sm font-medium uppercase tracking-wider text-orange">
+                <Shield className="h-5 w-5 text-orange-light" />
+                <span className="text-sm font-medium uppercase tracking-wider text-orange-light">
                   {t('safety.eyebrow')}
                 </span>
               </div>
@@ -285,49 +276,32 @@ export default async function EscaladaPage({
               <ul className="space-y-3">
                 {safetyTips.map((tip, index) => (
                   <li key={index} className="flex items-start gap-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-light" />
                     <span className="text-white/90">{tip}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img08.jpg`}
-                alt={t('safety.imageAlt')}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="helmetsGroup" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 lg:py-28">
-        <div className="container mx-auto px-4 text-center lg:px-8">
-          <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-            {t('cta.title')}
-          </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
-            {t('cta.subtitle')}
-          </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            {!hidden.muro ? (
-              <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-                <Link href="/muro">{t('cta.primary')}</Link>
-              </Button>
-            ) : null}
-            {!hidden.visita ? (
-              <Button asChild size="lg" variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
-                <Link href="/visita">{t('cta.secondary')}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      </section>
+      <PageClosing photo="wallMountain" title={t('cta.title')} subtitle={t('cta.subtitle')}>
+        {!hidden.muro ? (
+          <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+            <Link href="/muro">{t('cta.primary')}</Link>
+          </Button>
+        ) : null}
+        {!hidden.visita ? (
+          <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+            <Link href="/visita">{t('cta.secondary')}</Link>
+          </Button>
+        ) : null}
+      </PageClosing>
     </div>
   )
 }

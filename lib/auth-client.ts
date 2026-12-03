@@ -9,4 +9,4 @@ export const authClient = createAuthClient({
   plugins: [inferAdditionalFields<typeof auth>(), phoneNumberClient()],
 })
 
-export const { signIn, signUp, signOut, useSession, changePassword } = authClient
+export const { signIn, signUp, signOut, useSession } = authClient

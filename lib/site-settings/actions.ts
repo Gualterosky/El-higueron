@@ -9,10 +9,12 @@ import {
   setMaintenanceMode,
   setSitePrices,
   setCampingCapacity,
+  setPendingReservationHours,
   type ContentSection,
 } from "@/lib/site-settings"
 import { isSeason, type Season, type SitePrices } from "@/lib/site-settings/types"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
+import { PENDING_HOURS_OPTIONS } from "@/lib/reservas/types"
 
 const sitePricesSchema = z.object({
   climbing: z.number().int().min(0).max(1_000_000),
@@ -79,6 +81,26 @@ export async function setCampingCapacityAction(capacity: number | null): Promise
     if (hasDatabaseError(error, "camping_legacy_unallocated")) return { ok: false, error: "reconcile_required" }
     if (hasDatabaseError(error, "camping_capacity_below_booked")) return { ok: false, error: "below_booked" }
     console.error("[reservas] setCampingCapacityAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export type SetPendingHoursResult =
+  | { ok: true }
+  | { ok: false; error: "unauthorized" | "failed" }
+
+export async function setPendingReservationHoursAction(
+  hours: number | null,
+): Promise<SetPendingHoursResult> {
+  if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }
+  if (hours !== null && !(PENDING_HOURS_OPTIONS as readonly number[]).includes(hours)) {
+    return { ok: false, error: "failed" }
+  }
+  try {
+    await setPendingReservationHours(hours)
+    return { ok: true }
+  } catch (error) {
+    console.error("[reservas] setPendingReservationHoursAction failed:", error)
     return { ok: false, error: "failed" }
   }
 }

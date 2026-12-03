@@ -1,6 +1,7 @@
 import "server-only"
-import { eq, inArray, desc } from "drizzle-orm"
+import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm"
 import { isPhoneAccountEmail } from "@/lib/auth/phone-account"
+import { bogotaToday } from "@/lib/date"
 import { db } from "@/lib/db"
 import {
   climbPost,
@@ -12,8 +13,13 @@ import {
   user,
 } from "@/lib/db/schema"
 
+/** An email contact only counts when its owner proved it with a code. Phones are
+ *  not verified yet (system_architecture.md 24.13). */
 async function getUserContactIds(userId: string): Promise<string[]> {
-  const rows = await db.select({ id: contact.id }).from(contact).where(eq(contact.userId, userId))
+  const rows = await db
+    .select({ id: contact.id })
+    .from(contact)
+    .where(and(eq(contact.userId, userId), or(isNull(contact.email), eq(contact.emailVerified, true))))
   return rows.map((r) => r.id)
 }
 
@@ -48,6 +54,8 @@ export type MyReservation = {
   numberOfPeople: number
   status: string
   createdAt: Date
+  /** Same rule as `cancel_camping_by_visitor`, which is the one that decides. */
+  canCancel: boolean
 }
 
 export async function getMyReservations(userId: string): Promise<MyReservation[]> {
@@ -57,6 +65,7 @@ export async function getMyReservations(userId: string): Promise<MyReservation[]
   const rows = await db
     .select({
       id: reservation.id,
+      viaEmail: isNotNull(contact.email),
       type: reservation.type,
       arrivalDate: reservation.arrivalDate,
       numberOfPeople: reservation.numberOfPeople,
@@ -64,10 +73,19 @@ export async function getMyReservations(userId: string): Promise<MyReservation[]
       createdAt: reservation.createdAt,
     })
     .from(reservation)
+    .innerJoin(contact, eq(reservation.contactId, contact.id))
     .where(inArray(reservation.contactId, contactIds))
     .orderBy(desc(reservation.createdAt))
 
-  return rows
+  const today = bogotaToday()
+  return rows.map(({ viaEmail, ...row }) => ({
+    ...row,
+    canCancel:
+      Boolean(viaEmail) &&
+      row.type === "camping" &&
+      (row.status === "pending" || row.status === "confirmed") &&
+      row.arrivalDate > today,
+  }))
 }
 
 export type MyPublication =

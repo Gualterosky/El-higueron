@@ -5,11 +5,13 @@ import { useLocale, useTranslations } from "next-intl"
 import { Loader2, UserPlus } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { EmailCodeStep } from "@/components/auth/email-code-step"
+import { useEmailCodeErrors } from "@/components/auth/use-email-code-errors"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { signIn } from "@/lib/auth-client"
 import { runAction } from "@/lib/client/run-action"
-import { registerWithEmailOrPhone } from "@/lib/auth/actions"
+import { confirmRegistration, registerWithEmailOrPhone, type RegisterInput } from "@/lib/auth/actions"
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import { homePathForRole, isRole } from "@/lib/auth/roles"
 import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
@@ -18,10 +20,12 @@ import { PrivacyConsentField } from "@/components/privacy-consent-field"
 export function RegisterForm() {
   const t = useTranslations("Register")
   const tConsent = useTranslations("PrivacyConsent")
-  const tRateLimit = useTranslations("RateLimit")
-  const tPage = useTranslations("ErrorPage")
+  const codeError = useEmailCodeErrors()
   const locale = useLocale()
   const [error, setError] = useState<string | null>(null)
+  /** What was typed, only in memory: it also comes back when the email must be fixed. */
+  const [draft, setDraft] = useState<RegisterInput | null>(null)
+  const [codeSent, setCodeSent] = useState(false)
   const [privacyConsent, setPrivacyConsent] = useState(false)
   const [consentError, setConsentError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -55,54 +59,83 @@ export function RegisterForm() {
       return
     }
 
+    const input: RegisterInput = { name, identifier, password, privacyConsent, locale }
+    setDraft(input)
+
     startTransition(async () => {
-      const registerResult = await runAction(() =>
-        registerWithEmailOrPhone({ name, identifier, password, privacyConsent }),
-      )
-
-      if (!registerResult.ok) {
-        if (registerResult.error === "connection") {
-          setError(tPage("connection"))
-          return
-        }
-        if (registerResult.error === "rate_limited") {
-          setError(tRateLimit("form"))
-          return
-        }
-        setError(t(registerResult.error === "taken" ? "errors.taken" : "errors.failed"))
+      const result = await runAction(() => registerWithEmailOrPhone(input))
+      if (result.ok && result.method === "phone") {
+        await signInAndGo("phone", result.identifier, password)
         return
       }
-
-      // The account already exists here: if signing in fails, go to the login page
-      // instead of saying that the registration failed.
-      let signInResult
-      try {
-        signInResult =
-          registerResult.method === "email"
-            ? await signIn.email({ email: registerResult.identifier, password })
-            : await signIn.phoneNumber({ phoneNumber: registerResult.identifier, password })
-      } catch {
-        signInResult = null
-      }
-
-      if (!signInResult || signInResult.error || !signInResult.data?.user) {
-        navigateAfterAuth("/login")
+      // "wait": the code sent a moment ago still works.
+      if (result.ok || result.error === "wait") {
+        setCodeSent(true)
         return
       }
-
-      const user = signInResult.data.user as {
-        role?: string
-        mustChangePassword?: boolean
-      }
-
-      if (user.mustChangePassword) {
-        navigateAfterAuth("/cambiar-contrasena")
-        return
-      }
-
-      const role = isRole(user.role) ? user.role : "visitante"
-      navigateAfterAuth(homePathForRole(role))
+      setError(explain(result.error))
     })
+  }
+
+  function explain(error: Parameters<typeof codeError>[0] | "taken" | "failed"): string {
+    return error === "taken" || error === "failed" || error === "validation"
+      ? t(error === "taken" ? "errors.taken" : "errors.failed")
+      : codeError(error)
+  }
+
+  async function signInAndGo(method: "email" | "phone", identifier: string, password: string) {
+    // The account already exists here: if signing in fails, go to the login page
+    // instead of saying that the registration failed.
+    let signInResult
+    try {
+      signInResult =
+        method === "email"
+          ? await signIn.email({ email: identifier, password })
+          : await signIn.phoneNumber({ phoneNumber: identifier, password })
+    } catch {
+      signInResult = null
+    }
+
+    if (!signInResult || signInResult.error || !signInResult.data?.user) {
+      navigateAfterAuth("/login")
+      return
+    }
+
+    const user = signInResult.data.user as {
+      role?: string
+      mustChangePassword?: boolean
+    }
+
+    if (user.mustChangePassword) {
+      navigateAfterAuth("/cambiar-contrasena")
+      return
+    }
+
+    const role = isRole(user.role) ? user.role : "visitante"
+    navigateAfterAuth(homePathForRole(role))
+  }
+
+  if (draft && codeSent) {
+    const email = draft.identifier.trim().toLowerCase()
+    return (
+      <EmailCodeStep
+        email={email}
+        onConfirm={async (code) => {
+          const result = await runAction(() => confirmRegistration({ ...draft, code }))
+          if (!result.ok) {
+            return explain(result.error === "invalid_login" ? "failed" : result.error)
+          }
+          await signInAndGo("email", email, draft.password)
+          return null
+        }}
+        onResend={async () => {
+          const result = await runAction(() => registerWithEmailOrPhone(draft))
+          return result.ok ? null : explain(result.error)
+        }}
+        onBack={() => setCodeSent(false)}
+        backLabel={t("fixEmail")}
+      />
+    )
   }
 
   return (
@@ -114,6 +147,7 @@ export function RegisterForm() {
           name="name"
           type="text"
           autoComplete="name"
+          defaultValue={draft?.name}
           required
           className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
         />
@@ -127,6 +161,7 @@ export function RegisterForm() {
           type="text"
           placeholder={t("identifierPlaceholder")}
           autoComplete="username"
+          defaultValue={draft?.identifier}
           required
           className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
         />

@@ -22,6 +22,8 @@ import {
 import { EquipmentComments } from "@/components/equipos/equipment-comments"
 import { EquipmentPostForm } from "@/components/equipos/equipment-post-form"
 import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -83,14 +85,7 @@ export default async function EquiposPage({ params }: Props) {
       {/* Hero Section */}
       <section className="relative flex min-h-[50vh] items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img09.jpg`}
-            alt={t("hero.imageAlt")}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
+          <SitePhoto name="wallGroup" sizes="100vw" priority />
           <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
         </div>
         
@@ -127,7 +122,7 @@ export default async function EquiposPage({ params }: Props) {
       {/* Equipment List */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t("list.title")}
             </h2>
@@ -207,7 +202,7 @@ export default async function EquiposPage({ params }: Props) {
       {/* Comments */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <MessageCircle className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -272,28 +267,16 @@ export default async function EquiposPage({ params }: Props) {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="bg-forest py-20 lg:py-28">
-        <div className="container mx-auto px-4 text-center lg:px-8">
-          <MessageCircle className="mx-auto mb-6 h-12 w-12 text-orange" />
-          <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">
-            {t("cta.title")}
-          </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-white/90">
-            {t("cta.subtitle")}
-          </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-              <Link href="/contacto">{t("cta.primary")}</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-forest">
-              <a href="https://wa.me/573172973537" target="_blank" rel="noopener noreferrer">
-                {t("cta.whatsapp")}
-              </a>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <PageClosing photo="wallSun" title={t("cta.title")} subtitle={t("cta.subtitle")}>
+        <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+          <Link href="/contacto">{t("cta.primary")}</Link>
+        </Button>
+        <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+          <a href="https://wa.me/573172973537" target="_blank" rel="noopener noreferrer">
+            {t("cta.whatsapp")}
+          </a>
+        </Button>
+      </PageClosing>
     </div>
   )
 }

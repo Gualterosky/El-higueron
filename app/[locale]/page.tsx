@@ -1,14 +1,32 @@
 import {setRequestLocale} from 'next-intl/server'
 import {getTranslations} from 'next-intl/server'
 import { Link } from "@/i18n/navigation"
-import Image from "next/image"
-import { Mountain, Tent, CircleDot, Trees, Flame, MapPin, Star, Footprints, Sparkles } from "lucide-react"
+import { ArrowRight, MapPin, Sparkles, Trees } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { getHiddenSections } from "@/lib/site-settings"
 import { PublicReviewsSection } from "@/components/reviews/public-reviews-section"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
+import { MountainSilhouette } from "@/components/mountain-silhouette"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
+import type { PhotoName } from "@/lib/media/photos"
 import { LEGAL_INFO } from "@/lib/legal-info"
+import { cn } from "@/lib/utils"
+
+type Experience = {
+  key: "escalada" | "boulder" | "camping" | "senderismo" | "talleres"
+  /** null: there is no photo of it yet. */
+  photo: PhotoName | null
+  tag?: string
+  href?: "/escalada" | "/boulder" | "/camping"
+}
+
+/** Size of each tile so that the mosaic never leaves a hole (sections can be hidden). */
+function tileSpan(index: number, total: number) {
+  if (index === 0) return "lg:col-span-2 lg:row-span-2"
+  if (total === 2) return "lg:col-span-2 lg:row-span-2"
+  if (total === 3 || (total === 4 && index === 3)) return "lg:col-span-2"
+  return ""
+}
 
 export default async function HomePage({
   params,
@@ -21,74 +39,22 @@ export default async function HomePage({
   const tLegal = await getTranslations('Legal')
   const hidden = await getHiddenSections()
 
-  const experiences = [
-    {
-      icon: Mountain,
-      title: t('experiences.escalada.title'),
-      description: t('experiences.escalada.description'),
-      section: "escalada" as const,
-    },
-    {
-      icon: CircleDot,
-      title: t('experiences.boulder.title'),
-      description: t('experiences.boulder.description'),
-      section: "boulder" as const,
-    },
-    {
-      icon: Tent,
-      title: t('experiences.camping.title'),
-      description: t('experiences.camping.description'),
-      section: "camping" as const,
-    },
-    {
-      icon: Footprints,
-      title: t('experiences.senderismo.title'),
-      description: t('experiences.senderismo.description'),
-    },
-    {
-      icon: Sparkles,
-      title: t('experiences.talleres.title'),
-      description: t('experiences.talleres.description'),
-    },
-  ].filter((exp) => !("section" in exp && exp.section && hidden[exp.section]))
-
-  const features = [
-    {
-      icon: Mountain,
-      label: t('features.routes.label'),
-      description: t('features.routes.description'),
-      section: "escalada" as const,
-    },
-    {
-      icon: CircleDot,
-      label: t('features.boulder.label'),
-      description: t('features.boulder.description'),
-      section: "boulder" as const,
-    },
-    {
-      icon: Tent,
-      label: t('features.camping.label'),
-      description: t('features.camping.description'),
-      section: "camping" as const,
-    },
-    {
-      icon: Flame,
-      label: t('features.activities.label'),
-      description: t('features.activities.description'),
-    },
-  ].filter((feature) => !("section" in feature && feature.section && hidden[feature.section]))
-
-  const galleryAlts = t.raw('gallery.alts') as string[]
-  const galleryImages = [
-    { src: `${R2_BASE_URL}/Muro%20bendito%20sea/Img06.jpg`, alt: galleryAlts[0] },
-    { src: `${R2_BASE_URL}/Camping/IMG_20250225_134602260_HDR.jpg`, alt: galleryAlts[1] },
-    { src: `${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250225_135937239_HDR.jpg`, alt: galleryAlts[2] },
-    { src: `${R2_BASE_URL}/Boulders/IMG_20250920_100731134_MFNR.jpg`, alt: galleryAlts[3] },
+  const allExperiences: Experience[] = [
+    { key: "escalada", photo: "climberYellow", tag: t('experiences.escalada.tag'), href: "/escalada" },
+    { key: "boulder", photo: "boulderFestival", tag: t('experiences.boulder.tag'), href: "/boulder" },
+    { key: "camping", photo: "tentWhite", tag: t('experiences.camping.tag'), href: "/camping" },
+    { key: "senderismo", photo: "stoneSteps", tag: t('experiences.senderismo.tag') },
+    { key: "talleres", photo: null },
   ]
+  const experiences = allExperiences.filter(
+    ({ key }) => !((key === "escalada" || key === "boulder" || key === "camping") && hidden[key]),
+  )
 
-  const showEscalada = !hidden.escalada
-  const showCamping = !hidden.camping
-  const showAdventures = showEscalada || showCamping
+  const adventures = ([
+    { key: "escalada", href: "/escalada", photo: "wallTwoClimbers" },
+    { key: "camping", href: "/camping", photo: "tentMist" },
+  ] as const).filter(({ key }) => !hidden[key])
+
   const showEquipos = !hidden.equipos
   const showGaleria = !hidden.galeria
   const showVisita = !hidden.visita
@@ -97,30 +63,27 @@ export default async function HomePage({
   return (
     <>
       {/* Hero Section */}
-      <section className="relative flex min-h-[90vh] items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250126_162909418_HDR.jpg`}
-            alt={t('hero.imageAlt')}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-forest/60 via-forest/40 to-forest/70" />
-        </div>
+      <section className="relative flex min-h-[88svh] items-end overflow-clip bg-forest">
+        <SitePhoto
+          name="mountainMist"
+          sizes="100vw"
+          className="object-cover object-[35%_center]"
+          priority
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/25 from-10% via-black/60 via-40% to-black/10" />
+        <MountainSilhouette variant="hero" className="text-beige" />
 
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
-          <h1 className="animate-fade-in-up mb-6 text-balance text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
+        <div className="container relative z-10 mx-auto px-4 pb-[calc(var(--silhouette-height)+1.5rem)] pt-32 lg:px-8">
+          <h1 className="animate-fade-in-up mb-5 max-w-4xl text-balance text-4xl text-white md:text-5xl lg:text-6xl">
             {t('hero.title')}
           </h1>
-          <p className="animate-fade-in-up animation-delay-100 mx-auto mb-8 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
+          <p className="font-subtitle animate-fade-in-up animation-delay-100 mb-8 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
             {t('hero.subtitle')}
           </p>
           {showVisita || showReservas ? (
-            <div className="animate-fade-in-up animation-delay-200 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="animate-fade-in-up animation-delay-200 flex flex-col gap-3 sm:flex-row">
               {showReservas ? (
-                <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
+                <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
                   <Link href="/reservas">{t('hero.reserve')}</Link>
                 </Button>
               ) : null}
@@ -128,7 +91,7 @@ export default async function HomePage({
                 <Button
                   asChild
                   size="lg"
-                  className={showReservas ? "border-white bg-transparent text-white hover:bg-white hover:text-forest" : "bg-orange text-white hover:bg-orange/90"}
+                  className={showReservas ? CLOSING_OUTLINE_BUTTON : "bg-orange text-white hover:bg-orange-dark"}
                   variant={showReservas ? "outline" : "default"}
                 >
                   <Link href="/visita">{t('hero.cta')}</Link>
@@ -140,53 +103,85 @@ export default async function HomePage({
             {tLegal('hero', { rnt: LEGAL_INFO.rnt })}
           </p>
         </div>
+      </section>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 animate-bounce">
-          <div className="h-10 w-6 rounded-full border-2 border-white/50 p-1">
-            <div className="h-2 w-full rounded-full bg-white/70" />
+      {/* Experiences: swipe on phones, mosaic on computers */}
+      <section className="bg-beige py-20 lg:py-28">
+        <div className="container mx-auto px-4 lg:px-8">
+          <div className="reveal mb-12 text-center">
+            <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
+              {t('experiences.title')}
+            </h2>
+            <p className="mx-auto max-w-2xl text-muted-foreground">
+              {t('experiences.subtitle')}
+            </p>
           </div>
+
+          <ul
+            aria-label={t('experiences.title')}
+            tabIndex={experiences.some((exp) => exp.href) ? undefined : 0}
+            className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:auto-rows-[21rem] lg:grid-cols-4 lg:overflow-visible lg:p-0"
+          >
+            {experiences.map((exp, index) => {
+              const content = (
+                <>
+                  {exp.photo ? (
+                    <>
+                      <SitePhoto
+                        name={exp.photo}
+                        sizes={
+                          index === 0
+                            ? "(min-width: 1024px) 50vw, 80vw"
+                            : "(min-width: 1024px) 25vw, 80vw"
+                        }
+                        className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                    </>
+                  ) : (
+                    <Sparkles aria-hidden="true" className="absolute right-5 top-5 h-12 w-12 text-white/25" />
+                  )}
+                  {exp.href ? (
+                    <span aria-hidden="true" className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-colors group-hover:bg-white group-hover:text-forest">
+                      <ArrowRight className="h-5 w-5" />
+                    </span>
+                  ) : null}
+                  <div className="relative p-5 text-white">
+                    {exp.tag ? (
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/85">{exp.tag}</p>
+                    ) : null}
+                    <h3 className={cn("font-title mb-1.5 text-2xl", index === 0 && "lg:text-4xl")}>
+                      {t(`experiences.${exp.key}.title`)}
+                    </h3>
+                    <p className={cn("text-sm text-white/90", index === 0 && "lg:max-w-md lg:text-base")}>
+                      {t(`experiences.${exp.key}.description`)}
+                    </p>
+                  </div>
+                </>
+              )
+              const tile = "group relative flex h-full min-h-96 items-end overflow-hidden rounded-2xl bg-forest lg:min-h-0"
+              return (
+                <li
+                  key={exp.key}
+                  className={cn("w-[80%] max-w-sm shrink-0 snap-start lg:w-auto lg:max-w-none", tileSpan(index, experiences.length))}
+                >
+                  {exp.href ? (
+                    <Link href={exp.href} className={tile}>{content}</Link>
+                  ) : (
+                    <div className={tile}>{content}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         </div>
       </section>
 
-      {/* Experience Highlights */}
-      {experiences.length > 0 ? (
-        <section className="bg-beige py-20 lg:py-28">
-          <div className="container mx-auto px-4 lg:px-8">
-            <div className="mb-12 text-center">
-              <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
-                {t('experiences.title')}
-              </h2>
-              <p className="mx-auto max-w-2xl text-muted-foreground">
-                {t('experiences.subtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-8 md:grid-cols-3 lg:grid-cols-5">
-              {experiences.map((exp) => (
-                <Card
-                  key={exp.title}
-                  className="group border-none bg-white shadow-sm transition-all hover:shadow-md"
-                >
-                  <CardContent className="flex flex-col items-center p-8 text-center">
-                    <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-beige transition-colors group-hover:bg-forest">
-                      <exp.icon className="h-8 w-8 text-forest transition-colors group-hover:text-white" />
-                    </div>
-                    <h3 className="mb-3 text-xl font-semibold text-foreground">{exp.title}</h3>
-                    <p className="text-muted-foreground">{exp.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {/* Activities CTA Section */}
-      {showAdventures ? (
+      {/* Adventures: the photo under the cursor grows */}
+      {adventures.length > 0 ? (
         <section className="py-20 lg:py-28">
           <div className="container mx-auto px-4 lg:px-8">
-            <div className="mb-12 text-center">
+            <div className="reveal mb-12 text-center">
               <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
                 {t('adventures.title')}
               </h2>
@@ -195,67 +190,40 @@ export default async function HomePage({
               </p>
             </div>
 
-            <div className={`grid gap-8 ${showEscalada && showCamping ? "md:grid-cols-2" : "md:grid-cols-1 md:max-w-xl md:mx-auto"}`}>
-              {showEscalada ? (
-                <Card className="overflow-hidden border-none shadow-sm transition-all hover:shadow-md bg-white">
-                  <CardContent className="p-0">
-                    <div className="relative aspect-[4/3] overflow-hidden">
-                      <Image
-                        src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img06.jpg`}
-                        alt={t('adventures.escalada.imageAlt')}
-                        fill
-                        sizes="(min-width: 768px) 50vw, 100vw"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-8">
-                      <h3 className="font-title mb-3 text-2xl text-forest">{t('adventures.escalada.title')}</h3>
-                      <Button asChild className="w-full bg-forest text-white hover:bg-forest/90">
-                        <Link href="/escalada">{t('adventures.escalada.cta')}</Link>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : null}
-
-              {showCamping ? (
-                <Card className="overflow-hidden border-none shadow-sm transition-all hover:shadow-md bg-white">
-                  <CardContent className="p-0">
-                    <div className="relative aspect-[4/3] overflow-hidden">
-                      <Image
-                        src={`${R2_BASE_URL}/Camping/IMG_20250225_134602260_HDR.jpg`}
-                        alt={t('adventures.camping.imageAlt')}
-                        fill
-                        sizes="(min-width: 768px) 50vw, 100vw"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-8">
-                      <h3 className="font-title mb-3 text-2xl text-forest">{t('adventures.camping.title')}</h3>
-                      <Button asChild className="w-full bg-forest text-white hover:bg-forest/90">
-                        <Link href="/camping">{t('adventures.camping.cta')}</Link>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : null}
+            <div className="flex flex-col gap-4 md:h-[30rem] md:flex-row">
+              {adventures.map((adventure) => (
+                <Link
+                  key={adventure.key}
+                  href={adventure.href}
+                  className="group relative flex h-80 items-end overflow-hidden rounded-2xl bg-forest transition-[flex-grow] duration-500 ease-out md:h-auto md:min-w-0 md:flex-1 md:hover:grow-[1.6] md:focus-visible:grow-[1.6] motion-reduce:transition-none"
+                >
+                  <SitePhoto name={adventure.photo} sizes="(min-width: 768px) 62vw, 100vw" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                  <div className="relative p-6 text-white lg:p-8">
+                    <h3 className="font-title mb-3 text-3xl lg:text-4xl">{t(`adventures.${adventure.key}.title`)}</h3>
+                    <span className="inline-flex items-center gap-2 font-medium underline-offset-4 group-hover:underline">
+                      {t(`adventures.${adventure.key}.cta`)}
+                      <ArrowRight aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </section>
       ) : null}
 
       {/* About Section */}
-      <section className="py-20 lg:py-28">
+      <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250225_140002347_MFNR.jpg`}
-                alt={t('about.imageAlt')}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative pb-12 pr-10 sm:pb-16 sm:pr-20">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+                <SitePhoto name="boulderMist" sizes="(min-width: 1024px) 45vw, 90vw" />
+              </div>
+              <div className="absolute bottom-0 right-0 aspect-[3/4] w-[38%] overflow-hidden rounded-2xl border-4 border-beige sm:border-8">
+                <SitePhoto name="bromeliad" sizes="(min-width: 1024px) 20vw, 38vw" />
+              </div>
             </div>
 
             <div>
@@ -286,46 +254,17 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Key Features */}
-      {features.length > 0 ? (
-        <section className="bg-forest py-20 lg:py-28">
-          <div className="container mx-auto px-4 lg:px-8">
-            <div className="mb-12 text-center">
-              <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">
-                {t('features.title')}
-              </h2>
-              <p className="mx-auto max-w-2xl text-white/80">
-                {t('features.subtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {features.map((feature) => (
-                <div
-                  key={feature.label}
-                  className="flex flex-col items-center rounded-xl bg-white/10 p-6 text-center backdrop-blur-sm transition-colors hover:bg-white/15"
-                >
-                  <feature.icon className="mb-4 h-10 w-10 text-orange" />
-                  <h3 className="mb-1 text-lg font-semibold text-white">{feature.label}</h3>
-                  <p className="text-sm text-white/70">{feature.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
       {/* Equipment CTA */}
       {showEquipos ? (
-        <section className="bg-beige py-14 lg:py-20">
+        <section className="bg-forest py-14 lg:py-20">
           <div className="container mx-auto px-4 text-center lg:px-8">
-            <h2 className="mb-4 text-2xl font-bold text-foreground md:text-3xl">
+            <h2 className="mb-4 text-2xl font-bold text-white md:text-3xl">
               {t('equipment.title')}
             </h2>
-            <p className="mx-auto mb-8 max-w-xl text-muted-foreground">
+            <p className="mx-auto mb-8 max-w-xl text-white/90">
               {t('equipment.description')}
             </p>
-            <Button asChild size="lg" className="bg-forest text-white hover:bg-forest/90">
+            <Button asChild size="lg" className="bg-white text-forest hover:bg-white/90">
               <Link href="/equipos">{t('equipment.cta')}</Link>
             </Button>
           </div>
@@ -336,7 +275,7 @@ export default async function HomePage({
       {showGaleria ? (
         <section className="py-20 lg:py-28">
           <div className="container mx-auto px-4 lg:px-8">
-            <div className="mb-12 text-center">
+            <div className="reveal mb-12 text-center">
               <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
                 {t('gallery.title')}
               </h2>
@@ -345,20 +284,18 @@ export default async function HomePage({
               </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {galleryImages.map((image, index) => (
-                <div
-                  key={index}
-                  className="group relative aspect-square overflow-hidden rounded-xl"
-                >
-                  <Image
-                    src={image.src}
-                    alt={image.alt}
-                    fill
-                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+            <div className="grid auto-rows-[10rem] grid-cols-2 gap-4 sm:auto-rows-[14rem] lg:auto-rows-[16rem] lg:grid-cols-4">
+              {([
+                { photo: "boulderMoss", span: "col-span-2 lg:row-span-2" },
+                { photo: "climberBelayer", span: "" },
+                { photo: "treeMist", span: "row-span-2" },
+                { photo: "tentBlue", span: "" },
+              ] as const).map(({ photo, span }) => (
+                <div key={photo} className={cn("reveal relative overflow-hidden rounded-2xl", span)}>
+                  <SitePhoto
+                    name={photo}
+                    sizes={photo === "boulderMoss" ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-forest/60 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
               ))}
             </div>
@@ -374,31 +311,16 @@ export default async function HomePage({
 
       <PublicReviewsSection />
 
-      {/* CTA Section */}
-      <section className="relative overflow-hidden bg-beige py-20 lg:py-28">
-        <div className="absolute right-0 top-0 h-64 w-64 -translate-y-1/2 translate-x-1/2 rounded-full bg-orange/10" />
-        <div className="absolute bottom-0 left-0 h-48 w-48 -translate-x-1/2 translate-y-1/2 rounded-full bg-forest/10" />
-
-        <div className="container relative mx-auto px-4 text-center lg:px-8">
-          <Star className="mx-auto mb-6 h-12 w-12 text-orange" />
-          <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-            {t('cta.title')}
-          </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
-            {t('cta.description')}
-          </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-              <Link href="/contacto">{t('cta.primary')}</Link>
-            </Button>
-            {showVisita ? (
-              <Button asChild size="lg" variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
-                <Link href="/visita">{t('cta.secondary')}</Link>
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      </section>
+      <PageClosing photo="mountainAfternoon" title={t('cta.title')} subtitle={t('cta.description')}>
+        <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+          <Link href="/contacto">{t('cta.primary')}</Link>
+        </Button>
+        {showVisita ? (
+          <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+            <Link href="/visita">{t('cta.secondary')}</Link>
+          </Button>
+        ) : null}
+      </PageClosing>
     </>
   )
 }

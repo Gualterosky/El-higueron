@@ -35,7 +35,8 @@
     "formDescription": "Ayúdanos a crear un mejor servicio.",
     "eventoTitleFallback": "Eventos | El Higuerón",
     "eventoDescriptionFallback": "Próximos eventos en Camping El Higuerón.",
-    "eventoTitlePattern": "{titulo} | El Higuerón"
+    "eventoTitlePattern": "{titulo} | El Higuerón",
+    "recoverPasswordTitle": "Recuperar contraseña | El Higuerón"
   },
   "Nav": {
     "brand": "El Higuerón",
@@ -99,26 +100,29 @@
       "title": "Escalada, camping y conexión con la naturaleza en el corazón de la montaña",
       "subtitle": "Vive una experiencia única en Camping El Higuerón, un refugio natural en el bosque altoandino de Choachí.",
       "cta": "Planifica tu visita",
-      "reserve": "Reservar camping",
-      "imageAlt": "Montañas y naturaleza en Camping El Higuerón"
+      "reserve": "Reservar camping"
     },
     "experiences": {
       "title": "Vive la experiencia",
       "subtitle": "Descubre las diferentes actividades que puedes disfrutar en Camping El Higuerón",
       "escalada": {
         "title": "Escalada Deportiva",
+        "tag": "+15 rutas · 5.9 - 5.13",
         "description": "Más de 15 rutas de escalada en roca natural con diferentes niveles de dificultad en el sector Bendito Sea."
       },
       "boulder": {
         "title": "Boulder",
+        "tag": "Distintos niveles",
         "description": "Zona de boulders para todos los niveles, rodeada del paisaje único del bosque alto andino."
       },
       "camping": {
         "title": "Camping",
+        "tag": "Ambiente natural",
         "description": "Espacios para acampar en un ambiente tranquilo y seguro, con fogatas bajo las estrellas y actividades recreativas."
       },
       "senderismo": {
         "title": "Senderismo",
+        "tag": "Actividades al aire libre",
         "description": "Recorridos por senderos del bosque altoandino y el paramo cruz verde, rodeados de fauna y flora del nativa de los Andes colombianos."
       },
       "talleres": {
@@ -131,13 +135,11 @@
       "subtitle": "Accede a toda la información sobre nuestras actividades principales",
       "escalada": {
         "title": "Escalada en roca",
-        "cta": "Ver más información",
-        "imageAlt": "Escalada en muro"
+        "cta": "Ver más información"
       },
       "camping": {
         "title": "Camping y Naturaleza",
-        "cta": "Explorar Camping",
-        "imageAlt": "Camping"
+        "cta": "Explorar Camping"
       }
     },
     "about": {
@@ -146,28 +148,7 @@
       "p1": "Camping El Higuerón está ubicado en las montañas de Choachí, rodeado de bosque altoandino y formaciones rocosas que dan vida al sector de escalada Bendito Sea. Es un espacio pensado para quienes buscan desconectarse de lo urbano y reconectar con lo esencial.",
       "p2": "Aquí no hay ruido de ciudad ni distracciones innecesarias. Solo el sonido del viento, las aves y el fuego en la noche. Un lugar para acampar, escalar y vivir la montaña de forma simple, real y cercana.",
       "location": "Choachí Cundinamarca - Aguadulce",
-      "cta": "Conoce el lugar",
-      "imageAlt": "Bosque alto andino"
-    },
-    "features": {
-      "title": "Lo que encontrarás",
-      "subtitle": "Todo lo que necesitas para una experiencia inolvidable en la montaña",
-      "routes": {
-        "label": "+15 rutas de escalada",
-        "description": "5.9 - 5,13"
-      },
-      "boulder": {
-        "label": "Zona de boulders",
-        "description": "Distintos niveles"
-      },
-      "camping": {
-        "label": "Espacio para camping",
-        "description": "Ambiente natural"
-      },
-      "activities": {
-        "label": "Talleres y senderismo",
-        "description": "Actividades al aire libre"
-      }
+      "cta": "Conoce el lugar"
     },
     "equipment": {
       "title": "¿No tienes equipo de escalada?",
@@ -177,13 +158,7 @@
     "gallery": {
       "title": "Galería",
       "subtitle": "Un vistazo a lo que te espera en Camping El Higuerón",
-      "cta": "Ver galería completa",
-      "alts": [
-        "Escalador en roca",
-        "Zona de camping",
-        "Bosque alto andino",
-        "Boulder al atardecer"
-      ]
+      "cta": "Ver galería completa"
     },
     "cta": {
       "title": "Reserva o consulta disponibilidad",
@@ -195,7 +170,7 @@
       "eyebrow": "Opiniones",
       "title": "Lo que dicen quienes ya vinieron",
       "subtitle": "Reseñas reales de escaladores, campistas y visitantes que han rentado equipos con nosotros.",
-      "basedOn": "Basado en {count} reseñas",
+      "basedOn": "{count, plural, one {Basado en # reseña} other {Basado en # reseñas}}",
       "sortLabel": "Ordenar por",
       "sort": {
         "recent": "Más recientes",
@@ -211,14 +186,17 @@
         "equipos": "Equipos"
       },
       "empty": "Aún no hay reseñas para mostrar.",
-      "showMore": "Ver más reseñas"
+      "showMore": "Ver más reseñas",
+      "prev": "Reseñas anteriores",
+      "next": "Reseñas siguientes",
+      "carousel": "Más reseñas",
+      "stars": "{rating} de 5 estrellas"
     }
   },
   "Escalada": {
     "hero": {
       "title": "Escalada",
-      "subtitle": "Dos modalidades de escalada en el corazón del bosque: Muro deportivo y Boulder",
-      "imageAlt": "Escalada en El Higuerón"
+      "subtitle": "Dos modalidades de escalada en el corazón del bosque: Muro deportivo y Boulder"
     },
     "modalities": {
       "eyebrow": "Modalidades",
@@ -282,8 +260,7 @@
         "Conoce tus límites y no los excedas",
         "Usa casco siempre que estés en la zona de escalada",
         "Respeta las indicaciones del lugar"
-      ],
-      "imageAlt": "Equipo de escalada"
+      ]
     },
     "cta": {
       "title": "¿Listo para escalar?",
@@ -302,19 +279,16 @@
   "Boulder": {
     "hero": {
       "title": "Boulder",
-      "subtitle": "Escalada en bloque en un entorno natural único",
-      "imageAlt": "Zona de boulder en El Higuerón"
+      "subtitle": "Escalada en bloque en un entorno natural único"
     },
     "banner": {
-      "caption": "Roca natural, movimiento puro",
-      "imageAlt": "Boulder en El Higuerón - acción en roca natural"
+      "caption": "Roca natural, movimiento puro"
     },
     "intro": {
       "eyebrow": "Zona de Boulder",
       "title": "Escalada en bloque al aire libre",
       "p1": "La zona de boulder de Camping El Higuerón ofrece una experiencia única de escalada en bloque. Rodeado del bosque alto andino, encontrarás diversos problemas en roca natural que pondrán a prueba tu técnica, fuerza y creatividad.",
-      "p2": "El boulder es una disciplina que permite un contacto más directo con la roca, sin cuerdas ni arneses, donde cada movimiento cuenta y la lectura del problema es fundamental para el éxito.",
-      "imageAlt": "Escalador en boulder"
+      "p2": "El boulder es una disciplina que permite un contacto más directo con la roca, sin cuerdas ni arneses, donde cada movimiento cuenta y la lectura del problema es fundamental para el éxito."
     },
     "gallery": {
       "title": "La zona en imágenes",
@@ -366,7 +340,6 @@
       "title": "Uso de Crashpads",
       "p1": "Los crashpads son colchonetas especiales diseñadas para amortiguar las caídas durante la práctica del boulder. Son esenciales para practicar de forma segura.",
       "p2": "Consulta la disponibilidad de crashpads en nuestra sección de equipos. Si traes el tuyo, asegúrate de ubicarlo correctamente según la zona de caída del problema que estés trabajando.",
-      "imageAlt": "Crashpads para boulder",
       "tips": [
         "Siempre usa crashpads para proteger las caídas",
         "Practica con un spotter que te ayude a guiar las caídas",
@@ -421,15 +394,13 @@
   "Camping": {
     "hero": {
       "title": "Camping",
-      "subtitle": "Acampa bajo las estrellas en el bosque alto andino",
-      "imageAlt": "Zona de camping en El Higuerón"
+      "subtitle": "Acampa bajo las estrellas en el bosque alto andino"
     },
     "intro": {
       "eyebrow": "La Experiencia",
       "title": "Camping en la naturaleza",
       "p1": "Camping El Higuerón ofrece un espacio para acampar en un ambiente tranquilo y seguro, rodeado de la naturaleza del bosque alto andino. Aquí podrás desconectarte del mundo moderno y reconectarte con lo esencial.",
-      "p2": "Ya sea que vengas a escalar, a hacer boulder, o simplemente a disfrutar de la montaña, nuestro camping es el lugar perfecto para pasar la noche y despertar con los sonidos del bosque.",
-      "imageAlt": "Carpas en el camping"
+      "p2": "Ya sea que vengas a escalar, a hacer boulder, o simplemente a disfrutar de la montaña, nuestro camping es el lugar perfecto para pasar la noche y despertar con los sonidos del bosque."
     },
     "includes": {
       "title": "¿Qué incluye?",
@@ -451,7 +422,6 @@
       "eyebrow": "Prepárate",
       "title": "¿Qué traer?",
       "intro": "Para disfrutar al máximo tu experiencia de camping, te recomendamos traer lo siguiente:",
-      "imageAlt": "Amanecer en el camping",
       "items": [
         "Carpa resistente al frío y la humedad",
         "Sleeping bag para temperaturas bajas",
@@ -483,9 +453,7 @@
       "eyebrow": "Fogatas",
       "title": "Noches junto al fuego",
       "p1": "No hay nada como terminar el día alrededor de una fogata. Compartir historias, calentar las manos y contemplar las llamas mientras el cielo se llena de estrellas es parte esencial de la experiencia en El Higuerón.",
-      "p2": "Contamos con una zona designada para fogatas donde podrás disfrutar de este momento de manera segura y responsable con el entorno natural.",
-      "imageAlt": "Fogata en el camping",
-      "galleryAlt": "Fogata en El Higuerón"
+      "p2": "Contamos con una zona designada para fogatas donde podrás disfrutar de este momento de manera segura y responsable con el entorno natural."
     },
     "place": {
       "title": "El lugar",
@@ -508,8 +476,7 @@
   "Equipos": {
     "hero": {
       "title": "Equipos",
-      "subtitle": "Equipamiento disponible para tu aventura",
-      "imageAlt": "Equipos de escalada"
+      "subtitle": "Equipamiento disponible para tu aventura"
     },
     "intro": {
       "eyebrow": "Equipamiento",
@@ -563,8 +530,7 @@
   "Visita": {
     "hero": {
       "title": "Planifica tu Visita",
-      "subtitle": "Todo lo que necesitas saber antes de venir",
-      "imageAlt": "Escalada en El Higuerón"
+      "subtitle": "Todo lo que necesitas saber antes de venir"
     },
     "location": {
       "eyebrow": "Ubicación",
@@ -590,6 +556,11 @@
       "clothing": {
         "title": "Vestimenta recomendada",
         "description": "Depende mucho de la actividad que vayas a hacer, pero por lo general ven preparado para el frio y la lluvia"
+      },
+      "signs": {
+        "sun": "Sol",
+        "rain": "Lluvia",
+        "cold": "Frío"
       }
     },
     "clothing": {
@@ -679,7 +650,9 @@
       "prev": "Anterior",
       "next": "Siguiente"
     },
-    "empty": "No hay fotos en esta categoría todavía."
+    "empty": "No hay fotos en esta categoría todavía.",
+    "photoAlt": "{category}, foto {number} de {total}",
+    "showMore": "Ver más fotos"
   },
   "Contacto": {
     "hero": {
@@ -719,23 +692,20 @@
       "rntVerify": "Verificar en el portal RNT"
     },
     "banner": {
-      "text": "Te esperamos en la montaña",
-      "imageAlt": "Vista de Camping El Higuerón"
+      "text": "Te esperamos en la montaña"
     }
   },
   "ElLugar": {
     "hero": {
       "title": "Nuestro entorno",
-      "subtitle": "Un refugio natural entre roca y bosque altoandino",
-      "imageAlt": "Bosque alto andino en El Higuerón"
+      "subtitle": "Un refugio natural entre roca y bosque altoandino"
     },
     "intro": {
       "eyebrow": "Nuestro Entorno",
       "title": "El Bosque Alto Andino",
       "p1": "Camping El Higuerón está ubicado en las montañas de Choachí, dentro del ecosistema de bosque altoandino. Un entorno de neblina, humedad y vegetación densa, donde la montaña se vive de forma directa y sin intermediarios.",
       "p2": "Aquí el paisaje no es solo visual: se siente. El viento entre los árboles, el canto de las aves y el silencio de la noche crean un ambiente que cambia constantemente y te obliga a adaptarte al ritmo natural del lugar.",
-      "p3": "Es un espacio para desconectarse de lo urbano, respirar aire frío de montaña y habitar el entorno tal como es: simple, vivo y auténtico.",
-      "imageAlt": "Vista del bosque alto andino"
+      "p3": "Es un espacio para desconectarse de lo urbano, respirar aire frío de montaña y habitar el entorno tal como es: simple, vivo y auténtico."
     },
     "characteristics": {
       "title": "Características del lugar",
@@ -773,22 +743,19 @@
       "eyebrow": "Nuestra memoria",
       "title": "Más de 70 años de historia",
       "description": "Detrás de este paisaje hay una historia de más de 70 años que estamos recopilando junto a la comunidad de Choachí. Conoce lo que ya sabemos y los festivales más recientes que ha vivido El Higuerón.",
-      "cta": "Conoce nuestra historia",
-      "imageAlt": "Paisaje de montaña en El Higuerón"
+      "cta": "Conoce nuestra historia"
     },
     "connection": {
       "title": "Conexión con el entorno",
       "p1": "En El Higuerón no hay prisa. El tiempo cambia de ritmo y la experiencia se vuelve más simple: caminar, escalar, observar o simplemente estar.",
       "p2": "Ya sea escalando, caminando por los senderos o simplemente sentado junto a la fogata, sentirás cómo la montaña te recarga de energía y tranquilidad.",
-      "cta": "Planifica tu visita",
-      "imageAlt": "Atardecer en la montaña"
+      "cta": "Planifica tu visita"
     }
   },
   "Historia": {
     "hero": {
       "title": "Historia de El Higuerón",
-      "subtitle": "Más de 70 años de historia que estamos recopilando para contarte",
-      "imageAlt": "Paisaje de montaña en Camping El Higuerón"
+      "subtitle": "Más de 70 años de historia que estamos recopilando para contarte"
     },
     "notice": {
       "title": "Página en construcción",
@@ -833,15 +800,13 @@
   "Muro": {
     "hero": {
       "title": "Muro Bendito Sea",
-      "subtitle": "Una peña natural con 15 rutas equipadas para la escalada deportiva",
-      "imageAlt": "Muro de escalada Bendito Sea"
+      "subtitle": "Una peña natural con 15 rutas equipadas para la escalada deportiva"
     },
     "intro": {
       "eyebrow": "Muro de Escalada",
       "title": "Bendito Sea: Escalada en roca natural",
       "p1": "Bendito Sea es una impresionante formación rocosa natural ubicada en el corazón de Camping El Higuerón. Esta peña ofrece una experiencia auténtica de escalada deportiva.",
-      "p2": "15 rutas de escalada ya equipadas con chapas ancladas, el muro Bendito Sea es un destino ideal tanto para escaladores principiantes como para aquellos que buscan desafíos más exigentes. Cada ruta ofrece características únicas que te permitirán desarrollar y poner a prueba tus habilidades.",
-      "imageAlt": "Vista del muro Bendito Sea"
+      "p2": "15 rutas de escalada ya equipadas con chapas ancladas, el muro Bendito Sea es un destino ideal tanto para escaladores principiantes como para aquellos que buscan desafíos más exigentes. Cada ruta ofrece características únicas que te permitirán desarrollar y poner a prueba tus habilidades."
     },
     "features": {
       "title": "Características del muro",
@@ -863,6 +828,11 @@
       "eyebrow": "Las 15 Rutas",
       "title": "Rutas de Escalada",
       "subtitle": "Todas las rutas están equipadas con chapas ancladas.",
+      "filterLabel": "Filtrar rutas por nivel",
+      "filterAll": "Todas",
+      "levelLabel": "Nivel",
+      "heightLabel": "Altura",
+      "count": "{count, plural, one {# ruta} other {# rutas}}",
       "list": [
         {
           "name": "Jugo de Sangre",
@@ -954,8 +924,7 @@
       "eyebrow": "Ubicación",
       "title": "¿Dónde encontrar el muro?",
       "p1": "El muro Bendito Sea se encuentra dentro de las instalaciones de Camping El Higuerón, en medio del bosque alto andino. Su ubicación privilegiada te permite disfrutar de la escalada mientras estás rodeado de un paisaje natural impresionante.",
-      "p2": "Desde la zona de camping, el acceso al muro es sencillo y está señalizado. Te recomendamos consultar con nuestro equipo para obtener indicaciones precisas y conocer las condiciones del día.",
-      "imageAlt": "Ubicación del muro Bendito Sea"
+      "p2": "Desde la zona de camping, el acceso al muro es sencillo y está señalizado. Te recomendamos consultar con nuestro equipo para obtener indicaciones precisas y conocer las condiciones del día."
     },
     "safety": {
       "eyebrow": "Tu Seguridad Primero",
@@ -968,8 +937,7 @@
         "Usa casco siempre en la zona",
         "Verifica el estado de las chapas antes de asegurar",
         "Respeta las indicaciones del lugar"
-      ],
-      "imageAlt": "Equipo de escalada y seguridad"
+      ]
     },
     "cta": {
       "title": "¿Listo para escalar Bendito Sea?",
@@ -1577,7 +1545,9 @@
     "registerLink": "Regístrate",
     "errors": {
       "invalid": "Correo, teléfono o contraseña incorrectos."
-    }
+    },
+    "backToLogin": "Volver",
+    "forgot": "¿Olvidaste tu contraseña?"
   },
   "Maintenance": {
     "title": "Este sitio está en mantenimiento",
@@ -1605,6 +1575,25 @@
       "tooShort": "La contraseña debe tener al menos 8 caracteres.",
       "taken": "Ese correo o número ya está registrado.",
       "failed": "No se pudo crear la cuenta. Intenta de nuevo."
+    },
+    "fixEmail": "Corregir el correo"
+  },
+  "EmailCode": {
+    "title": "Revisa tu correo",
+    "sent": "Enviamos un código de 6 números a {email}.",
+    "spam": "Si no lo ves, mira en correo no deseado.",
+    "label": "Código",
+    "submit": "Confirmar",
+    "resend": "Enviar otro código",
+    "resendIn": "Enviar otro código en {seconds} s",
+    "resent": "Te enviamos otro código. El anterior ya no sirve.",
+    "errors": {
+      "format": "Escribe los 6 números del código.",
+      "invalid_code": "El código no es correcto. Revísalo e intenta de nuevo.",
+      "expired_code": "Este código ya no sirve. Pide otro.",
+      "email_failed": "No pudimos enviar el código. Intenta de nuevo en unos minutos o escríbenos por WhatsApp.",
+      "wait": "Espera un minuto antes de pedir otro código.",
+      "failed": "No se pudo confirmar el código. Pide otro e intenta de nuevo."
     }
   },
   "ChangePassword": {
@@ -1620,7 +1609,8 @@
       "tooShort": "La nueva contraseña debe tener al menos 8 caracteres.",
       "samePassword": "La nueva contraseña debe ser distinta a la actual.",
       "invalidCurrent": "La contraseña actual no es correcta.",
-      "failed": "No se pudo actualizar la contraseña."
+      "failed": "No se pudo actualizar la contraseña.",
+      "tooLong": "La nueva contraseña puede tener máximo {max} caracteres."
     }
   },
   "Panel": {
@@ -1747,7 +1737,8 @@
       },
       "status": {
         "active": "Activo",
-        "banned": "Bloqueado"
+        "banned": "Bloqueado",
+        "closing": "Se borra el {date}"
       },
       "createDialog": {
         "title": "Crear usuario",
@@ -1896,6 +1887,14 @@
         "pending": "Pendiente",
         "confirmed": "Confirmada",
         "cancelled": "Cancelada"
+      },
+      "expiredEmail": "Vencimiento al cliente",
+      "cancelledAdminEmail": "Cancelación al equipo",
+      "expiredAdminEmail": "Vencimiento al equipo",
+      "systemActor": "Automático",
+      "systemReasons": {
+        "cancelled_by_visitor": "La canceló el cliente desde su cuenta",
+        "expired": "Nadie la confirmó a tiempo"
       }
     },
     "posts": {
@@ -2375,6 +2374,18 @@
         "saved": "Cambios guardados.",
         "error": "No se pudo guardar. Intenta de nuevo.",
         "preview": "Vista previa"
+      },
+      "pendingRelease": {
+        "title": "Liberar solicitudes sin confirmar",
+        "description": "Si nadie confirma una solicitud de camping en este tiempo, se cancela sola y el cupo queda libre. El cliente y el equipo reciben un correo.",
+        "label": "Tiempo de espera",
+        "never": "Nunca (apagado)",
+        "days": "{days, plural, one {# día} other {# días}}",
+        "confirm": "Las solicitudes que ya pasaron ese tiempo se cancelarán en la próxima hora y sus clientes recibirán un correo. ¿Continuar?",
+        "save": "Guardar",
+        "saved": "Guardado.",
+        "unauthorized": "Solo administración puede cambiar esto.",
+        "failed": "No se pudo guardar. Intenta de nuevo."
       }
     },
     "replies": {
@@ -2580,6 +2591,14 @@
         "request": "Página o formulario",
         "client": "Navegador"
       }
+    },
+    "backups": {
+      "title": "Copias automáticas de la base",
+      "ok": "Última copia: {date}. Copias guardadas: {total}.",
+      "late": "La última copia es vieja: {date}. Revisa los errores de abajo y las tareas programadas de Vercel.",
+      "none": "Todavía no hay copias. Se hace una cada lunes a las 3 de la mañana.",
+      "not_configured": "Están apagadas: faltan variables en Vercel.",
+      "unavailable": "No se pudo revisar dónde se guardan las copias."
     }
   },
   "Cuenta": {
@@ -2618,7 +2637,7 @@
       "save": "Guardar cambios",
       "cancel": "Cancelar",
       "saved": "Tus datos se guardaron.",
-      "loginNote": "Usarás este correo o teléfono para iniciar sesión. Debes dejar al menos uno.",
+      "loginNote": "Usarás este correo o teléfono para iniciar sesión. Debes dejar al menos uno. Si cambias el correo, te enviaremos un código para confirmarlo.",
       "errors": {
         "invalid_name": "Escribe tu nombre (máximo 100 letras).",
         "invalid_email": "Escribe un correo válido.",
@@ -2631,6 +2650,7 @@
       }
     },
     "home": {
+      "recovered": "Recuperaste tu cuenta: ya no se va a borrar.",
       "statsTitle": "Tu actividad",
       "postsLabel": "Publicaciones",
       "reservationsLabel": "Reservas",
@@ -2679,16 +2699,34 @@
         "date": "Fecha",
         "type": "Tipo",
         "people": "Personas",
-        "status": "Estado"
+        "status": "Estado",
+        "actions": "Acciones"
       },
       "types": {
         "camping": "Camping",
-        "escalada": "Escalada"
+        "escalada": "Escalada",
+        "muro": "Escalada — Muro",
+        "boulder": "Escalada — Búlder"
       },
       "status": {
         "pending": "Pendiente",
         "confirmed": "Confirmada",
         "cancelled": "Cancelada"
+      },
+      "cancel": {
+        "open": "Cancelar",
+        "title": "¿Cancelar esta reserva?",
+        "body": "Llegada: {date}. Personas: {people}. El cupo queda libre para otra persona y no se puede deshacer.",
+        "back": "No cancelar",
+        "confirm": "Sí, cancelar",
+        "done": "Tu reserva se canceló.",
+        "help": "Puedes cancelar hasta el día antes de llegar, si reservaste con un correo que confirmaste. En los demás casos, <link>escríbenos</link>.",
+        "errors": {
+          "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+          "validation": "No encontramos esa reserva.",
+          "not_cancellable": "Esta reserva ya no se puede cancelar aquí. Escríbenos.",
+          "failed": "No se pudo cancelar. Intenta de nuevo."
+        }
       }
     },
     "placeholders": {
@@ -2696,6 +2734,60 @@
       "postsBody": "Pronto podrás publicar contenido desde tu cuenta.",
       "reservationsTitle": "Mis reservas",
       "reservationsBody": "Pronto podrás solicitar y seguir tus reservas aquí."
+    },
+    "seguridad": {
+      "password": {
+        "title": "Contraseña",
+        "description": "Al cambiarla se cierran las sesiones de tus otros dispositivos.",
+        "open": "Cambiar contraseña",
+        "save": "Guardar contraseña",
+        "cancel": "Cancelar",
+        "saved": "Tu contraseña cambió.",
+        "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión."
+      },
+      "sessions": {
+        "title": "Sesiones abiertas",
+        "description": "Dispositivos donde tu cuenta está abierta. Si no reconoces uno, ciérralo y cambia tu contraseña.",
+        "device": "{browser} en {system}",
+        "unknownDevice": "Dispositivo desconocido",
+        "current": "Este dispositivo",
+        "startedAt": "Abierta: {date}",
+        "close": "Cerrar",
+        "closeLabel": "Cerrar la sesión de {device}",
+        "closeAll": "Cerrar las demás",
+        "closedOne": "Se cerró la sesión.",
+        "closedAll": "Se cerraron las demás sesiones.",
+        "errors": {
+          "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+          "failed": "No se pudo cerrar. Intenta de nuevo."
+        }
+      },
+      "closeAccount": {
+        "title": "Cerrar mi cuenta",
+        "blocked": "Tu cuenta queda bloqueada durante 30 días. No se borra nada todavía.",
+        "recover": "Si te arrepientes, inicia sesión dentro de esos 30 días y la recuperas.",
+        "deleted": "Después de 30 días se borran para siempre tu acceso, tu contraseña y los datos de Mi perfil.",
+        "posts": "También se borran tus publicaciones, tus respuestas y las reservas canceladas o sin confirmar, si las hiciste con un correo que confirmaste.",
+        "kept": "Las reservas confirmadas de visitas que ya pasaron se conservan.",
+        "activeBooking": "Tienes una reserva activa. Podrás cerrar tu cuenta cuando pase la fecha o cuando la <link>canceles</link>.",
+        "privacy": "Para saber más, mira la <link>Política de privacidad</link>.",
+        "open": "Cerrar mi cuenta",
+        "confirmTitle": "¿Cerrar tu cuenta?",
+        "confirmBody": "Escribe tu contraseña para confirmar. Tendrás 30 días para recuperarla.",
+        "password": "Contraseña",
+        "cancel": "Volver",
+        "confirm": "Cerrar cuenta",
+        "closedTitle": "Tu cuenta quedó bloqueada",
+        "closedBody": "Se borrará para siempre después del {date}. Si inicias sesión antes, la recuperas.",
+        "goHome": "Ir al inicio",
+        "errors": {
+          "invalid_password": "La contraseña no es correcta.",
+          "not_allowed": "Esta cuenta solo la puede cerrar un administrador.",
+          "active_booking": "Tienes una reserva activa. Cancélala o espera a que pase la fecha.",
+          "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+          "failed": "No se pudo cerrar la cuenta. Intenta de nuevo."
+        }
+      }
     }
   },
   "Reservas": {
@@ -3142,7 +3234,7 @@
     "privacy": {
       "title": "Política de privacidad",
       "description": "Cómo tratamos tus datos al crear una cuenta, solicitar camping, publicar, conversar o participar en nuestras encuestas.",
-      "updated": "Última actualización: 30 de noviembre de 2026",
+      "updated": "Última actualización: 3 de diciembre de 2026",
       "sections": [
         {
           "heading": "Responsable y alcance",
@@ -3154,7 +3246,7 @@
         {
           "heading": "Datos y finalidades",
           "items": [
-            "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto.",
+            "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto. Si usas correo, te enviamos un código de un solo uso para confirmar que es tuyo; guardamos el correo y una versión cifrada del código, que se borran automáticamente poco después de vencer. También te avisamos por correo cuando cambia tu contraseña o tus datos de ingreso, y en Mi perfil puedes ver en qué dispositivos está abierta tu cuenta (navegador, sistema y fecha).",
             "Reservas de camping: nombre, correo y/o teléfono, fechas, número de personas, necesidades de carpa, tarifa mostrada y notas para tramitar tu solicitud, comunicarnos contigo y enviarte el resumen si diste correo.",
             "Publicaciones, reseñas, planes y respuestas: nombre de autor, contacto, contenidos, fechas y medios que decidas subir; los usamos para gestión, moderación y respuesta. En Comunidad el contacto se puede mostrar a otros visitantes solo con autorización específica; los contactos históricos sin constancia de esa autorización no se muestran.",
             "Chatbot: enviamos el texto de tu consulta y el historial de conversación incluido en la solicitud a OpenAI para generar la respuesta. Guardamos la conversación para seguimiento interno, solución de problemas y revisión de preguntas frecuentes. El identificador de sesión y el agente de usuario del navegador se usan para ese registro cuando es posible; no se incluyen expresamente en el contenido enviado al modelo.",
@@ -3177,10 +3269,10 @@
           "items": [
             "Neon: almacenamiento y gestión de los datos necesarios para el funcionamiento de la aplicación, según las finalidades descritas arriba.",
             "Vercel: alojamiento del sitio, procesamiento de datos técnicos para servirlo y métricas agregadas de uso.",
-            "Resend: envío de correos de notificación sobre solicitudes, publicaciones y respuestas; recibe el destinatario y el contenido necesario para cada aviso.",
+            "Resend: envío de códigos de verificación, avisos de seguridad y de correos de notificación sobre solicitudes, publicaciones y respuestas; recibe el destinatario y el contenido necesario para cada mensaje.",
             "OpenAI: procesamiento del texto de tus consultas y del historial enviado al asistente para generar respuestas y sugerir contenido relacionado.",
             "Cloudinary: almacenamiento y entrega de los archivos que subes voluntariamente para publicar contenido.",
-            "Cloudflare R2: entrega de imágenes públicas del sitio y de medios gestionados por la administración.",
+            "Cloudflare R2: entrega de imágenes públicas del sitio y de medios gestionados por la administración. Si las copias de seguridad automáticas están activas, también guarda, en un espacio privado aparte, copias cifradas de la base de datos.",
             "Google Calendar institucional: integración opcional. Si se habilita para coordinar reservas, recibe fechas, número de personas y una referencia de la reserva, sin nombre, contacto ni notas del visitante. Antes de habilitar un tratamiento nuevo que requiera autorización adicional, te informaremos y la solicitaremos."
           ]
         },
@@ -3202,14 +3294,23 @@
         {
           "heading": "Vigencia, conservación y seguridad",
           "paragraphs": [
-            "Esta versión de la política entra en vigencia el 30 de noviembre de 2026. Las bases de datos del sitio se mantienen mientras sus finalidades y las obligaciones legales o contractuales lo hagan necesario; no existe una fecha única de caducidad ni una depuración automática general. Cuando ya no sea necesario conservar los datos y no exista una obligación que lo impida, corresponde suprimirlos o atender la solicitud de supresión conforme a la ley.",
+            "Esta versión de la política entra en vigencia el 3 de diciembre de 2026. Las bases de datos del sitio se mantienen mientras sus finalidades y las obligaciones legales o contractuales lo hagan necesario; no existe una fecha única de caducidad ni una depuración automática general. Cuando ya no sea necesario conservar los datos y no exista una obligación que lo impida, corresponde suprimirlos o atender la solicitud de supresión conforme a la ley.",
             "La eliminación o anonimización de una ficha de contacto no borra necesariamente el correo o teléfono conservado en reservas y publicaciones históricas. Las solicitudes de supresión requieren revisar cada registro pertinente y las obligaciones de conservación. El acceso a paneles administrativos está protegido por autenticación y perfiles de acceso; las conexiones a proveedores se realizan mediante HTTPS."
           ],
           "items": [
-            "Cuentas y contactos: mientras se necesiten para gestionar el acceso, vincular interacciones y atender relaciones o solicitudes pendientes; el cierre de una cuenta no borra automáticamente los registros históricos vinculados.",
+            "Cuentas y contactos: mientras se necesiten para gestionar el acceso, vincular interacciones y atender relaciones o solicitudes pendientes.",
             "Reservas: mientras se tramita la solicitud y la estancia y, después, durante el tiempo necesario para atender reclamaciones y deberes legales o contractuales.",
             "Publicaciones, respuestas y medios: mientras sea necesario para su difusión, gestión y moderación y, posteriormente, para atender solicitudes u obligaciones que subsistan.",
-            "Conversaciones y constancias de autorización: mientras se necesiten para seguimiento y para acreditar la autorización y atender obligaciones aplicables; no tienen un vencimiento automático configurado."
+            "Conversaciones y constancias de autorización: mientras se necesiten para seguimiento y para acreditar la autorización y atender obligaciones aplicables; no tienen un vencimiento automático configurado.",
+            "Copias de seguridad cifradas: las automáticas se borran después de 35 días, salvo las 5 más recientes. Un dato suprimido puede seguir en ellas hasta que se borren; solo se usan para recuperar el sitio."
+          ]
+        },
+        {
+          "heading": "Cómo cerrar tu cuenta",
+          "paragraphs": [
+            "Puedes cerrar tu cuenta en cualquier momento: entra a Mi cuenta → Mi perfil → Cerrar mi cuenta y escribe tu contraseña. Tu cuenta queda bloqueada durante 30 días. Si inicias sesión en ese tiempo, la recuperas y el cierre se cancela. Si no lo haces, se borra definitivamente. También puedes pedirlo por los canales de atención indicados abajo; si olvidaste tu contraseña, primero puedes recuperarla.",
+            "Al cerrarla se cierran tus sesiones. Durante los 30 días conservamos tus datos solo para que puedas recuperarla. Después se borran tu acceso, tu contraseña, los datos de Mi perfil y lo que hiciste con un correo confirmado: tus publicaciones con sus respuestas, las respuestas que escribiste y las reservas canceladas o sin confirmar. Las fotos y los videos se eliminan después del servicio donde se guardan. No puedes cerrar la cuenta mientras tengas una reserva activa.",
+            "Se conservan las reservas confirmadas de visitas que ya pasaron, con sus datos, para atender reclamos y deberes legales, y las constancias de autorización. Lo hecho solo con un teléfono se conserva sin unirlo a una cuenta, porque el teléfono no se verifica. Si también quieres que se supriman esos datos, envíanos la solicitud como se explica en la siguiente sección."
           ]
         },
         {
@@ -3247,7 +3348,7 @@
     "terms": {
       "title": "Términos y condiciones",
       "description": "Información sobre los servicios turísticos, solicitudes de reserva y condiciones de uso del sitio.",
-      "updated": "Última actualización: 30 de noviembre de 2026",
+      "updated": "Última actualización: 3 de diciembre de 2026",
       "sections": [
         {
           "heading": "Prestador y servicios",
@@ -3258,7 +3359,7 @@
         {
           "heading": "Solicitudes de reserva",
           "paragraphs": [
-            "El formulario de camping envía una SOLICITUD y no cobra ni confirma el alojamiento automáticamente. Si se ha configurado el aforo nocturno, el sistema retiene internamente las plazas mientras la solicitud está pendiente o confirmada; al cancelarla las libera. La retención no es una confirmación comercial ni un contrato: el equipo verifica las condiciones y te confirma por los canales de contacto indicados. Un correo de pre-reserva solo acredita la recepción de la solicitud.",
+            "El formulario de camping envía una SOLICITUD y no cobra ni confirma el alojamiento automáticamente. Si se ha configurado el aforo nocturno, el sistema retiene internamente las plazas mientras la solicitud está pendiente o confirmada; al cancelarla, o si vence sin confirmarse, las libera. La retención no es una confirmación comercial ni un contrato: el equipo verifica las condiciones y te confirma por los canales de contacto indicados. Un correo de pre-reserva solo acredita la recepción de la solicitud.",
             "El resumen muestra un precio estimado en pesos colombianos (COP) para las personas y noches indicadas, y desglosa la renta de carpa si se solicitó y su precio está definido. Si figura «por confirmar», el costo de la carpa no está incluido en el total estimado: no constituye un precio final ni una aceptación de ese costo. La tarifa de ingreso vigente se verifica al enviar la solicitud y queda registrada con ella; si cambia mientras completas el formulario, tendrás que revisar el nuevo total y volver a enviarla.",
             "Antes de acordar el alojamiento o cualquier cobro, el equipo debe informarte por un canal verificable el precio final en COP, incluidos los impuestos y costos aplicables, qué servicios están incluidos o excluidos, el precio de la carpa si corresponde y las condiciones de pago, cambios y cancelación. Si la carpa figura «por confirmar», su precio debe definirse y aceptarse antes de acordar su renta. La confirmación humana y las condiciones comunicadas son distintas del total estimado mostrado al solicitar."
           ]
@@ -3369,13 +3470,14 @@
     "refunds": {
       "title": "Cancelaciones y reembolsos",
       "description": "Cómo comunicar un cambio de planes y qué derechos te asisten si corresponde devolver un pago.",
-      "updated": "Última actualización: 30 de noviembre de 2026",
+      "updated": "Última actualización: 3 de diciembre de 2026",
       "sections": [
         {
           "heading": "Solicitudes sin cobro en el sitio",
           "paragraphs": [
             "El formulario de camping únicamente solicita disponibilidad: no cobra ni exige anticipo y no celebra ni confirma automáticamente un contrato de hospedaje. Si no has pagado ninguna suma, no hay dinero que reembolsar. El correo de pre-reserva acredita la recepción de la solicitud, no una confirmación de cupo. Una solicitud pendiente no da lugar por sí sola al derecho de retracto, que se refiere a contratos en los supuestos previstos por la ley.",
-            "Si tu solicitud está pendiente o tu cupo ya fue confirmado y no podrás asistir, avísanos al correo o teléfono que aparecen al final de esta página, indicando tu nombre y fecha de llegada."
+            "Si tu solicitud está pendiente o tu cupo ya fue confirmado y no podrás asistir, avísanos al correo o teléfono que aparecen al final de esta página, indicando tu nombre y fecha de llegada. Si reservaste con un correo que confirmaste en tu cuenta, también puedes cancelarla tú desde Mi cuenta → Mis reservas, hasta el día antes de llegar.",
+            "Una solicitud pendiente puede vencer si no se confirma en el tiempo que tenga configurado el camping. En ese caso el cupo queda libre y, si dejaste correo, te avisamos. Puedes enviar otra solicitud."
           ]
         },
         {
@@ -3426,6 +3528,72 @@
           "url": "https://www.corteconstitucional.gov.co/relatoria/2026/C-192-26.htm"
         }
       ]
+    }
+  },
+  "Photos": {
+    "mountainMist": "Meseta de roca sobre un mar de neblina en la mañana",
+    "mountainSunny": "Meseta de roca iluminada por el sol y cielo azul con nubes",
+    "mountainAfternoon": "Meseta de roca y valle verde al final de la tarde",
+    "mountainCloudy": "Meseta de roca y pradera bajo un cielo nublado",
+    "mountainClouds": "Nubes bajas que cubren la meseta de roca sobre el valle",
+    "mountainDog": "Perro negro acostado en la pradera frente a la meseta de roca al atardecer",
+    "stoneSteps": "Escalones de piedra de un sendero entre la vegetación",
+    "treeMist": "Silueta de un árbol alto entre la neblina",
+    "bromeliad": "Bromelia de hojas moradas con una flor roja",
+    "meadowDog": "Perro corriendo por la pradera junto a una flecha de madera rosada y una roca grande",
+    "meadowArrow": "Flecha de madera rosada que señala un sendero en la pradera",
+    "wallTwoClimbers": "Dos escaladores de camiseta amarilla bajo el techo del muro de roca",
+    "wallGroup": "Grupo de escaladores con cascos y cuerdas al pie del muro de roca",
+    "wallSun": "Muro de roca clara iluminado por el sol entre la vegetación",
+    "wallForest": "Paredes de roca vistas por encima del bosque",
+    "wallMountain": "Montaña con paredes de roca, bosque y nubes sobre la cima",
+    "climberHigh": "Escalador en lo alto de una pared de roca con agujeros",
+    "climberPockets": "Escalador con casco en una pared de roca con muchos agujeros",
+    "helmetsGroup": "Grupo de personas con cascos al pie del muro mientras alguien escala",
+    "climberBelayer": "Escalador con arnés y cuerda, y una persona con casco que lo asegura desde abajo",
+    "climberYellow": "Persona de camiseta amarilla escalando una grieta del muro de roca",
+    "climberMist": "Escalador con casco colgado de la cuerda frente a la neblina",
+    "boulderPeople": "Grupo de personas con morrales entre rocas y árboles en la zona de boulder",
+    "boulderFestival": "Personas alrededor de un bloque de roca con musgo en la pradera",
+    "boulderStoneWall": "Bloque de roca con escaladores visto desde un muro de piedras, con la montaña detrás",
+    "boulderSpotters": "Escaladora en un bloque mientras un grupo la cuida con las manos arriba, sobre colchonetas de boulder",
+    "boulderTall": "Bloque de roca alto y claro con una colchoneta en la base",
+    "boulderMist": "Bloque de roca en la pradera con bosque y paredes de roca entre la neblina",
+    "boulderMeadow": "Pradera verde con un bloque de roca a un lado y árboles al fondo",
+    "boulderMoss": "Bloque de roca grande cubierto de musgo amarillo en la parte de arriba",
+    "boulderEdge": "Bloque de roca inclinado entre árboles",
+    "boulderTrees": "Bloque de roca junto a un grupo de árboles en la pradera",
+    "tentMist": "Carpa en la pradera con neblina y montaña al fondo",
+    "tentsTwo": "Dos carpas en la zona de camping entre árboles",
+    "tentWhite": "Carpa blanca entre rocas, pasto y flores",
+    "tentWhiteClose": "Carpa blanca vista de cerca sobre el pasto",
+    "tentBlue": "Carpa azul clara iluminada por el sol de la mañana",
+    "firepitLogs": "Círculo de piedras para fogata con troncos para sentarse en la pradera",
+    "firepitGrass": "Círculo de piedras para fogata junto a una roca",
+    "firepitWood": "Círculo de piedras con leña sobre el pasto",
+    "firepitAshes": "Círculo de piedras con cenizas y leña",
+    "firepitRock": "Espacio para fogata rodeado de pasto y rocas",
+    "campTrees": "Árboles altos y un tronco en el suelo en la zona de camping",
+    "stoneGrill": "Mesón de piedra con lavaplatos y parrilla al aire libre",
+    "campMeadowTrees": "Pradera de la zona de camping rodeada de árboles",
+    "campMeadowMist": "Pradera de la zona de camping con neblina sobre el bosque",
+    "campMeadow": "Pradera verde rodeada de bosque"
+  },
+  "RecoverPassword": {
+    "brand": "El Higuerón",
+    "title": "Recuperar contraseña",
+    "description": "Escribe el correo de tu cuenta. Te enviaremos un código para poner una contraseña nueva.",
+    "email": "Correo",
+    "submit": "Enviar código",
+    "sent": "Si hay una cuenta con {email}, le enviamos un código de 6 números.",
+    "otherEmail": "Usar otro correo",
+    "phoneOnly": "¿Tu cuenta solo tiene teléfono? <link>Escríbenos por WhatsApp</link>.",
+    "backToLogin": "Volver a iniciar sesión",
+    "done": "Tu contraseña cambió. Cerramos las sesiones de todos tus dispositivos.",
+    "signIn": "Iniciar sesión",
+    "errors": {
+      "email": "Escribe un correo válido.",
+      "code": "El código no es correcto o ya no sirve. Revísalo o pide otro."
     }
   }
 }

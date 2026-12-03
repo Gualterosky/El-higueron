@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server"
 import { getGalleryImages } from "@/lib/media/gallery"
 import { GalleryGrid } from "@/components/galeria/gallery-grid"
+import { MountainSilhouette } from "@/components/mountain-silhouette"
 
 // Vuelve a consultar el bucket de R2 como máximo cada 60s (ISR): subir/editar/
 // borrar una foto en las carpetas de la galería (ver lib/media/gallery.ts) se
@@ -16,5 +17,10 @@ export default async function GaleriaPage({ params }: Props) {
   setRequestLocale(locale)
   const images = await getGalleryImages()
 
-  return <GalleryGrid images={images} />
+  return (
+    <>
+      <GalleryGrid images={images} />
+      <MountainSilhouette variant="footer" />
+    </>
+  )
 }

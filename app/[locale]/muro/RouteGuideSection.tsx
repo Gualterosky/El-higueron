@@ -107,7 +107,7 @@ export default function RouteGuideSection() {
             <Button
               asChild
               size="lg"
-              className="bg-orange text-white hover:bg-orange/90 shadow-lg"
+              className="bg-orange text-white hover:bg-orange-dark shadow-lg"
             >
               <a
                 href={`${R2_BASE_URL}/Rutas%20bendito%20sea.png`}

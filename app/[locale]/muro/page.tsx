@@ -1,13 +1,14 @@
-import Image from "next/image"
 import { Mountain, Shield, AlertTriangle, MapPin, Anchor, Route, MessageSquare } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Link } from "@/i18n/navigation"
+import { RoutesList } from "@/components/muro/routes-list"
 import { AscentForm } from "@/components/muro/ascent-form"
 import { AllRoutesPublications } from "@/components/muro/all-routes-publications"
 import RouteGuideSection from "./RouteGuideSection"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 
 type RouteItem = {
   name: string
@@ -41,14 +42,7 @@ export default async function MuroPage({ params }: Props) {
       {/* Hero Section */}
       <section className="relative flex min-h-[60vh] items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img02.jpg`}
-            alt={t("hero.imageAlt")}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
+          <SitePhoto name="wallSun" sizes="100vw" priority />
           <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
         </div>
 
@@ -84,14 +78,8 @@ export default async function MuroPage({ params }: Props) {
               </p>
             </div>
 
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img03.jpg`}
-                alt={t("intro.imageAlt")}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="climberPockets" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
           </div>
         </div>
@@ -100,7 +88,7 @@ export default async function MuroPage({ params }: Props) {
       {/* Wall Features */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t("features.title")}
             </h2>
@@ -111,7 +99,7 @@ export default async function MuroPage({ params }: Props) {
 
           <div className="grid gap-8 md:grid-cols-3">
             {wallFeatures.map((feature) => (
-              <Card key={feature.title} className="border-none bg-white shadow-sm">
+              <Card key={feature.title} className="reveal border-none bg-white shadow-sm">
                 <CardContent className="flex flex-col items-center p-8 text-center">
                   <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-forest">
                     <feature.icon className="h-8 w-8 text-white" />
@@ -128,7 +116,7 @@ export default async function MuroPage({ params }: Props) {
       {/* Routes Section */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <Route className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -143,34 +131,19 @@ export default async function MuroPage({ params }: Props) {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-            {routes.map((route, index) => (
-              <Link
-                key={route.name}
-                href={`/muro/MBS${String(index + 1).padStart(2, "0")}`}
-              >
-                <Card className="h-full border-border transition-all hover:border-forest hover:shadow-md">
-                  <CardHeader className="pb-2">
-                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-forest text-sm font-bold text-white">
-                      {index + 1}
-                    </div>
-                    <span className="text-xs font-semibold text-orange">{route.level}</span>
-                    <CardTitle className="text-sm leading-tight">{route.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-xs text-muted-foreground">{route.height}</p>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
+          <RoutesList
+            routes={routes.map((route, index) => ({
+              ...route,
+              id: `MBS${String(index + 1).padStart(2, "0")}`,
+            }))}
+          />
         </div>
       </section>
 
       {/* Publications Section (aggregated across all 15 routes) */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <MessageSquare className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -207,14 +180,8 @@ export default async function MuroPage({ params }: Props) {
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/IMG_20250111_141453567_SR.jpg`}
-                alt={t("location.imageAlt")}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="wallForest" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
 
             <div>
@@ -244,8 +211,8 @@ export default async function MuroPage({ params }: Props) {
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
               <div className="mb-4 flex items-center gap-2">
-                <Shield className="h-5 w-5 text-orange" />
-                <span className="text-sm font-medium uppercase tracking-wider text-orange">
+                <Shield className="h-5 w-5 text-orange-light" />
+                <span className="text-sm font-medium uppercase tracking-wider text-orange-light">
                   {t("safety.eyebrow")}
                 </span>
               </div>
@@ -259,45 +226,28 @@ export default async function MuroPage({ params }: Props) {
               <ul className="space-y-3">
                 {safetyTips.map((tip, index) => (
                   <li key={index} className="flex items-start gap-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-light" />
                     <span className="text-white/90">{tip}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Muro%20bendito%20sea/Img04.jpg`}
-                alt={t("safety.imageAlt")}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="climberBelayer" sizes="(min-width: 1024px) 50vw, 100vw" className="object-bottom object-cover" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 lg:py-28">
-        <div className="container mx-auto px-4 text-center lg:px-8">
-          <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-            {t("cta.title")}
-          </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
-            {t("cta.subtitle")}
-          </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-              <Link href="/equipos">{t("cta.primary")}</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
-              <Link href="/visita">{t("cta.secondary")}</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <PageClosing photo="wallGroup" title={t("cta.title")} subtitle={t("cta.subtitle")}>
+        <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+          <Link href="/equipos">{t("cta.primary")}</Link>
+        </Button>
+        <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+          <Link href="/visita">{t("cta.secondary")}</Link>
+        </Button>
+      </PageClosing>
     </div>
   )
 }

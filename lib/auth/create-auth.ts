@@ -1,7 +1,10 @@
 import { betterAuth } from "better-auth"
+import { APIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
 import { admin, phoneNumber } from "better-auth/plugins"
+import { isClosureExpired, reopenAccount } from "@/lib/auth/close-account"
+import type { db as appDb } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
@@ -12,6 +15,8 @@ import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
  * - Phone codes: nothing sends them yet, and a correct code would open a session
  *   without the password.
  * - Sign-up: only the registration form, which records the privacy consent.
+ * - Password and sessions: only lib/auth/security-actions.ts, which limits the
+ *   tries, sends the notice and never shows the session tokens.
  * - Admin: user management goes through lib/auth/user-actions.ts.
  */
 export const DISABLED_AUTH_PATHS = [
@@ -31,6 +36,12 @@ export const DISABLED_AUTH_PATHS = [
   "/send-verification-email",
   "/verify-email",
   "/update-user",
+  "/change-password",
+  "/verify-password",
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
   "/admin/ban-user",
   "/admin/create-user",
   "/admin/get-user",
@@ -56,10 +67,13 @@ type AuthDeps = {
   consumeRateLimit: (
     entries: RateLimitEntry[],
   ) => Promise<{ allowed: boolean; retryAfter: number | null }>
+  /** Someone recovered an account that was being closed. */
+  onAccountReopened?: (userId: string, locale: string) => void | Promise<void>
 }
 
 /** Builds the auth instance. Separate from lib/auth.ts so tests can use a database in memory. */
-export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLimit }: AuthDeps) {
+export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLimit, onAccountReopened }: AuthDeps) {
+  const closureDeps = { db: db as unknown as typeof appDb }
   return betterAuth({
     baseURL,
     secret,
@@ -68,6 +82,9 @@ export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLim
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: {
       enabled: true,
+      // No email is sent by Better Auth: the login form asks for a code of ours
+      // (lib/auth/email-verification.ts). Signing in with a phone is not affected.
+      requireEmailVerification: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
       maxPasswordLength: MAX_PASSWORD_LENGTH,
     },
@@ -77,9 +94,6 @@ export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLim
       customRules: {
         "/get-session": false,
         "/sign-in/*": { window: 10 * 60, max: 20 },
-        // Both check a password, so they could be used to guess it.
-        "/change-password": { window: 10 * 60, max: 10 },
-        "/verify-password": { window: 10 * 60, max: 10 },
       },
       customStorage: {
         get: async () => null,
@@ -93,6 +107,37 @@ export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLim
             console.error("[rate-limit] auth check failed, allowing the request:", error)
             return { allowed: true, retryAfter: null }
           }
+        },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (newSession) => {
+            let expired = false
+            try {
+              expired = await isClosureExpired(closureDeps, newSession.userId)
+            } catch (error) {
+              // Nobody is left out for this: the cron never deletes an account in use.
+              console.error("[auth] the closing of an account could not be checked:", error)
+            }
+            // Same answer as an account that no longer exists.
+            if (expired) {
+              throw new APIError("UNAUTHORIZED", {
+                code: "INVALID_EMAIL_OR_PASSWORD",
+                message: "Invalid email or password",
+              })
+            }
+          },
+          // After, so a blocked account (banned) that cannot sign in is not recovered.
+          after: async (newSession) => {
+            try {
+              const reopened = await reopenAccount(closureDeps, newSession.userId)
+              if (reopened) await onAccountReopened?.(newSession.userId, reopened.locale)
+            } catch (error) {
+              console.error("[auth] an account could not be reopened:", error)
+            }
+          },
         },
       },
     },

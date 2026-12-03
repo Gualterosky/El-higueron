@@ -5,11 +5,15 @@ import { useLocale, useTranslations } from "next-intl"
 import { Lock, Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { EmailCodeStep } from "@/components/auth/email-code-step"
+import { useEmailCodeErrors } from "@/components/auth/use-email-code-errors"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { signIn } from "@/lib/auth-client"
+import { confirmSignInCode, sendSignInCode } from "@/lib/auth/actions"
 import { homePathForRole, isRole } from "@/lib/auth/roles"
 import { normalizeContact } from "@/lib/contacts/normalize"
+import { runAction } from "@/lib/client/run-action"
 import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 
 export function LoginForm() {
@@ -17,7 +21,10 @@ export function LoginForm() {
   const locale = useLocale()
   const tRateLimit = useTranslations("RateLimit")
   const tPage = useTranslations("ErrorPage")
+  const codeError = useEmailCodeErrors()
   const [error, setError] = useState<string | null>(null)
+  /** Accounts that never proved their email. Only in memory, until the code is right. */
+  const [pendingLogin, setPendingLogin] = useState<{ email: string; password: string } | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function navigateAfterAuth(path: string) {
@@ -39,46 +46,84 @@ export function LoginForm() {
         setError(t("errors.invalid"))
         return
       }
-
-      let result
-      try {
-        result =
-          contact.kind === "email"
-            ? await signIn.email({ email: contact.value, password })
-            : await signIn.phoneNumber({ phoneNumber: contact.value, password })
-      } catch {
-        setError(tPage("connection"))
-        return
-      }
-
-      const { data, error: signInError } = result
-
-      if (signInError || !data?.user) {
-        // Only 4xx means that the data was wrong; with a server failure it may be right.
-        const status = signInError?.status ?? 0
-        setError(
-          status === 429
-            ? tRateLimit("login")
-            : status >= 400 && status < 500
-              ? t("errors.invalid")
-              : tPage("connection"),
-        )
-        return
-      }
-
-      const user = data.user as {
-        role?: string
-        mustChangePassword?: boolean
-      }
-
-      if (user.mustChangePassword) {
-        navigateAfterAuth("/cambiar-contrasena")
-        return
-      }
-
-      const role = isRole(user.role) ? user.role : "visitante"
-      navigateAfterAuth(homePathForRole(role))
+      const problem = await signInWith(contact, password)
+      if (problem) setError(problem)
     })
+  }
+
+  /** Null when the page is about to change, or the text of the problem. */
+  async function signInWith(
+    contact: { kind: "email" | "phone"; value: string },
+    password: string,
+  ): Promise<string | null> {
+    let result
+    try {
+      result =
+        contact.kind === "email"
+          ? await signIn.email({ email: contact.value, password })
+          : await signIn.phoneNumber({ phoneNumber: contact.value, password })
+    } catch {
+      return tPage("connection")
+    }
+
+    const { data, error: signInError } = result
+
+    if (signInError?.code === "EMAIL_NOT_VERIFIED") {
+      const login = { email: contact.value, password }
+      const sent = await runAction(() => sendSignInCode({ ...login, locale }))
+      // "wait": the code sent a moment ago still works.
+      if (sent.ok || sent.error === "wait") {
+        setPendingLogin(login)
+        return null
+      }
+      return sent.error === "invalid_login" ? t("errors.invalid") : codeError(sent.error)
+    }
+
+    if (signInError || !data?.user) {
+      // Only 4xx means that the data was wrong; with a server failure it may be right.
+      const status = signInError?.status ?? 0
+      return status === 429
+        ? tRateLimit("login")
+        : status >= 400 && status < 500
+          ? t("errors.invalid")
+          : tPage("connection")
+    }
+
+    const user = data.user as {
+      role?: string
+      mustChangePassword?: boolean
+    }
+
+    if (user.mustChangePassword) {
+      navigateAfterAuth("/cambiar-contrasena")
+      return null
+    }
+
+    const role = isRole(user.role) ? user.role : "visitante"
+    navigateAfterAuth(homePathForRole(role))
+    return null
+  }
+
+  if (pendingLogin) {
+    return (
+      <EmailCodeStep
+        email={pendingLogin.email}
+        onConfirm={async (code) => {
+          const result = await runAction(() => confirmSignInCode({ ...pendingLogin, code }))
+          if (!result.ok) {
+            return result.error === "invalid_login" ? t("errors.invalid") : codeError(result.error)
+          }
+          return signInWith({ kind: "email", value: pendingLogin.email }, pendingLogin.password)
+        }}
+        onResend={async () => {
+          const sent = await runAction(() => sendSignInCode({ ...pendingLogin, locale }))
+          if (sent.ok) return null
+          return sent.error === "invalid_login" ? t("errors.invalid") : codeError(sent.error)
+        }}
+        onBack={() => setPendingLogin(null)}
+        backLabel={t("backToLogin")}
+      />
+    )
   }
 
   return (
@@ -131,6 +176,12 @@ export function LoginForm() {
         )}
         {t("submit")}
       </Button>
+
+      <p className="text-center text-sm">
+        <Link href="/recuperar-contrasena" className="font-medium text-forest hover:underline">
+          {t("forgot")}
+        </Link>
+      </p>
 
       <p className="text-center text-sm text-muted-foreground">
         {t("noAccount")}{" "}

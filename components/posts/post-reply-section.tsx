@@ -252,7 +252,7 @@ function ReplyForm({ postId, postType, onCancel, onSuccess }: ReplyFormProps) {
         <Button
           type="submit"
           size="sm"
-          className="bg-orange text-white hover:bg-orange/90"
+          className="bg-orange text-white hover:bg-orange-dark"
           disabled={form.formState.isSubmitting}
         >
           {form.formState.isSubmitting ? t("submitting") : t("submit")}

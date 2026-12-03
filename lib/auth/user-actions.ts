@@ -3,9 +3,11 @@
 import { and, asc, count, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
+import { listClosingAccounts } from "@/lib/auth/close-account"
 import { getAdminSession } from "@/lib/auth/guards"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import { resetPasswordToTemporary } from "@/lib/auth/password-recovery"
+import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
 import { db } from "@/lib/db"
 import { equipmentItemRental, session, user } from "@/lib/db/schema"
 import { ROLES, isRole, type Role } from "@/lib/auth/roles"
@@ -25,6 +27,8 @@ export type UserRow = {
   email: string
   role: Role
   banned: boolean
+  /** Day it will be deleted, when its owner closed it. */
+  deleteAt?: Date | null
   createdAt: Date
 }
 
@@ -52,8 +56,14 @@ export async function listUsersAction(): Promise<ActionResult<UserRow[]>> {
       .from(user)
       .orderBy(asc(user.createdAt))
 
+    const closing = await listClosingAccounts({ db }).catch((error: unknown) => {
+      // The list is still useful without this.
+      console.error("[users] listClosingAccounts failed:", error)
+      return new Map<string, Date>()
+    })
     const users: UserRow[] = rows.map((r) => ({
       ...r,
+      deleteAt: closing.get(r.id) ?? null,
       role: isRole(r.role) ? r.role : "visitante",
     }))
 
@@ -201,6 +211,7 @@ export async function resetUserPasswordAction(
   try {
     const result = await resetPasswordToTemporary({ auth, db }, id)
     if (!result.ok) return result
+    sendSecurityNotice(await getNoticeEmail(id), "password_reset")
     return { ok: true, data: { temporaryPassword: result.temporaryPassword } }
   } catch (error) {
     console.error("[users] resetUserPasswordAction failed:", error)

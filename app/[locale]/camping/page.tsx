@@ -1,4 +1,3 @@
-import Image from "next/image"
 import { Tent, Flame, Droplets, Moon, Star, CheckCircle, Backpack, ThermometerSnowflake, MessageSquare } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
@@ -7,7 +6,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { assertSectionVisible, getHiddenSections } from "@/lib/site-settings"
 import { CampingPublications } from "@/components/camping/camping-publications"
 import { CampingPostForm } from "@/components/camping/camping-post-form"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
+import { MountainSilhouette } from "@/components/mountain-silhouette"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -61,20 +62,14 @@ export default async function CampingPage({ params }: Props) {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative flex min-h-[60vh] items-center justify-center overflow-hidden">
+      <section className="relative flex min-h-[74vh] items-center justify-center overflow-clip pb-(--silhouette-height) [--silhouette-height:clamp(56px,9vw,130px)]">
         <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Camping/IMG_20260116_175442021_MFNR.jpg`}
-            alt={t("hero.imageAlt")}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
+          <SitePhoto name="tentMist" sizes="100vw" className="object-cover object-[center_58%]" priority />
+          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
+          <MountainSilhouette variant="hero" />
         </div>
         
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
+        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
           <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
             {t("hero.title")}
           </h1>
@@ -83,7 +78,7 @@ export default async function CampingPage({ params }: Props) {
           </p>
           {!hidden.reservas ? (
             <div className="animate-fade-in-up animation-delay-200 mt-8">
-              <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
+              <Button asChild size="lg" className="bg-orange text-white text-shadow-none hover:bg-orange-dark">
                 <Link href="/reservas">{t("cta.reserve")}</Link>
               </Button>
             </div>
@@ -113,14 +108,8 @@ export default async function CampingPage({ params }: Props) {
               </p>
             </div>
             
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250225_134710067_HDR.jpg`}
-                alt={t("intro.imageAlt")}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="tentsTwo" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
           </div>
         </div>
@@ -129,7 +118,7 @@ export default async function CampingPage({ params }: Props) {
       {/* What's Included */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t("includes.title")}
             </h2>
@@ -140,7 +129,7 @@ export default async function CampingPage({ params }: Props) {
           
           <div className="grid gap-8 md:grid-cols-3">
             {campingIncludes.map((item) => (
-              <Card key={item.title} className="border-none bg-white shadow-sm">
+              <Card key={item.title} className="reveal border-none bg-white shadow-sm">
                 <CardContent className="flex flex-col items-center p-8 text-center">
                   <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-forest">
                     <item.icon className="h-8 w-8 text-white" />
@@ -158,14 +147,8 @@ export default async function CampingPage({ params }: Props) {
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250129_074449185_HDR.jpg`}
-                alt={t("bring.imageAlt")}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="tentBlue" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
             
             <div>
@@ -198,7 +181,7 @@ export default async function CampingPage({ params }: Props) {
       {/* Atmosphere */}
       <section className="bg-forest py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">
               {t("atmosphere.title")}
             </h2>
@@ -213,7 +196,7 @@ export default async function CampingPage({ params }: Props) {
                 key={feature.title}
                 className="flex flex-col items-center rounded-xl bg-white/10 p-8 text-center backdrop-blur-sm"
               >
-                <feature.icon className="mb-4 h-12 w-12 text-orange" />
+                <feature.icon className="mb-4 h-12 w-12 text-orange-light" />
                 <h3 className="mb-3 text-xl font-semibold text-white">{feature.title}</h3>
                 <p className="text-white/80">{feature.description}</p>
               </div>
@@ -228,8 +211,8 @@ export default async function CampingPage({ params }: Props) {
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
               <div className="mb-4 flex items-center gap-2">
-                <Flame className="h-5 w-5 text-orange" />
-                <span className="text-sm font-medium uppercase tracking-wider text-orange">
+                <Flame className="h-5 w-5 text-orange-dark" />
+                <span className="text-sm font-medium uppercase tracking-wider text-orange-dark">
                   {t("fire.eyebrow")}
                 </span>
               </div>
@@ -244,34 +227,19 @@ export default async function CampingPage({ params }: Props) {
               </p>
             </div>
 
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/Fogata1.jpg`}
-                alt={t("fire.imageAlt")}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
+            <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+              <SitePhoto name="firepitLogs" sizes="(min-width: 1024px) 50vw, 100vw" />
             </div>
           </div>
 
           {/* Galería de fogatas */}
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              `${R2_BASE_URL}/Camping/Fogata2.jpg`,
-              `${R2_BASE_URL}/Camping/Fogata3.jpg`,
-              `${R2_BASE_URL}/Camping/Fogata4.jpg`,
-              `${R2_BASE_URL}/Camping/Fogata5.jpg`,
-              `${R2_BASE_URL}/Camping/Fogata6.jpg`,
-              `${R2_BASE_URL}/Camping/IMG_20260117_080602542_HDR.jpg`,
-            ].map((img) => (
-              <div key={img} className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-                <Image
-                  src={img}
-                  alt={t("fire.galleryAlt")}
-                  fill
-                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-300 hover:scale-105"
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:mt-12 sm:gap-4">
+            {(["firepitGrass", "firepitWood", "firepitAshes"] as const).map((photo) => (
+              <div key={photo} className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+                <SitePhoto
+                  name={photo}
+                  sizes="33vw"
+                  className="object-top object-cover transition-transform duration-300 hover:scale-105"
                 />
               </div>
             ))}
@@ -282,7 +250,7 @@ export default async function CampingPage({ params }: Props) {
       {/* Galería General de Camping */}
       <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
               {t("place.title")}
             </h2>
@@ -293,84 +261,31 @@ export default async function CampingPage({ params }: Props) {
 
           {/* Fila 1: imagen panorámica */}
           <div className="mb-4 relative aspect-[21/9] overflow-hidden rounded-2xl">
-            <Image
-              src={`${R2_BASE_URL}/Camping/IMG_20250920_125059918_HDR.jpg`}
-              alt="Vista panorámica del camping"
-              fill
-              sizes="100vw"
-              className="object-cover"
-            />
+            <SitePhoto name="mountainMist" sizes="100vw" />
           </div>
 
-          {/* Fila 2: 3 imágenes */}
           <div className="mb-4 grid gap-4 md:grid-cols-3">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20260116_175452246_MFNR.jpg`}
-                alt="Zona de camping al atardecer"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20260116_175500969_MFNR.jpg`}
-                alt="Ambiente de camping nocturno"
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250129_074449185_HDR.jpg`}
-                alt={t("bring.imageAlt")}
-                fill
-                sizes="(min-width: 768px) 33vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
+            {(["tentWhiteClose", "firepitRock", "campTrees"] as const).map((photo) => (
+              <div key={photo} className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">
+                <SitePhoto
+                  name={photo}
+                  sizes="(min-width: 768px) 33vw, 100vw"
+                  className="object-cover transition-transform duration-300 hover:scale-105"
+                />
+              </div>
+            ))}
           </div>
 
-          {/* Fila 3: 4 imágenes cuadradas */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250225_134602260_HDR.jpg`}
-                alt="Camping en El Higuerón"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250225_134723182_MFNR.jpg`}
-                alt="Área de camping"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250225_134741147_HDR.jpg`}
-                alt="Naturaleza del camping"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
-            <div className="relative aspect-square overflow-hidden rounded-xl">
-              <Image
-                src={`${R2_BASE_URL}/Camping/IMG_20250225_134909280_HDR.jpg`}
-                alt="Entorno natural del camping"
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                className="object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {(["stoneGrill", "campMeadowTrees", "campMeadowMist", "campMeadow"] as const).map((photo) => (
+              <div key={photo} className="reveal relative aspect-square overflow-hidden rounded-2xl">
+                <SitePhoto
+                  name={photo}
+                  sizes="(min-width: 1024px) 25vw, 50vw"
+                  className="object-cover transition-transform duration-300 hover:scale-105"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -378,7 +293,7 @@ export default async function CampingPage({ params }: Props) {
       {/* Publications Section */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <MessageSquare className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -408,32 +323,20 @@ export default async function CampingPage({ params }: Props) {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="bg-beige py-20 lg:py-28">
-        <div className="container mx-auto px-4 text-center lg:px-8">
-          <Star className="mx-auto mb-6 h-12 w-12 text-orange" />
-          <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-            {t("cta.title")}
-          </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground">
-            {t("cta.subtitle")}
-          </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            {!hidden.reservas ? (
-              <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-                <Link href="/reservas">{t("cta.reserve")}</Link>
-              </Button>
-            ) : (
-              <Button asChild size="lg" className="bg-orange text-white hover:bg-orange/90">
-                <Link href="/contacto">{t("cta.primary")}</Link>
-              </Button>
-            )}
-            <Button asChild size="lg" variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
-              <Link href="/visita">{t("cta.secondary")}</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <PageClosing photo="mountainAfternoon" title={t("cta.title")} subtitle={t("cta.subtitle")}>
+        {!hidden.reservas ? (
+          <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+            <Link href="/reservas">{t("cta.reserve")}</Link>
+          </Button>
+        ) : (
+          <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+            <Link href="/contacto">{t("cta.primary")}</Link>
+          </Button>
+        )}
+        <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+          <Link href="/visita">{t("cta.secondary")}</Link>
+        </Button>
+      </PageClosing>
     </div>
   )
 }

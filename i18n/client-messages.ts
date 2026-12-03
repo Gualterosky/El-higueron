@@ -22,6 +22,7 @@ export const SERVER_ONLY_NAMESPACES = [
   "Evento",
   "Form",
   "LegalPages",
+  "Photos",
 ] as const
 
 /** Used only inside /admin, /staff and /cuenta: each panel layout adds them. */

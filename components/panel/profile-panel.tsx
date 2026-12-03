@@ -1,25 +1,32 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Loader2, Mail, Pencil, Phone, Save, UserRound } from "lucide-react"
+import { EmailCodeStep } from "@/components/auth/email-code-step"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useRouter } from "@/i18n/navigation"
 import { updateMyProfileAction } from "@/lib/auth/profile-actions"
 import { runAction } from "@/lib/client/run-action"
+import { useEmailCodeErrors } from "@/components/auth/use-email-code-errors"
 import type { MyProfile } from "@/lib/cuenta/queries"
 
 /** "My profile" page shared by /admin, /staff and /cuenta. */
 export function ProfilePanel({ profile }: { profile: MyProfile }) {
   const t = useTranslations("Cuenta.perfil")
-  const tPage = useTranslations("ErrorPage")
-  const tRateLimit = useTranslations("RateLimit")
+  const codeError = useEmailCodeErrors()
+  const locale = useLocale()
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** What is waiting for the code sent to the new email. */
+  const [pendingChange, setPendingChange] = useState<{
+    input: { name: string; email: string; phone: string }
+    email: string
+  } | null>(null)
   const [isPending, startTransition] = useTransition()
 
   const fields = [
@@ -45,18 +52,45 @@ export function ProfilePanel({ profile }: { profile: MyProfile }) {
     }
 
     startTransition(async () => {
-      const result = await runAction(() => updateMyProfileAction(input))
-      if (!result.ok) {
-        if (result.error === "connection") setError(tPage("connection"))
-        else if (result.error === "rate_limited") setError(tRateLimit("form"))
-        else setError(t(`errors.${result.error}`))
+      const result = await save(input)
+      if (!result.ok && result.error === "code_required") {
+        setPendingChange({ input, email: result.email })
         return
       }
-      setEditing(false)
-      setSaved(true)
-      // The menu shows the name too, and it comes from the server.
-      router.refresh()
+      const problem = explain(result)
+      if (problem) setError(problem)
+      else finish()
     })
+  }
+
+  type ProfileFields = { name: string; email: string; phone: string }
+
+  const save = (input: ProfileFields, code?: string) =>
+    runAction(() => updateMyProfileAction({ ...input, code, locale }))
+
+  function explain(result: Awaited<ReturnType<typeof save>>): string | null {
+    if (result.ok) return null
+    switch (result.error) {
+      case "connection":
+      case "rate_limited":
+      case "invalid_code":
+      case "expired_code":
+      case "email_failed":
+      case "wait":
+        return codeError(result.error)
+      case "code_required":
+        return codeError("expired_code")
+      default:
+        return t(`errors.${result.error}`)
+    }
+  }
+
+  function finish() {
+    setPendingChange(null)
+    setEditing(false)
+    setSaved(true)
+    // The menu shows the name too, and it comes from the server.
+    router.refresh()
   }
 
   return (
@@ -82,7 +116,26 @@ export function ProfilePanel({ profile }: { profile: MyProfile }) {
         {saved ? t("saved") : null}
       </p>
 
-      {editing ? (
+      {pendingChange ? (
+        <div className="max-w-sm">
+          <EmailCodeStep
+            email={pendingChange.email}
+            onConfirm={async (code) => {
+              const problem = explain(await save(pendingChange.input, code))
+              if (!problem) finish()
+              return problem
+            }}
+            onResend={async () => {
+              const result = await save(pendingChange.input)
+              return !result.ok && result.error === "code_required" ? null : explain(result)
+            }}
+            onBack={() => setPendingChange(null)}
+            backLabel={t("cancel")}
+          />
+        </div>
+      ) : null}
+
+      {pendingChange ? null : editing ? (
         <form className="max-w-xl space-y-5" onSubmit={onSubmit}>
           {fields.map(({ key, type, autoComplete, maxLength }) => (
             <div key={key} className="flex flex-col gap-1.5">

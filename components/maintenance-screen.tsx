@@ -13,7 +13,7 @@ export function MaintenanceScreen() {
   return (
     <main className="flex min-h-screen flex-1 items-center justify-center bg-stone-800 px-4 py-10 text-beige">
       <div className="flex w-full max-w-lg flex-col items-center gap-4 text-center">
-        <Construction className="h-12 w-12 text-orange" aria-hidden />
+        <Construction className="h-12 w-12 text-orange-light" aria-hidden />
         <p className="font-brand text-xl text-beige">
           El Higuerón
         </p>
@@ -36,9 +36,9 @@ export function MaintenanceScreen() {
             <li>
               <a
                 href={phoneHref}
-                className="flex items-center gap-2.5 transition-colors hover:text-orange"
+                className="flex items-center gap-2.5 transition-colors hover:text-orange-light"
               >
-                <Phone className="h-4 w-4 shrink-0 text-orange" aria-hidden />
+                <Phone className="h-4 w-4 shrink-0 text-orange-light" aria-hidden />
                 <span>
                   <span className="text-beige/65">{t("phoneLabel")}: </span>
                   {LEGAL_INFO.phone}
@@ -50,9 +50,9 @@ export function MaintenanceScreen() {
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2.5 transition-colors hover:text-orange"
+                className="flex items-center gap-2.5 transition-colors hover:text-orange-light"
               >
-                <MessageCircle className="h-4 w-4 shrink-0 text-orange" aria-hidden />
+                <MessageCircle className="h-4 w-4 shrink-0 text-orange-light" aria-hidden />
                 <span>
                   <span className="text-beige/65">{t("whatsappLabel")}: </span>
                   {LEGAL_INFO.phone}
@@ -62,9 +62,9 @@ export function MaintenanceScreen() {
             <li>
               <a
                 href={`mailto:${LEGAL_INFO.email}`}
-                className="flex items-center gap-2.5 break-all transition-colors hover:text-orange"
+                className="flex items-center gap-2.5 break-all transition-colors hover:text-orange-light"
               >
-                <Mail className="h-4 w-4 shrink-0 text-orange" aria-hidden />
+                <Mail className="h-4 w-4 shrink-0 text-orange-light" aria-hidden />
                 <span>
                   <span className="text-beige/65">{t("emailLabel")}: </span>
                   {LEGAL_INFO.email}
@@ -72,7 +72,7 @@ export function MaintenanceScreen() {
               </a>
             </li>
             <li className="flex items-start gap-2.5 text-xs leading-relaxed text-beige/75">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange" aria-hidden />
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-light" aria-hidden />
               <span>{LEGAL_INFO.address}</span>
             </li>
           </ul>
@@ -91,7 +91,7 @@ export function MaintenanceScreen() {
 
         <Link
           href="/login"
-          className="mt-2 text-sm font-medium text-orange underline-offset-4 hover:underline"
+          className="mt-2 text-sm font-medium text-orange-light underline-offset-4 hover:underline"
         >
           {t("loginLink")}
         </Link>

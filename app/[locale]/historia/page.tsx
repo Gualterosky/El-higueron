@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation"
-import Image from "next/image"
 import { Construction, ImageIcon, Trees, Sparkles } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SitePhoto } from "@/components/media/site-photo"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -35,14 +34,7 @@ export default async function HistoriaPage({ params }: Props) {
       {/* Hero Section */}
       <section className="relative flex min-h-[50vh] items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <Image
-            src={`${R2_BASE_URL}/Naturaleza-paisajes/IMG_20250126_162909418_HDR.jpg`}
-            alt={t("hero.imageAlt")}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
+          <SitePhoto name="mountainCloudy" sizes="100vw" priority />
           <div className="absolute inset-0 bg-gradient-to-b from-forest/60 to-forest/80" />
         </div>
 
@@ -109,7 +101,7 @@ export default async function HistoriaPage({ params }: Props) {
       {/* Línea de tiempo / Festivales */}
       <section className="bg-beige py-16 lg:py-20">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
               <Sparkles className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
@@ -124,7 +116,7 @@ export default async function HistoriaPage({ params }: Props) {
 
           <div className="grid gap-8 md:grid-cols-2">
             {timelineItems.map((item) => (
-              <Card key={item.title} className="border-none bg-white shadow-sm">
+              <Card key={item.title} className="reveal border-none bg-white shadow-sm">
                 <CardContent className="p-8">
                   <span className="mb-3 inline-block rounded-full bg-forest/10 px-3 py-1 text-sm font-medium text-forest">
                     {item.date}
@@ -145,7 +137,7 @@ export default async function HistoriaPage({ params }: Props) {
       {/* Espacio para galería de imágenes históricas */}
       <section className="py-16 lg:py-20">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
+          <div className="reveal mb-12 text-center">
             <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
               {t("gallery.title")}
             </h2>
@@ -173,7 +165,7 @@ export default async function HistoriaPage({ params }: Props) {
         <div className="container mx-auto px-4 text-center lg:px-8">
           <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">{t("cta.title")}</h2>
           <p className="mx-auto mb-8 max-w-2xl text-lg text-white/90">{t("cta.subtitle")}</p>
-          <Button asChild className="bg-orange text-white hover:bg-orange/90">
+          <Button asChild className="bg-orange text-white hover:bg-orange-dark">
             <Link href="/visita">{t("cta.button")}</Link>
           </Button>
         </div>

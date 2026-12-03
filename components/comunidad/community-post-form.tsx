@@ -304,7 +304,7 @@ export function CommunityPostForm({ defaultActivity }: Props) {
 
       <Button
         type="submit"
-        className="w-full bg-orange text-white hover:bg-orange/90"
+        className="w-full bg-orange text-white hover:bg-orange-dark"
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? t("submitting") : t("submit")}

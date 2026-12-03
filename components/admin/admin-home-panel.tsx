@@ -31,7 +31,7 @@ export function AdminHomePanel() {
           return (
             <section key={group.key} aria-labelledby={`admin-group-${group.key}`} className="rounded-2xl border border-border/70 bg-beige/15 p-4 sm:p-5">
               <div className="mb-5 flex items-start gap-4 px-1 pt-1">
-                <span aria-hidden="true" className="pt-1 text-xs font-semibold tabular-nums text-orange">
+                <span aria-hidden="true" className="pt-1 text-xs font-semibold tabular-nums text-orange-dark">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <div>

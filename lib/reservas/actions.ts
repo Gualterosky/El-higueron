@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { reservation, reservationNotification } from "@/lib/db/schema"
-import { getModeratorSession } from "@/lib/auth/guards"
+import { getAuthorizedSession, getModeratorSession } from "@/lib/auth/guards"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
@@ -17,6 +17,7 @@ import { processReservationJobs } from "@/lib/reservas/jobs"
 import { bogotaToday, isoDateSchema } from "@/lib/date"
 import { getNightOccupancy } from "@/lib/reservas/occupancy"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
+import { cancelOwnReservation } from "@/lib/reservas/release"
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
@@ -241,6 +242,33 @@ export async function updateReservationStatusAction(
     return { ok: true }
   } catch (error) {
     console.error("[reservas] updateReservationStatusAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export type CancelMyReservationResult =
+  | { ok: true }
+  | { ok: false; error: "unauthorized" | "validation" | "not_cancellable" | "rate_limited" | "failed" }
+
+/** From "My bookings". Who owns it is checked inside the database function. */
+export async function cancelMyReservationAction(id: string): Promise<CancelMyReservationResult> {
+  const session = await getAuthorizedSession(["visitante"])
+  if (!session) return { ok: false, error: "unauthorized" }
+  if (!z.string().uuid().safeParse(id).success) return { ok: false, error: "validation" }
+  if (await isRateLimited("cancelacion", [session.user.email])) return { ok: false, error: "rate_limited" }
+
+  try {
+    const done = await cancelOwnReservation({ db }, { reservationId: id, userId: session.user.id })
+    if (!done) return { ok: false, error: "not_cancellable" }
+    revalidatePath("/", "layout")
+    try {
+      await processReservationJobs(id)
+    } catch (jobError) {
+      console.error("[reservas] cancelled by the visitor but notifications failed:", jobError)
+    }
+    return { ok: true }
+  } catch (error) {
+    console.error("[reservas] cancelMyReservationAction failed:", error)
     return { ok: false, error: "failed" }
   }
 }

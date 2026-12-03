@@ -3,8 +3,7 @@
 import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { KeyRound, Loader2 } from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { PasswordFields, usePasswordErrors } from "@/components/auth/password-fields"
 import { Button } from "@/components/ui/button"
 import { runAction } from "@/lib/client/run-action"
 import { completeForcedPasswordChange } from "@/lib/auth/actions"
@@ -14,42 +13,28 @@ export function ChangePasswordForm() {
   const t = useTranslations("ChangePassword")
   const tPage = useTranslations("ErrorPage")
   const locale = useLocale()
+  const passwords = usePasswordErrors()
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(null)
-
     const form = new FormData(event.currentTarget)
-    const currentPassword = String(form.get("currentPassword") ?? "")
-    const newPassword = String(form.get("newPassword") ?? "")
-    const confirm = String(form.get("confirm") ?? "")
-
-    if (newPassword !== confirm) {
-      setError(t("errors.mismatch"))
-      return
-    }
+    const problem = passwords.check(form)
+    setError(problem)
+    if (problem) return
 
     startTransition(async () => {
       const result = await runAction(() =>
-        completeForcedPasswordChange({ currentPassword, newPassword }),
+        completeForcedPasswordChange({
+          currentPassword: String(form.get("currentPassword") ?? ""),
+          newPassword: String(form.get("newPassword") ?? ""),
+          locale,
+        }),
       )
 
       if (!result.ok) {
-        if (result.error === "connection") {
-          setError(tPage("connection"))
-          return
-        }
-        const key =
-          result.error === "too_short"
-            ? "tooShort"
-            : result.error === "same_password"
-              ? "samePassword"
-              : result.error === "invalid_current"
-                ? "invalidCurrent"
-                : "failed"
-        setError(t(`errors.${key}`))
+        setError(result.error === "connection" ? tPage("connection") : passwords.explain(result.error))
         return
       }
 
@@ -61,43 +46,7 @@ export function ChangePasswordForm() {
     <form className="flex flex-col gap-5" onSubmit={onSubmit}>
       <p className="text-sm text-muted-foreground">{t("description")}</p>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="currentPassword">{t("currentPassword")}</Label>
-        <Input
-          id="currentPassword"
-          name="currentPassword"
-          type="password"
-          autoComplete="current-password"
-          required
-          className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="newPassword">{t("newPassword")}</Label>
-        <Input
-          id="newPassword"
-          name="newPassword"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="confirm">{t("confirm")}</Label>
-        <Input
-          id="confirm"
-          name="confirm"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
-        />
-      </div>
+      <PasswordFields askCurrent />
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">

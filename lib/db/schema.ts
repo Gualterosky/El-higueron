@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm"
 import { boolean, check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core"
-import { DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
+import { DEFAULT_SEASON, DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
 
 /**
  * Better Auth core tables + app roles.
@@ -119,6 +119,7 @@ export const verification = pgTable("verification", {
 export const siteSettings = pgTable("site_settings", {
   id: text("id").primaryKey(),
   maintenanceMode: boolean("maintenance_mode").notNull().default(false),
+  season: text("season").notNull().default(DEFAULT_SEASON),
   climbingPrice: integer("climbing_price").notNull().default(DEFAULT_SITE_PRICES.climbing),
   campingPrice: integer("camping_price").notNull().default(DEFAULT_SITE_PRICES.camping),
   campingCapacityPerNight: integer("camping_capacity_per_night"),

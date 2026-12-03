@@ -39,10 +39,10 @@ export default async function ChangePasswordPage({ params }: Props) {
             <TreePine className="h-7 w-7 text-white" />
           </div>
           <div className="text-center">
-            <p className="text-xs font-medium uppercase tracking-widest text-white/60">
+            <p className="font-brand text-base text-white/80">
               {t("brand")}
             </p>
-            <h1 className="mt-0.5 text-xl font-bold text-white">{t("title")}</h1>
+            <h1 className="font-title mt-0.5 text-2xl text-white">{t("title")}</h1>
           </div>
         </div>
 

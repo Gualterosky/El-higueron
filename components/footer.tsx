@@ -1,7 +1,8 @@
 "use client"
 
-import { Mountain, Instagram, Facebook, Mail, Phone } from "lucide-react"
+import { Instagram, Facebook, Mail, Phone } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { SiteLogo } from "@/components/site-logo"
 import { Link } from "@/i18n/navigation"
 import { LEGAL_INFO } from "@/lib/legal-info"
 import {
@@ -45,8 +46,10 @@ export function Footer({
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-1">
             <Link href="/" className="mb-4 flex items-center gap-2">
-              <Mountain className="h-8 w-8" />
-              <span className="text-xl font-semibold">{t("brand")}</span>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white">
+                <SiteLogo alt="" className="h-9 w-auto" />
+              </span>
+              <span className="font-brand text-2xl">{t("brand")}</span>
             </Link>
             <p className="mb-6 text-sm leading-relaxed text-primary-foreground/80">
               {t("tagline")}

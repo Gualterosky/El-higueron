@@ -209,7 +209,7 @@ export default async function HomePage({
                       />
                     </div>
                     <div className="p-8">
-                      <h3 className="mb-3 text-2xl font-bold text-forest">{t('adventures.escalada.title')}</h3>
+                      <h3 className="font-title mb-3 text-2xl text-forest">{t('adventures.escalada.title')}</h3>
                       <Button asChild className="w-full bg-forest text-white hover:bg-forest/90">
                         <Link href="/escalada">{t('adventures.escalada.cta')}</Link>
                       </Button>
@@ -231,7 +231,7 @@ export default async function HomePage({
                       />
                     </div>
                     <div className="p-8">
-                      <h3 className="mb-3 text-2xl font-bold text-forest">{t('adventures.camping.title')}</h3>
+                      <h3 className="font-title mb-3 text-2xl text-forest">{t('adventures.camping.title')}</h3>
                       <Button asChild className="w-full bg-forest text-white hover:bg-forest/90">
                         <Link href="/camping">{t('adventures.camping.cta')}</Link>
                       </Button>

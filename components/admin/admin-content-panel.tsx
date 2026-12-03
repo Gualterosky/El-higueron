@@ -7,6 +7,7 @@ import { Construction } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { AdminAnnouncementSection } from "@/components/admin/admin-announcement-section"
+import { AdminSeasonSection } from "@/components/admin/admin-season-section"
 import { AdminPricesSection } from "@/components/admin/admin-prices-section"
 import { AdminCampingCapacitySection } from "@/components/admin/admin-camping-capacity-section"
 import { runAction } from "@/lib/client/run-action"
@@ -24,6 +25,7 @@ import {
   DEFAULT_HIDDEN_SECTIONS,
   type ContentSection,
   type HiddenSections,
+  type Season,
   type SitePrices,
 } from "@/lib/site-settings/types"
 
@@ -33,6 +35,7 @@ export function AdminContentPanel({
   initialMaintenance = false,
   initialHidden = DEFAULT_HIDDEN,
   initialAnnouncement = DEFAULT_ANNOUNCEMENT,
+  initialSeason,
   initialPrices,
   initialCampingCapacity,
   upcomingOccupancy,
@@ -40,6 +43,7 @@ export function AdminContentPanel({
   initialMaintenance?: boolean
   initialHidden?: HiddenSections
   initialAnnouncement?: AnnouncementConfig
+  initialSeason: Season
   initialPrices: SitePrices
   initialCampingCapacity: number | null
   upcomingOccupancy: NightOccupancy[]
@@ -136,6 +140,7 @@ export function AdminContentPanel({
         ) : null}
       </section>
 
+      <AdminSeasonSection initialSeason={initialSeason} />
       <AdminPricesSection initialPrices={initialPrices} />
       <AdminCampingCapacitySection initialCapacity={initialCampingCapacity} upcoming={upcomingOccupancy} />
 
@@ -178,7 +183,7 @@ export function AdminContentPanel({
           <div className="overflow-hidden rounded-xl border border-amber-700/30 bg-stone-800 text-beige">
             <div className="flex flex-col items-center gap-3 px-6 py-10 text-center sm:px-10">
               <Construction className="h-10 w-10 text-orange" aria-hidden />
-              <p className="text-xs font-medium uppercase tracking-[0.2em] text-beige/70">
+              <p className="font-brand text-xl text-beige">
                 El Higuerón
               </p>
               <h4 className="text-2xl font-semibold tracking-tight sm:text-3xl">

@@ -1,0 +1,1 @@
+ALTER TABLE "site_settings" ADD COLUMN "season" text DEFAULT 'invierno' NOT NULL;

@@ -26,6 +26,7 @@ export default async function AdminLayout({ children, params }: Props) {
     signOut: t("signOut"),
     nav: {
       dashboard: t("nav.dashboard"),
+      profile: t("nav.profile"),
       users: t("nav.users"),
       contacts: t("nav.contacts"),
       reservations: t("nav.reservations"),

@@ -9,6 +9,7 @@ import { completePasswordChange } from "@/lib/auth/password-recovery"
 import { getSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { privacyConsent, user } from "@/lib/db/schema"
+import { phoneAccountEmail } from "@/lib/auth/phone-account"
 import { homePathForRole } from "@/lib/auth/roles"
 import { normalizeContact } from "@/lib/contacts/normalize"
 import { linkContactsToUser } from "@/lib/contacts/link"
@@ -102,7 +103,7 @@ export async function registerWithEmailOrPhone(input: {
     }
 
     const digits = contact.value.replace(/\D/g, "")
-    const placeholderEmail = `phone-${digits}@phone.elhigueron.xyz`
+    const placeholderEmail = phoneAccountEmail(digits)
 
     const attemptId = crypto.randomUUID()
     await consentInsert("registro", attemptId)

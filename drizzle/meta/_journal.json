@@ -190,6 +190,13 @@
       "when": 1796242227311,
       "tag": "0026_previous_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796257401420,
+      "tag": "0027_steady_arachne",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,7 @@ export default async function StaffLayout({ children, params }: Props) {
     signOut: t("signOut"),
     nav: {
       dashboard: t("nav.dashboard"),
+      profile: t("nav.profile"),
       reservations: t("nav.reservations"),
       posts: t("nav.posts"),
       equipment: t("nav.equipment"),

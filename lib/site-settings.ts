@@ -6,10 +6,13 @@ import { siteSettings } from "@/lib/db/schema"
 import { setCampingCapacityInDb } from "@/lib/reservas/occupancy"
 import {
   DEFAULT_HIDDEN_SECTIONS,
+  DEFAULT_SEASON,
   DEFAULT_SITE_PRICES,
+  toSeason,
   type AppSiteSettings,
   type ContentSection,
   type HiddenSections,
+  type Season,
   type SitePrices,
 } from "@/lib/site-settings/types"
 
@@ -54,6 +57,7 @@ function rowToSettings(
 ): AppSiteSettings {
   if (!row) {
     return {
+      season: DEFAULT_SEASON,
       maintenanceMode: false,
       hiddenSections: { ...DEFAULT_HIDDEN_SECTIONS },
       prices: { ...DEFAULT_SITE_PRICES },
@@ -62,6 +66,7 @@ function rowToSettings(
   }
 
   return {
+    season: toSeason(row.season),
     maintenanceMode: Boolean(row.maintenanceMode),
     prices: { climbing: row.climbingPrice, camping: row.campingPrice },
     campingCapacityPerNight: row.campingCapacityPerNight,
@@ -97,7 +102,9 @@ const cachedSiteSettings = unstable_cache(
 
 export async function getSiteSettings(): Promise<AppSiteSettings> {
   try {
-    return await cachedSiteSettings()
+    const settings = await cachedSiteSettings()
+    // Entries cached before this field existed do not have it.
+    return { ...settings, season: toSeason(settings.season) }
   } catch (error) {
     console.error("[site-settings] getSiteSettings failed:", error)
     // Do not cache fallback values: a temporary DB error or pending migration
@@ -153,6 +160,18 @@ export async function setMaintenanceMode(enabled: boolean): Promise<void> {
     .onConflictDoUpdate({
       target: siteSettings.id,
       set: { maintenanceMode: enabled, updatedAt: new Date() },
+    })
+  invalidateSiteSettingsCache()
+}
+
+/** Changes the season (and so the logo) without touching other settings. */
+export async function setSeason(season: Season): Promise<void> {
+  await db
+    .insert(siteSettings)
+    .values({ id: SITE_SETTINGS_ID, season })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: { season, updatedAt: new Date() },
     })
   invalidateSiteSettingsCache()
 }

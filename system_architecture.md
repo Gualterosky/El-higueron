@@ -6,7 +6,10 @@
 > después de cualquier cambio significativo hay que actualizarlo.
 
 Auditoría completa de 2026-12-02 (seguridad, errores, copias, accesibilidad): sección 24. **Empezar por ahí para conocer las reglas más recientes.**
+Tareas pendientes a desarrollar: sección 24.13.
+Ideas de contenido nuevo aprobadas para más adelante: sección 24.14.
 Límite de envíos en formularios, chat e ingreso: sección 23 (2026-12-02).
+Letras del sitio, dónde se usa cada una y reglas: sección "Tipografías del sitio" (2026-12-02).
 Auditoría y refactor de 2026-12-02: seguridad, datos privados, rentas y peso de página (sección 22).
 Nota 2026-11-11: añadida la sección 18 (Bitácora del Muro, admin) y la sección 17 (ideas de integración con theCrag, sin implementar).
 Revisión de consistencia documental 2026-11-30: estado de paneles, verificación de tipos e índices contrastado con el código y las migraciones; sin consulta nueva a Neon.
@@ -72,6 +75,7 @@ components/
   media/progressive-image.tsx  Imagen con anillo de % real de descarga + unload al salir del viewport (15.7)
   ui/                      Primitivas shadcn/Radix (no editar salvo necesidad real)
 lib/
+  fonts/                    Letras del sitio; un archivo por zona (sección "Tipografías del sitio")
   date.ts                   Fechas de calendario en hora de Colombia (bogotaToday, isoDateSchema…)
   format-date.ts            Cómo se muestran fechas y horas en pantalla (sección 22.12)
   auth.ts, auth-client.ts   Instancia de Better Auth (servidor) y su cliente
@@ -88,7 +92,7 @@ lib/
   client/run-action.ts      Server Actions con aviso si falla internet (sección 24.5)
   rate-limit/               Límite de envíos: rules.ts (puro), store.ts (Neon), guard.ts (sección 23)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
-  site-settings*.ts         Modo mantenimiento, secciones ocultas y tarifas de ingreso
+  site-settings*.ts         Modo mantenimiento, secciones ocultas, tarifas de ingreso y temporada
   chat/                     Server actions/queries del historial del chatbot
   eventos/                  Sistema de eventos configurable para /evento
   email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts, reply-notifications.ts y reservation-notifications.ts
@@ -159,7 +163,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `session` | Sesión activa (Better Auth) | FK `userId → user.id` (cascade) |
 | `account` | Credenciales por proveedor (Better Auth) | FK `userId → user.id` (cascade) |
 | `verification` | Tokens de verificación (Better Auth) | — |
-| `siteSettings` | Fila única (`id = "default"`) con `maintenanceMode`, flags `hide*` y tarifas `climbingPrice` (COP/persona/día), `campingPrice` (COP/persona/noche) | — |
+| `siteSettings` | Fila única (`id = "default"`) con `maintenanceMode`, `season` (logo, sección 4.2), flags `hide*` y tarifas `climbingPrice` (COP/persona/día), `campingPrice` (COP/persona/noche) | — |
 | `siteAnnouncement` | Fila única (`id = "default"`) con el pop-up de noticias: `enabled`, textos es/en (título, subtítulo, cuerpo, CTA), `ctaUrl`/`ctaNewTab`, `imageUrl`/`imageAlt`, ventana `startsAt`/`endsAt`, `frequency`, `delaySeconds`, `version` | `version` se auto-incrementa al cambiar el contenido para volver a mostrar el pop-up a quien ya lo cerró |
 | `climbPost` | Publicación de ascenso en el Muro | `routeId` referencia lógica a `MURO_ROUTES` (no FK real) |
 | `campingPost` | Publicación de experiencia de camping | — |
@@ -245,7 +249,7 @@ Hay **dos capas independientes** y ambas son necesarias:
   `/staff` ni `/cuenta`. El panel administrativo usa la variante
   `panel="admin"` de `components/panel/panel-shell.tsx`, invocada desde
   `app/[locale]/admin/layout.tsx` después de `requireRole`. Muestra el mismo
-  `Logo-verde.png` y nombre del navbar público; el logo enlaza a `/` mediante
+  logo (`SiteLogo`, sección 4.2) y nombre del navbar público; el logo enlaza a `/` mediante
   `@/i18n/navigation` y conserva el idioma actual. `Inicio del panel` es un
   enlace distinto a `/admin`.
 - `components/panel/admin-navigation.ts` es la fuente única de destinos y
@@ -258,12 +262,57 @@ Hay **dos capas independientes** y ambas son necesarias:
 - La portada `/admin` es un directorio de las 12 secciones, sin contadores ni
   consultas nuevas. Las traducciones de navegación y descripciones viven en
   `messages/{es,en}.json` (`Panel.adminNav`, `Panel.home`).
+- **Marco compartido (2026-12-02):** `components/panel/panel-frame.tsx` dibuja el
+  logo, el menú lateral, el menú móvil y el cierre de sesión. Lo usan `/admin`
+  (`panel-shell.tsx`) y `/cuenta` (`cuenta-shell.tsx`): un cambio de diseño ahí
+  afecta a los dos. Solo recibe enlaces y textos; no da permisos.
+- **Menú de `/cuenta`:** Inicio de mi cuenta, Mis datos (Mi perfil), Mi
+  actividad (reservas, publicaciones), Explorar (reservar camping, equipos, comunidad) y Ayuda
+  (contacto, política de privacidad). El layout pasa `getHiddenSections()` y el
+  menú omite las secciones ocultas, que responden 404. Textos: `Cuenta.menu`,
+  `Cuenta.nav` y `Nav`.
 - La variante staff del `PanelShell` usa `STAFF_ITEMS` sin mezclar los enlaces
   exclusivos de admin. La navegación no sustituye las guardas de página ni
   añade permisos: las lecturas y acciones de cada subruta siguen protegidas
   como antes (sección 4). Reservas permite confirmar/cancelar solicitudes de
   camping desde la tabla compartida con admin (secciones 6 y 20); Reseñas
   solo está en admin y es de lectura analítica (sección 11.b).
+
+### 4.2 Logo según la temporada
+
+El administrador elige el logo en `/admin/contenido`. Se guarda en
+`site_settings.season` (texto, migración `0027`, valor inicial `invierno`). La migración **ya está aplicada en
+Neon** (comprobado el 2026-12-02: columnas iguales al esquema y guardado correcto).
+Explicar el logo a los visitantes es una idea pendiente: sección 24.14, punto 7.
+
+| Temporada | Logo | Buen momento | Menos recomendable |
+|---|---|---|---|
+| `invierno` | Verde | Senderismo, cascadas, lagunas | Acampar, escalar |
+| `verano` | Amarillo | Acampar, ver estrellas, escalar | Caminatas que pasan por cuerpos de agua |
+
+```
+components/admin/admin-season-section.tsx
+   ▼
+lib/site-settings/actions.ts::setSeasonAction (solo administrador)
+   ▼
+lib/site-settings.ts::setSeason → updateTag + revalidatePath
+   ▼
+getSiteSettings().season
+   ├─ app/layout.tsx::generateMetadata → ícono de la pestaña
+   └─ app/[locale]/layout.tsx → SeasonProvider → SiteLogo
+        (menú, pie de página, /admin y /cuenta)
+```
+
+- **Archivos:** `public/logos/` tiene `logo-*.svg` (logo) e `icono-*.svg` (mismo
+  dibujo, cuadrado, para la pestaña). `lib/site-settings/season-logo.ts` los asocia.
+- **Originales:** `Logo-verde.png` y `Logo.png` siguen en R2. El sitio ya no los usa.
+- **No crear `app/icon.svg`:** Next le da prioridad y la pestaña dejaría de cambiar.
+- **Mostrar el logo en otro lugar:** usar `SiteLogo` (`components/site-logo.tsx`).
+- **Leer la temporada:** siempre con `toSeason`; la base acepta cualquier texto.
+- **Pie de página:** el logo va sobre un círculo blanco para que se distinga del fondo.
+- **Si se usa otra base:** aplicar la migración `0027` **antes** de publicar el código.
+  Sin la columna, `getSiteSettings()` falla y usa los valores por defecto: tarifas
+  iniciales, secciones visibles y mantenimiento apagado.
 
 ---
 
@@ -1116,9 +1165,28 @@ actualiza la documentación, no la lógica de negocio:
   `/cuenta/reservas` consulta `getMyReservations` mediante `contact.userId`
   (`lib/cuenta/queries.ts`). Ambas listas muestran filas reales o un estado
   vacío si no hay contactos vinculados; son de solo lectura (sección 12.5).
+- **Mi perfil (2026-12-02):** `/cuenta/perfil`, `/staff/perfil` y `/admin/perfil`
+  usan `components/panel/profile-panel.tsx`. Cada quien ve y edita **solo** su nombre,
+  correo y teléfono. El rol no se muestra. Flujo: `updateMyProfileAction`
+  (`lib/auth/profile-actions.ts`, el id sale de la sesión) → `parseProfile` → límite
+  `perfil` → `updateProfile` (`lib/auth/profile.ts`) → fila `user`.
+  - Debe quedar al menos un correo o un teléfono, y ninguno puede ser de otra cuenta.
+  - **Sin verificación, por decisión del usuario.** Al cambiar un dato, su marca
+    `emailVerified` / `phoneNumberVerified` queda en falso. La verificación por correo
+    se agregará con la tarea 1 de la sección 24.13.
+  - **Cambiar el correo o teléfono no vincula contactos:** si lo hiciera, bastaría
+    escribir el correo de otra persona para ver sus reservas. Las que ya estaban
+    vinculadas se conservan.
+  - Las cuentas sin correo tienen uno técnico que **no se muestra**
+    (`lib/auth/phone-account.ts`) y que se actualiza al cambiar el teléfono.
+  - Si el administrador principal cambia su correo, hay que cambiar `ADMIN_EMAIL` en
+    `.env.local` antes de volver a correr `pnpm db:seed-admin`; si no, crea otro
+    administrador.
+  - El enlace del menú de admin es `ADMIN_PROFILE`, fuera de `ADMIN_NAV_GROUPS` para no
+    salir en la portada.
 - **Cuenta parcial:** la portada `/cuenta` muestra el nombre de sesión y
   enlaces a los dos listados, pero sus contadores de publicaciones y reservas
-  son `0` fijos (`cuenta-home-panel.tsx`); no hay edición del perfil ni
+  son `0` fijos (`cuenta-home-panel.tsx`); no hay
   seguimiento detallado de reservas desde este panel.
 - **Admin operativo:** `/admin/reservas` comparte `ReservationsTable` con
   staff. `updateReservationStatusAction` requiere `getModeratorSession()` y
@@ -2143,6 +2211,77 @@ app/[locale]/admin/bitacora-muro/page.tsx (server) → AdminWallLogPanel
 
 ---
 
+## Tipografías del sitio (2026-12-02)
+
+Estilo elegido: "Talla en roca". Todas son de Google Fonts con licencia SIL OFL
+(uso comercial permitido). `next/font/google` las descarga al compilar y el sitio
+las sirve desde su propio dominio: el navegador del visitante no llama a Google.
+
+| Uso | Letra | Cómo se aplica | Archivo |
+|---|---|---|---|
+| Textos, botones, formularios y títulos de panel | Inter | Sola (es la letra base) | `lib/fonts/site.ts` |
+| Nombre "El Higuerón" | Joti One | Clase `font-brand` | `lib/fonts/site.ts` |
+| Títulos h1 y h2 dentro del `<main>` público | Salsa | Sola (`site-type`) | `lib/fonts/site.ts` |
+| Títulos fuera de ese `<main>` o que no son h1/h2 | Salsa | Clase `font-title` | `lib/fonts/site.ts` |
+| Subtítulo centrado que sigue a un h1 o h2 | Faculty Glyphic | Sola (`h1/h2 + p.mx-auto`) | `lib/fonts/site.ts` |
+| h1 de Muro y sus rutas | Protest Guerrilla | Sola (`zone-type`) | `lib/fonts/muro.ts` |
+| h1 de Boulder y sus bloques | Gasoek One | Sola (`zone-type`) | `lib/fonts/boulder.ts` |
+| h1 de Camping | Peralta | Sola (`zone-type`) | `lib/fonts/camping.ts` |
+
+### Dónde está cada cosa
+
+- **`font-brand` (nombre):** menú (`navbar.tsx`), pie (`footer.tsx`), paneles
+  (`panel/panel-frame.tsx`, `panel/panel-shell.tsx`), ingreso, registro, cambio de contraseña, mantenimiento y su vista previa en el panel.
+- **`font-title` (títulos puestos a mano):** ingreso, registro, cambio de contraseña,
+  mantenimiento, aviso de novedades (`announcement-modal.tsx`), tarjeta de
+  principiantes en `/escalada` y las dos tarjetas de aventura de la portada.
+- **`site-type`:** en el `<main>` de `components/layout-shell.tsx`.
+- **`zone-type` y `--font-zone`:** en el `layout.tsx` de muro, boulder y camping.
+- **Reglas CSS:** `app/globals.css`, bloque "Public site lettering".
+- **Archivos para diseño e impresión:** el desarrollador guarda los TTF fuera del
+  repositorio, en `Documents/Tipografias El Higueron`. El sitio no los usa.
+
+### Dónde se usa Inter a propósito (no es un olvido)
+
+- Títulos de los paneles admin, staff y cuenta; tablas, botones y formularios.
+- Tarjetas pequeñas (h3 y `CardTitle`), números grandes y calificaciones.
+- Encabezados pequeños del pie de página y la ventana del chatbot.
+- Subtítulos alineados a la izquierda y párrafos: son textos para leer.
+- Sello "RNT" y textos de los documentos legales (sus títulos sí usan Salsa).
+- `app/global-error.tsx`: aparece cuando el sitio falla y no puede depender de letras.
+- Correos (`lib/email/templates.ts`): muchos clientes, como Gmail, no las cargan.
+
+### Pendiente (aprobado como idea, sin hacer)
+
+Sellos de zona, imagen para compartir enlaces, encabezado de correos con el nombre
+como imagen, títulos propios de eventos y piezas para camisetas, stickers y letreros.
+
+### Reglas al modificar
+
+1. **Página pública nueva:** usa h1 y h2 normales dentro de `LayoutShell`; toman la
+   letra solos. El subtítulo va justo después del título y lleva `mx-auto`.
+2. **Título en un modal, portal o página sin `LayoutShell`:** agrega `font-title`.
+3. **Nombre "El Higuerón" visible como marca:** agrega `font-brand`. Escríbelo con
+   tilde; sin tilde solo en dominios, archivos, claves y la razón social legal.
+4. **Sin negrita:** no juntes `font-brand` o `font-title` con `font-bold` o
+   `font-semibold`. Estas letras solo tienen peso 400 y saldría una negrita falsa.
+   Si el componente trae negrita (`CardTitle`, `DialogTitle`), agrega `font-normal`.
+   Por eso mismo las reglas de `globals.css` están fuera de `@layer`.
+5. **Zona nueva con letra propia:** crea `lib/fonts/<zona>.ts` con
+   `variable: "--font-zone"` y un `layout.tsx` con `zone-type`. Va un archivo por
+   zona: juntarlas haría que todas se carguen en todas las páginas.
+6. **Cambiar o agregar una letra:** actualiza esta tabla. `lib/fonts/fonts.test.ts`
+   falla si falta una letra aquí o si una marca o título rompe las reglas 3 y 4.
+
+## Letras dañadas por codificación (2026-12-02)
+
+`public/Memoria_Camping_El_Higueron.en.md` se había guardado con otra codificación:
+45 líneas decían cosas como "GestiÃ³n". Ni `tsc`, ni el lint, ni el build lo detectan.
+Se reparó (UTF-8 sin BOM) y se revisó todo el proyecto: no había más archivos dañados.
+Salvo las directivas de idioma del inicio, el archivo en inglés es igual al español:
+los datos están en español a propósito y el chatbot los traduce al responder.
+Guardar siempre en UTF-8. Lo vigila `lib/chat/text-encoding.test.ts`.
+
 ## Rediseño del navbar de escritorio
 
 - `components/navbar.tsx` (breakpoint de escritorio = `lg`, 1024px): la fila solo
@@ -3059,6 +3198,7 @@ Neon: rate_limit (key = hash, hits, reset_at)
 | Publicaciones (muro, camping, boulder, equipos y comunidad, sumadas) | 10 por hora | 10 por día |
 | Respuestas | 10 por hora | 15 por día |
 | Registro | 10 por hora | 5 por hora |
+| Editar Mi perfil (no aplica a admin ni staff) | 30 por hora | 10 por hora |
 | Chat | 30 cada 10 min y 200 por día | — |
 | Ingreso (`/sign-in/*`, Better Auth) | 20 cada 10 min | — |
 
@@ -3176,7 +3316,7 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
 - `lib/auth.ts` solo conecta la base; la configuración vive en `create-auth.ts`
   para poder probarla con una base en memoria.
 
-**Pendiente:** "olvidé mi contraseña" para el visitante **no existe**. Hoy solo un
+**Pendiente (24.13, tarea 2):** "olvidé mi contraseña" para el visitante **no existe**. Hoy solo un
 administrador puede darle una contraseña temporal. Al administrador principal no lo
 puede restablecer nadie desde el panel.
 
@@ -3191,7 +3331,7 @@ puede restablecer nadie desde el panel.
 - **RLS.** `.enableRLS()` en las 28 tablas (migración 0026). Sin políticas, cualquier
   rol distinto del dueño no lee ni escribe nada. El sitio entra como dueño, así que
   no cambia. **Toda tabla nueva debe llevar `.enableRLS()`**; una prueba lo revisa.
-- **Pendiente:** el sitio usa el rol dueño (`neondb_owner`), que puede borrar tablas
+- **Pendiente (24.13, tarea 3):** el sitio usa el rol dueño (`neondb_owner`), que puede borrar tablas
   y se salta RLS. Lo mejor es un rol con menos permisos.
 
 ### 24.4 Dependencias
@@ -3280,7 +3420,7 @@ y fallaba. Se corrigió el archivo; la base actual no cambia.
   Escalada, Muro, Boulder y sus fichas. Listas sin nombre para lectores de pantalla,
   orden de títulos, enlaces muy pequeños y zonas repetidas. Enlace "Saltar al
   contenido".
-- **Pendiente, decisión de marca:** el naranja `#e26500` con blanco tiene un contraste
+- **Pendiente, decisión de marca (24.13, tarea 5):** el naranja `#e26500` con blanco tiene un contraste
   de 3,45 y la norma pide 4,5. `#c25600` (4,54) cumple en botones y textos sobre
   blanco. Sobre el verde hace falta uno más claro: `#ff8a2b` (4,62). También el verde
   de WhatsApp con texto blanco (1,98).
@@ -3306,24 +3446,35 @@ probar con claves de prueba.
 
 ### 24.11 Pendientes antes de publicar
 
-Estado comprobado el 2026-12-02 (solo lectura): copia hecha en `backups/`, que abre con
-la clave de `.env.local` y se restaura en memoria. Neon tiene 25 migraciones: faltan
-la 0025 y la 0026. El sitio publicado es la versión anterior.
+Estado comprobado el 2026-12-02 en la noche (solo lectura): las 28 migraciones están
+aplicadas en Neon (última: `0027_steady_arachne`) y las tablas, columnas e índices
+coinciden con el código. **No hay migraciones pendientes.** Pasan lint, traducciones,
+119 pruebas y build. El sitio publicado todavía es la versión anterior. Sus 9
+identificadores de registros revisados existen en esta base: todo indica que es la misma.
 
-1. Aplicar las migraciones (`pnpm db:migrate`). **Antes** de publicar: no afectan al
-   sitio actual. El único rol de usuario de la base es `neondb_owner`, al que RLS no
-   bloquea.
-2. En Vercel Production: agregar `ERROR_ALERT_EMAIL` (opcional, sección 24.12).
-3. Subir los cambios. **Hasta entonces, el sitio publicado conserva las fallas.**
-4. Después de publicar: revisar `/api/health`; entrar a los paneles; restablecer una
-   contraseña; abrir `/admin/errores`; hacer una reserva y una publicación de prueba.
-5. Después de publicar: borrar `DEFAULT_PASSWORD_STAFF` y
-   `DEFAULT_PASSWORD_VISITANTE` de Vercel y de `.env.local`.
+1. En Vercel Production: agregar `ERROR_ALERT_EMAIL` (opcional, sección 24.12).
+2. Subir los cambios, incluidos los archivos nuevos y el borrado de `app/icon.svg`.
+3. **Después de publicar: en el panel de `elhigueron.xyz` (no en el local), apagar el
+   mantenimiento y guardar la temporada.** Ver la nota de abajo.
+4. Revisar `/api/health`; entrar a los paneles; "Mi perfil"; restablecer una contraseña;
+   abrir `/admin/errores`; hacer una reserva y una publicación de prueba.
+5. Borrar `DEFAULT_PASSWORD_STAFF` y `DEFAULT_PASSWORD_VISITANTE` de Vercel y de
+   `.env.local`.
 6. Guardar `BACKUP_PASSPHRASE` y el archivo de la copia fuera del equipo.
-7. Las imágenes salen de una dirección `r2.dev`, que Cloudflare limita y no
-   recomienda para sitios publicados. Conviene `media.elhigueron.xyz`.
-8. No se revisó el historial de git (regla de `AGENTS.md`). Si alguna clave estuvo
-   ahí alguna vez, hay que cambiarla.
+
+**Cambiar ajustes desde el panel local no actualiza el sitio publicado.** Los dos usan
+la misma base, pero Vercel guarda su propia copia de `site_settings` (`unstable_cache`
+con la etiqueta `site-settings`, sin vencimiento) y esa copia sobrevive a una nueva
+publicación. Solo se renueva al guardar desde el panel publicado. El 2026-12-02 la base
+decía "sin mantenimiento" y el sitio seguía mostrando la pantalla de mantenimiento.
+Lo mismo pasa con `site-announcement`.
+
+Avisos de `pnpm audit` revisados ese día: los de Better Auth 1.6.35 de nivel crítico o
+alto son de enlace mágico, OAuth Proxy e ingreso por dispositivo, que este sitio no
+tiene activados. El bajo (conteo de intentos simultáneos en PostgreSQL) sí aplica; se
+corrige en 1.7.7. El de zod 3 se reduce con `boundedArray` (`lib/validation.ts`).
+
+Lo que puede esperar está en la sección 24.13.
 
 ### 24.12 Variables de errores y copias: qué hacer en cada caso
 
@@ -3375,3 +3526,266 @@ carpeta del proyecto):
 
 Se pierde lo guardado después de la copia. No borrar la base vieja hasta confirmar que
 todo funciona. Estos pasos **no se han ensayado** en una base de Neon real.
+
+### 24.13 TAREAS PENDIENTES A DESARROLLAR (pedido por el usuario el 2026-12-02)
+
+**No empezar ninguna sin que el usuario lo pida.** Al terminar una, marcarla aquí con la
+fecha y actualizar la sección que corresponda.
+
+| # | Tarea | Prioridad | Quién la hace |
+|---|---|---|---|
+| 1 | Verificar el correo o teléfono al registrarse | **Alta** | Desarrollo + usuario |
+| 2 | "Olvidé mi contraseña" para visitantes | Media | Desarrollo |
+| 3 | Entrar a la base con menos permisos | Media | Usuario + desarrollo |
+| 4 | Direcciones de Instagram y Facebook | Baja | Usuario da las direcciones |
+| 5 | Contraste del naranja | Baja | Usuario decide el color |
+| 6 | Dirección propia para las imágenes | Media | Usuario (Cloudflare y Vercel) |
+| 7 | Ensayar una restauración en Neon | Media | Usuario, con guía |
+| 8 | Buscar claves en el historial de git | Media | Usuario (los agentes no usan git) |
+| 9 | Explicar los pasos para cerrar una cuenta | Media | Usuario decide + desarrollo |
+| 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
+
+**1. Verificar el registro (la más importante).**
+- *Riesgo:* quien se registre con el correo o teléfono de otra persona ve sus reservas
+  y publicaciones en `/cuenta`. Resolverla antes de recibir muchas reservas reales.
+- *Qué hacer:* los pasos están en la sección 22.7, punto 1. Por correo se puede usar
+  Resend; por teléfono falta un proveedor de SMS o WhatsApp.
+- *Cuidado:* la vinculación automática sigue activa por decisión del usuario.
+- *También:* verificar el correo nuevo al editarlo en Mi perfil (`lib/auth/profile.ts`).
+  Según el usuario, el teléfono se puede cambiar sin verificación.
+
+**2. "Olvidé mi contraseña".**
+- *Hoy:* solo un administrador puede dar una contraseña temporal. Al administrador
+  principal no lo puede restablecer nadie desde el panel.
+- *Qué hacer:* enviar por correo un enlace de un solo uso y corta duración. Better Auth
+  ya lo trae: configurar `sendResetPassword` en `lib/auth/create-auth.ts` y quitar
+  `/request-password-reset` y `/reset-password` de `DISABLED_AUTH_PATHS`.
+- *Cuidado:* responder lo mismo exista o no la cuenta, limitar los envíos, cerrar las
+  sesiones abiertas, quitar `mustChangePassword` y no enviar a las cuentas creadas solo
+  con teléfono (su correo `@phone.elhigueron.xyz` no es real). Agregar pruebas en
+  `tests/auth/`.
+
+**3. Permisos de la base.**
+- *Riesgo:* el sitio entra como `neondb_owner`, que puede borrar tablas y se salta RLS.
+  Si se filtra `DATABASE_URL`, se pierde todo.
+- *Qué hacer:* crear en Neon un rol que solo lea y escriba datos, usarlo en Vercel y
+  dejar el dueño para `pnpm db:migrate` y las copias.
+- *Cuidado:* con la migración 0026 ese rol **no vería ningún dato** hasta crear políticas
+  RLS para él. Probar primero en una rama de Neon.
+
+**4. Instagram y Facebook.**
+- *Hoy:* los botones del footer (`components/footer.tsx`) y de `/contacto` usan
+  `href="#"`.
+- *Qué hacer:* poner las direcciones reales en un solo lugar (por ejemplo
+  `lib/legal-info.ts`) y abrirlas en otra pestaña. Si no existen, quitar los botones.
+
+**5. Contraste del naranja.**
+- *Hoy:* `--orange` con blanco da 3,45 y la norma pide 4,5 en textos normales.
+- *Propuesta:* `#c25600` (4,54) en botones y en textos sobre blanco; `#ff8a2b` (4,62) en
+  textos sobre el verde oscuro. Revisar también el botón verde de WhatsApp.
+- *Cómo:* variables de `app/globals.css`; comprobar con `pnpm audit:ui`.
+
+**6. Dirección de las imágenes.**
+- *Hoy:* salen de `pub-….r2.dev`, que Cloudflare limita y no recomienda para sitios
+  publicados. Pueden tardar o dejar de cargar con muchas visitas.
+- *Qué hacer:* conectar `media.elhigueron.xyz` al bucket en Cloudflare, cambiar
+  `R2_PUBLIC_URL` y `NEXT_PUBLIC_R2_PUBLIC_URL` (mismo valor) en Vercel y en
+  `.env.local`, y volver a publicar.
+- *Cuidado:* la base guarda direcciones completas de fotos de equipos, guías y
+  novedades. Hay que actualizarlas, con copia previa, o dejarían de verse.
+
+**7. Ensayo de restauración.**
+- *Hoy:* la copia se probó en memoria, no en una base de Neon.
+- *Qué hacer:* seguir la sección 24.12 hasta el paso 7 con un proyecto nuevo, anotar
+  cuánto tarda y borrar el proyecto. **No** cambiar `DATABASE_URL` en el ensayo. Revisar
+  también cuántos días de historial guarda Neon.
+
+**8. Claves en el historial de git.**
+- *Riesgo:* una clave que estuvo en el repositorio sigue en el historial aunque se
+  borre. `.env.example` tuvo contraseñas; las de restablecer ya no se usan.
+- *Qué hacer:* revisar el historial con una herramienta como `gitleaks`. Si aparece una
+  clave real, **cambiarla** en su servicio; borrarla del historial no basta.
+
+**9. Pasos para cerrar una cuenta.**
+- *Hoy:* la política de privacidad dice que se puede pedir borrar los datos, pero no los
+  pasos para cerrar la cuenta. Tampoco hay un botón en `/cuenta`: solo un administrador
+  puede borrarla en `/admin/usuarios`.
+- *Decisión del usuario:* si se pide por Contacto o con un botón en Mi perfil, qué pasa
+  con sus reservas y publicaciones, y en cuánto tiempo se responde.
+- *Qué hacer:* escribir los pasos en la política (`LegalPages.privacy`, español e inglés),
+  actualizar su fecha y enlazarlos desde `/cuenta/perfil`.
+- *Cuidado:* cerrar la cuenta no borra el historial de reservas y publicaciones.
+
+**10. Menores de edad.**
+- *Hoy:* el registro no pide la edad y la política no dice si un menor puede crear una
+  cuenta. Solo pide no enviar datos de menores en campos libres ni en el chatbot.
+- *Decisión del usuario:* edad mínima y si se exige la autorización del padre, la madre o
+  el representante legal. Conviene revisarlo con un abogado (Ley 1581 de 2012, art. 7).
+- *Qué hacer:* escribirlo en la política y en los términos y, si se decide una edad
+  mínima, agregar una casilla en `/registro` que también se valide en el servidor
+  (`registerWithEmailOrPhone`).
+
+### 24.14 IDEAS DE CONTENIDO NUEVO (aprobadas por el usuario el 2026-12-02, NO implementadas)
+
+**Se harán más adelante. No empezar ninguna sin que el usuario lo pida.** Son ideas de
+contenido (información que hoy falta), no de diseño. Al terminar una, marcarla aquí con
+la fecha y actualizar la sección que corresponda.
+
+| # | Idea | Dónde iría | Prioridad | Qué falta para empezar |
+|---|---|---|---|---|
+| 1 | Preguntas frecuentes | Por definir (`/visita` o inicio) | **Alta** | Preguntas y respuestas reales |
+| 2 | Pasos para reservar | `/reservas` | **Alta** | Confirmar los pasos con el usuario |
+| 3 | Comparación de tarifas | Por definir | Media | Qué incluye cada precio |
+| 4 | Cifras del lugar | Inicio | Media | Elegir y verificar los datos |
+| 5 | Página de talleres | `/talleres` (nueva) | Futuro | Qué talleres hay, precio, duración y cupo |
+| 6 | Línea de tiempo de la historia | `/historia` (oculta) | Futuro | Historia y fotos verificadas |
+| 7 | Explicar el logo y la temporada | Inicio, `/visita`, página nueva y pie de página | Media | Responder las 8 preguntas de 7.6 |
+
+**1. Preguntas frecuentes.**
+- *Hoy:* solo los eventos tienen preguntas frecuentes (`components/evento/`), y esa
+  página está oculta. No hay una sección general.
+- *Qué hacer:* responder dudas comunes, como mascotas, parqueadero, lluvia, pagos y
+  cancelaciones.
+- *Cómo:* usar `components/ui/accordion.tsx`. Las conversaciones de Mr. Gaque
+  (`/admin/chatbot`) sirven para saber qué pregunta la gente; no copiar
+  datos personales.
+- *Cuidado:* las respuestas no deben contradecir `/visita`, los documentos legales
+  (sección 19) ni lo que responde el chatbot (sección 8).
+
+**2. Pasos para reservar.**
+- *Hoy:* `/reservas` muestra el formulario, pero no explica el proceso completo.
+- *Qué hacer:* mostrar pocos pasos: elegir, enviar la reserva, recibir la confirmación y
+  llegar.
+- *Cuidado:* describir el flujo real (secciones 6 y 20). El formulario solo crea solicitudes
+  pendientes y sin pago (sección 19): no prometer confirmación inmediata ni pago en línea.
+
+**3. Comparación de tarifas.**
+- *Hoy:* los precios se muestran por separado (por ejemplo, en `/escalada` y en el
+  formulario de reservas).
+- *Qué hacer:* reunirlos y explicar qué incluye cada uno.
+- *Cuidado:* leer los precios con `getSiteSettings()`. No escribirlos a mano: se cambian
+  desde el panel. Si incluye equipos, usar los precios del inventario (sección 6.b).
+
+**4. Cifras del lugar.**
+- *Qué hacer:* mostrar datos como el número de rutas, de bloques de boulder o de niveles.
+- *Cómo:* contar desde `MURO_ROUTES` y los bloques de `lib/boulder/`, no escribir números.
+- *Cuidado:* los textos del inicio dicen "Más de 15 rutas" y "+15 rutas", pero el resto
+  del sitio dice 15. Aclarar el dato antes de publicarlo.
+
+**5. Página de talleres.**
+- *Hoy:* el inicio los anuncia como "próximamente". `app/[locale]/talleres/` y
+  `components/talleres/` son carpetas vacías.
+- *Cuidado:* los horarios de `/visita` dicen "Talleres: todos los días, reserva previa",
+  lo que contradice el "próximamente". Corregirlo cuando el usuario confirme el dato.
+
+**6. Línea de tiempo de la historia.**
+- *Hoy:* la página existe como borrador y responde 404 (sección 9).
+- *Cuidado:* no inventar fechas ni hechos. Publicar solo lo verificado.
+
+**7. Explicar el logo y la temporada.**
+
+*Estado:* idea pedida por el usuario el 2026-12-02. **No hay nada programado.** Lo único
+que ya existe es el cambio de logo desde el panel (sección 4.2).
+
+**7.1 Por qué hacerla**
+- El logo cambia según la época, pero el visitante no sabe qué significa el cambio.
+- Muchos ven "una hojita, como tipo huella" y no conocen su significado.
+- La temporada ayuda a decidir qué actividad hacer y cuándo venir.
+- Hoy ni el sitio ni el chatbot explican el logo o las dos temporadas.
+
+**7.2 Qué significa cada logo (dato del usuario)**
+
+| | Logo verde | Logo amarillo |
+|---|---|---|
+| Temporada | Invierno | Verano |
+| Valor guardado | `invierno` | `verano` |
+| En inglés | Rainy season | Dry season |
+| Qué representa | Naturaleza verde y abundante humedad | Los mejores momentos para acampar y ver estrellas |
+| Buen momento para | Senderismo; ver cascadas y lagunas con bastante caudal | Acampar, ver estrellas y escalar |
+| Mal momento para | Acampar y escalar: el clima lo dificulta | Caminatas que pasan por cuerpos de agua |
+| Aclaración | | Algunas caminatas sí se recomiendan y otras no |
+
+En Colombia "invierno" es la época de lluvias y "verano" la seca. En inglés no usar
+*winter* ni *summer*: un turista extranjero entendería otra cosa.
+
+**7.3 Parte A: aviso corto de temporada (la más útil)**
+- *Dónde:* inicio y `/visita`.
+- *Contenido:* logo actual, nombre de la temporada, una frase y un enlace a la Parte B.
+- *Frase de verano (borrador):* "Estamos en verano: buen momento para acampar, ver
+  estrellas y escalar. Evita las caminatas que pasan por cuerpos de agua."
+- *Frase de invierno (borrador):* "Estamos en invierno: buen momento para hacer
+  senderismo y ver cascadas y lagunas. Acampar y escalar puede ser más difícil."
+- *Siempre al final:* "El clima puede cambiar. Confirma las condiciones antes de venir."
+
+**7.4 Parte B: página "Nuestro logo"**
+- *Dirección propuesta:* `/nuestro-logo` (por confirmar).
+- *Contenido, en este orden:*
+  1. El logo actual en grande y la temporada en que estamos.
+  2. Qué significa cada dibujo: la hoja con forma de huella, el escalador, la montaña y
+     la carpa. **Texto pendiente del usuario: no inventarlo.**
+  3. Los dos logos lado a lado, con la época de cada uno.
+  4. Tabla de actividades:
+
+| Actividad | Invierno (verde) | Verano (amarillo) |
+|---|---|---|
+| Senderismo, cascadas y lagunas | Ideal | No recomendable si pasa por cuerpos de agua |
+| Otras caminatas | Ideal | Depende del lugar (por confirmar) |
+| Acampar | Poco recomendable | Ideal |
+| Escalar | Poco recomendable | Ideal |
+| Ver estrellas | Por confirmar | Ideal |
+
+  5. El mismo aviso sobre el clima de la Parte A.
+  6. Botones a `/reservas`, `/camping` y `/escalada`.
+
+**7.5 Parte C: cómo llegar a la página**
+- Enlace en el pie de página: "¿Qué significa nuestro logo?".
+- Enlace desde el aviso de la Parte A.
+- No agregarla al menú principal: ya tiene muchas opciones.
+- Opcional, después: que Mr. Gaque (chatbot) sepa la temporada actual y la explique.
+
+**7.6 PREGUNTAS PENDIENTES PARA EL USUARIO**
+
+> **Instrucción para agentes de IA:** cuando el usuario pida hacer esta idea, o pregunte
+> por ella, **recordarle primero estas preguntas** y esperar sus respuestas. No inventar
+> ninguna. Al recibir una, escribirla en la columna "Respuesta" con la fecha. Si falta
+> alguna, se puede avanzar solo con lo que no dependa de ella.
+
+| # | Pregunta | Se necesita para | Respuesta |
+|---|---|---|---|
+| 1 | ¿Qué significa cada dibujo: hoja, escalador, montaña y carpa? | Parte B | Pendiente |
+| 2 | ¿Por qué la hoja parece una huella? ¿Es a propósito? | Parte B | Pendiente |
+| 3 | ¿De qué planta es la hoja? ¿Tiene relación con el nombre "El Higuerón"? | Parte B | Pendiente |
+| 4 | ¿Qué caminatas se recomiendan en verano y cuáles no? | Partes A y B | Pendiente |
+| 5 | ¿En invierno se pueden ver estrellas algunas noches? | Parte B | Pendiente |
+| 6 | ¿En qué meses suele caer cada temporada? Si varía mucho, no se ponen meses | Partes A y B | Pendiente |
+| 7 | ¿Qué dirección y título tendrá la página? Propuesta: `/nuestro-logo`, "Nuestro logo" | Partes B y C | Pendiente |
+| 8 | ¿Apruebas las frases de ejemplo de 7.3? | Parte A | Pendiente |
+
+**7.7 Cómo hacerla cuando se pida**
+- Leer la temporada con `getSiteSettings().season`. No calcularla por la fecha: la decide
+  el administrador.
+- Mostrar el logo con `SiteLogo`; con su propiedad `season` se elige uno de los dos.
+- No hace falta cambiar la base de datos.
+- Textos en español e inglés. Los que ya existen en `Panel.content.season` son del panel
+  y no llegan a las páginas públicas (sección 22.4): crear otros.
+- Respetar las secciones ocultas: no enlazar `/camping`, `/escalada` o `/reservas` si el
+  administrador las ocultó.
+- Si se amplía el chatbot, actualizar `public/Memoria_Camping_El_Higueron*.md` y pasar la
+  temporada en cada consulta, como ya se hace con las tarifas (sección 8).
+
+**7.8 Cuidados**
+- La temporada orienta, no garantiza el clima ni la seguridad. No prometer nada.
+- "Poco recomendable" no significa cerrado: no bloquear reservas por la temporada.
+- No depender solo del color: escribir siempre "Invierno" o "Verano".
+- Que los textos no contradigan `/visita`, que hoy dice que el clima cambia rápido.
+
+**7.9 Orden recomendado:** primero la Parte A, después la B con los datos de 7.6 y por
+último la C.
+
+**Reglas para todas:**
+- Antes de empezar una idea, recordar al usuario las preguntas o datos que le faltan.
+- Escribir los textos en `messages/es.json` y `messages/en.json`, y ejecutar
+  `pnpm check:i18n`.
+- No publicar datos sin que el usuario los confirme.
+- No requieren pagar por plantillas. Jiro (`jiro.build`) se revisó el 2026-12-02 solo
+  como inspiración visual: no se compró ni se instaló nada.

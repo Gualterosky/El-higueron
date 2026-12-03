@@ -5,12 +5,13 @@ import { getAdminSession } from "@/lib/auth/guards"
 import {
   isContentSection,
   setHiddenSection,
+  setSeason,
   setMaintenanceMode,
   setSitePrices,
   setCampingCapacity,
   type ContentSection,
 } from "@/lib/site-settings"
-import type { SitePrices } from "@/lib/site-settings/types"
+import { isSeason, type Season, type SitePrices } from "@/lib/site-settings/types"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 
 const sitePricesSchema = z.object({
@@ -33,6 +34,23 @@ export type SetMaintenanceModeResult =
 export type SetHiddenSectionResult =
   | { ok: true; section: ContentSection; hidden: boolean }
   | { ok: false; error: "unauthorized" | "failed" | "invalid_section" }
+
+export type SetSeasonResult =
+  | { ok: true; season: Season }
+  | { ok: false; error: "unauthorized" | "failed" }
+
+export async function setSeasonAction(season: Season): Promise<SetSeasonResult> {
+  if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }
+  if (!isSeason(season)) return { ok: false, error: "failed" }
+
+  try {
+    await setSeason(season)
+    return { ok: true, season }
+  } catch (error) {
+    console.error("[site-settings] setSeasonAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
 
 export async function setSitePricesAction(input: SitePrices): Promise<SetSitePricesResult> {
   if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }

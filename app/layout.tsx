@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next"
+import { getSiteSettings } from "@/lib/site-settings"
+import { SEASON_LOGOS } from "@/lib/site-settings/season-logo"
 import "./globals.css"
 
 export const viewport: Viewport = {
@@ -7,7 +9,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   authors: [{ name: "Camping El Higuerón" }],
   keywords: [
     "camping",
@@ -19,6 +21,15 @@ export const metadata: Metadata = {
     "bendito sea",
     "el higuerón",
   ],
+}
+
+/** The tab icon follows the season chosen in the admin panel. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { season } = await getSiteSettings()
+  return {
+    ...baseMetadata,
+    icons: { icon: { url: SEASON_LOGOS[season].icon, type: "image/svg+xml", sizes: "any" } },
+  }
 }
 
 export default function RootLayout({

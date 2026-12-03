@@ -14,10 +14,10 @@ export function MaintenanceScreen() {
     <main className="flex min-h-screen flex-1 items-center justify-center bg-stone-800 px-4 py-10 text-beige">
       <div className="flex w-full max-w-lg flex-col items-center gap-4 text-center">
         <Construction className="h-12 w-12 text-orange" aria-hidden />
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-beige/70">
+        <p className="font-brand text-xl text-beige">
           El Higuerón
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="font-title text-3xl sm:text-4xl">
           {t("title")}
         </h1>
         <p className="text-sm leading-relaxed text-beige/80 sm:text-base">

@@ -20,6 +20,8 @@ export const RATE_LIMITS = {
   publicacion: { ip: [{ max: 10, seconds: HOUR }], contact: [{ max: 10, seconds: DAY }] },
   respuesta: { ip: [{ max: 10, seconds: HOUR }], contact: [{ max: 15, seconds: DAY }] },
   registro: { ip: [{ max: 10, seconds: HOUR }], contact: [{ max: 5, seconds: HOUR }] },
+  // Profile: "that email is taken" must not be used to find out who has an account.
+  perfil: { ip: [{ max: 30, seconds: HOUR }], contact: [{ max: 10, seconds: HOUR }] },
   // Browser errors: a broken page must not fill the error list.
   error_navegador: { ip: [{ max: 20, seconds: 10 * MINUTE }], contact: [] },
   chat: {

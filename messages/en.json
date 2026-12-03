@@ -1573,7 +1573,6 @@
     "identifierPlaceholder": "email@example.com or 3001234567",
     "password": "Password",
     "submit": "Sign in",
-    "restricted": "Visitors can create an account. Staff and admin use assigned credentials.",
     "noAccount": "Don't have an account?",
     "registerLink": "Register",
     "errors": {
@@ -1639,6 +1638,7 @@
     "errorRetry": "Try again",
     "nav": {
       "dashboard": "Home",
+      "profile": "My profile",
       "users": "Users",
       "contacts": "Contacts",
       "settings": "Settings",
@@ -1661,6 +1661,7 @@
       "menuDescription": "Browse panel tools by area.",
       "publicHome": "Go to El Higuerón homepage",
       "groups": {
+        "data": "My details",
         "operations": "Operations",
         "community": "Community",
         "people": "People",
@@ -2255,6 +2256,28 @@
         "reservas": "Booking form",
         "comunidad": "Community / Matchmaking"
       },
+      "season": {
+        "title": "Logo and season",
+        "description": "Choose the logo shown in the menu, the footer, the panels and the browser tab.",
+        "options": {
+          "invierno": {
+            "name": "Rainy season: green logo",
+            "good": "Good time for: hiking, waterfalls and lagoons with plenty of water.",
+            "bad": "Less recommended: camping and climbing."
+          },
+          "verano": {
+            "name": "Dry season: yellow logo",
+            "good": "Good time for: camping, stargazing and climbing.",
+            "bad": "Less recommended: hikes that pass by bodies of water."
+          }
+        },
+        "current": "Current logo",
+        "save": "Save logo",
+        "saving": "Saving…",
+        "saved": "Logo updated.",
+        "unauthorized": "You do not have permission to change the logo.",
+        "failed": "The logo could not be saved. Try again."
+      },
       "prices": {
         "title": "Entry fees",
         "description": "Edit entry fees in COP. Prices update across the public site, reservations, emails and chatbot. Tent rental prices are managed under Inventory.",
@@ -2564,11 +2587,48 @@
     "welcome": "Hi, {name}",
     "description": "From here you can view your posts, track your reservations, and manage your profile.",
     "signOut": "Sign out",
-    "backHome": "Back to site",
     "nav": {
-      "profile": "Profile",
+      "home": "Account home",
+      "profile": "My profile",
       "posts": "My posts",
-      "reservations": "My reservations"
+      "reservations": "My reservations",
+      "privacy": "Privacy policy"
+    },
+    "menu": {
+      "label": "My account navigation",
+      "open": "Open my account menu",
+      "close": "Close my account menu",
+      "description": "Your activity and shortcuts to the site.",
+      "publicHome": "Go to El Higuerón homepage",
+      "groups": {
+        "data": "My details",
+        "activity": "My activity",
+        "explore": "Explore",
+        "help": "Help"
+      }
+    },
+    "perfil": {
+      "title": "My profile",
+      "description": "These are the details your account is registered with.",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "empty": "Not registered",
+      "edit": "Edit details",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "saved": "Your details were saved.",
+      "loginNote": "You will use this email or phone to sign in. Keep at least one.",
+      "errors": {
+        "invalid_name": "Enter your name (100 characters at most).",
+        "invalid_email": "Enter a valid email.",
+        "invalid_phone": "Enter a Colombian mobile, or a number with + and the country code.",
+        "contact_required": "Keep at least one email or phone.",
+        "email_taken": "Another account already uses that email.",
+        "phone_taken": "Another account already uses that phone.",
+        "unauthorized": "Your session ended. Sign in again.",
+        "failed": "We could not save the changes. Try again."
+      }
     },
     "home": {
       "statsTitle": "Your activity",
@@ -2892,7 +2952,7 @@
   },
   "BoulderRoute": {
     "hero": {
-      "subtitle": "Boulder Area El Higueron - Block {n} of {total}"
+      "subtitle": "Boulder Area El Higuerón - Block {n} of {total}"
     },
     "back": "Back to boulder area",
     "details": {
@@ -2926,13 +2986,13 @@
     "allBoulders": "See all blocks",
     "cta": {
       "title": "Need gear for bouldering?",
-      "subtitle": "Check crashpad and gear availability at Camping El Higueron.",
+      "subtitle": "Check crashpad and gear availability at Camping El Higuerón.",
       "equipos": "See available gear",
       "visita": "Plan your visit"
     },
     "BLDR01": {
       "name": "Primer Paso",
-      "description": "The first block where many climbers make their first moves on natural rock. Its V0 problems make it the ideal starting point for those approaching outdoor bouldering for the first time at El Higueron.",
+      "description": "The first block where many climbers make their first moves on natural rock. Its V0 problems make it the ideal starting point for those approaching outdoor bouldering for the first time at El Higuerón.",
       "tips": [
         "Perfect for warming up at the start of the session",
         "Ideal for beginners learning basic footwork technique",
@@ -2941,7 +3001,7 @@
       "problems": [
         {
           "name": "Mi Primer Pegue",
-          "description": "A direct and welcoming line that invites precise footwork and trusting your body weight on the rock. The name says it all: the first problem many climbers complete at El Higueron."
+          "description": "A direct and welcoming line that invites precise footwork and trusting your body weight on the rock. The name says it all: the first problem many climbers complete at El Higuerón."
         },
         {
           "name": "Gateo",
@@ -3002,7 +3062,7 @@
         },
         {
           "name": "Sálgale",
-          "description": "The hardest problem in the boulder area (V8). It demands explosive power, fine technique, and precise reading of every move. For experienced boulderers only who want the ultimate challenge at El Higueron."
+          "description": "The hardest problem in the boulder area (V8). It demands explosive power, fine technique, and precise reading of every move. For experienced boulderers only who want the ultimate challenge at El Higuerón."
         }
       ]
     }

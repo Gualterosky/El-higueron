@@ -70,7 +70,7 @@ export function LayoutShell({
         {t("aria.skipToContent")}
       </a>
       <Navbar hiddenSections={hiddenSections} />
-      <main id="contenido" tabIndex={-1} className="flex-1 outline-none">{children}</main>
+      <main id="contenido" tabIndex={-1} className="site-type flex-1 outline-none">{children}</main>
       <Footer hiddenSections={hiddenSections} />
       <aside aria-label={t("aria.quickHelp")}>
         <WhatsAppButton />

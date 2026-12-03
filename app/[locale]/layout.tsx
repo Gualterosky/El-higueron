@@ -3,17 +3,13 @@ import { NextIntlClientProvider, hasLocale } from "next-intl"
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server"
 import { notFound } from "next/navigation"
 import { Analytics } from "@vercel/analytics/next"
+import { SeasonProvider } from "@/components/site-logo"
 import { LayoutShell } from "@/components/layout-shell"
 import { publicClientMessages } from "@/i18n/client-messages"
 import { routing } from "@/i18n/routing"
 import { getSiteSettings } from "@/lib/site-settings"
 import { getLiveAnnouncement } from "@/lib/announcement/queries"
-import { Inter } from "next/font/google"
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-})
+import { siteFontVariables } from "@/lib/fonts/site"
 
 type Props = {
   children: React.ReactNode
@@ -65,19 +61,21 @@ export default async function LocaleLayout({ children, params }: Props) {
     : null
 
   return (
-    <html lang={locale} className={inter.variable} data-scroll-behavior="smooth">
+    <html lang={locale} className={siteFontVariables} data-scroll-behavior="smooth">
       <body className="min-h-screen font-sans antialiased">
         {r2Origin ? <link rel="preconnect" href={r2Origin} crossOrigin="anonymous" /> : null}
         <NextIntlClientProvider messages={publicClientMessages(messages)}>
-          <div className="flex min-h-screen flex-col">
-            <LayoutShell
-              maintenanceMode={settings.maintenanceMode}
-              hiddenSections={settings.hiddenSections}
-              announcement={announcement}
-            >
-              {children}
-            </LayoutShell>
-          </div>
+          <SeasonProvider season={settings.season}>
+            <div className="flex min-h-screen flex-col">
+              <LayoutShell
+                maintenanceMode={settings.maintenanceMode}
+                hiddenSections={settings.hiddenSections}
+                announcement={announcement}
+              >
+                {children}
+              </LayoutShell>
+            </div>
+          </SeasonProvider>
         </NextIntlClientProvider>
         <Analytics />
       </body>

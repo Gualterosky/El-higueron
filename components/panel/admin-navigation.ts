@@ -10,6 +10,7 @@ import {
   PanelsTopLeft,
   ShieldAlert,
   Star,
+  UserRound,
   Users,
   Users2,
 } from "lucide-react"
@@ -17,6 +18,12 @@ import {
 export const ADMIN_HOME = {
   href: "/admin",
   icon: LayoutDashboard,
+} as const
+
+/** Only in the side menu: the /admin home lists tools, not personal pages. */
+export const ADMIN_PROFILE = {
+  href: "/admin/perfil",
+  icon: UserRound,
 } as const
 
 export const ADMIN_NAV_GROUPS = [

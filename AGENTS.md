@@ -28,6 +28,10 @@ Write TypeScript and TSX with strict type checking enabled. Prefer the `@/` path
 
 Follow the existing shadcn configuration: `new-york` style, Radix primitives, Tailwind CSS variables, and lucide icons. Keep utility class composition readable and use helpers from `lib/utils.ts` where appropriate.
 
+### Tipografías
+
+Antes de crear o cambiar títulos, subtítulos, zonas o el nombre "El Higuerón", lee la sección "Tipografías del sitio" de `system_architecture.md`. Usa `font-brand` para el nombre y `font-title` para títulos fuera del `<main>` público, sin negrita. Si agregas o cambias una letra, actualiza esa sección en la misma tarea.
+
 ## Testing Guidelines
 
 Validate changes with `pnpm lint`, `pnpm check:i18n`, `pnpm test` and `pnpm build`. Tests use Node's runner through `tsx` and a Postgres in memory (`tests/helpers/`); they never touch Neon. Always run `pnpm test` after upgrading `better-auth`, `drizzle-orm` or `next`: some breakages are invisible to `tsc` and the build. When adding tests, place them near the code they cover using clear names such as `component-name.test.tsx` or add an explicit test directory only if a broader test setup is introduced.
@@ -98,3 +102,21 @@ Cuando el usuario escriba en el chat exactamente `/optimizacion`, trátalo como 
 > *   Si encuentras un bug crítico o un cambio que rompa la compatibilidad (breaking change), explícamelo brevemente antes de aplicar la solución.
 > *   No rompas la funcionalidad actual de la gestión de usuarios, reservas, comentarios u otras funciones durante la optimización.
 > *   Hay cosas que estan en borrador, funciones en desarrollo no terminadas que aun estan en proceso, si los encuentras deja la observacion para tenerlo en cuenta mas adelante.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

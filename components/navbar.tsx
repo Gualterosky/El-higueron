@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import Image from "next/image"
 import { useTranslations } from "next-intl"
 import { ChevronDown, Languages, LogIn, LogOut, Menu, UserRound, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -26,7 +25,7 @@ import {
   type ContentSection,
   type HiddenSections,
 } from "@/lib/site-settings/types"
-import { R2_BASE_URL } from "@/lib/media/r2-url"
+import { SiteLogo } from "@/components/site-logo"
 import { LEGAL_INFO } from "@/lib/legal-info"
 
 const navHrefs = [
@@ -143,15 +142,8 @@ export function Navbar({
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <nav className="container mx-auto flex h-16 items-center justify-between px-4 lg:px-8">
         <Link href="/" className="flex items-center gap-2 transition-opacity hover:opacity-80">
-          <Image
-            src={`${R2_BASE_URL}/Logo-verde.png`}
-            alt={tMeta("logoAlt")}
-            width={40}
-            height={40}
-            className="h-10 w-auto"
-            priority
-          />
-          <span className="text-lg font-semibold text-forest">{t("brand")}</span>
+          <SiteLogo alt={tMeta("logoAlt")} className="h-10 w-auto" priority />
+          <span className="font-brand text-base leading-none text-forest sm:text-xl">{t("brand")}</span>
           <span className="inline-flex rounded-full border border-forest/30 bg-beige/50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-forest lg:hidden xl:inline-flex">
             {tLegal("badge", { rnt: LEGAL_INFO.rnt })}
           </span>

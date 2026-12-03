@@ -1,5 +1,6 @@
 import "server-only"
 import { eq, inArray, desc } from "drizzle-orm"
+import { isPhoneAccountEmail } from "@/lib/auth/phone-account"
 import { db } from "@/lib/db"
 import {
   climbPost,
@@ -8,11 +9,36 @@ import {
   postReply,
   reservation,
   contact,
+  user,
 } from "@/lib/db/schema"
 
 async function getUserContactIds(userId: string): Promise<string[]> {
   const rows = await db.select({ id: contact.id }).from(contact).where(eq(contact.userId, userId))
   return rows.map((r) => r.id)
+}
+
+export type MyProfile = {
+  name: string
+  email: string | null
+  phone: string | null
+}
+
+export async function getMyProfile(sessionUser: {
+  id: string
+  name: string
+  email: string
+}): Promise<MyProfile> {
+  const [row] = await db
+    .select({ phone: user.phoneNumber })
+    .from(user)
+    .where(eq(user.id, sessionUser.id))
+    .limit(1)
+
+  return {
+    name: sessionUser.name,
+    email: isPhoneAccountEmail(sessionUser.email) ? null : sessionUser.email,
+    phone: row?.phone ?? null,
+  }
 }
 
 export type MyReservation = {

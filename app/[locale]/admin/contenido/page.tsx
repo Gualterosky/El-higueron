@@ -23,6 +23,7 @@ export default async function AdminContentPage({ params }: Props) {
     <AdminContentPanel
       initialMaintenance={settings.maintenanceMode}
       initialHidden={settings.hiddenSections}
+      initialSeason={settings.season}
       initialPrices={settings.prices}
       initialCampingCapacity={settings.campingCapacityPerNight}
       upcomingOccupancy={upcomingOccupancy}

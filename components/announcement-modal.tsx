@@ -106,7 +106,7 @@ export function AnnouncementModal({
 
         <div className="space-y-3 p-6">
           {announcement.title ? (
-            <DialogTitle className="text-2xl font-semibold tracking-tight text-forest">
+            <DialogTitle className="font-title text-2xl font-normal text-forest">
               {announcement.title}
             </DialogTitle>
           ) : (

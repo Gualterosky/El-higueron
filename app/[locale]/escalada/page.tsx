@@ -212,7 +212,7 @@ export default async function EscaladaPage({
                       {t('beginners.eyebrow')}
                     </span>
                   </div>
-                  <CardTitle className="text-2xl text-white">
+                  <CardTitle className="font-title text-2xl font-normal text-white">
                     {t('beginners.title')}
                   </CardTitle>
                 </CardHeader>

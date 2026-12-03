@@ -131,7 +131,7 @@
       "subtitle": "Accede a toda la información sobre nuestras actividades principales",
       "escalada": {
         "title": "Escalada en roca",
-        "cta": "Ver mas información",
+        "cta": "Ver más información",
         "imageAlt": "Escalada en muro"
       },
       "camping": {
@@ -1573,7 +1573,6 @@
     "identifierPlaceholder": "correo@ejemplo.com o 3001234567",
     "password": "Contraseña",
     "submit": "Iniciar sesión",
-    "restricted": "Visitantes pueden crear cuenta. Staff y administrador usan las credenciales asignadas.",
     "noAccount": "¿No tienes cuenta?",
     "registerLink": "Regístrate",
     "errors": {
@@ -1639,6 +1638,7 @@
     "errorRetry": "Reintentar",
     "nav": {
       "dashboard": "Inicio",
+      "profile": "Mi perfil",
       "users": "Usuarios",
       "contacts": "Contactos",
       "settings": "Configuración",
@@ -1661,6 +1661,7 @@
       "menuDescription": "Explora las herramientas del panel por área.",
       "publicHome": "Ir al inicio de El Higuerón",
       "groups": {
+        "data": "Mis datos",
         "operations": "Operación",
         "community": "Comunidad",
         "people": "Personas",
@@ -2255,6 +2256,28 @@
         "reservas": "Formulario de reservas",
         "comunidad": "Comunidad / Matchmaking"
       },
+      "season": {
+        "title": "Logo y temporada",
+        "description": "Elige el logo que se muestra en el menú, el pie de página, los paneles y la pestaña del navegador.",
+        "options": {
+          "invierno": {
+            "name": "Invierno: logo verde",
+            "good": "Buen momento: senderismo, cascadas y lagunas con bastante caudal.",
+            "bad": "Menos recomendable: acampar y escalar."
+          },
+          "verano": {
+            "name": "Verano: logo amarillo",
+            "good": "Buen momento: acampar, ver estrellas y escalar.",
+            "bad": "Menos recomendable: caminatas que pasan por cuerpos de agua."
+          }
+        },
+        "current": "Logo actual",
+        "save": "Guardar logo",
+        "saving": "Guardando…",
+        "saved": "Logo actualizado.",
+        "unauthorized": "No tienes permisos para cambiar el logo.",
+        "failed": "No se pudo guardar el logo. Intenta de nuevo."
+      },
       "prices": {
         "title": "Tarifas de ingreso",
         "description": "Edita los precios de ingreso en COP. Se actualizan en el sitio público, las reservas, los correos y el chatbot. El precio de las carpas se gestiona en Inventario.",
@@ -2564,11 +2587,48 @@
     "welcome": "Hola, {name}",
     "description": "Desde aquí podrás ver tus publicaciones, hacer seguimiento a tus reservas y gestionar tu perfil.",
     "signOut": "Cerrar sesión",
-    "backHome": "Volver al sitio",
     "nav": {
-      "profile": "Perfil",
+      "home": "Inicio de mi cuenta",
+      "profile": "Mi perfil",
       "posts": "Mis publicaciones",
-      "reservations": "Mis reservas"
+      "reservations": "Mis reservas",
+      "privacy": "Política de privacidad"
+    },
+    "menu": {
+      "label": "Navegación de mi cuenta",
+      "open": "Abrir menú de mi cuenta",
+      "close": "Cerrar menú de mi cuenta",
+      "description": "Tu actividad y accesos rápidos al sitio.",
+      "publicHome": "Ir al inicio de El Higuerón",
+      "groups": {
+        "data": "Mis datos",
+        "activity": "Mi actividad",
+        "explore": "Explorar",
+        "help": "Ayuda"
+      }
+    },
+    "perfil": {
+      "title": "Mi perfil",
+      "description": "Estos son los datos con los que está registrada tu cuenta.",
+      "name": "Nombre",
+      "email": "Correo",
+      "phone": "Teléfono",
+      "empty": "Sin registrar",
+      "edit": "Editar datos",
+      "save": "Guardar cambios",
+      "cancel": "Cancelar",
+      "saved": "Tus datos se guardaron.",
+      "loginNote": "Usarás este correo o teléfono para iniciar sesión. Debes dejar al menos uno.",
+      "errors": {
+        "invalid_name": "Escribe tu nombre (máximo 100 letras).",
+        "invalid_email": "Escribe un correo válido.",
+        "invalid_phone": "Escribe un celular de Colombia, o un número con + y el código del país.",
+        "contact_required": "Deja al menos un correo o un teléfono.",
+        "email_taken": "Ese correo ya lo usa otra cuenta.",
+        "phone_taken": "Ese teléfono ya lo usa otra cuenta.",
+        "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+        "failed": "No se pudieron guardar los cambios. Intenta de nuevo."
+      }
     },
     "home": {
       "statsTitle": "Tu actividad",
@@ -2892,23 +2952,23 @@
   },
   "BoulderRoute": {
     "hero": {
-      "subtitle": "Zona de Boulder El Higueron - Bloque {n} de {total}"
+      "subtitle": "Zona de Boulder El Higuerón - Bloque {n} de {total}"
     },
     "back": "Volver a la zona de boulder",
     "details": {
       "eyebrow": "Detalles del Bloque"
     },
     "labels": {
-      "nivel": "Nivel max.",
+      "nivel": "Nivel máx.",
       "problemas": "Problemas"
     },
-    "descriptionTitle": "Descripcion",
+    "descriptionTitle": "Descripción",
     "tipsTitle": "Consejos para este bloque",
     "problemsEyebrow": "Problemas",
     "problemsTitle": "Problemas en este bloque",
     "communityEyebrow": "Comunidad",
     "communityTitle": "Sesiones en este bloque",
-    "sessionTitle": "Comparte tu sesion",
+    "sessionTitle": "Comparte tu sesión",
     "recommendations": {
       "title": "Sigue explorando el boulder",
       "similar": {
@@ -2925,23 +2985,23 @@
     "next": "Bloque siguiente",
     "allBoulders": "Ver todos los bloques",
     "cta": {
-      "title": "Necesitas equipo para boulder?",
-      "subtitle": "Consulta la disponibilidad de crashpads y otros equipos en Camping El Higueron.",
+      "title": "¿Necesitas equipo para boulder?",
+      "subtitle": "Consulta la disponibilidad de crashpads y otros equipos en Camping El Higuerón.",
       "equipos": "Ver equipos disponibles",
       "visita": "Planifica tu visita"
     },
     "BLDR01": {
       "name": "Primer Paso",
-      "description": "El primer bloque en el que muchos escaladores hacen sus primeras movidas en roca natural. Sus problemas de nivel V0 lo convierten en el punto de inicio ideal para quienes se acercan por primera vez al boulder al aire libre en El Higueron.",
+      "description": "El primer bloque en el que muchos escaladores hacen sus primeras movidas en roca natural. Sus problemas de nivel V0 lo convierten en el punto de inicio ideal para quienes se acercan por primera vez al boulder al aire libre en El Higuerón.",
       "tips": [
-        "Perfecto para calentar al inicio de la sesion",
-        "Ideal para principiantes y para aprender tecnica basica de pies",
-        "Los pies son clave en las dos lineas: confiar en el agarre de los pies de gato"
+        "Perfecto para calentar al inicio de la sesión",
+        "Ideal para principiantes y para aprender técnica básica de pies",
+        "Los pies son clave en las dos líneas: confiar en el agarre de los pies de gato"
       ],
       "problems": [
         {
           "name": "Mi Primer Pegue",
-          "description": "Linea directa y amable que invita a poner los pies con precision y confiar en el peso del cuerpo sobre la roca. El nombre lo dice todo: el primer problema que muchos logran completar en el Higueron."
+          "description": "Línea directa y amable que invita a poner los pies con precisión y confiar en el peso del cuerpo sobre la roca. El nombre lo dice todo: el primer problema que muchos logran completar en El Higuerón."
         },
         {
           "name": "Gateo",
@@ -2951,58 +3011,58 @@
     },
     "BLDR02": {
       "name": "A última hora",
-      "description": "Bloque de nivel intermedio que ofrece dos problemas bien diferenciados: uno tecnico y uno mas potente. El nombre refleja ese momento de la sesion donde quedan las ultimas energias pero aun hay ganas de intentarlo.",
+      "description": "Bloque de nivel intermedio que ofrece dos problemas bien diferenciados: uno técnico y uno más potente. El nombre refleja ese momento de la sesión donde quedan las últimas energías pero aún hay ganas de intentarlo.",
       "tips": [
         "El problema V3 exige lectura y equilibrio sobre agarres de tamaño mediano",
         "Para V5 se requiere potencia en el tren superior",
-        "Buen bloque para trabajar la progresion entre niveles"
+        "Buen bloque para trabajar la progresión entre niveles"
       ],
       "problems": [
         {
           "name": "A última hora",
-          "description": "Problema tecnico que exige precision en la colocacion de los pies y buen equilibrio. Ideal para trabajar en la sesion de la tarde cuando el cuerpo ya esta caliente."
+          "description": "Problema técnico que exige precisión en la colocación de los pies y buen equilibrio. Ideal para trabajar en la sesión de la tarde cuando el cuerpo ya está caliente."
         },
         {
           "name": "A tierra",
-          "description": "Problema potente que pone a prueba la fuerza y la resistencia. La secuencia de movimientos requiere decision y potencia controlada para llegar al tope."
+          "description": "Problema potente que pone a prueba la fuerza y la resistencia. La secuencia de movimientos requiere decisión y potencia controlada para llegar al tope."
         }
       ]
     },
     "BLDR03": {
       "name": "El portal",
-      "description": "Una sola linea, directa y exigente. El portal es un bloque singular que ofrece uno de los problemas mas tecnicos de la zona, con movimientos que requieren habilidad en todos los planos y una lectura cuidadosa de cada agarre.",
+      "description": "Una sola línea, directa y exigente. El portal es un bloque singular que ofrece uno de los problemas más técnicos de la zona, con movimientos que requieren habilidad en todos los planos y una lectura cuidadosa de cada agarre.",
       "tips": [
         "Estudia bien la secuencia completa antes del primer intento",
-        "El inicio requiere activacion del nucleo y tension corporal",
+        "El inicio requiere activación del núcleo y tensión corporal",
         "Nivel avanzado (V6): se recomienda tener experiencia previa en boulder"
       ],
       "problems": [
         {
           "name": "El portal",
-          "description": "Problema de nivel avanzado (V6) que desafia la tecnica, la fuerza y la capacidad de leer movimientos en la roca. La linea es directa y no perdona errores en la secuencia: cada agarre tiene un proposito."
+          "description": "Problema de nivel avanzado (V6) que desafía la técnica, la fuerza y la capacidad de leer movimientos en la roca. La línea es directa y no perdona errores en la secuencia: cada agarre tiene un propósito."
         }
       ]
     },
     "BLDR04": {
       "name": "El dado",
-      "description": "El bloque mas variado de la zona. Con tres problemas que van desde V4 hasta V8, El dado ofrece algo para escaladores intermedios y avanzados que quieran exigirse al maximo. Es el bloque mas demandante del sector y donde los visitantes mas experimentados vienen a intentar sus proyectos.",
+      "description": "El bloque más variado de la zona. Con tres problemas que van desde V4 hasta V8, El dado ofrece algo para escaladores intermedios y avanzados que quieran exigirse al máximo. Es el bloque más demandante del sector y donde los visitantes más experimentados vienen a intentar sus proyectos.",
       "tips": [
-        "Capitan planeta es un buen calentamiento de nivel intermedio antes de los problemas mas duros",
-        "El cangrejero demanda tecnica de movimientos laterales y precision",
-        "Salgale es el problema mas exigente de toda la zona: solo para escaladores con experiencia solida"
+        "Capitán planeta es un buen calentamiento de nivel intermedio antes de los problemas más duros",
+        "El cangrejero demanda técnica de movimientos laterales y precisión",
+        "Sálgale es el problema más exigente de toda la zona: solo para escaladores con experiencia sólida"
       ],
       "problems": [
         {
           "name": "Capitán planeta",
-          "description": "Problema de nivel intermedio-alto (V4) que combina movimientos tecnicos y potentes. Un buen reto para quien ya domina los problemas mas faciles y quiere dar un paso mas en su progresion."
+          "description": "Problema de nivel intermedio-alto (V4) que combina movimientos técnicos y potentes. Un buen reto para quien ya domina los problemas más fáciles y quiere dar un paso más en su progresión."
         },
         {
           "name": "El cangrejero",
-          "description": "Problema avanzado (V6) que demanda tecnica de movimientos laterales y buen equilibrio sobre agarres exigentes. La lectura de la secuencia es fundamental para encontrar la eficiencia."
+          "description": "Problema avanzado (V6) que demanda técnica de movimientos laterales y buen equilibrio sobre agarres exigentes. La lectura de la secuencia es fundamental para encontrar la eficiencia."
         },
         {
           "name": "Sálgale",
-          "description": "El problema mas duro de la zona de boulders (V8). Exige potencia explosiva, tecnica fina y una lectura precisa de cada movimiento. Solo para escaladores con experiencia solida en boulder que quieran el maximo desafio del Higueron."
+          "description": "El problema más duro de la zona de boulders (V8). Exige potencia explosiva, técnica fina y una lectura precisa de cada movimiento. Solo para escaladores con experiencia sólida en boulder que quieran el máximo desafío del Higuerón."
         }
       ]
     }

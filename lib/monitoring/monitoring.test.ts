@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { inspect } from "node:util"
 import { installSafeConsole } from "@/lib/monitoring/console"
-import { buildErrorEvent, fromConsoleArgs, isClientNoise, type ErrorEventInput } from "@/lib/monitoring/event"
+import { buildErrorEvent, fromConsoleArgs, isClientNoise, shouldRecord, type ErrorEventInput } from "@/lib/monitoring/event"
 import { redactPath, redactText, redactValue } from "@/lib/monitoring/redact"
 
 const PRIVATE: [string, string][] = [
@@ -103,6 +103,26 @@ test("the safe console hides data, reports each error once and never breaks", ()
   assert.equal(reports.length, 1)
   const output = inspect(lines, { depth: 8 })
   assert.ok(!SECRETS.test(output) && !output.includes("123456"), output)
+})
+
+test("only the published site records errors", () => {
+  const error = { message: "[reservas] submit failed" }
+  assert.ok(shouldRecord(error, { VERCEL_ENV: "production" }))
+  assert.ok(!shouldRecord(error, {}))
+  assert.ok(!shouldRecord(error, { VERCEL_ENV: "preview" }))
+  assert.ok(!shouldRecord(error, { VERCEL_ENV: "production", NEXT_PHASE: "phase-production-build" }))
+})
+
+test("ignores the notices of Node but keeps its real problems", () => {
+  const env = { VERCEL_ENV: "production" }
+  assert.ok(!shouldRecord({ message: "(node:8) ExperimentalWarning: vm.X is experimental" }, env))
+  assert.ok(!shouldRecord({ message: "(node:4) [DEP0040] DeprecationWarning: punycode" }, env))
+  assert.ok(shouldRecord({ message: "(node:4) MaxListenersExceededWarning: possible leak" }, env))
+})
+
+test("removes terminal colors from the message", () => {
+  const { message } = buildErrorEvent({ source: "server", scope: "x", message: "[31m[1mfalla[22m[39m [1m]" })
+  assert.equal(message, "falla [1m]")
 })
 
 test("ignores browser noise", () => {

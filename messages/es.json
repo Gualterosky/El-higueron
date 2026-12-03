@@ -2575,7 +2575,7 @@
     },
     "errors": {
       "title": "Errores del sitio",
-      "description": "Fallas inesperadas de los últimos 30 días. No guardan correos, teléfonos ni contraseñas.",
+      "description": "Fallas inesperadas del sitio publicado en los últimos 30 días. Las pruebas en tu computador no aparecen aquí. No guardan correos, teléfonos ni contraseñas.",
       "empty": "No hay errores registrados.",
       "notReady": "Falta crear la tabla de errores en la base de datos (migración 0025). Mientras tanto, los errores solo quedan en los registros del servidor.",
       "open": "Sin resolver",

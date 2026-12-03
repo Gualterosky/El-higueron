@@ -1,9 +1,10 @@
 import { after } from "next/server"
+import { normalizeEmail } from "@/lib/contacts/normalize"
 import { hashRateLimitKey } from "@/lib/rate-limit/rules"
 import { consumeRateLimit } from "@/lib/rate-limit/store"
 import { getSiteUrl, sendEmail } from "@/lib/email/resend"
 import { escapeHtml } from "@/lib/email/templates"
-import { buildErrorEvent, type ErrorEvent, type ErrorEventInput } from "./event"
+import { buildErrorEvent, shouldRecord, type ErrorEvent, type ErrorEventInput } from "./event"
 import { claimNotification, saveErrorEvent } from "./store"
 
 /**
@@ -31,9 +32,15 @@ function hasRoom(): boolean {
 const MAX_EMAILS_PER_HOUR = 5
 
 async function notify(event: ErrorEvent): Promise<void> {
-  const to = process.env.ERROR_ALERT_EMAIL?.trim()
+  const configured = process.env.ERROR_ALERT_EMAIL?.trim()
   // Anyone can send browser errors, so those never send emails.
-  if (!to || event.source === "client") return
+  if (!configured || event.source === "client") return
+  const to = normalizeEmail(configured)
+  if (!to) {
+    // A warning, not an error: an error would be recorded as one more failure.
+    console.warn("[monitoring] ERROR_ALERT_EMAIL is not a valid email: no alert was sent")
+    return
+  }
   if (!(await claimNotification(event.fingerprint))) return
   const { allowed } = await consumeRateLimit([
     { key: hashRateLimitKey("error-alert"), max: MAX_EMAILS_PER_HOUR, seconds: 3600 },
@@ -59,8 +66,8 @@ async function record(input: ErrorEventInput): Promise<void> {
 }
 
 export function reportError(input: ErrorEventInput): void {
-  // During `next build` pages are generated: that is not the published site.
-  if (process.env.NEXT_PHASE === "phase-production-build" || !hasRoom()) return
+  const { VERCEL_ENV, NEXT_PHASE } = process.env
+  if (!shouldRecord(input, { VERCEL_ENV, NEXT_PHASE }) || !hasRoom()) return
   try {
     // Keeps the server alive until it is saved, after answering the visitor.
     after(() => record(input))

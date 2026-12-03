@@ -3377,6 +3377,14 @@ Error en el navegador       → instrumentation-client.ts → /api/monitoring/cl
 ```
 
 - **En código nuevo basta `console.error("[area] qué falló:", error)`.**
+- **Solo guarda errores el sitio publicado** (`VERCEL_ENV=production`, función
+  `shouldRecord` de `lib/monitoring/event.ts`). Las pruebas locales y las vistas
+  previas usan la misma base: antes llenaban el panel y enviaban correos. Sus errores
+  se siguen viendo en la consola. Si el sitio sale de Vercel, cambiar esta regla.
+- No se guardan los avisos de Node (`ExperimentalWarning`, `DeprecationWarning`) ni los
+  códigos de color de la consola.
+- **Hidratación:** `kapture-loaded` y `data-mbtss-nonce` los agregan extensiones del
+  navegador, no el sitio (sección 22.12).
 - Correo: uno por error al día y máximo 5 por hora. Los errores del navegador no
   envían correo, porque cualquiera puede inventarlos.
 - La tabla borra lo que tenga más de 30 días y no pasa de 1000 renglones.
@@ -3394,7 +3402,7 @@ Error en el navegador       → instrumentation-client.ts → /api/monitoring/cl
 
 ### 24.6 Pruebas
 
-`pnpm test` corre 102 pruebas. Usan un Postgres en memoria (PGlite) con todas las
+`pnpm test` corre 203 pruebas. Usan un Postgres en memoria (PGlite) con todas las
 migraciones. `tests/helpers/env.ts` pone una dirección falsa: nunca tocan Neon.
 
 - `tests/auth/`: ingreso, bloqueo, sesiones y contraseña perdida, de principio a fin.
@@ -3496,7 +3504,7 @@ Lo que puede esperar está en la sección 24.13.
 | `BACKUP_PASSPHRASE` | Sí | Sí, la **misma** (copia semanal, 27.6) | No se pueden hacer ni abrir copias |
 | `R2_BACKUP_*` (tres) | Solo para bajar copias | Sí (Production) | No hay copia semanal |
 | `RESTORE_DATABASE_URL` | Solo mientras se restaura | **No** | No pasa nada |
-| `ERROR_ALERT_EMAIL` | No | Opcional (Production) | No llegan correos; los errores se ven en `/admin/errores` |
+| `ERROR_ALERT_EMAIL` | No (ahí no hace nada) | Opcional (Production) | Si falta o está mal escrita, no llegan correos; los errores se ven en `/admin/errores` |
 
 No confundir `RESTORE_DATABASE_URL` (base nueva, solo para restaurar) con
 `DATABASE_URL` (base real del sitio).

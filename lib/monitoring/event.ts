@@ -33,10 +33,13 @@ function stable(text: string): string {
     .replace(/\d+/g, "#")
 }
 
+/** Colors that some libraries add for the terminal: unreadable in the panel. */
+const TERMINAL_STYLE = new RegExp("\u001b\[[0-9;]*m", "g")
+
 /** Removes private data and gives the same fingerprint to the same error. */
 export function buildErrorEvent(input: ErrorEventInput): ErrorEvent {
   const scope = redactText(input.scope, 80)
-  const message = redactText(input.message, 500) || "(no message)"
+  const message = redactText(input.message.replace(TERMINAL_STYLE, ""), 500) || "(no message)"
   const fingerprint = createHash("sha256")
     .update([input.source, scope, stable(message)].join("|"))
     .digest("hex")
@@ -70,6 +73,22 @@ export function fromConsoleArgs(args: unknown[]): ErrorEventInput {
     message: parts.filter(Boolean).join(" "),
     stack: error?.stack ?? null,
   }
+}
+
+/** Notices that Node prints for developers: nothing failed. */
+const NODE_NOTICE = /^\(node:\d+\) (\[\w+\] )?(Experimental|Deprecation)Warning:/
+
+/**
+ * Only the published site records errors. Local and preview copies may share its
+ * database, and their tests would look like errors of real visitors. During the
+ * build there are no visitors yet.
+ */
+export function shouldRecord(
+  input: Pick<ErrorEventInput, "message">,
+  env: { VERCEL_ENV?: string; NEXT_PHASE?: string },
+): boolean {
+  if (env.VERCEL_ENV !== "production" || env.NEXT_PHASE === "phase-production-build") return false
+  return !NODE_NOTICE.test(input.message)
 }
 
 /** Browser noise that does not come from this site or cannot be fixed here. */

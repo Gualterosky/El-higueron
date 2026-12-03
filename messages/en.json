@@ -2575,7 +2575,7 @@
     },
     "errors": {
       "title": "Site errors",
-      "description": "Unexpected failures from the last 30 days. They do not store emails, phones or passwords.",
+      "description": "Unexpected failures of the published site from the last 30 days. Tests on your computer do not appear here. They do not store emails, phones or passwords.",
       "empty": "There are no errors.",
       "notReady": "The error table has not been created in the database yet (migration 0025). Meanwhile, errors only stay in the server logs.",
       "open": "Open",

@@ -7,6 +7,7 @@
 
 Auditoría completa de 2026-12-02 (seguridad, errores, copias, accesibilidad): sección 24. **Empezar por ahí para conocer las reglas más recientes.**
 Tareas pendientes a desarrollar: sección 24.13.
+**Variables de Vercel:** ya están configuradas (confirmado por el usuario el 2026-12-04). Las listas de "configurar en Vercel" de las secciones 22.9, 24.11 y 27.7 quedan como historial. Solo avisar al usuario si una función nueva necesita una variable nueva o si hay que cambiar una existente.
 Fotos del sitio y rediseño de las páginas públicas (2026-12-03): sección 26.
 Contraseña, sesiones, cierre de cuenta, cancelar o liberar reservas y copias automáticas (2026-12-03): sección 27.
 Ideas de contenido nuevo aprobadas para más adelante: sección 24.14.
@@ -1987,8 +1988,15 @@ moverlo exige copiar a mano los registros del sitio y del correo (Resend).
   las páginas que Vercel ya guardó con ella. Se puede quitar cuando ninguna fila ni
   página la use.
 - La dirección quedaba guardada en 30 filas: 28 en `equipment_item.image_url` y 2
-  en `guide.logo_url`. Se cambian una sola vez después de publicar con las
-  variables nuevas.
+  en `guide.logo_url`. **Cambiadas el 2026-12-04, después de publicar con las
+  variables nuevas**: antes se comprobó que las 30 abrían en el Worker. Ya no queda
+  ninguna fila con `r2.dev`. Las páginas publicadas de inicio, equipos, escalada,
+  reservas y tarifas solo usan el Worker.
+- Medido ese día en el sitio publicado, sin copia guardada: fotos optimizadas en
+  2 a 5 segundos. Antes, una foto tardó 24 segundos y otras no llegaban.
+- Los errores de fotos del panel (`upstream image response timed out`) venían del
+  servidor local, que ya no guarda errores (24.5). Una falla del sitio publicado al
+  optimizar fotos la registra Vercel, no este panel: revisar Vercel → Logs.
 - Si más adelante Cloudflare administra el dominio, basta conectar el dominio al
   Worker o al bucket y repetir el cambio de variables y de filas.
 
@@ -3608,6 +3616,8 @@ fecha y actualizar la sección que corresponda.
 | 8 | Buscar claves en el historial de git | Media | Usuario (los agentes no usan git) |
 | ~~9~~ | ~~Cerrar una cuenta~~ **Hecho el 2026-12-03 (27.5)** | — | — |
 | 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
+| 11 | Registrar el sitio en **Google Search Console** (y Bing) | **Alta** | Usuario |
+| 12 | Que las **búsquedas con IA** encuentren el sitio (ChatGPT, Claude, Gemini, Perplexity, Copilot) | Media | Usuario + desarrollo |
 
 **1. Verificar el teléfono (la más importante).**
 
@@ -3673,6 +3683,44 @@ Sección 27.5.
 - *Qué hacer:* escribirlo en la política y en los términos y, si se decide una edad
   mínima, agregar una casilla en `/registro` que también se valide en el servidor
   (`registerWithEmailOrPhone`).
+
+**11. Google Search Console y Bing** (pedido el 2026-12-04).
+- *Para qué:* que Google y Bing conozcan todas las páginas pronto y avisen si alguna falla.
+  Es gratis. El sitemap ya existe (sección 28).
+- *Pasos (los hace el dueño):*
+  1. Entrar a [Google Search Console](https://search.google.com/search-console) con la cuenta
+     de Google del sitio y agregar la propiedad de **dominio** `elhigueron.xyz`.
+  2. Verificarla con el registro TXT que da Google, en el DNS del dominio (donde se compró o
+     en Vercel, según quién maneje el DNS).
+  3. En "Sitemaps", enviar `https://elhigueron.xyz/sitemap.xml`.
+  4. En [Bing Webmaster Tools](https://www.bing.com/webmasters), usar "Importar desde Google
+     Search Console": copia el sitio y el sitemap sin verificar otra vez. Bing sirve también
+     para la tarea 12: Copilot y otros buscadores con IA usan su índice.
+- *Cuidado:* no enviarlo con el sitio en mantenimiento (solo saldrían los documentos legales) ni
+  con borradores prendidos que no deban verse (el sitemap los incluye cuando están prendidos).
+- *Después:* revisar cada mes "Páginas" (cuáles no se indexan y por qué) y "Rendimiento" (qué
+  buscan las personas que llegan).
+
+**12. Búsquedas con inteligencia artificial** (pedido el 2026-12-04).
+- *Cómo funciona:* no existe un registro único para las IA. Cada una lee la web con su propio
+  robot o usa el índice de un buscador (Bing, Google). Lo que se puede hacer es dejarlas entrar,
+  estar en esos índices y darles datos claros.
+- *Hoy:* `/robots.txt` deja entrar a todos los robots a lo público (`userAgent: "*"`, sección 28),
+  así que los de IA ya pueden leer el sitio. No hay datos estructurados (JSON-LD) ni `llms.txt`.
+- *Pasos:*
+
+| # | Qué | Quién | Nota |
+| --- | --- | --- | --- |
+| 1 | Hacer la tarea 11 (Google y Bing) | Usuario | Es la base: Gemini y las respuestas de Google usan su índice; Copilot y otros, el de Bing |
+| 2 | Crear o reclamar el **Perfil de Empresa de Google** (Google Maps) con dirección, horario, fotos, teléfono y enlace al sitio | Usuario | Es lo que más usan las IA y Google para preguntas como "camping cerca de Choachí" |
+| 3 | Mantener abiertos en `robots.txt` los robots de búsqueda de IA | Desarrollo | Hoy ya lo están. Si algún día se bloquea alguno, hacerlo con una regla por nombre (por ejemplo `GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `Claude-SearchBot`, `PerplexityBot`, `Google-Extended`), revisando antes los nombres vigentes en la página de cada empresa |
+| 4 | Agregar **datos estructurados** (JSON-LD de schema.org: `LocalBusiness`/`Campground`, con nombre, dirección, coordenadas, horario del panel, precios y enlaces) | Desarrollo | Les dice a Google y a las IA, sin adivinar, qué es el lugar. Leer horario y precios de `getSiteSettings()` para no duplicarlos. Probar con la prueba de resultados enriquecidos de Google |
+| 5 | Opcional: `public/llms.txt` con un resumen del lugar y enlaces a las páginas clave | Desarrollo | Es una propuesta, no un estándar; ayuda poco. Se puede partir de `public/Memoria_Camping_El_Higueron.md`, sin datos internos |
+| 6 | Aparecer en otros sitios: directorios de turismo, guías de escalada, reseñas en Google | Usuario | Las IA confían más en un lugar que se menciona en varias partes |
+
+- *Cómo comprobarlo:* unas semanas después de la tarea 11, preguntar en ChatGPT, Claude, Gemini
+  y Perplexity por "escalada y camping en Choachí" o "El Higuerón Choachí" y ver si lo nombran y
+  con qué datos.
 
 ### 24.14 IDEAS DE CONTENIDO NUEVO (aprobadas por el usuario el 2026-12-02, NO implementadas)
 
@@ -4476,7 +4524,7 @@ Cómo decide qué páginas salen:
 **Después de publicar (lo hace el dueño):** entrar a Google Search Console con la cuenta del
 sitio, verificar el dominio `elhigueron.xyz` y enviar `https://elhigueron.xyz/sitemap.xml`. Es
 gratis. Mientras el sitio esté en mantenimiento, el sitemap solo lista los documentos legales: es
-mejor enviarlo cuando se abra.
+mejor enviarlo cuando se abra. Pasos completos, con Bing y las búsquedas con IA: sección 24.13, tareas 11 y 12.
 
 ## 29. Historia: línea de tiempo que avanza al bajar (2026-12-04, EN CONSTRUCCIÓN)
 

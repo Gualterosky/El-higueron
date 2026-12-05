@@ -205,3 +205,28 @@ export function getRouteSubLevel(value: string): string | null {
   const dashIdx = value.indexOf("-")
   return dashIdx === -1 ? null : value.slice(dashIdx + 1)
 }
+
+/** Grade like "5.10c" as a number that sorts: 5.9 < 5.10a < 5.10b < … < 5.13a. null if it has none. */
+function gradeRank(level: string): number | null {
+  const match = /^5\.(\d+)([a-d])?$/.exec(level.trim())
+  if (!match) return null
+  return Number(match[1]) * 10 + (match[2] ? match[2].charCodeAt(0) - 96 : 0)
+}
+
+/** Figures of the wall for the cover of /muro: how many routes and from which grade to which. */
+export function getMuroSummary(routes: MuroRouteMeta[] = MURO_ROUTES): {
+  routes: number
+  easiest: string | null
+  hardest: string | null
+} {
+  const graded = routes
+    .flatMap((route) => route.subLevels ?? [route.level])
+    .map((level) => ({ level, rank: gradeRank(level) }))
+    .filter((grade): grade is { level: string; rank: number } => grade.rank !== null)
+    .sort((a, b) => a.rank - b.rank)
+  return {
+    routes: routes.length,
+    easiest: graded[0]?.level ?? null,
+    hardest: graded.at(-1)?.level ?? null,
+  }
+}

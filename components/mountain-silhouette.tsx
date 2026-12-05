@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { cn } from "@/lib/utils"
 
 // Outline of the El Higuerón cliff: flat top on the left, vertical drop to the valley.
@@ -20,6 +21,8 @@ type Props = {
 
 export function MountainSilhouette({ variant, className }: Props) {
   const hero = variant === "hero"
+  // A page can show two (its cover and the footer): each needs its own gradient.
+  const fadeId = `silhouette-fade-${useId().replace(/[^\w-]/g, "")}`
 
   return (
     <div
@@ -34,12 +37,12 @@ export function MountainSilhouette({ variant, className }: Props) {
       <svg viewBox="0 0 1440 260" preserveAspectRatio="none" fill="currentColor" className="block h-full w-full">
         {hero ? (
           // Fades in behind the see-through cliff, so its left edge is not visible through it.
-          <linearGradient id="silhouette-fade" gradientUnits="userSpaceOnUse" x1="965" x2="1160" y1="0" y2="0">
+          <linearGradient id={fadeId} gradientUnits="userSpaceOnUse" x1="965" x2="1160" y1="0" y2="0">
             <stop offset="0" stopColor="currentColor" stopOpacity="0" />
             <stop offset="1" stopColor="currentColor" stopOpacity="0.4" />
           </linearGradient>
         ) : null}
-        <path d={FAR} fill={hero ? "url(#silhouette-fade)" : "#c5d3bd"} className="silhouette-far" />
+        <path d={FAR} fill={hero ? `url(#${fadeId})` : "#c5d3bd"} className="silhouette-far" />
         <path d={MESA} fill={hero ? undefined : "#4f7f5b"} className={cn("silhouette-mesa", hero && "opacity-65")} />
         <path d={FRONT} />
       </svg>

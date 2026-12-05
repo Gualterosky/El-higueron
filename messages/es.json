@@ -82,10 +82,11 @@
       "visita": "Visita",
       "reservas": "Reservas",
       "galeria": "Galería",
-      "contacto": "Contacto"
+      "contacto": "Contacto",
+      "tarifas": "Tarifas",
+      "logo": "Nuestro logo"
     },
     "whatsapp": "WhatsApp",
-    "copyright": "© {year} Camping El Higuerón. Todos los derechos reservados.",
     "legal": {
       "line": "{razonSocial} · NIT {nit} · RNT {rnt}",
       "navigation": "Documentos legales",
@@ -102,9 +103,22 @@
       "cta": "Planifica tu visita",
       "reserve": "Reservar camping"
     },
+    "scenes": {
+      "hint": "Desliza",
+      "escalada": {
+        "title": "Roca natural en el sector Bendito Sea",
+        "subtitle": "Más de 15 rutas deportivas, del 5.9 al 5.13, en una pared con vista al valle de Choachí.",
+        "cta": "Ver la escalada"
+      },
+      "camping": {
+        "title": "Duerme entre la niebla y el bosque",
+        "subtitle": "Acampa en un lugar tranquilo y seguro, con fogatas bajo las estrellas y el sonido de la montaña.",
+        "cta": "Conocer el camping"
+      }
+    },
     "experiences": {
-      "title": "Vive la experiencia",
-      "subtitle": "Descubre las diferentes actividades que puedes disfrutar en Camping El Higuerón",
+      "title": "Roca, bosque y fogata",
+      "subtitle": "Lo que puedes hacer en El Higuerón, en plena montaña de Choachí.",
       "escalada": {
         "title": "Escalada Deportiva",
         "tag": "+15 rutas · 5.9 - 5.13",
@@ -121,9 +135,9 @@
         "description": "Espacios para acampar en un ambiente tranquilo y seguro, con fogatas bajo las estrellas y actividades recreativas."
       },
       "senderismo": {
-        "title": "Senderismo",
-        "tag": "Actividades al aire libre",
-        "description": "Recorridos por senderos del bosque altoandino y el paramo cruz verde, rodeados de fauna y flora del nativa de los Andes colombianos."
+        "title": "Senderos y guías locales",
+        "tag": "Bosque altoandino",
+        "description": "Alrededor hay senderos entre el bosque y rincones para disfrutar de distintas actividades. Si quieres una caminata u otra actividad con guía, escríbenos y te ponemos en contacto con guías locales."
       },
       "talleres": {
         "title": "Talleres al Aire Libre",
@@ -146,14 +160,16 @@
       "eyebrow": "Sobre el lugar",
       "title": "Un refugio entre roca y el bosque de niebla",
       "p1": "Camping El Higuerón está ubicado en las montañas de Choachí, rodeado de bosque altoandino y formaciones rocosas que dan vida al sector de escalada Bendito Sea. Es un espacio pensado para quienes buscan desconectarse de lo urbano y reconectar con lo esencial.",
-      "p2": "Aquí no hay ruido de ciudad ni distracciones innecesarias. Solo el sonido del viento, las aves y el fuego en la noche. Un lugar para acampar, escalar y vivir la montaña de forma simple, real y cercana.",
+      "p2": "Es un lugar para acampar, escalar y compartir alrededor del fuego, con la roca y el bosque a pocos pasos de tu carpa. Una forma simple, real y cercana de vivir la montaña.",
       "location": "Choachí Cundinamarca - Aguadulce",
       "cta": "Conoce el lugar"
     },
     "equipment": {
       "title": "¿No tienes equipo de escalada?",
-      "description": "Contamos con equipo en renta para que puedas escalar sin preocupaciones. Desde arneses y cuerdas hasta zapatos de escalada.",
-      "cta": "Ver renta de equipos"
+      "description": "Rentamos equipo por día para que puedas escalar sin preocupaciones: cascos, arneses, crashpads, pies de gato y más. Revisa la disponibilidad y los precios antes de venir.",
+      "cta": "Ver renta de equipos",
+      "eyebrow": "Renta de equipos",
+      "perDay": "Se renta por día"
     },
     "gallery": {
       "title": "Galería",
@@ -394,7 +410,12 @@
   "Camping": {
     "hero": {
       "title": "Camping",
-      "subtitle": "Acampa bajo las estrellas en el bosque alto andino"
+      "subtitle": "Acampa bajo las estrellas en el bosque alto andino",
+      "shortcuts": {
+        "label": "Más del camping",
+        "fire": "Fogatas",
+        "climbing": "Escalada"
+      }
     },
     "intro": {
       "eyebrow": "La Experiencia",
@@ -410,8 +431,8 @@
         "description": "Zonas delimitadas y niveladas para instalar tu carpa con comodidad."
       },
       "fire": {
-        "title": "Zona de Fogata",
-        "description": "Área común para hacer fogatas de manera segura y responsable."
+        "title": "Zona de fogata con leña",
+        "description": "Área común para hacer fogatas de manera segura y responsable. La leña ya viene incluida."
       },
       "water": {
         "title": "Acceso a Agua",
@@ -444,16 +465,16 @@
         "title": "Cielo Estrellado",
         "description": "Lejos de la contaminación lumínica, las noches revelan un cielo impresionante."
       },
-      "silence": {
-        "title": "Silencio Natural",
-        "description": "Solo el sonido del viento y la naturaleza acompañarán tu descanso."
+      "forest": {
+        "title": "Noches en el bosque",
+        "description": "Duermes rodeado de bosque altoandino, con neblina y aves al amanecer."
       }
     },
     "fire": {
       "eyebrow": "Fogatas",
       "title": "Noches junto al fuego",
       "p1": "No hay nada como terminar el día alrededor de una fogata. Compartir historias, calentar las manos y contemplar las llamas mientras el cielo se llena de estrellas es parte esencial de la experiencia en El Higuerón.",
-      "p2": "Contamos con una zona designada para fogatas donde podrás disfrutar de este momento de manera segura y responsable con el entorno natural."
+      "p2": "Contamos con una zona designada para fogatas, y la leña que necesites ya viene incluida en el camping. Disfruta este momento de manera segura y responsable con el entorno natural."
     },
     "place": {
       "title": "El lugar",
@@ -543,6 +564,7 @@
         "Coordina tu llegada previamente para recibir indicaciones claras y actualizadas",
         "Importante: Antes de salir, solicita las indicaciones y recomendaciones del estado de la vía."
       ],
+      "parking": "Parqueadero: {car} por carro y {motorcycle} por moto.",
       "cta": "Solicitar indicaciones",
       "mapTitle": "Ubicación Camping El Higuerón"
     },
@@ -598,33 +620,12 @@
       "eyebrow": "Horarios",
       "title": "Horarios de visita",
       "intro": "Los horarios pueden variar según la temporada y las condiciones climáticas. Te recomendamos confirmar antes de tu visita.",
-      "rows": [
-        {
-          "category": "Escalada",
-          "day": "Lunes a Viernes",
-          "hours": "7:00 AM - 5:00 PM"
-        },
-        {
-          "category": "Escalada",
-          "day": "Sábados, Domingos y Festivos",
-          "hours": "7:00 AM - 6:00 PM"
-        },
-        {
-          "category": "Camping",
-          "day": "Todos los días",
-          "hours": "Reserva previa"
-        },
-        {
-          "category": "Caminatas",
-          "day": "Todos los días",
-          "hours": "Reserva previa"
-        },
-        {
-          "category": "Talleres",
-          "day": "Todos los días",
-          "hours": "Reserva previa"
-        }
-      ]
+      "park": "Ingreso al parque",
+      "weekdays": "Lunes a viernes",
+      "weekends": "Sábados, domingos y festivos",
+      "camping": "Camping",
+      "everyDay": "Todos los días",
+      "booking": "Reserva previa"
     },
     "cta": {
       "title": "¿Tienes más preguntas?",
@@ -667,7 +668,9 @@
       "title": "Ubicación",
       "line1": "Vereda Aguadulce, Choachí",
       "line2": "Vía Bogotá–Choachí km 23",
-      "mapsCta": "Ver en Google Maps"
+      "mapsCta": "Ver en Google Maps",
+      "line3": "PR 6+100, ruta 4006A, vía Bogotá–Choachí",
+      "addressNote": "Es la misma dirección, con la nomenclatura antigua y con la nueva."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -679,12 +682,9 @@
       "title": "Correo",
       "cta": "Enviar correo"
     },
-    "social": {
-      "title": "Síguenos en redes"
-    },
     "legal": {
       "title": "Información legal",
-      "subtitle": "Prestador de servicios turísticos registrado ante las autoridades competentes",
+      "subtitle": "Prestador de servicios turísticos",
       "razonSocial": "Razón social",
       "nombreComercial": "Nombre comercial",
       "nit": "NIT",
@@ -693,6 +693,31 @@
     },
     "banner": {
       "text": "Te esperamos en la montaña"
+    },
+    "more": {
+      "title": "Otros lugares del sitio",
+      "subtitle": "Cada tema tiene su propia página.",
+      "guides": {
+        "label": "Guías de escalada",
+        "description": "Guías y agencias locales, en la página de escalada"
+      },
+      "reservas": {
+        "label": "Reservar camping",
+        "description": "Elige fechas, personas y carpa en el formulario de reservas"
+      },
+      "visita": {
+        "label": "Planea tu visita",
+        "description": "Cómo llegar, clima, horarios y normas básicas"
+      },
+      "tarifas": {
+        "label": "Tarifas",
+        "description": "Escalada, camping y equipos en un solo lugar"
+      }
+    },
+    "map": {
+      "title": "Cómo llegar",
+      "subtitle": "Mira el mapa o ábrelo en Google Maps para que te guíe hasta la entrada.",
+      "iframeTitle": "Mapa de Camping El Higuerón en Google Maps"
     }
   },
   "ElLugar": {
@@ -704,7 +729,7 @@
       "eyebrow": "Nuestro Entorno",
       "title": "El Bosque Alto Andino",
       "p1": "Camping El Higuerón está ubicado en las montañas de Choachí, dentro del ecosistema de bosque altoandino. Un entorno de neblina, humedad y vegetación densa, donde la montaña se vive de forma directa y sin intermediarios.",
-      "p2": "Aquí el paisaje no es solo visual: se siente. El viento entre los árboles, el canto de las aves y el silencio de la noche crean un ambiente que cambia constantemente y te obliga a adaptarte al ritmo natural del lugar.",
+      "p2": "Aquí el paisaje no es solo visual: se siente. El viento entre los árboles, el canto de las aves y la neblina que sube y baja crean un ambiente que cambia constantemente y te invita a adaptarte al ritmo natural del lugar.",
       "p3": "Es un espacio para desconectarse de lo urbano, respirar aire frío de montaña y habitar el entorno tal como es: simple, vivo y auténtico."
     },
     "characteristics": {
@@ -754,42 +779,25 @@
   },
   "Historia": {
     "hero": {
-      "title": "Historia de El Higuerón",
-      "subtitle": "Más de 70 años de historia que estamos recopilando para contarte"
-    },
-    "notice": {
-      "title": "Página en construcción",
-      "body": "El Higuerón tiene más de 70 años de historia, pero todavía estamos recopilando y verificando esa memoria con la comunidad y las familias fundadoras. Por ahora dejamos este espacio reservado y solo publicamos la información que tenemos confirmada: los festivales más recientes. Pronto ampliaremos esta página con los orígenes del lugar y material fotográfico de archivo."
-    },
-    "origins": {
-      "eyebrow": "Nuestros orígenes",
-      "title": "Un lugar con más de 70 años de historia",
-      "p1": "El Higuerón es un lugar con una larga trayectoria en la región de Choachí, con más de 70 años de historia detrás de su nombre. Todavía estamos reconstruyendo esa memoria: fechas, relatos y fotografías de quienes han sido parte de este lugar a lo largo de las décadas.",
-      "p2": "Esta sección se irá completando poco a poco con esa historia. Si tienes fotografías, relatos o documentos sobre los orígenes de El Higuerón y quieres ayudarnos a preservarlos, escríbenos a través de nuestro formulario de contacto.",
-      "imagePlaceholder": "Espacio reservado para fotografías históricas del lugar"
+      "title": "Nuestra historia",
+      "subtitle": "De los orígenes a los festivales de escalada."
     },
     "timeline": {
-      "eyebrow": "Hitos recientes",
-      "title": "Festivales y eventos",
-      "subtitle": "Lo que sí podemos contarte con certeza: los festivales que ha vivido El Higuerón en los últimos años",
-      "items": [
-        {
-          "date": "14 de septiembre de 2024",
-          "title": "Choachí Flash Festival",
-          "description": "Inauguración del muro de escalada Bendito Sea. Participaron 82 escaladores y 23 patrocinadores, abriendo 12 rutas nuevas con más de 150 chapas."
-        },
-        {
-          "date": "20 de junio de 2025",
-          "title": "Choachí Boulder Festival",
-          "description": "Inauguración del parque de boulders con 12 bloques de distintos niveles. De este evento nació la guía física de boulders, que incluye fichas de biodiversidad local."
-        }
-      ],
-      "note": "Esta línea de tiempo se irá extendiendo hacia atrás en el tiempo a medida que documentemos más de la historia del lugar."
-    },
-    "gallery": {
-      "title": "Galería histórica",
-      "subtitle": "Espacio reservado para las fotografías de archivo que iremos incorporando próximamente",
-      "placeholder": "Imagen próximamente"
+      "photoPending": "Espacio para la foto",
+      "origins": {
+        "date": "Década de 1950",
+        "title": "Los orígenes"
+      },
+      "flash": {
+        "date": "14 de septiembre de 2024",
+        "title": "Choachí Flash Festival",
+        "description": "Se inauguró el muro de escalada Bendito Sea. Participaron 82 escaladores y 23 patrocinadores, y se abrieron 12 rutas nuevas con más de 150 chapas."
+      },
+      "boulder": {
+        "date": "20 de junio de 2025",
+        "title": "Choachí Boulder Festival",
+        "description": "Se inauguró el parque de boulders con 12 bloques de distintos niveles. De este evento nació la guía física de boulders, que incluye fichas de biodiversidad local."
+      }
     },
     "cta": {
       "title": "¿Quieres ser parte de esta historia?",
@@ -800,7 +808,12 @@
   "Muro": {
     "hero": {
       "title": "Muro Bendito Sea",
-      "subtitle": "Una peña natural con 15 rutas equipadas para la escalada deportiva"
+      "subtitle": "Una peña natural con 15 rutas equipadas para la escalada deportiva",
+      "data": {
+        "routes": "rutas",
+        "levels": "niveles",
+        "range": "{easiest} a {hardest}"
+      }
     },
     "intro": {
       "eyebrow": "Muro de Escalada",
@@ -2253,7 +2266,14 @@
         "visita": "Planifica tu visita",
         "galeria": "Galería",
         "reservas": "Formulario de reservas",
-        "comunidad": "Comunidad / Matchmaking"
+        "comunidad": "Comunidad / Matchmaking",
+        "historia": "Historia (borrador)",
+        "talleres": "Talleres (borrador)",
+        "evento": "Evento (borrador)",
+        "elLugar": "El Lugar",
+        "tarifas": "Tarifas",
+        "logo": "Nuestro logo",
+        "formulario": "Formulario (encuesta de alquiler de equipo)"
       },
       "season": {
         "title": "Logo y temporada",
@@ -2385,6 +2405,23 @@
         "save": "Guardar",
         "saved": "Guardado.",
         "unauthorized": "Solo administración puede cambiar esto.",
+        "failed": "No se pudo guardar. Intenta de nuevo."
+      },
+      "hours": {
+        "title": "Horario del parque",
+        "description": "Horas en las que el parque está abierto. Se muestran en Reservas y en Visita, y el chatbot las usa al responder.",
+        "days": {
+          "weekdays": "Lunes a viernes",
+          "weekends": "Sábados, domingos y festivos"
+        },
+        "open": "Abre",
+        "close": "Cierra",
+        "current": "Ahora: lunes a viernes, {weekdays}; sábados, domingos y festivos, {weekends}",
+        "save": "Guardar horario",
+        "saving": "Guardando…",
+        "saved": "Horario guardado.",
+        "invalid_hours": "Revisa las horas: cada día debe abrir antes de cerrar.",
+        "unauthorized": "Tu sesión no tiene permiso para cambiar el horario.",
         "failed": "No se pudo guardar. Intenta de nuevo."
       }
     },
@@ -2793,7 +2830,7 @@
   "Reservas": {
     "meta": {
       "title": "Reservas de camping | El Higuerón",
-      "description": "Solicita tu camping en El Higuerón: elige fechas, personas y carpa opcional, y recibe el resumen con los costos. Elige desde mañana (hora de Colombia)."
+      "description": "Solicita tu camping en El Higuerón: elige fechas, personas y carpa opcional, y revisa el resumen con los costos. Reserva con al menos 24 horas de anticipación."
     },
     "hero": {
       "title": "Reserva tu camping",
@@ -2804,7 +2841,7 @@
       "subheading": "Completa los datos y revisa el resumen de costos antes de enviar.",
       "importantTitle": "Importante",
       "importantText": "Camping: {price} por persona por noche. La renta de carpa es opcional y se cobra por noche. Cada persona debe traer sus propios elementos: sleeping bag, colchoneta y demás elementos necesarios para pasar la noche.",
-      "campingAdvanceNote": "Elige como mínimo el día de mañana según la fecha de Colombia. Te confirmaremos por el medio de contacto que indiques.",
+      "campingAdvanceNote": "Reserva con al menos 24 horas de anticipación: la fecha de llegada más cercana que puedes elegir es mañana. Te confirmaremos por el medio de contacto que indiques.",
       "name": "Nombre completo",
       "namePlaceholder": "Tu nombre",
       "contactTitle": "Medio de contacto",
@@ -2856,7 +2893,79 @@
       "errorInvalidEmail": "Correo electrónico no válido",
       "errorInvalidPhone": "Teléfono no válido. Usa 10 dígitos (celular colombiano) o incluye el código de país con +",
       "errorTentCount": "Indica entre 1 y {max} carpa(s)",
-      "errorCampingAdvance": "Elige como mínimo el día de mañana según la fecha de Colombia."
+      "errorCampingAdvance": "Reserva con al menos 24 horas de anticipación: elige una llegada desde mañana.",
+      "steps": {
+        "dates": "Fechas",
+        "people": "Personas y carpa",
+        "contact": "Tus datos"
+      }
+    },
+    "facts": {
+      "camping": {
+        "label": "Camping",
+        "value": "{price} por persona por noche",
+        "note": "Se cobra por noche, sin importar la hora de llegada o de salida."
+      },
+      "tent": {
+        "label": "Carpa",
+        "value": "Opcional: {price} por carpa por noche",
+        "tbc": "Opcional: precio por confirmar"
+      },
+      "arrival": {
+        "label": "Llegada",
+        "value": "Con al menos 24 horas de anticipación",
+        "note": "La fecha de llegada más cercana que puedes elegir es mañana."
+      },
+      "hours": {
+        "label": "Horario",
+        "weekdays": "Lunes a viernes: {hours}",
+        "weekends": "Sábados, domingos y festivos: {hours}"
+      }
+    },
+    "links": {
+      "title": "Sin reserva y más ayuda",
+      "escalada": {
+        "label": "Escalada",
+        "description": "No necesita reserva: rutas, precios y guías"
+      },
+      "equipos": {
+        "label": "Renta de equipos",
+        "description": "Tampoco necesita reserva"
+      },
+      "visita": {
+        "label": "Planea tu visita",
+        "description": "Cómo llegar, clima y horarios"
+      },
+      "contacto": {
+        "label": "¿Tienes dudas?",
+        "description": "Escríbenos por WhatsApp o correo"
+      },
+      "tarifas": {
+        "label": "Todas las tarifas",
+        "description": "Escalada, camping y equipos en un solo lugar"
+      }
+    },
+    "steps": {
+      "title": "Así reservas tu camping",
+      "choose": {
+        "title": "Elige",
+        "body": "Fecha, noches, personas y si necesitas carpa."
+      },
+      "send": {
+        "title": "Envía",
+        "body": "Deja tu correo o tu teléfono."
+      },
+      "wait": {
+        "title": "Espera",
+        "body": "El equipo revisa y te confirma el cupo y el precio final."
+      },
+      "arrive": {
+        "title": "Llega",
+        "body": "Es un ecosistema frío: ven lo mejor preparado posible, con ropa abrigada, sleeping bag, colchoneta, linterna y comida.",
+        "hours": "Llega dentro del horario del parque: lunes a viernes, {weekdays}; sábados, domingos y festivos, {weekends}"
+      },
+      "reminderTitle": "Recuerda:",
+      "reminder": "enviar la solicitud no confirma el cupo y no pagas nada en el sitio. Si no puedes venir, avísanos con 24 horas de antelación si es posible."
     }
   },
   "Form": {
@@ -3038,8 +3147,6 @@
     "porConfirmar": "Por confirmar",
     "loading": "Cargando…",
     "close": "Cerrar",
-    "instagram": "Instagram",
-    "facebook": "Facebook",
     "copPerPerson": "COP / persona"
   },
   "BoulderRoute": {
@@ -3594,6 +3701,271 @@
     "errors": {
       "email": "Escribe un correo válido.",
       "code": "El código no es correcto o ya no sirve. Revísalo o pide otro."
+    }
+  },
+  "Faq": {
+    "title": "Preguntas frecuentes",
+    "subtitle": "Lo que más conviene saber antes de venir.",
+    "whatsapp": "Preguntar por WhatsApp",
+    "whatsappPrefill": "Hola, tengo una pregunta sobre Camping El Higuerón",
+    "seeAll": "Ver todas las preguntas",
+    "items": {
+      "payment": {
+        "question": "¿Tengo que pagar para reservar?",
+        "answer": "No. Envías una solicitud y el equipo te confirma. El sitio no recibe pagos ni anticipos."
+      },
+      "payOnArrival": {
+        "question": "¿Cómo pago al llegar?",
+        "answer": "Cuando llegues, una persona del lugar sale a atenderte. Puedes pagar en efectivo o por transferencia con Bre-B."
+      },
+      "cancel": {
+        "question": "En caso de no poder ir, ¿puedo cancelar?",
+        "answer": "Sí. Si reservaste con tu cuenta y tu correo confirmado, puedes cancelar tú mismo en Mi cuenta → Mis reservas, hasta el día antes de llegar. Si aún no tienes cuenta, puedes crear una para manejar tus próximas reservas. En los demás casos, escríbenos por WhatsApp, si puedes con 24 horas de antelación, para ofrecer el cupo a otra persona.",
+        "bookings": "Ir a Mis reservas",
+        "register": "Crear una cuenta"
+      },
+      "climbingBooking": {
+        "question": "¿Necesito reservar para escalar?",
+        "answer": "No. La escalada y la renta de equipos no requieren reserva. El camping sí."
+      },
+      "tent": {
+        "question": "Si no tengo carpa, ¿puedo alquilar una en el lugar?",
+        "answer": "Sí. Cada persona trae su equipo de camping, pero si no tienes carpa puedes alquilar una al hacer tu reserva. Se cobra por noche. El sleeping bag y la colchoneta sí debes traerlos."
+      },
+      "parking": {
+        "question": "¿Hay parqueadero?",
+        "answer": "Sí. Cuesta {car} por carro y {motorcycle} por moto."
+      },
+      "pets": {
+        "question": "¿Puedo traer a mi mascota?",
+        "answer": "Sí, si viene contigo y la mantienes bajo control. Trae correa y úsala en la recepción, porque hay perros vecinos. Allí te dicen en qué lugares puedes soltarla, siempre que estés pendiente de que no cause daños."
+      },
+      "beginners": {
+        "question": "¿Puedo venir si nunca he escalado?",
+        "answer": "Sí, pero antes debes tomar una capacitación con un guía profesional o una agencia, porque nosotros no ofrecemos guías. En la página de escalada encuentras guías y agencias, o escríbenos por WhatsApp y te ponemos en contacto con uno.",
+        "guides": "Ver guías y agencias",
+        "whatsapp": "Escribir por WhatsApp",
+        "whatsappPrefill": "Hola, nunca he escalado y quiero contactar a un guía"
+      },
+      "weather": {
+        "question": "¿Qué clima hace?",
+        "answer": "Frío. Estamos en un bosque altoandino, muy cerca de la entrada a un páramo, con una temperatura promedio de entre 10 y 15 °C. Puede haber sol, lluvia y frío en un mismo día, y las noches son más frías: trae ropa abrigada e impermeable."
+      },
+      "rain": {
+        "question": "¿Qué pasa si llueve?",
+        "answer": "Ven preparado con impermeable y ropa para la lluvia, para que no se interrumpan las actividades que quieres hacer. El clima cambia rápido: confirma las condiciones antes de venir."
+      }
+    },
+    "chatbot": "Pregúntale a Mr. Gaque",
+    "chatbotHint": "¿Quieres una respuesta más rápida? Nuestro asistente ya tiene la información del lugar y te responde aquí mismo."
+  },
+  "Tarifas": {
+    "meta": {
+      "title": "Tarifas | El Higuerón",
+      "description": "Precios de la escalada, el camping y la renta de equipos en El Higuerón, Choachí, en un solo lugar."
+    },
+    "hero": {
+      "title": "Tarifas",
+      "subtitle": "Todos los precios en un solo lugar, en pesos colombianos."
+    },
+    "included": "Incluye:",
+    "notIncluded": "No incluye:",
+    "escalada": {
+      "title": "Escalada",
+      "unit": "por persona",
+      "wall": "Muro de escalada",
+      "boulder": "Zona de boulder",
+      "trails": "Senderos",
+      "facilities": "Otras instalaciones",
+      "gear": "Equipo de escalada",
+      "insurance": "Seguro médico",
+      "cta": "Ver la escalada"
+    },
+    "camping": {
+      "title": "Camping",
+      "unit": "por persona y noche",
+      "space": "Espacio para tu carpa",
+      "fire": "Zona de fogata con leña incluida",
+      "water": "Punto de agua",
+      "tent": "Carpa, sleeping bag y colchoneta",
+      "tentPrice": "Carpa (opcional, {price} por noche), sleeping bag y colchoneta",
+      "climbing": "La escalada se paga aparte",
+      "cta": "Reservar camping"
+    },
+    "equipos": {
+      "title": "Renta de equipos",
+      "unit": "por día, según el equipo",
+      "from": "Desde {price}",
+      "byItem": "Según equipo",
+      "perDay": "{price} / día",
+      "rangePerDay": "{min} a {max} / día",
+      "none": "Pregunta por el equipo que necesitas",
+      "cta": "Ver equipos"
+    },
+    "parking": {
+      "title": "Parqueadero",
+      "car": "Carro",
+      "motorcycle": "Moto",
+      "unit": "por vehículo"
+    },
+    "payment": "Pagas al llegar, en efectivo o por transferencia con Bre-B.",
+    "note": "Los precios pueden cambiar; te confirmamos el valor final antes de tu visita. Lo que no está incluido se paga aparte, como dicen los",
+    "terms": "términos y condiciones.",
+    "linkAll": "Ver todas las tarifas"
+  },
+  "Season": {
+    "meta": {
+      "title": "Nuestro logo y las temporadas | El Higuerón",
+      "description": "Por qué el logo de El Higuerón cambia de color y qué conviene hacer en invierno y en verano."
+    },
+    "notice": {
+      "label": "Temporada actual",
+      "link": "¿Qué significa nuestro logo?",
+      "verano": {
+        "title": "Estamos en verano",
+        "good": "acampar, ver estrellas y escalar.",
+        "hardLabel": "Mejor evita",
+        "hard": "las caminatas que pasan por cuerpos de agua."
+      },
+      "invierno": {
+        "title": "Estamos en invierno",
+        "good": "hacer senderismo y ver cascadas y lagunas.",
+        "hardLabel": "Puede ser más difícil",
+        "hard": "acampar y escalar."
+      },
+      "goodLabel": "Buen momento para"
+    },
+    "weatherWarning": "El clima puede cambiar. Confirma las condiciones antes de venir.",
+    "logoAlt": {
+      "verano": "Logo amarillo de El Higuerón, temporada de verano",
+      "invierno": "Logo verde de El Higuerón, temporada de invierno"
+    },
+    "seasons": {
+      "verano": {
+        "name": "Verano",
+        "meaning": "La época seca. El amarillo marca los mejores momentos para acampar y ver estrellas."
+      },
+      "invierno": {
+        "name": "Invierno",
+        "meaning": "La época de lluvias. El verde habla de la naturaleza abundante y la humedad."
+      }
+    },
+    "page": {
+      "title": "Nuestro logo cambia con el clima",
+      "subtitle": "El amarillo es del verano, la época seca. El verde es del invierno, la época de lluvias. Así sabes de un vistazo qué conviene hacer.",
+      "now": {
+        "verano": "Ahora: verano",
+        "invierno": "Ahora: invierno"
+      },
+      "both": "Los dos logos",
+      "current": "Temporada actual",
+      "tableTitle": "¿Qué hacer en cada temporada?",
+      "activity": "Actividad",
+      "activities": {
+        "water": "Senderismo, cascadas y lagunas",
+        "camping": "Acampar",
+        "climbing": "Escalar"
+      },
+      "ratings": {
+        "ideal": "Ideal",
+        "fair": "Poco recomendable",
+        "avoid": "No recomendable si pasa por cuerpos de agua"
+      },
+      "fairNote": "«Poco recomendable» no significa cerrado: puedes venir y reservar en cualquier temporada.",
+      "actions": {
+        "reservas": "Reservar camping",
+        "camping": "Ver el camping",
+        "escalada": "Ver la escalada"
+      }
+    },
+    "explorer": {
+      "eyebrow": "Detrás del logo",
+      "title": "¿Qué hay en nuestro logo?",
+      "intro": "Una hoja, un escalador y una carpa. Toca cada parte para descubrir por qué está ahí.",
+      "hint": "Toca los números del logo o las pestañas.",
+      "jump": "¿Qué hay en el logo?",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "restart": "Volver al inicio",
+      "show": "Ver",
+      "counter": "{current} de {total}",
+      "imageAlt": "Logo de El Higuerón: una hoja de higuerón con un escalador, una montaña y una carpa dentro",
+      "seasonsLink": "El color de la hoja cambia con la temporada: mira los dos logos.",
+      "steps": {
+        "leaf": {
+          "label": "La hoja",
+          "title": "Una hoja de higuerón",
+          "body": "El logo es la hoja del <i>Oreopanax bogotensis</i>. En el lugar donde estamos hay muchos de estos árboles, por eso su hoja nos representa.",
+          "facts": {
+            "scientific": "Nombre científico",
+            "scientificValue": "<i>Oreopanax bogotensis</i> Cuatrec.",
+            "local": "Nombre local",
+            "localValue": "Higuerón, solo en los Andes: en otras regiones hay otros árboles con ese nombre.",
+            "common": "Nombre más conocido",
+            "commonValue": "Mano de oso"
+          }
+        },
+        "paw": {
+          "label": "Mano de oso",
+          "title": "¿Por qué “mano de oso”?",
+          "body": "Mira las puntas de la hoja: parece una pata con sus dedos. Como el árbol crece en los Andes, donde vive el oso andino, la gente relacionó esa forma con la pata de un oso, y de ahí viene el nombre."
+        },
+        "climber": {
+          "label": "El escalador",
+          "title": "Un escalador",
+          "body": "Dentro de la hoja hay un escalador. Habla de la escalada, una de las actividades que se hacen aquí."
+        },
+        "tent": {
+          "label": "La carpa",
+          "title": "Una carpa de camping",
+          "body": "Abajo, en la base de la hoja, está la carpa. Habla del camping, la otra actividad que se hace aquí."
+        }
+      }
+    },
+    "tree": {
+      "eyebrow": "El árbol",
+      "title": "Conoce el higuerón",
+      "intro": "Un árbol nativo de la familia Araliaceae. Además de higuerón y mano de oso, en algunas zonas lo llaman amarillo o higuerillo.",
+      "cards": {
+        "where": {
+          "title": "Dónde crece",
+          "body": "En bosques altoandinos y zonas de páramo de Colombia, Ecuador y el noroccidente de Venezuela. En Cundinamarca suele estar entre los 2.000 y más de 3.300 m s. n. m."
+        },
+        "size": {
+          "title": "Su porte",
+          "body": "Puede pasar de los 15 m de altura. Tiene la corteza gris claro, con pequeños poros llamados lenticelas, y la madera pardo-amarillenta."
+        },
+        "leaves": {
+          "title": "Sus hojas",
+          "body": "Gruesas y alternas. Las jóvenes suelen ser enteras; las adultas se abren en lóbulos marcados, los dedos de la mano, con el envés amarillento, ocre o color óxido."
+        },
+        "fruits": {
+          "title": "Flores y frutos",
+          "body": "Flores blancas y pequeñas, agrupadas, y frutos que pasan de verde a morado o casi negro al madurar."
+        }
+      }
+    }
+  },
+  "Talleres": {
+    "meta": {
+      "title": "Talleres al aire libre | El Higuerón",
+      "description": "Talleres en contacto con la naturaleza en El Higuerón, Choachí."
+    },
+    "draft": "Borrador: los talleres todavía no están definidos.",
+    "hero": {
+      "title": "Talleres al aire libre",
+      "subtitle": "Actividades en contacto con la naturaleza."
+    },
+    "card": {
+      "photo": "Espacio para una foto del taller",
+      "name": "Nombre del taller {number}",
+      "summary": "Una frase que diga qué se aprende.",
+      "price": "Precio",
+      "duration": "Duración",
+      "spots": "Cupo",
+      "pending": "Por definir",
+      "ask": "Preguntar por este taller",
+      "prefill": "Hola, quiero información sobre los talleres de Camping El Higuerón"
     }
   }
 }

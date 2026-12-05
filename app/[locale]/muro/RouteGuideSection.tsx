@@ -13,7 +13,7 @@ export default function RouteGuideSection() {
 
   return (
     <>
-      <section className="bg-beige py-20 lg:py-28">
+      <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
@@ -30,17 +30,18 @@ export default function RouteGuideSection() {
             </p>
           </div>
 
-          <div className="mx-auto max-w-3xl">
+          <div className="mx-auto max-w-5xl">
             <div className="group relative overflow-hidden rounded-2xl shadow-md">
               <div
-                className="relative aspect-[3/4] cursor-zoom-in"
+                // Same proportion as the image (1500 × 1125), so there is no empty band around it.
+                className="relative aspect-[4/3] cursor-zoom-in bg-white"
                 onClick={() => setLightboxOpen(true)}
               >
                 <Image
                   src={`${R2_BASE_URL}/Rutas%20bendito%20sea.png`}
                   alt={t("imageAlt")}
                   fill
-                  sizes="(min-width: 768px) 768px, 100vw"
+                  sizes="(min-width: 1024px) 1024px, 100vw"
                   className="object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                 />
                 <div className="absolute inset-0 flex items-center justify-center bg-forest/0 transition-colors duration-300 group-hover:bg-forest/10">
@@ -91,15 +92,16 @@ export default function RouteGuideSection() {
           </button>
 
           <div
-            className="relative max-h-[90vh] max-w-3xl w-full"
+            className="relative w-full max-w-6xl"
             onClick={(e) => e.stopPropagation()}
           >
             <Image
               src={`${R2_BASE_URL}/Rutas%20bendito%20sea.png`}
               alt={t("imageAlt")}
-              width={900}
-              height={1200}
-              className="h-full max-h-[90vh] w-auto mx-auto rounded-xl object-contain shadow-2xl"
+              width={1500}
+              height={1125}
+              sizes="100vw"
+              className="mx-auto h-auto max-h-[85vh] w-auto rounded-xl object-contain shadow-2xl"
             />
           </div>
 

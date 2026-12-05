@@ -10,9 +10,16 @@ import {
   setSitePrices,
   setCampingCapacity,
   setPendingReservationHours,
+  setOpeningHours,
   type ContentSection,
 } from "@/lib/site-settings"
-import { isSeason, type Season, type SitePrices } from "@/lib/site-settings/types"
+import {
+  isOpeningHours,
+  isSeason,
+  type OpeningHours,
+  type Season,
+  type SitePrices,
+} from "@/lib/site-settings/types"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import { PENDING_HOURS_OPTIONS } from "@/lib/reservas/types"
 
@@ -65,6 +72,28 @@ export async function setSitePricesAction(input: SitePrices): Promise<SetSitePri
     return { ok: true, prices: parsed.data }
   } catch (error) {
     console.error("[site-settings] setSitePricesAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export type SetOpeningHoursResult =
+  | { ok: true; hours: OpeningHours }
+  | { ok: false; error: "unauthorized" | "invalid_hours" | "failed" }
+
+export async function setOpeningHoursAction(input: OpeningHours): Promise<SetOpeningHoursResult> {
+  if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }
+  // Only the four times: nothing else from the client reaches the database.
+  const hours = {
+    weekdays: { open: input?.weekdays?.open, close: input?.weekdays?.close },
+    weekends: { open: input?.weekends?.open, close: input?.weekends?.close },
+  }
+  if (!isOpeningHours(hours)) return { ok: false, error: "invalid_hours" }
+
+  try {
+    await setOpeningHours(hours)
+    return { ok: true, hours }
+  } catch (error) {
+    console.error("[site-settings] setOpeningHoursAction failed:", error)
     return { ok: false, error: "failed" }
   }
 }

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { submitReservationAction } from "@/lib/reservas/actions"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
@@ -29,6 +30,10 @@ type Props = {
   tent: { pricePerNight: number | null; maxTents: number } | null
   campingPricePerNight: number
 }
+
+/** Fields drawn as a line, like the rest of the page (system_architecture.md, section 26.9). */
+const FIELD =
+  "h-11 rounded-none border-0 border-b-2 border-forest/40 bg-transparent px-0 text-base shadow-none focus-visible:border-forest focus-visible:bg-forest/5 focus-visible:ring-0 aria-invalid:border-destructive md:text-lg"
 
 function isoToDmy(iso: string): string {
   const [y, m, d] = iso.split("-")
@@ -211,153 +216,175 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
         <p className="text-sm text-muted-foreground">{t("campingAdvanceNote")}</p>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="name">
-          {t("name")} <span className="text-destructive">*</span>
-        </Label>
-        <Input id="name" placeholder={t("namePlaceholder")} suppressHydrationWarning {...form.register("name")} />
-        <FieldError message={errors.name?.message} />
-      </div>
-
-      <div className="space-y-3">
-        <div>
-          <p className="text-sm font-medium text-foreground">
-            {t("contactTitle")} <span className="text-destructive">*</span>
-          </p>
-          <p className="text-xs text-muted-foreground">{t("contactHint")}</p>
-        </div>
+      <fieldset className="space-y-6">
+        <legend className="mb-6 flex items-center gap-3">
+          <span className="flex size-8 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white" aria-hidden="true">1</span>
+          <span className="font-title text-2xl text-forest">{t("steps.dates")}</span>
+        </legend>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="contactEmail">
+            <Label htmlFor="arrivalDate">
               <span className="flex items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5 text-forest" />
-                {t("email")}
+                <CalendarDays className="h-3.5 w-3.5 text-forest" />
+                {t("arrivalDate")} <span className="text-destructive">*</span>
               </span>
             </Label>
-            <Input
-              id="contactEmail"
-              type="email"
-              autoComplete="email"
-              placeholder={t("emailPlaceholder")}
-              suppressHydrationWarning
-              {...form.register("contactEmail")}
-            />
-            <FieldError message={errors.contactEmail?.message} />
+            <Input className={FIELD} id="arrivalDate" type="date" min={minDate} suppressHydrationWarning {...form.register("arrivalDate")} />
+            <FieldError message={errors.arrivalDate?.message} />
           </div>
+
           <div className="space-y-1.5">
-            <Label htmlFor="contactPhone">
+            <Label htmlFor="nights">
               <span className="flex items-center gap-1.5">
-                <Phone className="h-3.5 w-3.5 text-forest" />
-                {t("phone")}
+                <CalendarDays className="h-3.5 w-3.5 text-forest" />
+                {t("nights")} <span className="text-destructive">*</span>
               </span>
             </Label>
-            <Input
-              id="contactPhone"
-              type="tel"
-              autoComplete="tel"
-              placeholder={t("phonePlaceholder")}
-              suppressHydrationWarning
-              {...form.register("contactPhone")}
-            />
-            <FieldError message={errors.contactPhone?.message} />
+            <Input className={FIELD} id="nights" type="number" min={1} max={MAX_NIGHTS} suppressHydrationWarning {...form.register("nights")} />
+            <FieldError message={errors.nights?.message} />
           </div>
         </div>
-      </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="arrivalDate">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5 text-forest" />
-              {t("arrivalDate")} <span className="text-destructive">*</span>
-            </span>
-          </Label>
-          <Input id="arrivalDate" type="date" min={minDate} suppressHydrationWarning {...form.register("arrivalDate")} />
-          <FieldError message={errors.arrivalDate?.message} />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="nights">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5 text-forest" />
-              {t("nights")} <span className="text-destructive">*</span>
-            </span>
-          </Label>
-          <Input id="nights" type="number" min={1} max={MAX_NIGHTS} suppressHydrationWarning {...form.register("nights")} />
-          <FieldError message={errors.nights?.message} />
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
-        <CalendarCheck className="h-5 w-5 shrink-0 text-forest" aria-hidden />
-        <div>
-          <p className="text-xs text-muted-foreground">{t("departureDate")}</p>
-          <p className="text-sm font-semibold text-foreground">
-            {departureDate ? isoToDmy(departureDate) : t("departurePending")}
-          </p>
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="numberOfPeople">
-          <span className="flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-forest" />
-            {t("numberOfPeople")} <span className="text-destructive">*</span>
-          </span>
-        </Label>
-        <Input
-          id="numberOfPeople"
-          type="number"
-          min={1}
-          max={MAX_PEOPLE}
-          suppressHydrationWarning
-          {...form.register("numberOfPeople")}
-        />
-        <FieldError message={errors.numberOfPeople?.message} />
-      </div>
-
-      {tent ? (
-        <div className="space-y-3 rounded-xl border border-border p-4">
-          <div className="flex items-start gap-3">
-            <input
-              id="needTent"
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-border accent-forest"
-              {...form.register("needTent")}
-            />
-            <div>
-              <Label htmlFor="needTent" className="flex cursor-pointer items-center gap-1.5">
-                <Tent className="h-3.5 w-3.5 text-forest" />
-                {t("tentNeed")}
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                {tent.pricePerNight != null
-                  ? t("tentHint", { price: formatCop(tent.pricePerNight, locale) })
-                  : t("tentPriceTbc")}
-              </p>
-            </div>
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
+          <CalendarCheck className="h-5 w-5 shrink-0 text-forest" aria-hidden />
+          <div>
+            <p className="text-xs text-muted-foreground">{t("departureDate")}</p>
+            <p className="text-sm font-semibold text-foreground">
+              {departureDate ? isoToDmy(departureDate) : t("departurePending")}
+            </p>
           </div>
-          {needTent ? (
-            <div className="space-y-1.5 sm:max-w-[200px]">
-              <Label htmlFor="tentCount">{t("tentQuantity")}</Label>
-              <Input
-                id="tentCount"
-                type="number"
-                min={1}
-                max={Math.max(1, maxTentsFor(peopleValid ? people : 1))}
-                suppressHydrationWarning
-                {...form.register("tentCount")}
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-6">
+        <legend className="mb-6 flex items-center gap-3">
+          <span className="flex size-8 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white" aria-hidden="true">2</span>
+          <span className="font-title text-2xl text-forest">{t("steps.people")}</span>
+        </legend>
+        <div className="space-y-1.5">
+          <Label htmlFor="numberOfPeople">
+            <span className="flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-forest" />
+              {t("numberOfPeople")} <span className="text-destructive">*</span>
+            </span>
+          </Label>
+          <Input
+            className={FIELD}
+            id="numberOfPeople"
+            type="number"
+            min={1}
+            max={MAX_PEOPLE}
+            suppressHydrationWarning
+            {...form.register("numberOfPeople")}
+          />
+          <FieldError message={errors.numberOfPeople?.message} />
+        </div>
+
+        {tent ? (
+          <div className="space-y-3 rounded-xl border border-border p-4">
+            <div className="flex items-start gap-3">
+              <input
+                id="needTent"
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 rounded border-border accent-forest"
+                {...form.register("needTent")}
               />
-              <FieldError message={errors.tentCount?.message} />
+              <div>
+                <Label htmlFor="needTent" className="flex cursor-pointer items-center gap-1.5">
+                  <Tent className="h-3.5 w-3.5 text-forest" />
+                  {t("tentNeed")}
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {tent.pricePerNight != null
+                    ? t("tentHint", { price: formatCop(tent.pricePerNight, locale) })
+                    : t("tentPriceTbc")}
+                </p>
+              </div>
             </div>
-          ) : null}
-        </div>
-      ) : null}
+            {needTent ? (
+              <div className="space-y-1.5 sm:max-w-[200px]">
+                <Label htmlFor="tentCount">{t("tentQuantity")}</Label>
+                <Input
+                  className={FIELD}
+                  id="tentCount"
+                  type="number"
+                  min={1}
+                  max={Math.max(1, maxTentsFor(peopleValid ? people : 1))}
+                  suppressHydrationWarning
+                  {...form.register("tentCount")}
+                />
+                <FieldError message={errors.tentCount?.message} />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </fieldset>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="notes">{t("notes")}</Label>
-        <Textarea id="notes" placeholder={t("notesPlaceholder")} rows={3} {...form.register("notes")} />
-      </div>
+      <fieldset className="space-y-6">
+        <legend className="mb-6 flex items-center gap-3">
+          <span className="flex size-8 items-center justify-center rounded-full bg-forest text-sm font-semibold text-white" aria-hidden="true">3</span>
+          <span className="font-title text-2xl text-forest">{t("steps.contact")}</span>
+        </legend>
+        <div className="space-y-1.5">
+          <Label htmlFor="name">
+            {t("name")} <span className="text-destructive">*</span>
+          </Label>
+          <Input className={FIELD} id="name" placeholder={t("namePlaceholder")} suppressHydrationWarning {...form.register("name")} />
+          <FieldError message={errors.name?.message} />
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              {t("contactTitle")} <span className="text-destructive">*</span>
+            </p>
+            <p className="text-xs text-muted-foreground">{t("contactHint")}</p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="contactEmail">
+                <span className="flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 text-forest" />
+                  {t("email")}
+                </span>
+              </Label>
+              <Input
+                className={FIELD}
+                id="contactEmail"
+                type="email"
+                autoComplete="email"
+                placeholder={t("emailPlaceholder")}
+                suppressHydrationWarning
+                {...form.register("contactEmail")}
+              />
+              <FieldError message={errors.contactEmail?.message} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="contactPhone">
+                <span className="flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5 text-forest" />
+                  {t("phone")}
+                </span>
+              </Label>
+              <Input
+                className={FIELD}
+                id="contactPhone"
+                type="tel"
+                autoComplete="tel"
+                placeholder={t("phonePlaceholder")}
+                suppressHydrationWarning
+                {...form.register("contactPhone")}
+              />
+              <FieldError message={errors.contactPhone?.message} />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="notes">{t("notes")}</Label>
+          <Textarea className={cn(FIELD, "h-auto min-h-20")} id="notes" placeholder={t("notesPlaceholder")} rows={3} {...form.register("notes")} />
+        </div>
+      </fieldset>
 
       {showSummary ? (
         <div className="rounded-xl border border-forest/30 bg-forest/5 px-5 py-4">
@@ -414,7 +441,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
       <Button
         type="submit"
         size="lg"
-        className="w-full bg-forest text-white hover:bg-forest/90"
+        className="w-full bg-orange text-white hover:bg-orange-dark"
         disabled={form.formState.isSubmitting}
       >
         {form.formState.isSubmitting ? t("submitting") : t("submit")}

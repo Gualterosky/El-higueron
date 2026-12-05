@@ -1,11 +1,10 @@
-import { MessageCircle, Mail, MapPin, Instagram, Facebook, ShieldCheck } from "lucide-react"
+import { CalendarCheck, Compass, Mail, MapPin, MessageCircle, Mountain, Receipt } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { LEGAL_INFO } from "@/lib/legal-info"
+import { LEGAL_INFO, whatsappUrl } from "@/lib/legal-info"
+import { getHiddenSections } from "@/lib/site-settings"
 import { SitePhoto } from "@/components/media/site-photo"
-
-const whatsappNumber = "573172973537"
+import { LinkList, type LinkListItem } from "@/components/link-list"
+import { MAPS_URL, SiteMap } from "@/components/content/site-map"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -14,177 +13,148 @@ type Props = {
 export default async function ContactoPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const t = await getTranslations("Contacto")
-  const tCommon = await getTranslations("Common")
+  const [t, hidden] = await Promise.all([
+    getTranslations("Contacto"),
+    getHiddenSections(),
+  ])
 
-  const whatsappMessage = encodeURIComponent(t("whatsapp.prefill"))
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`
+  const channels: LinkListItem[] = [
+    {
+      key: "whatsapp",
+      label: t("whatsapp.title"),
+      description: t("whatsapp.body"),
+      icon: MessageCircle,
+      href: whatsappUrl(t("whatsapp.prefill")),
+      external: true,
+    },
+    {
+      key: "email",
+      label: t("email.title"),
+      description: <span className="break-all">{LEGAL_INFO.email}</span>,
+      icon: Mail,
+      href: `mailto:${LEGAL_INFO.email}`,
+      external: true,
+    },
+    {
+      key: "location",
+      label: t("location.title"),
+      // Same place, old and new road format: some people know only one of them.
+      description: (
+        <span className="block">
+          {t("location.line1")}
+          <span className="block">{t("location.line2")}</span>
+          <span className="block">{t("location.line3")}</span>
+          <span className="mt-1 block text-xs">{t("location.addressNote")}</span>
+        </span>
+      ),
+      icon: MapPin,
+      href: MAPS_URL,
+      external: true,
+    },
+  ]
+
+  // Other pages, each in its own place: contact is not where reservations or guides are made.
+  const allPages: (LinkListItem & { section: "escalada" | "reservas" | "tarifas" | "visita" })[] = [
+    {
+      key: "guides",
+      section: "escalada",
+      label: t("more.guides.label"),
+      description: t("more.guides.description"),
+      icon: Mountain,
+      href: "/escalada#guias-profesionales",
+    },
+    {
+      key: "reservas",
+      section: "reservas",
+      label: t("more.reservas.label"),
+      description: t("more.reservas.description"),
+      icon: CalendarCheck,
+      href: "/reservas",
+    },
+    {
+      key: "tarifas",
+      section: "tarifas",
+      label: t("more.tarifas.label"),
+      description: t("more.tarifas.description"),
+      icon: Receipt,
+      href: "/tarifas",
+    },
+    {
+      key: "visita",
+      section: "visita",
+      label: t("more.visita.label"),
+      description: t("more.visita.description"),
+      icon: Compass,
+      href: "/visita",
+    },
+  ]
+  const pages = allPages.filter(({ section }) => !hidden[section])
+
+  const legal = [
+    ["razonSocial", LEGAL_INFO.razonSocial],
+    ["nombreComercial", LEGAL_INFO.nombreComercial],
+    ["nit", LEGAL_INFO.nit],
+  ] as const
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative flex min-h-[40vh] items-center justify-center overflow-hidden bg-forest">
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
-          <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
+      {/* Big title and the ways to reach us (system_architecture.md, section 26.9) */}
+      <section className="bg-background pb-20 pt-20 lg:pb-28 lg:pt-28">
+        <div className="container mx-auto max-w-5xl px-4 lg:px-8">
+          <h1 className="animate-fade-in-up text-balance text-6xl text-forest md:text-8xl">
             {t("hero.title")}
           </h1>
-          <p className="animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
+          <p className="font-subtitle animate-fade-in-up animation-delay-100 mt-6 max-w-2xl text-pretty text-lg text-muted-foreground md:text-xl">
             {t("hero.subtitle")}
           </p>
+
+          <div className="reveal mt-14 lg:mt-20">
+            <h2 className="mb-2 text-3xl text-forest md:text-4xl">{t("findUs.title")}</h2>
+            <p className="mb-8 text-muted-foreground">{t("findUs.subtitle")}</p>
+            <LinkList items={channels} />
+          </div>
+
+          <div className="reveal mt-16 lg:mt-20">
+            <h2 className="mb-2 text-3xl text-forest md:text-4xl">{t("map.title")}</h2>
+            <p className="mb-8 text-muted-foreground">{t("map.subtitle")}</p>
+            <SiteMap title={t("map.iframeTitle")} height={440} />
+          </div>
+
+          {pages.length > 0 ? (
+            <div className="reveal mt-16 lg:mt-20">
+              <h2 className="mb-2 text-3xl text-forest md:text-4xl">{t("more.title")}</h2>
+              <p className="mb-8 text-muted-foreground">{t("more.subtitle")}</p>
+              <LinkList items={pages} />
+            </div>
+          ) : null}
         </div>
       </section>
 
-      {/* Contact Cards */}
-      <section className="py-20 lg:py-28">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="reveal mb-12 text-center">
-            <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">
-              {t("findUs.title")}
-            </h2>
-            <p className="mx-auto max-w-xl text-lg text-muted-foreground">
-              {t("findUs.subtitle")}
-            </p>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {/* Ubicación */}
-            <Card className="border-none shadow-sm bg-white">
-              <CardContent className="flex flex-col items-center p-8 text-center">
-                <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-beige">
-                  <MapPin className="h-8 w-8 text-forest" />
+      {/* Legal information, same style: a line between rows */}
+      <section className="bg-beige py-20 lg:py-24">
+        <div className="container mx-auto max-w-5xl px-4 lg:px-8">
+          <div className="reveal">
+            <h2 className="mb-3 text-3xl text-forest md:text-4xl">{t("legal.title")}</h2>
+            <p className="mb-10 max-w-xl text-muted-foreground">{t("legal.subtitle")}</p>
+            <dl className="grid border-t border-forest/20 sm:grid-cols-2 sm:gap-x-10">
+              {legal.map(([key, value]) => (
+                <div key={key} className="border-b border-forest/20 py-5">
+                  <dt className="text-sm text-muted-foreground">{t(`legal.${key}`)}</dt>
+                  <dd className="font-title mt-1 text-2xl text-forest">{value}</dd>
                 </div>
-                <h3 className="mb-2 text-xl font-semibold text-foreground">{t("location.title")}</h3>
-                <p className="mb-1 text-muted-foreground">{t("location.line1")}</p>
-                <p className="mb-6 text-muted-foreground">{t("location.line2")}</p>
-                <Button asChild variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
+              ))}
+              <div className="border-b border-forest/20 py-5">
+                <dt className="text-sm text-muted-foreground">{t("legal.rnt")}</dt>
+                <dd className="font-title mt-1 text-2xl text-forest">
+                  {LEGAL_INFO.rnt}
                   <a
-                    href="https://maps.app.goo.gl/TDdgkTqjRL3mNb816"
+                    href={LEGAL_INFO.rntVerificationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    className="mt-1 block font-sans text-sm text-forest underline underline-offset-2 transition-colors hover:text-forest/80"
                   >
-                    {t("location.mapsCta")}
+                    {t("legal.rntVerify")}
                   </a>
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* WhatsApp */}
-            <Card className="border-2 border-[#25D366] bg-[#25D366]/5 shadow-sm">
-              <CardContent className="flex flex-col items-center p-8 text-center">
-                <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#25D366]">
-                  <MessageCircle className="h-8 w-8 text-white" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-foreground">{t("whatsapp.title")}</h3>
-                <p className="mb-6 text-muted-foreground">
-                  {t("whatsapp.body")}
-                </p>
-                <Button asChild size="lg" className="bg-[#25D366] text-white hover:bg-[#20BD5A]">
-                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle className="mr-2 h-5 w-5" />
-                    {t("whatsapp.cta")}
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Correo */}
-            <Card className="border-none shadow-sm bg-white">
-              <CardContent className="flex flex-col items-center p-8 text-center">
-                <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-beige">
-                  <Mail className="h-8 w-8 text-forest" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold text-foreground">{t("email.title")}</h3>
-                <p className="mb-6 text-muted-foreground break-all">
-                  kevinleonardogm01@gmail.com
-                </p>
-                <Button asChild variant="outline" className="border-forest text-forest hover:bg-forest hover:text-white">
-                  <a href="mailto:kevinleonardogm01@gmail.com">
-                    {t("email.cta")}
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Redes Sociales */}
-          <div className="mt-16 text-center">
-            <h3 className="mb-6 text-lg font-semibold text-foreground">
-              {t("social.title")}
-            </h3>
-            <div className="flex justify-center gap-4">
-              <a
-                href="#"
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-beige text-forest transition-colors hover:bg-forest hover:text-white"
-                aria-label={tCommon("instagram")}
-              >
-                <Instagram className="h-5 w-5" />
-              </a>
-              <a
-                href="#"
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-beige text-forest transition-colors hover:bg-forest hover:text-white"
-                aria-label={tCommon("facebook")}
-              >
-                <Facebook className="h-5 w-5" />
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Información legal */}
-      <section className="border-t border-border bg-beige/40 py-16">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 flex justify-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-beige">
-                <ShieldCheck className="h-7 w-7 text-forest" />
-              </div>
-            </div>
-            <h2 className="mb-3 text-2xl font-bold text-forest md:text-3xl">
-              {t("legal.title")}
-            </h2>
-            <p className="mx-auto mb-10 max-w-xl text-muted-foreground">
-              {t("legal.subtitle")}
-            </p>
-            <dl className="grid gap-6 text-left sm:grid-cols-2">
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">
-                  {t("legal.razonSocial")}
-                </dt>
-                <dd className="mt-1 font-semibold text-foreground">
-                  {LEGAL_INFO.razonSocial}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">
-                  {t("legal.nombreComercial")}
-                </dt>
-                <dd className="mt-1 font-semibold text-foreground">
-                  {LEGAL_INFO.nombreComercial}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">
-                  {t("legal.nit")}
-                </dt>
-                <dd className="mt-1 font-semibold text-foreground">
-                  {LEGAL_INFO.nit}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">
-                  {t("legal.rnt")}
-                </dt>
-                <dd className="mt-1 font-semibold text-foreground">
-                  {LEGAL_INFO.rnt}
-                <a
-                  href={LEGAL_INFO.rntVerificationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 block text-sm font-normal text-forest underline underline-offset-2 transition-colors hover:text-forest/80"
-                >
-                  {t("legal.rntVerify")}
-                </a>
                 </dd>
               </div>
             </dl>
@@ -192,14 +162,12 @@ export default async function ContactoPage({ params }: Props) {
         </div>
       </section>
 
-      {/* Image Section */}
-      <section className="relative h-[40vh] overflow-hidden">
+      {/* Photo to close */}
+      <section className="relative h-[40vh] overflow-clip">
         <SitePhoto name="mountainSunny" sizes="100vw" />
-        <div className="absolute inset-0 bg-gradient-to-t from-forest/60 to-transparent" />
-        <div className="absolute bottom-8 left-0 right-0 text-center">
-          <p className="text-lg font-medium text-white">
-            {t("banner.text")}
-          </p>
+        <div className="absolute inset-0 bg-gradient-to-t from-forest/70 to-transparent" />
+        <div className="absolute inset-x-0 bottom-8 text-center">
+          <p className="font-title text-3xl text-white text-shadow-lg md:text-4xl">{t("banner.text")}</p>
         </div>
       </section>
     </div>

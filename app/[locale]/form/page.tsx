@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { ExternalContentGate } from "@/components/external-media-consent"
+import { assertSectionVisible } from "@/lib/site-settings"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FormPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
+  await assertSectionVisible("formulario", locale)
   const t = await getTranslations("Form")
 
   return (

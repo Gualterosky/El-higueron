@@ -49,6 +49,11 @@ Este documento contiene la información oficial y las directrices de control par
 * Servicio de alquiler en las instalaciones para quienes no cuentan con equipo propio.
 * **Tarifa general:** $20.000 COP por día para la mayoría de los elementos.
 
+### 6. Mascotas y lluvia
+* **Mascotas:** se permiten si vienen con su dueño y están bajo control. Deben traer correa y tenerla puesta en la recepción, porque hay perros vecinos. En la recepción les indican en qué lugares pueden soltarlas, siempre que el dueño esté pendiente de que no causen daños.
+* **Si llueve:** venir preparado con impermeable y ropa para la lluvia, para que no se interrumpan las actividades. El clima cambia rápido; recomendar confirmar las condiciones antes de venir.
+* **Pago al llegar:** una persona del lugar sale a atender a quien llega. Se paga en efectivo o por transferencia con Bre-B.
+
 ---
 
 ## 📊 Guía de Rutas de Escalada

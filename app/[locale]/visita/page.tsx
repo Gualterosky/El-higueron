@@ -2,11 +2,17 @@ import { MapPin, Clock, Sun, CloudRain, ThermometerSnowflake, Car, CheckCircle }
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
-import { assertSectionVisible } from "@/lib/site-settings"
+import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
+import { formatTime } from "@/lib/site-settings/types"
+import { whatsappUrl } from "@/lib/legal-info"
+import { PARKING_PRICES } from "@/lib/parking"
+import { formatCop } from "@/lib/reservas/pricing"
 import { SitePhoto } from "@/components/media/site-photo"
 import { MountainSilhouette } from "@/components/mountain-silhouette"
 import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
-import { ExternalContentGate } from "@/components/external-media-consent"
+import { SiteMap } from "@/components/content/site-map"
+import { FaqSection } from "@/components/content/faq-section"
+import { SeasonNotice } from "@/components/content/season-notice"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -16,9 +22,10 @@ export default async function VisitaPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await assertSectionVisible("visita", locale)
-  const t = await getTranslations("Visita")
+  const [t, { openingHours }] = await Promise.all([getTranslations("Visita"), getSiteSettings()])
 
   const howToGetThere = t.raw("location.items") as string[]
+  const priceLocale = locale === "en" ? "en" : "es"
 
   const weatherSigns = [
     { icon: Sun, label: t("weather.signs.sun") },
@@ -33,11 +40,14 @@ export default async function VisitaPage({ params }: Props) {
     description: t(`rules.${key}.description`),
   }))
 
-  const schedule = t.raw("schedule.rows") as Array<{
-    category: string
-    day: string
-    hours: string
-  }>
+  // Park hours come from the panel; only activities that exist today (no hikes or workshops).
+  const range = (day: { open: string; close: string }) =>
+    `${formatTime(day.open, locale)} – ${formatTime(day.close, locale)}`
+  const schedule = [
+    { category: t("schedule.park"), day: t("schedule.weekdays"), hours: range(openingHours.weekdays) },
+    { category: t("schedule.park"), day: t("schedule.weekends"), hours: range(openingHours.weekends) },
+    { category: t("schedule.camping"), day: t("schedule.everyDay"), hours: t("schedule.booking") },
+  ]
 
   return (
     <div className="flex flex-col">
@@ -58,6 +68,8 @@ export default async function VisitaPage({ params }: Props) {
           </p>
         </div>
       </section>
+
+      <SeasonNotice />
 
       {/* How to Get There */}
       <section className="py-20 lg:py-28">
@@ -84,6 +96,15 @@ export default async function VisitaPage({ params }: Props) {
                     <span className="text-muted-foreground">{item}</span>
                   </li>
                 ))}
+                <li className="flex items-start gap-3">
+                  <Car className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+                  <span className="text-muted-foreground">
+                    {t("location.parking", {
+                      car: formatCop(PARKING_PRICES.car, priceLocale),
+                      motorcycle: formatCop(PARKING_PRICES.motorcycle, priceLocale),
+                    })}
+                  </span>
+                </li>
               </ul>
 
               <div className="mt-8">
@@ -93,21 +114,7 @@ export default async function VisitaPage({ params }: Props) {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl shadow-sm">
-              <ExternalContentGate provider="Google Maps" href="https://maps.app.goo.gl/TDdgkTqjRL3mNb816">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1773.7359684558824!2d-73.9733160248513!3d4.563568754935271!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8e3f97004a994e65%3A0x456db2104dfe6214!2sCamping%20El%20Higuer%C3%B3n!5e0!3m2!1ses-419!2sco!4v1777846746167!5m2!1ses-419!2sco"
-                width="100%"
-                height="420"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title={t("location.mapTitle")}
-                className="w-full"
-              />
-              </ExternalContentGate>
-            </div>
+            <SiteMap title={t("location.mapTitle")} />
           </div>
         </div>
       </section>
@@ -271,12 +278,14 @@ export default async function VisitaPage({ params }: Props) {
         </div>
       </section>
 
+      <FaqSection />
+
       <PageClosing photo="mountainCloudy" title={t("cta.title")} subtitle={t("cta.subtitle")}>
         <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
           <Link href="/contacto">{t("cta.primary")}</Link>
         </Button>
         <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
-          <a href="https://wa.me/573172973537" target="_blank" rel="noopener noreferrer">
+          <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer">
             {t("cta.whatsapp")}
           </a>
         </Button>

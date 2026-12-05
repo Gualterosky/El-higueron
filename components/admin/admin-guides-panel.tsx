@@ -149,7 +149,7 @@ export function AdminGuidesPanel({ initialGuides }: Props) {
                   <p className="font-medium text-foreground">{guide.name}</p>
                   {guide.phone ? (
                     <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
+                      <MessageCircle className="h-3.5 w-3.5 text-whatsapp" />
                       {guide.phone}
                     </p>
                   ) : null}

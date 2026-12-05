@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { SitePhoto } from "@/components/media/site-photo"
 import { MountainSilhouette } from "@/components/mountain-silhouette"
+import { assertSectionVisible, getHiddenSections } from "@/lib/site-settings"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -13,7 +14,8 @@ type Props = {
 export default async function ElLugarPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const t = await getTranslations("ElLugar")
+  await assertSectionVisible("elLugar", locale)
+  const [t, hidden] = await Promise.all([getTranslations("ElLugar"), getHiddenSections()])
 
   const floraFauna = [
     {
@@ -53,15 +55,16 @@ export default async function ElLugarPage({ params }: Props) {
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative flex min-h-[70vh] items-center justify-center overflow-clip pb-(--silhouette-height) [--silhouette-height:clamp(56px,9vw,130px)]">
+      {/* Cover: the whole screen, title up high so the valley and the dog stay in view (section 26.9).
+          The dog sits low on the right of the photo: the framing keeps it above the silhouette. */}
+      <section className="relative flex min-h-[calc(100svh-4rem)] justify-center overflow-clip [--silhouette-height:clamp(56px,9vw,130px)]">
         <div className="absolute inset-0 z-0">
-          <SitePhoto name="mountainDog" sizes="100vw" className="object-cover object-[78%_85%]" priority />
-          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
+          <SitePhoto name="mountainDog" sizes="100vw" className="object-cover object-[78%_70%]" priority />
+          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/30 via-black/5 via-45% to-transparent" />
           <MountainSilhouette variant="hero" />
         </div>
 
-        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
+        <div className="container relative z-10 mx-auto px-4 pt-[9svh] text-center text-shadow-lg lg:px-8">
           <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
             {t("hero.title")}
           </h1>
@@ -179,6 +182,12 @@ export default async function ElLugarPage({ params }: Props) {
               <p className="mb-8 text-lg leading-relaxed text-muted-foreground">
                 {t("history.description")}
               </p>
+              {/* Goes away with the page: Historia is turned on and off in the panel */}
+              {!hidden.historia ? (
+                <Button asChild size="lg" className="bg-forest text-white hover:bg-forest/90">
+                  <Link href="/historia">{t("history.cta")}</Link>
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>

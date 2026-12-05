@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm"
 import { boolean, check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core"
-import { DEFAULT_SEASON, DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
+import { DEFAULT_OPENING_HOURS, DEFAULT_SEASON, DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
 
 /**
  * Better Auth core tables + app roles.
@@ -154,6 +154,20 @@ export const siteSettings = pgTable("site_settings", {
   hideGaleria: boolean("hide_galeria").notNull().default(false),
   hideReservas: boolean("hide_reservas").notNull().default(false),
   hideComunidad: boolean("hide_comunidad").notNull().default(false),
+  // Pages still in draft: hidden until the admin turns them on.
+  hideHistoria: boolean("hide_historia").notNull().default(true),
+  hideTalleres: boolean("hide_talleres").notNull().default(true),
+  hideEvento: boolean("hide_evento").notNull().default(true),
+  // Pages that were always on: visible until the admin turns them off (migration 0034).
+  hideElLugar: boolean("hide_el_lugar").notNull().default(false),
+  hideTarifas: boolean("hide_tarifas").notNull().default(false),
+  hideLogo: boolean("hide_logo").notNull().default(false),
+  hideFormulario: boolean("hide_formulario").notNull().default(false),
+  // Park opening hours, "HH:MM" (migration 0035). Weekends include public holidays.
+  weekdayOpen: text("weekday_open").notNull().default(DEFAULT_OPENING_HOURS.weekdays.open),
+  weekdayClose: text("weekday_close").notNull().default(DEFAULT_OPENING_HOURS.weekdays.close),
+  weekendOpen: text("weekend_open").notNull().default(DEFAULT_OPENING_HOURS.weekends.open),
+  weekendClose: text("weekend_close").notNull().default(DEFAULT_OPENING_HOURS.weekends.close),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }).enableRLS()
 

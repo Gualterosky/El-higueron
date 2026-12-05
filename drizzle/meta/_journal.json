@@ -232,6 +232,27 @@
       "when": 1796319086292,
       "tag": "0032_conservar_confirmadas",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796416188642,
+      "tag": "0033_paginas_borrador",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796419067206,
+      "tag": "0034_paginas_interruptor",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796432715454,
+      "tag": "0035_horario_parque",
+      "breakpoints": true
     }
   ]
 }

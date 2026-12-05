@@ -14,3 +14,9 @@ export const LEGAL_INFO = {
   phone: "+57 317 297 3537",
   email: "kevinleonardogm01@gmail.com",
 } as const
+
+/** WhatsApp chat with the phone above, optionally with a first message already written. */
+export function whatsappUrl(message?: string): string {
+  const url = `https://wa.me/${LEGAL_INFO.phone.replace(/\D/g, "")}`
+  return message ? `${url}?text=${encodeURIComponent(message)}` : url
+}

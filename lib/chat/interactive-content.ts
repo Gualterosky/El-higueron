@@ -190,11 +190,19 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
     },
     {
       id: "sec-el-lugar",
-      section: null,
+      section: "elLugar",
       href: "/el-lugar",
       imageUrl: photoUrl("mountainDog"),
       kind: "link",
       title: msgs.Footer.links.elLugar,
+    },
+    {
+      id: "sec-tarifas",
+      section: "tarifas",
+      href: "/tarifas",
+      imageUrl: null,
+      kind: "link",
+      title: msgs.Footer.links.tarifas,
     },
   ]
 

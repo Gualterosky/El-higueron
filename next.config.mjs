@@ -9,6 +9,12 @@ const r2Hostname = process.env.R2_PUBLIC_URL
   ? new URL(process.env.R2_PUBLIC_URL).hostname
   : undefined
 
+// Dirección vieja de las fotos (r2.dev, lenta y con límite de velocidad). Se sigue
+// aceptando para las páginas que Vercel ya guardó con ella. Las fotos nuevas usan
+// R2_PUBLIC_URL (el Worker). Ver system_architecture.md sección 15.9.
+const LEGACY_R2_HOSTNAME = 'pub-b8789ea28b254e56a01798832eb96334.r2.dev'
+const r2Hostnames = [...new Set([r2Hostname, LEGACY_R2_HOSTNAME].filter(Boolean))]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Do not tell visitors which software the site uses.
@@ -27,7 +33,7 @@ const nextConfig = {
     // Next.js/Vercel sí optimiza (resize + WebP/AVIF + cache de borde) las
     // imágenes de next/image sin necesidad de unoptimized:true. Ver
     // system_architecture.md sección 15.
-    remotePatterns: r2Hostname ? [{ protocol: "https", hostname: r2Hostname }] : [],
+    remotePatterns: r2Hostnames.map((hostname) => ({ protocol: "https", hostname })),
   },
   async headers() {
     const securityHeaders = [

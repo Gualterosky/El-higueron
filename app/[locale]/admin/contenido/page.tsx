@@ -32,6 +32,7 @@ export default async function AdminContentPage({ params }: Props) {
       initialHidden={settings.hiddenSections}
       initialSeason={settings.season}
       initialPrices={settings.prices}
+      initialOpeningHours={settings.openingHours}
       initialCampingCapacity={settings.campingCapacityPerNight}
       initialPendingHours={pendingHours}
       upcomingOccupancy={upcomingOccupancy}

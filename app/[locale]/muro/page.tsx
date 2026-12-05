@@ -9,6 +9,7 @@ import { AllRoutesPublications } from "@/components/muro/all-routes-publications
 import RouteGuideSection from "./RouteGuideSection"
 import { SitePhoto } from "@/components/media/site-photo"
 import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
+import { getMuroSummary } from "@/lib/muro/routes"
 
 type RouteItem = {
   name: string
@@ -31,6 +32,19 @@ export default async function MuroPage({ params }: Props) {
   const routes = t.raw("routes.list") as RouteItem[]
   const safetyTips = t.raw("safety.tips") as string[]
 
+  // Counted from the route catalog, so the cover changes when a route is added.
+  const summary = getMuroSummary()
+  const coverData = [
+    { key: "routes", value: String(summary.routes), label: t("hero.data.routes") },
+    ...(summary.easiest && summary.hardest
+      ? [{
+          key: "levels",
+          value: t("hero.data.range", { easiest: summary.easiest, hardest: summary.hardest }),
+          label: t("hero.data.levels"),
+        }]
+      : []),
+  ]
+
   const wallFeatures = wallFeatureKeys.map((key, index) => ({
     icon: wallFeatureIcons[index],
     title: t(`features.${key}.title`),
@@ -39,20 +53,28 @@ export default async function MuroPage({ params }: Props) {
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative flex min-h-[60vh] items-center justify-center overflow-hidden">
+      {/* Cover: the wall with its figures over the photo (section 26.9) */}
+      <section className="relative flex min-h-[78svh] items-end overflow-clip">
         <div className="absolute inset-0 z-0">
           <SitePhoto name="wallSun" sizes="100vw" priority />
-          <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 via-50% to-black/10" />
         </div>
 
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
-          <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
+        <div className="container relative z-10 mx-auto px-4 pb-14 lg:pb-20 pt-32 text-shadow-lg lg:px-8">
+          <h1 className="animate-fade-in-up mb-4 max-w-4xl text-balance text-5xl text-white md:text-6xl lg:text-7xl">
             {t("hero.title")}
           </h1>
-          <p className="animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
+          <p className="font-subtitle animate-fade-in-up animation-delay-100 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
             {t("hero.subtitle")}
           </p>
+          <dl className="animate-fade-in-up animation-delay-200 mt-8 flex max-w-2xl flex-wrap gap-x-12 gap-y-4 border-t border-white/30 pt-5">
+            {coverData.map((item) => (
+              <div key={item.key} className="flex flex-col-reverse">
+                <dt className="text-sm text-white/80">{item.label}</dt>
+                <dd className="font-title text-3xl text-white md:text-4xl">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
@@ -113,8 +135,11 @@ export default async function MuroPage({ params }: Props) {
         </div>
       </section>
 
+      {/* Route map: first the whole wall, then the routes one by one */}
+      <RouteGuideSection />
+
       {/* Routes Section */}
-      <section className="py-20 lg:py-28">
+      <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
@@ -141,7 +166,7 @@ export default async function MuroPage({ params }: Props) {
       </section>
 
       {/* Publications Section (aggregated across all 15 routes) */}
-      <section className="bg-beige py-20 lg:py-28">
+      <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
@@ -172,9 +197,6 @@ export default async function MuroPage({ params }: Props) {
           </div>
         </div>
       </section>
-
-      {/* Route Guide Section */}
-      <RouteGuideSection />
 
       {/* Location Section */}
       <section className="bg-beige py-20 lg:py-28">

@@ -6,7 +6,10 @@ import { siteSettings } from "@/lib/db/schema"
 import { setCampingCapacityInDb } from "@/lib/reservas/occupancy"
 import {
   DEFAULT_HIDDEN_SECTIONS,
+  DEFAULT_OPENING_HOURS,
   DEFAULT_SEASON,
+  isOpeningHours,
+  type OpeningHours,
   DEFAULT_SITE_PRICES,
   toSeason,
   type AppSiteSettings,
@@ -29,18 +32,8 @@ export {
 
 export type { AppSiteSettings } from "@/lib/site-settings/types"
 
-const SECTION_COLUMN: Record<
-  ContentSection,
-  | "hideEscalada"
-  | "hideMuro"
-  | "hideBoulder"
-  | "hideCamping"
-  | "hideEquipos"
-  | "hideVisita"
-  | "hideGaleria"
-  | "hideReservas"
-  | "hideComunidad"
-> = {
+const SECTION_COLUMN = {
+  elLugar: "hideElLugar",
   escalada: "hideEscalada",
   muro: "hideMuro",
   boulder: "hideBoulder",
@@ -49,11 +42,36 @@ const SECTION_COLUMN: Record<
   visita: "hideVisita",
   galeria: "hideGaleria",
   reservas: "hideReservas",
+  tarifas: "hideTarifas",
+  logo: "hideLogo",
+  formulario: "hideFormulario",
   comunidad: "hideComunidad",
-}
+  historia: "hideHistoria",
+  talleres: "hideTalleres",
+  evento: "hideEvento",
+} as const satisfies Record<ContentSection, keyof typeof siteSettings.$inferSelect>
+
+/**
+ * Columns added by migrations the database may not have yet. Each group is read apart:
+ * while its migration is pending, its pages keep their default (drafts hidden, the rest visible).
+ */
+const OPTIONAL_SECTION_GROUPS = [
+  { migration: "0033", sections: ["historia", "talleres", "evento"] },
+  { migration: "0034", sections: ["elLugar", "tarifas", "logo", "formulario"] },
+] as const satisfies readonly { migration: string; sections: readonly ContentSection[] }[]
+
+type OptionalSection = (typeof OPTIONAL_SECTION_GROUPS)[number]["sections"][number]
+
+/** Opening hours (migration 0035), read apart for the same reason. */
+const HOURS_COLUMNS = ["weekdayOpen", "weekdayClose", "weekendOpen", "weekendClose"] as const
+
+type OptionalColumn = (typeof SECTION_COLUMN)[OptionalSection] | (typeof HOURS_COLUMNS)[number]
+type SettingsRow = Omit<typeof siteSettings.$inferSelect, "pendingReservationHours" | OptionalColumn>
 
 function rowToSettings(
-  row: Omit<typeof siteSettings.$inferSelect, "pendingReservationHours"> | undefined,
+  row: SettingsRow | undefined,
+  optional: Partial<Record<OptionalSection, boolean>> = {},
+  openingHours: OpeningHours = DEFAULT_OPENING_HOURS,
 ): AppSiteSettings {
   if (!row) {
     return {
@@ -62,15 +80,19 @@ function rowToSettings(
       hiddenSections: { ...DEFAULT_HIDDEN_SECTIONS },
       prices: { ...DEFAULT_SITE_PRICES },
       campingCapacityPerNight: null,
+      openingHours: DEFAULT_OPENING_HOURS,
     }
   }
 
   return {
+    openingHours,
     season: toSeason(row.season),
     maintenanceMode: Boolean(row.maintenanceMode),
     prices: { climbing: row.climbingPrice, camping: row.campingPrice },
     campingCapacityPerNight: row.campingCapacityPerNight,
     hiddenSections: {
+      // Defaults first: what a pending migration does not give keeps its default.
+      ...DEFAULT_HIDDEN_SECTIONS,
       escalada: Boolean(row.hideEscalada),
       muro: Boolean(row.hideMuro),
       boulder: Boolean(row.hideBoulder),
@@ -80,21 +102,81 @@ function rowToSettings(
       galeria: Boolean(row.hideGaleria),
       reservas: Boolean(row.hideReservas),
       comunidad: Boolean(row.hideComunidad),
+      ...optional,
     },
+  }
+}
+
+/** Reads one group of optional columns; undefined if its migration is not applied yet. */
+async function readOptionalGroup(
+  group: (typeof OPTIONAL_SECTION_GROUPS)[number],
+): Promise<Partial<Record<OptionalSection, boolean>>> {
+  const columns = getTableColumns(siteSettings)
+  const selection = Object.fromEntries(
+    group.sections.map((section) => [section, columns[SECTION_COLUMN[section]]]),
+  )
+  try {
+    const [row] = await db
+      .select(selection)
+      .from(siteSettings)
+      .where(eq(siteSettings.id, SITE_SETTINGS_ID))
+      .limit(1)
+    if (!row) return {}
+    return Object.fromEntries(group.sections.map((section) => [section, Boolean(row[section])]))
+  } catch (error) {
+    const reason = error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : error
+    console.warn(`[site-settings] columns of migration ${group.migration} missing (run pnpm db:migrate):`, reason)
+    return {}
+  }
+}
+
+/** Opening hours; the defaults while migration 0035 is pending or a value is not valid. */
+async function readOpeningHours(): Promise<OpeningHours> {
+  const columns = getTableColumns(siteSettings)
+  try {
+    const [row] = await db
+      .select({
+        weekdayOpen: columns.weekdayOpen,
+        weekdayClose: columns.weekdayClose,
+        weekendOpen: columns.weekendOpen,
+        weekendClose: columns.weekendClose,
+      })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, SITE_SETTINGS_ID))
+      .limit(1)
+    if (!row) return DEFAULT_OPENING_HOURS
+    const hours = {
+      weekdays: { open: row.weekdayOpen, close: row.weekdayClose },
+      weekends: { open: row.weekendOpen, close: row.weekendClose },
+    }
+    return isOpeningHours(hours) ? hours : DEFAULT_OPENING_HOURS
+  } catch (error) {
+    const reason = error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : error
+    console.warn("[site-settings] columns of migration 0035 missing (run pnpm db:migrate):", reason)
+    return DEFAULT_OPENING_HOURS
   }
 }
 
 async function readSiteSettings(): Promise<AppSiteSettings> {
   // Only what the site shows: a column that is newer than the database must not
   // turn every setting into its default.
-  const { pendingReservationHours: _, ...columns } = getTableColumns(siteSettings)
-  const [row] = await db
-    .select(columns)
-    .from(siteSettings)
-    .where(eq(siteSettings.id, SITE_SETTINGS_ID))
-    .limit(1)
+  const optionalColumns = new Set<string>([
+    ...OPTIONAL_SECTION_GROUPS.flatMap((group) => group.sections.map((section) => SECTION_COLUMN[section])),
+    ...HOURS_COLUMNS,
+  ])
+  const columns = Object.fromEntries(
+    Object.entries(getTableColumns(siteSettings)).filter(
+      ([key]) => key !== "pendingReservationHours" && !optionalColumns.has(key),
+    ),
+  ) as Omit<ReturnType<typeof getTableColumns<typeof siteSettings>>, "pendingReservationHours" | OptionalColumn>
 
-  return rowToSettings(row)
+  const [[row], openingHours, ...groups] = await Promise.all([
+    db.select(columns).from(siteSettings).where(eq(siteSettings.id, SITE_SETTINGS_ID)).limit(1),
+    readOpeningHours(),
+    ...OPTIONAL_SECTION_GROUPS.map(readOptionalGroup),
+  ])
+
+  return rowToSettings(row, Object.assign({}, ...groups), openingHours)
 }
 
 const cachedSiteSettings = unstable_cache(
@@ -106,8 +188,13 @@ const cachedSiteSettings = unstable_cache(
 export async function getSiteSettings(): Promise<AppSiteSettings> {
   try {
     const settings = await cachedSiteSettings()
-    // Entries cached before this field existed do not have it.
-    return { ...settings, season: toSeason(settings.season) }
+    // Entries cached before these fields existed do not have them.
+    return {
+      ...settings,
+      season: toSeason(settings.season),
+      hiddenSections: { ...DEFAULT_HIDDEN_SECTIONS, ...settings.hiddenSections },
+      openingHours: isOpeningHours(settings.openingHours) ? settings.openingHours : DEFAULT_OPENING_HOURS,
+    }
   } catch (error) {
     console.error("[site-settings] getSiteSettings failed:", error)
     // Do not cache fallback values: a temporary DB error or pending migration
@@ -176,6 +263,21 @@ export async function setPendingReservationHours(hours: number | null): Promise<
       target: siteSettings.id,
       set: { pendingReservationHours: hours, updatedAt: new Date() },
     })
+}
+
+/** Saves the park opening hours without touching other settings. */
+export async function setOpeningHours(hours: OpeningHours): Promise<void> {
+  const values = {
+    weekdayOpen: hours.weekdays.open,
+    weekdayClose: hours.weekdays.close,
+    weekendOpen: hours.weekends.open,
+    weekendClose: hours.weekends.close,
+  }
+  await db
+    .insert(siteSettings)
+    .values({ id: SITE_SETTINGS_ID, ...values })
+    .onConflictDoUpdate({ target: siteSettings.id, set: { ...values, updatedAt: new Date() } })
+  invalidateSiteSettingsCache()
 }
 
 /** Changes the season (and so the logo) without touching other settings. */

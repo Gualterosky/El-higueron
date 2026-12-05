@@ -75,8 +75,10 @@ test("hidden sections are filtered from cards and from the model-facing catalog"
   assert.doesNotMatch(prompt, /route-mbs|sec-muro/)
   assert.match(prompt, /sec-boulder/)
 
-  // Non-hideable destinations (contacto, el-lugar) always survive.
+  // Contacto has no switch, so it always survives; El Lugar goes when its page is off.
   assert.equal(resolveChatCards(["sec-contacto"], "es", HIDE_MURO).length, 1)
+  assert.equal(resolveChatCards(["sec-el-lugar"], "es", HIDE_MURO).length, 1)
+  assert.deepEqual(resolveChatCards(["sec-el-lugar"], "es", { ...DEFAULT_HIDDEN_SECTIONS, elLugar: true }), [])
 })
 
 test("the answer prompt uses current route facts instead of outdated knowledge-file facts", () => {

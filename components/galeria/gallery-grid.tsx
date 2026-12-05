@@ -59,18 +59,7 @@ export function GalleryGrid({ images }: Props) {
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative flex min-h-[40vh] items-center justify-center overflow-hidden bg-forest">
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
-          <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
-            {t("hero.title")}
-          </h1>
-          <p className="animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
-            {t("hero.subtitle")}
-          </p>
-        </div>
-      </section>
-
+      {/* The cover (GalleryHero) is rendered by the page, on the server. */}
       {/* Filter Buttons */}
       <section className="border-b border-border bg-background py-6">
         <div className="container mx-auto px-4 lg:px-8">

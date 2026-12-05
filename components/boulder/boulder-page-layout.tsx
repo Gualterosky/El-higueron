@@ -54,7 +54,7 @@ export async function BoulderPageLayout({ boulderId, locale }: Props) {
   return (
     <div className="flex flex-col">
       {/* Hero */}
-      <section className="relative flex min-h-[50vh] items-center justify-center overflow-hidden">
+      <section className="relative flex min-h-[50vh] items-center justify-center overflow-clip">
         <div className="absolute inset-0 z-0">
           <Image
             src={boulder.image}
@@ -64,17 +64,17 @@ export async function BoulderPageLayout({ boulderId, locale }: Props) {
             className="object-cover"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-forest/60 to-forest/80" />
+          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
         </div>
 
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
-          <div className="mb-4 inline-flex items-center justify-center rounded-full bg-orange px-4 py-2">
+        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
+          <div className="mb-4 inline-flex items-center justify-center rounded-full bg-orange px-4 py-2 text-shadow-none">
             <span className="text-sm font-bold text-white">{maxLevel}</span>
           </div>
-          <h1 className="mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
+          <h1 className="mb-4 text-4xl text-white md:text-5xl lg:text-6xl">
             {boulderName}
           </h1>
-          <p className="mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
+          <p className="font-subtitle mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
             {t("hero.subtitle", { n: boulder.number, total: 4 })}
           </p>
         </div>

@@ -2,16 +2,14 @@
 
 import { MessageCircle } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { whatsappUrl } from "@/lib/legal-info"
 
 export function WhatsAppButton() {
   const t = useTranslations("WhatsApp")
-  const whatsappNumber = "573172973537"
-  const message = encodeURIComponent(t("prefill"))
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${message}`
 
   return (
     <a
-      href={whatsappUrl}
+      href={whatsappUrl(t("prefill"))}
       target="_blank"
       rel="noopener noreferrer"
       className="group fixed bottom-[104px] right-6 z-50 flex h-14 w-14 items-center justify-center"
@@ -22,9 +20,9 @@ export function WhatsAppButton() {
         <span className="absolute -right-1 top-1/2 h-2 w-2 -translate-y-1/2 rotate-45 bg-stone-900/90" />
       </span>
 
-      <span className="absolute inset-0 rounded-full bg-[#25D366] animate-pulse-ring" />
+      <span className="absolute inset-0 rounded-full bg-whatsapp animate-pulse-ring" />
 
-      <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#31E37B] via-[#25D366] to-[#1DA851] text-white shadow-lg shadow-[#128C7E]/30 ring-1 ring-white/30 transition-transform duration-300 group-hover:scale-110 group-active:scale-95">
+      <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#14934a] via-whatsapp to-whatsapp-dark text-white shadow-lg shadow-whatsapp-dark/30 ring-1 ring-white/30 transition-transform duration-300 group-hover:scale-110 group-active:scale-95">
         <MessageCircle className="h-7 w-7 drop-shadow-sm" strokeWidth={2.25} />
       </span>
     </a>

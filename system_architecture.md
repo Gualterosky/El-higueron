@@ -10,6 +10,8 @@ Tareas pendientes a desarrollar: sección 24.13.
 Fotos del sitio y rediseño de las páginas públicas (2026-12-03): sección 26.
 Contraseña, sesiones, cierre de cuenta, cancelar o liberar reservas y copias automáticas (2026-12-03): sección 27.
 Ideas de contenido nuevo aprobadas para más adelante: sección 24.14.
+Sitemap y robots, y la regla para cada página nueva: sección 28 (2026-12-04).
+Historia con línea de tiempo al bajar (en construcción): sección 29. Mapa ilustrado (plan, sin hacer): sección 30.
 Límite de envíos en formularios, chat e ingreso: sección 23 (2026-12-02).
 Letras del sitio, dónde se usa cada una y reglas: sección "Tipografías del sitio" (2026-12-02).
 Auditoría y refactor de 2026-12-02: seguridad, datos privados, rentas y peso de página (sección 22).
@@ -1215,26 +1217,22 @@ actualiza la documentación, no la lógica de negocio:
   `public/Memoria_Camping_El_Higueron.md`) y un grid de placeholders para
   fotos de archivo. **No tiene entrada en el navbar ni en el footer a
   propósito**.
-  **OCULTA desde 2026-11-29:** la ruta devuelve 404 para el público
-  (`notFound()` al inicio de `HistoriaPage` en
-  `app/[locale]/historia/page.tsx`) y se eliminó el botón "Conoce nuestra
-  historia" de la sección `history` de `app/[locale]/el-lugar/page.tsx` (la
-  sección de texto se conserva). El código de la página sigue en el repo a
-  propósito como borrador: para volver a publicarla basta quitar el
-  `notFound()` y restaurar el botón en `el-lugar`. Pendiente: reemplazar los
-  placeholders cuando se recopile la historia de origen y las fotos de
-  archivo.
+  **OCULTA:** desde 2026-12-04 se muestra u oculta con el interruptor "Historia (borrador)"
+  del panel (Contenido > Secciones del sitio; columna `hide_historia`, migración `0033`).
+  Oculta, la ruta lleva al inicio. Rediseñada como línea de tiempo (sección 26.10): "Década de
+  1950 — Los orígenes" queda con el texto y la foto vacíos a propósito, para completarlos.
+  Para publicarla: encender el interruptor y, si se quiere, restaurar el botón "Conoce nuestra
+  historia" en `el-lugar`.
 - **Integración con theCrag:** solo ideas documentadas (2026-11-11), ningún
   código implementado. Ver sección 17.
 - `app/[locale]/evento`: el sistema de eventos (`lib/eventos/*`) soporta un
-  flag `esBorrador` por evento (`EventoBorradorAviso`) — es una funcionalidad
+  flag `esBorrador` por evento (franja `DraftBanner`) — es una funcionalidad
   completa, no un borrador de código, pero vale la pena saber que un evento
   puede marcarse como borrador desde `lib/eventos/config.ts`.
-  **Página oculta (2026-12-02):** `/es/evento` y `/en/evento` responden 404 porque
-  `PAGINA_EVENTO_VISIBLE` es `false` en `lib/eventos/config.ts`; tampoco se
-  expone el título ni la descripción del evento en los metadatos. El código y
-  los textos se conservan para usarlos más adelante: para publicarla basta
-  poner la constante en `true`. No eliminar como código muerto.
+  **Página oculta:** desde 2026-12-04 la controla el interruptor "Evento (borrador)" del
+  panel (columna `hide_evento`, migración `0033`; antes era la constante
+  `PAGINA_EVENTO_VISIBLE`, ya eliminada). Oculta, `/evento` lleva al inicio y los metadatos no
+  dicen nada del evento. No eliminar como código muerto.
 
 ---
 
@@ -1274,6 +1272,18 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar una foto de una página o su descripción | `lib/media/photos.ts` + `Photos` en `messages/{es,en}.json` — sección 26.1 |
 | Cambiar el cierre con foto de las páginas | `components/page-closing.tsx` — sección 26.2 |
 | Cambiar la silueta de montañas o dónde aparece | `components/mountain-silhouette.tsx` — sección 26.6 |
+| Cambiar el nombre gigante del pie, la lista de contacto o los datos de la portada del muro | `components/footer.tsx`, `components/link-list.tsx`, `getMuroSummary()` en `lib/muro/routes.ts` — sección 26.9 |
+| Cambiar el número de WhatsApp | `lib/legal-info.ts` (`LEGAL_INFO.phone`, `whatsappUrl()`) |
+| Agregar o responder una pregunta frecuente | `FAQ_KEYS` en `components/content/faq-section.tsx` + `Faq.items` — sección 26.10 |
+| Mostrar u ocultar historia, talleres o evento | Panel > Contenido > Secciones del sitio (columnas `hide_*`, migración `0033`) — sección 26.10 |
+| Mostrar u ocultar El Lugar, Tarifas, Nuestro logo o Formulario | Panel > Contenido > Secciones del sitio (migración `0034`) — sección 26.11 |
+| Agregar un interruptor de página | `CONTENT_SECTIONS`, `SECTION_COLUMN` y `OPTIONAL_SECTION_GROUPS` — sección 26.11, regla 2 |
+| Cambiar el horario del parque | Panel > Contenido > Horario del parque (`OpeningHours`, migración `0035`) — sección 26.13 |
+| Abrir el chat de Mr. Gaque desde un botón | `OpenChatButton` (`components/chat/open-chat-button.tsx`) — sección 26.13 |
+| Mapa de Google Maps del lugar | `SiteMap` y `MAPS_URL` en `components/content/site-map.tsx` — sección 26.13 |
+| Enlace "Ver todas las tarifas" en otras páginas | `TarifasLink` (`components/content/tarifas-link.tsx`) — sección 26.14 |
+| Cambiar la explicación interactiva del logo | `components/content/logo-explorer.tsx` (`PARTS`) + `Season.explorer.*` — sección 26.11 |
+| Cambiar los textos del aviso de temporada o de `/nuestro-logo` | `Season.*` en `messages/*.json` — secciones 7 y 26.10 |
 | Cambiar qué fotos aparecen en la Galería pública | Ya no es código: agrega/edita/borra archivos en `public/media/{Boulders,Camping,"Muro bendito sea",Naturaleza-paisajes}/` y corre `pnpm media:sync` — se refleja solo (ISR, hasta 1 min). Ver `lib/media/gallery.ts` y sección 15.6 |
 
 ---
@@ -1949,6 +1959,38 @@ Reglas para cambios futuros:
 - `media:sync --prune` no sirve para esto: borra todo lo que no esté en local.
 
 ---
+
+### 15.9 Fotos servidas por un Worker de Cloudflare (2026-12-04)
+
+**Problema.** Las fotos se servían desde `pub-b8789ea28b254e56a01798832eb96334.r2.dev`.
+Cloudflare limita la velocidad de esa dirección y no la recomienda para un sitio
+publicado. El optimizador de imágenes espera 7 segundos; si la foto no llega, la
+deja sin mostrar y registra `upstream image response timed out` (más de 450 veces el
+2026-12-03 en `/admin/errores`).
+
+**Por qué no `media.elhigueron.xyz`.** R2 solo acepta un dominio propio si Cloudflare
+administra el dominio. `elhigueron.xyz` lo administra Vercel (`ns1.vercel-dns.com`):
+moverlo exige copiar a mano los registros del sitio y del correo (Resend).
+
+**Solución.** Un Worker de Cloudflare entrega los archivos del bucket:
+`https://media-elhigueron.kevinleonardogm01.workers.dev`. Sin cambios de dominio.
+
+- Worker `media-elhigueron`, creado en el panel de Cloudflare (no está en este
+  repositorio). Conexión: `MEDIA` → bucket `el-higueron-media`.
+- Solo responde `GET` y `HEAD`. 404 si el archivo no existe, 405 a lo demás.
+  `cache-control: public, max-age=86400`.
+- Plan gratuito: 100.000 pedidos al día. Vercel guarda las fotos optimizadas, así
+  que el Worker recibe pocos.
+- `R2_PUBLIC_URL` y `NEXT_PUBLIC_R2_PUBLIC_URL` (`.env.local` y Vercel) apuntan al
+  Worker. Las fotos nuevas del panel ya se guardan con esa dirección.
+- `next.config.mjs` acepta también la dirección vieja (`LEGACY_R2_HOSTNAME`) para
+  las páginas que Vercel ya guardó con ella. Se puede quitar cuando ninguna fila ni
+  página la use.
+- La dirección quedaba guardada en 30 filas: 28 en `equipment_item.image_url` y 2
+  en `guide.logo_url`. Se cambian una sola vez después de publicar con las
+  variables nuevas.
+- Si más adelante Cloudflare administra el dominio, basta conectar el dominio al
+  Worker o al bucket y repetir el cambio de variables y de filas.
 
 ## 16. Flujo de datos — Guías Profesionales (añadido 2026-11)
 
@@ -3469,7 +3511,7 @@ probar con claves de prueba.
 
 Estado comprobado el 2026-12-02 en la noche (solo lectura): las 28 migraciones están
 aplicadas en Neon (última: `0027_steady_arachne`) y las tablas, columnas e índices
-coinciden con el código. **Desde el 2026-12-03 faltan de la `0028` a la `0032` (sección 27.7).** Pasan lint, traducciones,
+coinciden con el código. **El 2026-12-04 quedaron aplicadas hasta la `0034` (35 en total); falta la `0035` (sección 27.7).** Pasan lint, traducciones,
 119 pruebas y build. El sitio publicado todavía es la versión anterior. Sus 9
 identificadores de registros revisados existen en esta base: todo indica que es la misma.
 
@@ -3559,7 +3601,7 @@ fecha y actualizar la sección que corresponda.
 | 1 | Verificar el **teléfono** (el correo quedó hecho el 2026-12-03) | **Alta** | Desarrollo + usuario |
 | ~~2~~ | ~~"Olvidé mi contraseña"~~ **Hecho el 2026-12-03 (27.1)** | — | — |
 | 3 | Entrar a la base con menos permisos | Media | Usuario + desarrollo |
-| 4 | Direcciones de Instagram y Facebook | Baja | Usuario da las direcciones |
+| ~~4~~ | ~~Direcciones de Instagram y Facebook~~ **Resuelto el 2026-12-04: se quitaron los botones** | — | — |
 | 5 | ~~Contraste del naranja~~ (hecho, 26.7) | — | — |
 | 6 | Dirección propia para las imágenes | Media | Usuario (Cloudflare y Vercel) |
 | 7 | Ensayar una restauración en Neon | Media | Usuario, con guía |
@@ -3645,7 +3687,7 @@ la fecha y actualizar la sección que corresponda.
 | 3 | Comparación de tarifas | Por definir | Media | Qué incluye cada precio |
 | 4 | Cifras del lugar | Inicio | Media | Elegir y verificar los datos |
 | 5 | Página de talleres | `/talleres` (nueva) | Futuro | Qué talleres hay, precio, duración y cupo |
-| 6 | Línea de tiempo de la historia | `/historia` (oculta) | Futuro | Historia y fotos verificadas |
+| 6 | Línea de tiempo de la historia | `/historia` (oculta) | Futuro | Historia y fotos verificadas. Movimiento al bajar hecho el 2026-12-04; lo que falta, en la sección 29 |
 | 7 | Explicar el logo y la temporada | Inicio, `/visita`, página nueva y pie de página | Media | Responder las 8 preguntas de 7.6 |
 
 **1. Preguntas frecuentes.**
@@ -3691,8 +3733,9 @@ la fecha y actualizar la sección que corresponda.
 
 **7. Explicar el logo y la temporada.**
 
-*Estado:* idea pedida por el usuario el 2026-12-02. **No hay nada programado.** Lo único
-que ya existe es el cambio de logo desde el panel (sección 4.2).
+*Estado (2026-12-04):* hechas la Parte A (`SeasonNotice` en inicio y `/visita`) y la Parte B
+en `/nuestro-logo`, solo con lo confirmado (sección 26.10). Falta lo que depende de las preguntas
+1–6 de 7.6.
 
 **7.1 Por qué hacerla**
 - El logo cambia según la época, pero el visitante no sabe qué significa el cambio.
@@ -3765,8 +3808,8 @@ En Colombia "invierno" es la época de lluvias y "verano" la seca. En inglés no
 | 4 | ¿Qué caminatas se recomiendan en verano y cuáles no? | Partes A y B | Pendiente |
 | 5 | ¿En invierno se pueden ver estrellas algunas noches? | Parte B | Pendiente |
 | 6 | ¿En qué meses suele caer cada temporada? Si varía mucho, no se ponen meses | Partes A y B | Pendiente |
-| 7 | ¿Qué dirección y título tendrá la página? Propuesta: `/nuestro-logo`, "Nuestro logo" | Partes B y C | Pendiente |
-| 8 | ¿Apruebas las frases de ejemplo de 7.3? | Parte A | Pendiente |
+| 7 | ¿Qué dirección y título tendrá la página? Propuesta: `/nuestro-logo`, "Nuestro logo" | Partes B y C | Se usó la propuesta (2026-12-04); cambiable |
+| 8 | ¿Apruebas las frases de ejemplo de 7.3? | Parte A | Sí: aprobó la demo con esas frases (2026-12-04) |
 
 **7.7 Cómo hacerla cuando se pida**
 - Leer la temporada con `getSiteSettings().season`. No calcularla por la fecha: la decide
@@ -3932,7 +3975,7 @@ es la única tarjeta sin foto.
 
 ### 26.3 Pendiente
 
-- **Verde de WhatsApp con texto blanco:** contraste 1,98. Ya estaba así y no se cambió.
+- ~~Verde de WhatsApp con texto blanco~~: resuelto el 2026-12-04 con `bg-whatsapp` (26.10).
 - **Para confirmar con el usuario:** "más de 15 rutas" frente a 15; "Talleres: próximamente"
   frente a su horario en `/visita`; foto del problema PP01 (`lib/boulder/boulders.ts`), que es
   `Img21` y tiene texto de redes.
@@ -3990,14 +4033,17 @@ Pieza: `components/mountain-silhouette.tsx`. Movimiento y alto: `.silhouette*` y
 
 | Opción | Dónde | Color |
 | --- | --- | --- |
-| A, `variant="hero"`: borde de abajo de la foto de portada | Inicio, visita, camping y el-lugar | El de la sección siguiente (`text-beige` en inicio; crema por defecto) |
+| A, `variant="hero"`: borde de abajo de la foto de portada | Inicio, visita, camping, el-lugar, historia y la franja del nombre en el pie (26.9) | El de la sección siguiente (`text-beige` en inicio; `text-forest` en el pie; crema por defecto) |
 | B, `variant="footer"`: último bloque, antes del pie | Galería, comunidad, reservas y los 4 documentos legales | Tres verdes; el de adelante es el del pie |
 
 Reglas:
 
 1. A solo en fotos de paisaje cuya sección siguiente sea un fondo liso claro. No va en muro,
    escalada ni equipos (la portada es la pared, y taparía a los escaladores) ni en boulder
-   (después sigue otra foto).
+   (después sigue otra foto), ni en las páginas de cada ruta (`/muro/MBS..`) o bloque. Estas
+   portadas sí llevan el resto del estilo: verde suave, `text-shadow-lg`, título sin negrita.
+6. Cada silueta A crea su propio degradado con `useId()`: una página puede tener dos (portada y
+   pie) y con un id repetido la segunda tomaba el color de la primera.
 2. B solo donde la página termina en fondo claro liso. No va donde termina en foto
    (`PageClosing`, contacto) ni en sección verde (el-lugar).
 3. La portada con A usa `overflow-clip` (con `overflow-hidden` no hay movimiento) y deja
@@ -4024,6 +4070,238 @@ Definidos en `app/globals.css`. Elegir según el fondo, no según el gusto:
   queda en las estrellas (`fill-orange text-orange`).
 - Correos (`lib/email/templates.ts`, `COLORS`): todos los colores que llevan texto blanco cumplen 4,5.
 - Ni `tsc` ni la compilación detectan esto; se comprueba con `pnpm audit:ui`.
+
+### 26.8 Portada del inicio en escenas (2026-12-04)
+
+Pieza: `components/home/home-scenes.tsx` (`HomeScenes`, tipo `HomeScene`). Estilos:
+`.home-scenes*` y `@keyframes homeSceneIn` / `homeSceneText` en `app/globals.css`. Datos y
+textos: `app/[locale]/page.tsx` arma la lista de escenas; textos en `Home.scenes.*` de
+`messages/es.json` y `messages/en.json`.
+
+- Escena 1: el paisaje (`mountainMist`) con el título, los botones y el RNT de siempre.
+- Escena 2: escalada (`climberHigh`), solo si la sección escalada no está oculta.
+- Escena 3: camping (`tentMist`, texto arriba), solo si camping no está oculto.
+
+Cómo funciona (solo CSS, sin JavaScript):
+
+1. La `<section>` mide el alto de la pantalla menos el navbar (4rem) más `90svh` por cada escena
+   extra (`--scene-count`). Dentro, el "escenario" es `sticky` bajo el navbar: la página baja,
+   el escenario queda quieto y las escenas apiladas (misma celda de grid) aparecen encima con
+   `animation-timeline: --home-scenes`.
+2. Cada escena extra recibe `--scene-from` / `--scene-to`: aparece entre el 15 % y el 65 % de su
+   tramo del scroll; el resto del tramo queda quieta. La animación cambia también `visibility`,
+   así una escena oculta no recibe clics ni foco.
+3. Sin soporte de `animation-timeline` o con `prefers-reduced-motion: reduce` las escenas extra
+   llevan `display: none` y la portada es la clásica (`min-h-[88svh]`, solo el paisaje).
+4. La silueta (26.6, variante A) va dentro del escenario: es el borde de abajo de todas las
+   escenas. El aviso "Desliza" (`.home-scenes-hint`) solo sale en computador y con soporte.
+5. Las reglas `.home-scene*` van fuera de `@layer` a propósito: ganan a las utilidades de
+   Tailwind (`min-h-[88svh]`, `hidden`) solo donde el scroll mueve las escenas. La regla que
+   oculta las escenas extra va con `:where(.home-scene-next)` (sin especificidad): está escrita
+   después del bloque `@supports` y, con especificidad normal, le ganaba al `display: flex` y
+   las escenas nunca aparecían. Ni `tsc`, ni lint, ni la compilación detectan este orden.
+6. Cada escena lleva `isolate`: sin eso el `z-10` del texto de la primera quedaba por encima de
+   las fotos de las siguientes y se veían dos textos encimados.
+
+Comprobar al tocarla: que el último botón de cada escena quede por encima de la silueta en
+pantallas bajas (laptop de 700 px de alto) y que ocultar escalada o camping en el panel quite su
+escena sin dejar scroll vacío.
+
+### 26.9 Ideas de diseño aplicadas (2026-12-04)
+
+Elegidas por el usuario de la demo de ideas. Descartadas: la de colores tierra (2) y la reserva
+en la portada del inicio (9).
+
+| Dónde | Qué | Archivos |
+| --- | --- | --- |
+| Pie de página, todas las páginas públicas | Franja con foto (`mountainAfternoon`) y "El Higuerón" gigante en `font-brand`, detrás de la silueta A en verde. Va entre los enlaces y la línea legal: no se quitó nada del pie. Es decorativa (`aria-hidden`): el nombre ya está junto al logo | `components/footer.tsx` |
+| Contacto | Título grande, mucho espacio y opciones en lista (`LinkList`): WhatsApp, correo, ubicación. Abajo "Otros lugares del sitio": guías de escalada (`/escalada#guias-profesionales`), reservas y visita, cada una en su página (se ocultan con su sección). Datos legales en filas | `app/[locale]/contacto/page.tsx`, `components/link-list.tsx` |
+| Reservas | Título grande y datos clave a la izquierda (precio del camping y de la carpa salen de la base, llegada desde mañana); formulario a la derecha en 3 pasos (Fechas, Personas y carpa, Tus datos) con campos de línea (`FIELD`). Enlaces a lo que no necesita reserva (escalada, equipos) y a contacto/visita. La lógica del formulario no cambió, solo el orden visual | `app/[locale]/reservas/page.tsx`, `components/reservation-form.tsx` |
+| Camping | Título arriba a la izquierda y dos fotos-botón abajo a la derecha: "Fogatas" baja a `#fogatas` (sección "Noches junto al fuego") y "Escalada" va a `/escalada` (no sale si escalada está oculta) | `app/[locale]/camping/page.tsx` |
+| Muro | Datos sobre la foto: rutas y niveles, **calculados** de `MURO_ROUTES` con `getMuroSummary()` (hoy 15 rutas, 5.9 a 5.13a). La altura no se muestra: el usuario lo pidió | `app/[locale]/muro/page.tsx`, `lib/muro/routes.ts` (+ test) |
+| Galería | Portada verde con 7 fotos quietas alrededor del título (4 en celular, pegadas a los bordes para no tapar el título) | `components/galeria/gallery-hero.tsx` |
+| El Lugar | Foto a pantalla completa, título arriba. El perro está abajo a la derecha de la foto: `object-[78%_70%]` lo deja encima de la silueta | `app/[locale]/el-lugar/page.tsx` |
+
+Reglas:
+
+1. Contacto y reservas son páginas separadas: contacto no lleva formulario de reserva ni
+   reservas los canales de contacto; cada una enlaza a la otra.
+2. El enlace de WhatsApp sale de `whatsappUrl()` en `lib/legal-info.ts` (estaba escrito a mano
+   en cinco archivos). El correo de contacto sale de `LEGAL_INFO.email`.
+3. `.animate-fade-in` y `.animate-fade-in-up` usan `both`: con `animation-delay-*` el elemento
+   esperaba visible y luego desaparecía para entrar (parpadeo).
+4. Los botones de Instagram y Facebook se quitaron el 2026-12-04 (26.10, regla 6).
+
+### 26.10 Ideas de contenido aplicadas (2026-12-04)
+
+Elegidas por el usuario de la demo de contenido. Descartada: cifras del lugar (el muro ya las
+muestra, 26.9).
+
+| Idea | Dónde | Archivos | Estado |
+| --- | --- | --- | --- |
+| Preguntas frecuentes | `/visita#preguntas` (todas) e inicio (4, con enlace a las demás) | `components/content/faq-section.tsx`, `Faq.*` | Pública |
+| Pasos para reservar | `/reservas`, antes del formulario | `app/[locale]/reservas/page.tsx`, `Reservas.steps.*` | Pública |
+| Tarifas | `/tarifas`, página propia; enlaces en el pie y en reservas | `app/[locale]/tarifas/page.tsx`, `Tarifas.*` | Pública |
+| Historia | `/historia`, línea de tiempo | `app/[locale]/historia/page.tsx` | Oculta (interruptor) |
+| Logo y temporada | Aviso en inicio y `/visita`; página `/nuestro-logo`; enlace en el pie | `components/content/season-notice.tsx`, `app/[locale]/nuestro-logo/page.tsx`, `Season.*` | Pública |
+| Talleres | `/talleres`, 3 tarjetas vacías | `app/[locale]/talleres/page.tsx`, `Talleres.*` | Oculta (interruptor) |
+| Evento | `/evento`: franja amarilla de borrador, portada nueva, "Cronograma" y "Categorías" juntos (`EventoDia`) | `components/evento/*` | Oculta (interruptor) |
+
+Reglas:
+
+1. **Solo respuestas confirmadas.** Las preguntas frecuentes publican 10 respuestas: 6 que ya
+   estaban en el sitio (términos, visita, escalada, formulario) y 4 dadas por el dueño el
+   2026-12-04 (mascotas, parqueadero, lluvia y pago al llegar; ver 26.12). Para agregar una: su
+   clave en `FAQ_KEYS` y sus textos en `Faq.items.<clave>`.
+2. **Tarifas** lee los precios del panel (`getSiteSettings().prices`), la carpa y los precios por
+   día de los equipos del inventario. "La escalada se paga aparte" en el camping sale de los
+   términos (`LegalPages.terms`: la escalada, el equipo y otros servicios no están incluidos en
+   el precio de camping salvo indicación expresa); si el camping llega a incluir la escalada,
+   cambiar ese renglón y los términos. Pendiente de confirmar por el dueño.
+3. **Nuestro logo** solo muestra las filas de la tabla confirmadas en 7.2 (agua, acampar,
+   escalar). Faltan "otras caminatas en verano" y "estrellas en invierno" (preguntas 4 y 5 de
+   7.6) y el significado de cada dibujo (1 a 3). La temporada la elige el panel, nunca la fecha.
+4. **Páginas en borrador ocultas con interruptor.** `historia`, `talleres` y `evento` están en
+   `CONTENT_SECTIONS` con columna propia (`hide_*`, migración `0033`, por defecto `true`). Esas
+   tres columnas se leen en una consulta aparte (`lib/site-settings.ts`): si la migración aún no
+   está aplicada, la consulta falla sola y las tres quedan ocultas, sin cambiar el resto de los
+   ajustes. Al encender una, revisar que su contenido esté completo. Desde la `0034` hay más
+   interruptores (26.11, regla 1).
+5. `DraftBanner` (`components/content/draft-banner.tsx`) es la franja amarilla de las páginas en
+   borrador (talleres, evento con `esBorrador`).
+6. Redes sociales: se quitaron los botones de Instagram y Facebook (pie y contacto), que no
+   tenían dirección. WhatsApp usa `bg-whatsapp` (`#0f8040`, 5:1 con texto blanco); el verde de
+   la marca `#25D366` da 2:1 y no sirve detrás de texto ni íconos blancos.
+
+### 26.11 Más interruptores y el logo explicado (2026-12-04)
+
+1. **Interruptores nuevos** (migración `0034`, por defecto `false`, es decir, visibles): El Lugar
+   (`elLugar`, `hide_el_lugar`), Tarifas (`tarifas`), Nuestro logo (`logo`) y Formulario
+   (`formulario`, la encuesta de `/form`). Cada página llama a `assertSectionVisible`.
+   Apagada, también desaparece su enlace: pie (`Footer`, por la clave), botón "Conoce el
+   lugar" del inicio, enlace a tarifas en `/reservas`, enlace "¿Qué significa nuestro logo?" del
+   aviso de temporada y tarjeta `sec-el-lugar` del chat. `/form` no tiene enlaces en el sitio.
+2. **Columnas de migraciones pendientes.** `OPTIONAL_SECTION_GROUPS` (`lib/site-settings.ts`)
+   agrupa las columnas por migración (`0033`, `0034`). Cada grupo se lee en su propia consulta:
+   si falla (migración sin aplicar), sus páginas quedan con el valor de
+   `DEFAULT_HIDDEN_SECTIONS` y el resto de los ajustes no cambia. Para un interruptor nuevo:
+   columna en `schema.ts`, clave en `CONTENT_SECTIONS` y `DEFAULT_HIDDEN_SECTIONS`, entrada en
+   `SECTION_COLUMN`, un grupo nuevo en `OPTIONAL_SECTION_GROUPS` y su texto en
+   `Panel.content.sections`.
+3. **Páginas legales sin interruptor**, por decisión del usuario (2026-12-04): la política de
+   privacidad debe estar disponible mientras el sitio pida datos (Ley 1581 de 2012), y los
+   formularios de registro, reserva y cierre de cuenta enlazan a ellas. Tampoco tienen
+   interruptor: Inicio, Contacto, cuenta, panel e inicio de sesión.
+4. **El logo explicado** (`/nuestro-logo#que-hay-en-el-logo`): sección de pantalla completa
+   (`min-h-svh`, fondo `bg-forest`) con `LogoExplorer` (`components/content/logo-explorer.tsx`,
+   cliente). Cuatro partes como pestañas y como números sobre el logo: la hoja
+   (*Oreopanax bogotensis* Cuatrec.; nombre local higuerón, solo andino; más conocido como mano
+   de oso; abundante en el lugar), la forma de pata (puntos en las puntas), el escalador y la
+   carpa (la cámara se acerca con `scale` + `translate` y un foco radial del color de la
+   tarjeta). Los puntos de cada parte están en `PARTS`, en % del ícono, por temporada (el
+   escalador no está en el mismo lugar en los dos logos): si cambia el dibujo, revisarlos.
+   Textos en `Season.explorer.*`, dados por el dueño. La montaña del logo no se explica porque
+   el dueño no la describió.
+5. Sin movimiento (`prefers-reduced-motion`), la cámara cambia sin transición y los puntos de la
+   pata se ven sin animación.
+
+### 26.12 Parqueadero, pago, mascotas y lluvia (2026-12-04)
+
+Datos del dueño, dados el 2026-12-04.
+
+| Dato | Valor | Dónde se muestra |
+| --- | --- | --- |
+| Parqueadero | $5.000 por carro y $2.000 por moto | Preguntas frecuentes (`parking`), `/tarifas` (bloque bajo las tarjetas), `/visita` ("¿Cómo llegar?") y chatbot |
+| Pago al llegar | Una persona del lugar sale a atender; efectivo o transferencia con Bre-B | Preguntas frecuentes (`payOnArrival`), `/tarifas` y chatbot |
+| Mascotas | Con su dueño y bajo control; con correa en la recepción (hay perros vecinos); allí dicen dónde soltarlas | Preguntas frecuentes (`pets`) y chatbot (memoria) |
+| Lluvia | Venir con impermeable y ropa para la lluvia | Preguntas frecuentes (`rain`) y chatbot (memoria) |
+| Cancelar | Con cuenta y correo confirmado, desde Mi cuenta → Mis reservas hasta el día antes (27.4); sin cuenta, por WhatsApp | Preguntas frecuentes (`cancel`, con botones a `/cuenta/reservas` y `/registro`) |
+
+Reglas:
+
+1. **Precios del parqueadero en un solo lugar:** `PARKING_PRICES` en `lib/parking.ts`. Los textos
+   reciben `{car}` y `{motorcycle}`; nunca escribir el valor en `messages/*.json`. El chatbot los
+   recibe en `rateRule` (`app/api/chat/route.ts`), no en la memoria.
+2. **Todavía no se editan desde el panel.** Para eso harían falta una columna en
+   `site_settings`, su migración y un campo en `admin-prices-section.tsx`; mientras tanto se cambian
+   en `lib/parking.ts`.
+3. No se sabe si el parqueadero se cobra por día o por estadía: el sitio dice "por vehículo".
+4. Mascotas, lluvia y pago están también en `public/Memoria_Camping_El_Higueron*.md` (sección
+   "6. Mascotas y lluvia"), para que el chatbot no contradiga las preguntas frecuentes.
+
+### 26.13 Revisión del dueño (2026-12-04)
+
+| Página | Cambio |
+| --- | --- |
+| Aviso de temporada (inicio y `/visita`) | `Season.notice.<temporada>.good` en verde con chulo y `.hardLabel` + `.hard` en naranja con advertencia (antes un solo `body`) |
+| Inicio | Título "Roca, bosque y fogata"; tarjeta "Senderos y guías locales" lleva a `/contacto` (no ofrecemos caminatas propias: conectamos con guías locales); `about.p2` sin promesa de silencio; bloque de equipos con las fotos de `/equipos` (`HOME_GEAR`, `EQUIPMENT_CATEGORY_IMAGES`) |
+| Preguntas frecuentes | Botón "Pregúntale a Mr. Gaque" (`OpenChatButton` → evento `OPEN_CHAT_EVENT` de `lib/chat/open-chat.ts`, que escucha `chat-bot.tsx`); botones bajo la respuesta de principiantes (guías de `/escalada`, si está visible, y WhatsApp); nuevas preguntas de carpa y cancelación; clima de 10 a 15 °C |
+| Contacto | Dirección antigua (km 23) y nueva (PR 6+100, ruta 4006A); mapa con `SiteMap` (`components/content/site-map.tsx`, compartido con `/visita`, detrás del permiso de contenido externo); "Prestador de servicios turísticos" sin "registrado ante…" |
+| Pie | Sin la frase de derechos reservados (`Footer.copyright` eliminado) |
+| Reservas | Pasos sin "desde mañana" ni "resumen por correo"; paso 4 con aviso de ecosistema frío y el horario del parque; datos: cobro por noche sin importar la hora, 24 horas de anticipación, horario |
+| `/visita` | Horario leído del panel; sin filas de caminatas ni talleres |
+| El Lugar | Botón a `/historia`, solo si Historia está visible |
+| Camping y Tarifas | La leña para la fogata está incluida; "Silencio natural" pasó a "Noches en el bosque" |
+| Muro | El mapa de rutas va entre "Características del muro" y "Rutas de escalada"; su caja tiene la proporción de la imagen (4:3, 1500 × 1125) |
+
+Reglas:
+
+1. **Horario del parque** (`OpeningHours`, `lib/site-settings/types.ts`): cuatro columnas `HH:MM`
+   (`weekday_open`, `weekday_close`, `weekend_open`, `weekend_close`; migración `0035`, por
+   defecto 7:00–17:00 y 7:00–18:00). Se edita en Panel > Contenido > Horario del parque
+   (`AdminOpeningHoursSection`, `setOpeningHoursAction`, que solo acepta horas válidas y que abran
+   antes de cerrar). Lo leen `/reservas`, `/visita` y el chatbot (`hoursRule` en
+   `app/api/chat/route.ts`). Sin la migración se usan los valores por defecto (consulta aparte,
+   igual que 26.11 regla 2). `formatTime` lo muestra en 12 horas por idioma.
+2. **Nada de prometer silencio**: el lugar está junto a la vía Bogotá–Choachí y se oye el paso de
+   carros. Se corrigieron `Home.about.p2`, `ElLugar.intro.p2` y `Camping.atmosphere`. No volver a
+   escribir "sin ruido", "solo el sonido del viento" ni "silencio".
+3. **No ofrecemos guías ni caminatas propias**: los textos invitan a escribir para ponerse en
+   contacto con guías locales o agencias.
+4. **Datos legales**: el dueño preguntó si basta el RNT. Se recomendó mantener razón social y NIT
+   (Ley 1480 de 2011, art. 50: quien vende por medios electrónicos debe mostrar su identidad, razón
+   social y NIT). Pendiente de su decisión; hoy siguen en `/contacto` y en el pie.
+
+### 26.14 Caminos a Tarifas, el árbol y los borradores (2026-12-04)
+
+**Cómo se llega a `/tarifas`.** Antes solo desde el pie y `/reservas`. Ahora también:
+
+| Desde | Dónde |
+| --- | --- |
+| `/escalada` | Debajo del recuadro "Importante" del ingreso |
+| `/camping` | En la portada, junto a "Reservar camping" (`tone="light"`) |
+| `/equipos` | Debajo de la cuadrícula de equipos |
+| `/contacto` | "Otros lugares del sitio" (`Contacto.more.tarifas`) |
+| Chatbot | Tarjeta `sec-tarifas` en `lib/chat/interactive-content.ts` |
+
+El enlace es `TarifasLink` (`components/content/tarifas-link.tsx`, texto `Tarifas.linkAll`): no se
+muestra si Tarifas está apagada en el panel. La tarjeta del chatbot y la de `/contacto` también se
+esconden con la sección.
+
+**El árbol en `/nuestro-logo`** (bloque "Conoce el higuerón", `Season.tree.*`, después del
+explorador del logo). Datos del dueño sobre *Oreopanax bogotensis* Cuatrec. (Araliaceae),
+revisados con fichas del Herbario del Jardín Botánico de Bogotá. Donde no coinciden, el texto usa
+lo más prudente:
+
+| Dato del dueño | Fichas del herbario | Qué dice el sitio |
+| --- | --- | --- |
+| Árbol de 15 a 20 m | Ejemplares de unos 3 a 15 m | "Puede pasar de los 15 m de altura" |
+| Hojas de 3 a 7 lóbulos | Jóvenes enteras, adultas con 2 o 3 lóbulos | "Las adultas se abren en lóbulos marcados", sin número |
+| 2.000 a más de 3.300 m | Colectas entre unos 2.900 y 3.500 m | "Entre los 2.000 y más de 3.300 m s. n. m." |
+
+Cuidado: *Dendropanax colombianus* es otra especie que también llaman "mano de oso". No mezclar sus
+datos con los del higuerón.
+
+**"¿Por qué mano de oso?"** (`Season.explorer.steps.paw.body`): la hoja parece una pata con sus
+dedos y, como el árbol crece en los Andes, donde vive el oso andino, se asoció con la pata de un
+oso. Texto dado por el dueño.
+
+**Borradores (Historia, Talleres, Evento).** Ya se prenden y apagan en Panel > Contenido >
+Secciones del sitio, con los interruptores "(borrador)". La migración `0033` está aplicada en Neon
+y empiezan ocultos. Prender uno publica la página para todos: no hay vista previa solo para
+administradores. La prueba "page switches" de `tests/db/migrations.test.ts` comprueba los valores
+por defecto (borradores ocultos, el resto visible, horario 7:00–17:00 y 7:00–18:00) y que cada
+interruptor cambia solo su página.
 
 ---
 
@@ -4125,7 +4403,14 @@ Mi perfil → closeMyAccount       pide la contraseña, cierra sesiones y guarda
 
 ### 27.7 Para publicar (en este orden)
 
-1. `pnpm db:backup` y `pnpm db:migrate` (aplica de la `0028` a la `0032`; ver la sección 25.4).
+1. ~~`pnpm db:backup` y `pnpm db:migrate`~~: **hecho el 2026-12-04.** De la `0028` a la `0032`
+   las aplicó el usuario; la `0033` y la `0034` se aplicaron ese día después de una copia
+   (`backups/higueron-2026-12-04T21-40-43-530Z.bak`, 29 tablas, 112 filas). Comprobado: 35
+   migraciones en `drizzle.__drizzle_migrations`; historia, talleres y evento ocultos; El
+   Lugar, Tarifas, Nuestro logo y Formulario visibles. Las dos solo agregan columnas con valor
+   por defecto, así que el código publicado anterior sigue funcionando.
+   **Pendiente: la `0035`** (horario del parque, 26.13), también solo columnas con valor por
+   defecto. Hasta aplicarla, el panel no guarda el horario y el sitio muestra el de por defecto.
 2. Publicar el código.
 3. Copias: en Cloudflare R2 crear un bucket nuevo **sin acceso público** y sin jurisdicción (EU, US…),
    que usa otra dirección. La clave se crea en R2 → Overview → Account Details → API Tokens →
@@ -4148,3 +4433,159 @@ Mi perfil → closeMyAccount       pide la contraseña, cierra sesiones y guarda
 - **No comprobado:** la llegada de un correo real, las migraciones en Neon, Vercel, un bucket real y
   las pantallas de los 30 días en el navegador (sí con pruebas automáticas).
 - **Visto y no cambiado:** a 320 px, el pop-up de `/admin/contenido` se sale 7 px. Ya estaba así.
+
+---
+
+## 28. Sitemap y robots: qué ve Google (2026-12-04)
+
+**Qué son.** `/sitemap.xml` es la lista de páginas públicas que se le da a Google. `/robots.txt`
+dice qué partes puede visitar y dónde está el sitemap. Sin ellos, Google solo encuentra las
+páginas siguiendo enlaces y tarda más.
+
+| Pieza | Para qué |
+| --- | --- |
+| `lib/seo/public-pages.ts` | `PUBLIC_PAGES`: cada página pública, su interruptor del panel (`section`), prioridad y frecuencia. `NOT_IN_SITEMAP`: las que quedan fuera y por qué. `buildSitemap` y `buildRobots` |
+| `app/sitemap.ts` | `/sitemap.xml`. Lee los interruptores en cada visita (`force-dynamic`): ocultar una página en el panel la quita en el momento |
+| `app/robots.ts` | `/robots.txt`. Permite todo lo público; bloquea `/api/` y, en cada idioma, `/admin`, `/staff`, `/cuenta` y `/cambiar-contrasena` (`PRIVATE_PATHS`) |
+| `lib/seo/public-pages.test.ts` | Falla si una página nueva no está en ninguna de las dos listas, si la lista nombra una página que no existe o si su interruptor no coincide con el `assertSectionVisible` del código |
+
+Cómo decide qué páginas salen:
+
+1. **Oculta en el panel → fuera.** Usa los mismos interruptores que `assertSectionVisible`.
+   Los borradores (historia, talleres, evento) salen solo cuando se encienden.
+2. **Mantenimiento → solo los 4 documentos legales**, que son las únicas páginas públicas que
+   siguen abiertas (`MAINTENANCE_ALLOWED` en `components/layout-shell.tsx`).
+3. **Cada página va en los dos idiomas** (`/es/...` y `/en/...`), enlazadas entre sí, con
+   `x-default` en español. Las 15 rutas del muro y los bloques de boulder salen de `MURO_ROUTES`
+   y `BOULDERS`.
+4. **Fuera a propósito:** paneles y cuenta (piden sesión); ingreso, registro, recuperar y cambiar
+   contraseña (ya dicen `noindex`); `/form` (encuesta que se comparte por enlace); la página de
+   "no existe".
+5. La dirección del sitio sale de `getSiteUrl()` (`NEXT_PUBLIC_APP_URL`, si no
+   `https://elhigueron.xyz`). En Vercel debe ser la dirección pública, o el sitemap apuntará a otra.
+
+> **REGLA para cada página nueva o cambio de página pública** (también en `AGENTS.md`):
+> 1. Agregarla a `PUBLIC_PAGES` con su `section` si el panel la puede ocultar, o a
+>    `NOT_IN_SITEMAP` con el motivo si es privada o no debe salir en Google.
+> 2. Si tiene interruptor nuevo, el mismo nombre que en `assertSectionVisible`.
+> 3. Si se renombra o se borra una página, cambiar su línea en la lista.
+> 4. Si es privada (pide sesión), agregar su prefijo a `PRIVATE_PATHS` y a `AUTH_ONLY_PREFIXES`
+>    de `proxy.ts`.
+> 5. `pnpm test` lo comprueba: la prueba falla y dice qué página falta.
+
+**Después de publicar (lo hace el dueño):** entrar a Google Search Console con la cuenta del
+sitio, verificar el dominio `elhigueron.xyz` y enviar `https://elhigueron.xyz/sitemap.xml`. Es
+gratis. Mientras el sitio esté en mantenimiento, el sitemap solo lista los documentos legales: es
+mejor enviarlo cuando se abra.
+
+## 29. Historia: línea de tiempo que avanza al bajar (2026-12-04, EN CONSTRUCCIÓN)
+
+**Estado:** la página `/historia` sigue **oculta** (interruptor "Historia", sección 26.10). El
+movimiento ya está hecho; falta el contenido.
+
+**Qué hace.** Mientras la persona baja por la página:
+- la línea del centro se llena de verde, de arriba abajo (`.timeline::after`, animación
+  `timelineGrow`, ligada al paso de la lista por la pantalla: `--timeline`). La punta sigue la
+  mitad de la pantalla (`animation-range: cover 50vh cover calc(100% - 50vh)`), donde se
+  encienden los puntos;
+- el punto de cada momento crece y se pinta de naranja al llegar a la mitad de la pantalla
+  (`.timeline-dot`, `timelineDot`);
+- cada momento aparece con la clase `reveal` (sección 26.2).
+
+Todo es CSS, en `app/globals.css`, dentro del bloque `@supports (animation-timeline: view())`.
+Sin soporte, o si la persona pidió menos movimiento, la línea queda verde claro, los puntos
+naranjas y todo se ve quieto. Los momentos llevan `z-10` para quedar encima de la línea verde.
+
+**Qué falta para terminarla (todo lo da el dueño; no inventar):**
+
+| N.º | Falta | Dónde se pone |
+| --- | --- | --- |
+| 1 | Texto de "Los orígenes" (década de 1950): quién llegó, qué había, cómo nació el nombre | `Historia.timeline.origins.description` (es y en) y `hasText: true` en `MOMENTS` |
+| 2 | Foto antigua del lugar o de su gente (lista de fotos, 26.5, n.º 26) | Catálogo de fotos (26.1) y `photo` en `MOMENTS` |
+| 3 | Foto del Choachí Boulder Festival | Igual que la anterior |
+| 4 | Momentos entre 1950 y 2024 (por ejemplo, cuándo abrió el camping), con fecha | Ver "Cómo agregar un momento" |
+| 5 | Confirmar las cifras de los festivales (82 escaladores, 23 patrocinadores, 12 rutas, 150 chapas, 12 bloques) | `Historia.timeline.*.description` |
+
+**Cómo agregar un momento:**
+1. Una línea en `MOMENTS` (`app/[locale]/historia/page.tsx`), en orden de fecha, con una clave
+   nueva; agregar la clave al tipo de `key`.
+2. Sus textos en `Historia.timeline.<clave>` (`date`, `title`, `description`) en los dos idiomas.
+3. La foto, en el catálogo (26.1), con descripción en los dos idiomas.
+4. `pnpm check:i18n` y `pnpm test`.
+
+No hace falta tocar el CSS: la línea y los puntos se ajustan solos a cuántos momentos haya.
+
+**Antes de encenderla:** que no quede ningún espacio vacío (texto o foto), revisarla en celular y
+en computador, y encender el interruptor en Panel > Contenido. El sitemap la agrega solo (28).
+
+**Ideas para después (no hechas):** que el año de cada momento quede fijo arriba mientras se lee;
+una foto de "antes y ahora" que cambie al bajar; un cierre con lo que viene (talleres, festivales).
+
+## 30. Mapa ilustrado del lugar (PLAN, NO implementado — 2026-12-04)
+
+**Decisión del usuario (2026-12-04):** le gusta la idea; queda documentada para hacerla más
+adelante. **No empezar sin que el usuario lo pida.**
+
+### 30.1 Qué es
+Un dibujo del terreno visto desde arriba con puntos numerados que se pueden tocar: recepción,
+parqueadero, zona de camping, muro Bendito Sea, zona de boulder, baños, punto de agua, fogatas,
+senderos y zona para soltar mascotas. Al tocar un punto sale su nombre, una foto y una o dos
+frases. No reemplaza al mapa de Google de `/visita` y `/contacto` (`components/content/site-map.tsx`),
+que sirve para **llegar**; este sirve para **ubicarse una vez allí**.
+
+### 30.2 Qué hace falta del dueño (preguntas pendientes)
+
+| N.º | Pregunta | Respuesta |
+| --- | --- | --- |
+| 1 | ¿Qué lugares van en el mapa? (lista de 30.1, quitar o agregar) | Pendiente |
+| 2 | ¿Dónde está cada uno? Marcarlo sobre una foto de dron, la vista de satélite de Google o un dibujo a mano | Pendiente |
+| 3 | ¿Quién hace el dibujo? Ver 30.3 | Pendiente |
+| 4 | ¿Hay zonas a las que el visitante **no** debe ir (cultivos, casas vecinas, bordes peligrosos)? | Pendiente |
+| 5 | ¿Dónde pueden soltar a las mascotas? (hoy se pregunta en la recepción, 26.12) | Pendiente |
+| 6 | Distancias o tiempos a pie entre puntos (por ejemplo, recepción → muro, 10 min) | Pendiente |
+| 7 | ¿En qué página va? Propuesta: `/el-lugar` (sección nueva) y un enlace desde `/visita` | Pendiente |
+
+### 30.3 Opciones para el dibujo
+
+| Opción | Cómo | Costo | Ventaja / cuidado |
+| --- | --- | --- | --- |
+| A. Ilustrador | Un ilustrador dibuja el terreno en el estilo del logo y entrega SVG | Pago único (cotizar) | El más bonito. Pedir SVG con capas separadas y derechos de uso |
+| B. Dibujo simple en el proyecto | Se calca la forma del terreno desde una foto de dron o satélite y se dibuja en SVG con los colores del sitio | $0 | Rápido. Se ve más esquemático. Calcar la forma, no copiar la imagen de Google (su licencia no lo permite) |
+| C. Foto de dron con puntos | Foto aérea propia con los puntos encima | $0 si hay dron | Real y fácil de leer. Pesa más: servirla desde R2 y optimizada |
+
+Recomendación: empezar por **B o C** con los datos de 30.2 y cambiar el fondo por el de **A** si
+después se contrata. El componente no cambia: solo el fondo y las posiciones.
+
+### 30.4 Cómo construirlo
+
+- **Datos:** `lib/el-lugar/map-points.ts` (nuevo) con una lista de puntos:
+  `{ key, x, y, photo?, section? }`. `x`/`y` en % del dibujo (como `PARTS` en
+  `components/content/logo-explorer.tsx`), así sirve para cualquier tamaño de pantalla.
+  `section` = interruptor del panel: si la sección está oculta, su punto no sale (por ejemplo, el
+  muro si `muro` está oculto).
+- **Textos:** `ElLugar.map.points.<key>.title` y `.body` en `messages/es.json` y `en.json`.
+- **Fotos:** del catálogo (26.1) con `SitePhoto`; nunca `alt` escrito a mano.
+- **Componente:** `components/el-lugar/site-illustrated-map.tsx` (cliente). Reutilizar el patrón de
+  `LogoExplorer`: puntos numerados sobre la imagen + lista de pestañas al lado (en celular, debajo)
+  + tarjeta con foto y texto + anterior/siguiente. Puede acercar la "cámara" al punto elegido con
+  `scale` + `translate`, igual que el logo.
+- **Página:** la parte fija (título, introducción) como Server Component; solo el mapa como cliente.
+- **Si un punto tiene página propia** (muro, boulder, camping, reservas), la tarjeta lleva el
+  botón a esa página, y no sale si la sección está oculta.
+
+### 30.5 Accesibilidad y rendimiento
+- Los puntos son botones con nombre (`aria-label`); la lista de pestañas sirve con teclado
+  (flechas, Inicio, Fin), igual que `LogoExplorer`.
+- La información **no** puede estar solo en el dibujo: la lista de lugares debe leerse sin verlo.
+- Con `prefers-reduced-motion`, la cámara cambia sin transición.
+- Fondo en SVG (opciones A y B) o imagen optimizada con `next/image` (C). Cargar el mapa solo cuando
+  se acerca a la pantalla (`hooks/use-in-viewport.ts`).
+- Probar en 320 px: los números no deben taparse entre sí (si se juntan, agrandar el dibujo con
+  desplazamiento lateral o agrupar puntos).
+
+### 30.6 Al terminarlo
+1. Agregar los datos al chatbot (`public/Memoria_Camping_El_Higueron*.md`) para que explique
+   dónde está cada cosa sin contradecir el mapa.
+2. Si va en una página nueva, agregarla al sitemap (28).
+3. `pnpm check:i18n`, `pnpm test`, `pnpm audit:ui` y revisar en celular.
+4. Marcar esta sección como hecha, con la fecha.

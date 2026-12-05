@@ -1,19 +1,17 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
 import { CalendarX } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
-import { PAGINA_EVENTO_VISIBLE } from "@/lib/eventos/config"
+import { assertSectionVisible, getHiddenSections } from "@/lib/site-settings"
 import { getEventoActivo } from "@/lib/eventos/get-evento"
 import { EventoHero } from "@/components/evento/evento-hero"
-import { EventoBorradorAviso } from "@/components/evento/evento-borrador-aviso"
+import { DraftBanner } from "@/components/content/draft-banner"
 import {
   EventoDescripcion,
   EventoDestacados,
-  EventoCategorias,
+  EventoDia,
   EventoPremios,
-  EventoAgenda,
   EventoInscripcion,
   EventoGaleria,
   EventoFaqs,
@@ -26,9 +24,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Página oculta: no exponer el título ni la descripción del evento.
-  if (!PAGINA_EVENTO_VISIBLE) return {}
-
   const { locale } = await params
+  if ((await getHiddenSections()).evento) return {}
+
   const tMeta = await getTranslations({ locale, namespace: "Meta" })
   const evento = await getEventoActivo(locale)
 
@@ -71,11 +69,10 @@ export default async function EventoPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
 
-  // OCULTA a propósito: se reactiva con PAGINA_EVENTO_VISIBLE en
-  // lib/eventos/config.ts. Ver system_architecture.md (sección 9).
-  if (!PAGINA_EVENTO_VISIBLE) notFound()
+  // Hidden until the admin turns it on in Panel > Contenido > Secciones del sitio.
+  await assertSectionVisible("evento", locale)
 
-  const evento = await getEventoActivo(locale)
+  const [evento, tEvento] = await Promise.all([getEventoActivo(locale), getTranslations("Evento")])
 
   if (!evento) {
     return <SinEvento />
@@ -83,13 +80,12 @@ export default async function EventoPage({ params }: Props) {
 
   return (
     <div className="flex flex-col">
-      {evento.esBorrador && <EventoBorradorAviso />}
+      {evento.esBorrador && <DraftBanner>{tEvento("draft.banner")}</DraftBanner>}
       <EventoHero evento={evento} />
       <EventoDescripcion evento={evento} />
       <EventoDestacados evento={evento} />
-      <EventoCategorias evento={evento} />
+      <EventoDia evento={evento} />
       <EventoPremios evento={evento} />
-      <EventoAgenda evento={evento} />
       <EventoInscripcion evento={evento} />
       <EventoGaleria evento={evento} />
       <EventoFaqs evento={evento} />

@@ -140,6 +140,9 @@
   --color-orange: var(--orange);
   --color-orange-dark: var(--orange-dark);
   --color-orange-light: var(--orange-light);
+  /* WhatsApp green dark enough for white text (5:1). The brand's #25D366 gives 2:1. */
+  --color-whatsapp: #0f8040;
+  --color-whatsapp-dark: #0b6e36;
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -214,12 +217,14 @@
   }
 }
 
+/* "both": with an animation-delay-* the element stays hidden while it waits, instead of showing
+   and then jumping back to invisible when its turn comes. */
 .animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out forwards;
+  animation: fadeInUp 0.6s ease-out both;
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.5s ease-out forwards;
+  animation: fadeIn 0.5s ease-out both;
 }
 
 .animation-delay-100 {
@@ -270,6 +275,80 @@
       --silhouette-from: 28px;
       --silhouette-to: 0px;
     }
+
+    /* Home cover in scenes (components/home/home-scenes.tsx, section 26.8). The page scrolls
+       past a tall section while its stage stays fixed under the 4rem navbar. */
+    .home-scenes {
+      view-timeline-name: --home-scenes;
+      height: calc(100svh - 4rem + (var(--scene-count) - 1) * 90svh);
+    }
+
+    .home-scenes-stage {
+      position: sticky;
+      top: 4rem;
+      display: grid;
+      height: calc(100svh - 4rem);
+    }
+
+    .home-scene {
+      grid-area: 1 / 1;
+      min-height: 0;
+    }
+
+    .home-scene-next {
+      display: flex;
+      animation: homeSceneIn linear both;
+      animation-timeline: --home-scenes;
+      animation-range: contain var(--scene-from) contain var(--scene-to);
+    }
+
+    .home-scene-next .home-scene-text {
+      animation: homeSceneText linear both;
+      animation-timeline: --home-scenes;
+      animation-range: contain var(--scene-from) contain var(--scene-to);
+    }
+
+    @media (min-width: 1024px) {
+      .home-scenes-hint {
+        display: flex;
+      }
+    }
+
+    /* History timeline (app/[locale]/historia/page.tsx, section 29). The green line (::after) fills
+       while the page scrolls past the list, and each dot lights up when it reaches the middle of the
+       screen. Without support, or with less motion, the line stays pale and the dots orange. */
+    .timeline {
+      view-timeline-name: --timeline;
+    }
+
+    /* Same place as the pale line (the ::before of the list in the page). */
+    .timeline::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 9px;
+      width: 3px;
+      background-color: var(--forest);
+      transform-origin: top;
+      animation: timelineGrow linear both;
+      animation-timeline: --timeline;
+      /* The tip of the line follows the middle of the screen, where the dots light up. */
+      animation-range: cover 50vh cover calc(100% - 50vh);
+    }
+
+    @media (min-width: 768px) {
+      .timeline::after {
+        left: 50%;
+        translate: -50% 0;
+      }
+    }
+
+    .timeline-dot {
+      animation: timelineDot linear both;
+      animation-timeline: view();
+      animation-range: cover 35% cover 50%;
+    }
   }
 }
 
@@ -285,6 +364,56 @@
   .animate-gentle-float,
   .animate-bounce {
     animation: none;
+  }
+}
+
+/* Only the first scene of the home cover exists unless the scroll can drive the others.
+   :where() leaves it without specificity, so the display: flex of the @supports block above wins
+   even though this rule comes later. */
+:where(.home-scene-next) {
+  display: none;
+}
+
+@keyframes timelineGrow {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes timelineDot {
+  from {
+    scale: 0.55;
+    background-color: var(--beige-dark);
+  }
+  to {
+    scale: 1;
+    background-color: var(--orange);
+  }
+}
+
+/* Hidden scenes must not catch clicks or focus: visibility switches with the fade. */
+@keyframes homeSceneIn {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@keyframes homeSceneText {
+  from {
+    transform: translateY(3rem);
+  }
+
+  to {
+    transform: translateY(0);
   }
 }
 

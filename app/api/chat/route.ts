@@ -8,6 +8,7 @@ import { db } from "@/lib/db"
 import { chatMessage, chatSession } from "@/lib/db/schema"
 import { getSiteSettings } from "@/lib/site-settings"
 import { formatCop } from "@/lib/reservas/pricing"
+import { PARKING_PRICES } from "@/lib/parking"
 import { ensureChatConsent } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 import {
@@ -18,7 +19,7 @@ import {
 } from "@/lib/chat/interactive-content"
 import { validateChatRequest } from "@/lib/chat/request"
 import type { ChatCard } from "@/lib/chat/types"
-import type { HiddenSections, SitePrices } from "@/lib/site-settings/types"
+import { formatTime, type HiddenSections, type OpeningHours, type SitePrices } from "@/lib/site-settings/types"
 
 const chatErrors = {
   es: esMessages.Chat.api,
@@ -55,12 +56,16 @@ function loadKnowledge(locale: string): string {
   return knowledge
 }
 
-function getSystemInstructions(locale: string, prices: SitePrices): string {
+function getSystemInstructions(locale: string, prices: SitePrices, hours: OpeningHours): string {
   const isEn = locale === "en"
   const knowledge = loadKnowledge(locale)
+  const range = (day: keyof OpeningHours) => `${formatTime(hours[day].open, locale)}–${formatTime(hours[day].close, locale)}`
+  const hoursRule = isEn
+    ? `Park opening hours (set in the admin panel, current source of truth): Monday to Friday ${range("weekdays")}; Saturdays, Sundays and public holidays ${range("weekends")}. Camping is charged per person per night, whatever the arrival or departure time.`
+    : `Horario del parque (lo edita el panel, es la fuente de verdad actual): lunes a viernes ${range("weekdays")}; sábados, domingos y festivos ${range("weekends")}. El camping se cobra por persona y por noche, sin importar la hora de llegada o salida.`
   const rateRule = isEn
-    ? `Current entry fees (COP): climbing ${formatCop(prices.climbing, "en")} per person per day (wall and boulder); camping ${formatCop(prices.camping, "en")} per person per night. These fees are the current source of truth; do not quote older rates from the knowledge base.`
-    : `Tarifas vigentes de ingreso (COP): escalada ${formatCop(prices.climbing)} por persona por día (muro y boulder); camping ${formatCop(prices.camping)} por persona por noche. Estas tarifas son la fuente de verdad actual; no cites tarifas antiguas de la memoria.`
+    ? `Current entry fees (COP): climbing ${formatCop(prices.climbing, "en")} per person per day (wall and boulder); camping ${formatCop(prices.camping, "en")} per person per night; parking ${formatCop(PARKING_PRICES.car, "en")} per car and ${formatCop(PARKING_PRICES.motorcycle, "en")} per motorcycle. Payment is made on arrival, in cash or by Bre-B transfer; the website takes no payments. These fees are the current source of truth; do not quote older rates from the knowledge base.`
+    : `Tarifas vigentes de ingreso (COP): escalada ${formatCop(prices.climbing)} por persona por día (muro y boulder); camping ${formatCop(prices.camping)} por persona por noche; parqueadero ${formatCop(PARKING_PRICES.car)} por carro y ${formatCop(PARKING_PRICES.motorcycle)} por moto. Se paga al llegar, en efectivo o por transferencia con Bre-B; el sitio web no recibe pagos. Estas tarifas son la fuente de verdad actual; no cites tarifas antiguas de la memoria.`
 
   const languageRule = isEn
     ? `Always respond in English, warmly and clearly. If the knowledge base is in Spanish, translate facts into natural English. Keep proper nouns (El Higuerón, Bendito Sea, Choachí) unchanged.`
@@ -86,6 +91,7 @@ function getSystemInstructions(locale: string, prices: SitePrices): string {
 Eres "Mr. Gaque", el sabio y cálido asesor virtual de "Camping El Higuerón" en Choachí, Cundinamarca.
 ${languageRule}
 ${rateRule}
+${hoursRule}
 ${contentRules}
 ${factsRule}
 ${climbingFacts}
@@ -95,7 +101,7 @@ e invita al usuario a contactar por WhatsApp: +57 3172973537.
 `
   }
 
-  return `${languageRule}\n${rateRule}\n${contentRules}\n\n${knowledge}\n\n${factsRule}\n${climbingFacts}`
+  return `${languageRule}\n${rateRule}\n${hoursRule}\n${contentRules}\n\n${knowledge}\n\n${factsRule}\n${climbingFacts}`
 }
 
 // Reuse a single OpenAI client across requests instead of constructing one each time.
@@ -261,8 +267,8 @@ export async function POST(req: Request) {
 
     // Record the visitor's decision before sending their message to OpenAI.
     await ensureChatConsent(sessionId ?? crypto.randomUUID())
-    const { prices, hiddenSections } = await getSiteSettings()
-    const systemPrompt = getSystemInstructions(locale, prices)
+    const { prices, hiddenSections, openingHours } = await getSiteSettings()
+    const systemPrompt = getSystemInstructions(locale, prices, openingHours)
 
     const messages = [
       { role: "system", content: systemPrompt },

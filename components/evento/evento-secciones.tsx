@@ -74,28 +74,48 @@ export async function EventoDestacados({ evento }: { evento: Evento }) {
   )
 }
 
-/** Categorías o niveles de participación. */
-export async function EventoCategorias({ evento }: { evento: Evento }) {
-  if (!evento.categorias?.length) return null
+/**
+ * The day and the categories side by side (system_architecture.md, section 26.10): the schedule
+ * on the left, a card per level on the right. On phones one below the other.
+ */
+export async function EventoDia({ evento }: { evento: Evento }) {
+  const agenda = evento.agenda ?? []
+  const categorias = evento.categorias ?? []
+  if (!agenda.length && !categorias.length) return null
   const t = await getTranslations("Evento")
 
   return (
     <section className="py-16 lg:py-24">
-      <div className="container mx-auto px-4 lg:px-8">
-        <TituloSeccion
-          etiqueta={t("sections.categorias.eyebrow")}
-          titulo={t("sections.categorias.title")}
-        />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {evento.categorias.map((c) => (
-            <Card key={c.nombre} className="border-border transition-all hover:border-forest hover:shadow-md">
-              <CardContent className="p-6">
-                <h3 className="mb-2 text-lg font-bold text-forest">{c.nombre}</h3>
-                <p className="text-sm text-muted-foreground">{c.descripcion}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      <div className="container mx-auto grid max-w-6xl gap-14 px-4 lg:grid-cols-2 lg:gap-20 lg:px-8">
+        {agenda.length ? (
+          <div className="reveal">
+            <h2 className="text-3xl text-forest md:text-4xl">{t("sections.agenda.title")}</h2>
+            <ol className="mt-6">
+              {agenda.map((item, i) => (
+                <li key={i} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 border-t border-forest/20 py-3.5">
+                  <span className="font-title text-xl text-orange-dark">{item.hora}</span>
+                  <div>
+                    <h3 className="font-semibold text-foreground">{item.titulo}</h3>
+                    {item.descripcion && <p className="text-sm text-muted-foreground">{item.descripcion}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+        {categorias.length ? (
+          <div className="reveal">
+            <h2 className="text-3xl text-forest md:text-4xl">{t("sections.categorias.title")}</h2>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              {categorias.map((c) => (
+                <div key={c.nombre} className="rounded-2xl bg-beige p-5">
+                  <h3 className="font-title text-xl text-forest">{c.nombre}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{c.descripcion}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   )
@@ -128,37 +148,6 @@ export async function EventoPremios({ evento }: { evento: Evento }) {
             </div>
           ))}
         </div>
-      </div>
-    </section>
-  )
-}
-
-/** Cronograma del evento. */
-export async function EventoAgenda({ evento }: { evento: Evento }) {
-  if (!evento.agenda?.length) return null
-  const t = await getTranslations("Evento")
-
-  return (
-    <section className="py-16 lg:py-24">
-      <div className="container mx-auto max-w-3xl px-4 lg:px-8">
-        <TituloSeccion
-          etiqueta={t("sections.agenda.eyebrow")}
-          titulo={t("sections.agenda.title")}
-        />
-        <ol className="relative border-l border-border">
-          {evento.agenda.map((item, i) => (
-            <li key={i} className="mb-8 ml-6 last:mb-0">
-              <span className="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-orange ring-4 ring-background">
-                <span className="h-2 w-2 rounded-full bg-white" />
-              </span>
-              <span className="mb-1 block text-sm font-semibold text-forest">{item.hora}</span>
-              <h3 className="font-semibold text-foreground">{item.titulo}</h3>
-              {item.descripcion && (
-                <p className="text-sm text-muted-foreground">{item.descripcion}</p>
-              )}
-            </li>
-          ))}
-        </ol>
       </div>
     </section>
   )

@@ -1,6 +1,9 @@
 import { Tent, Flame, Droplets, Moon, Star, CheckCircle, Backpack, ThermometerSnowflake, MessageSquare } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
+import Image from "next/image"
 import { Link } from "@/i18n/navigation"
+import { photoUrl, type PhotoName } from "@/lib/media/photos"
+import { TarifasLink } from "@/components/content/tarifas-link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { assertSectionVisible, getHiddenSections } from "@/lib/site-settings"
@@ -54,35 +57,69 @@ export default async function CampingPage({ params }: Props) {
     },
     {
       icon: Moon,
-      title: t("atmosphere.silence.title"),
-      description: t("atmosphere.silence.description"),
+      title: t("atmosphere.forest.title"),
+      description: t("atmosphere.forest.description"),
     },
+  ]
+
+  const shortcuts: { key: string; label: string; photo: PhotoName; href: string }[] = [
+    { key: "fire", label: t("hero.shortcuts.fire"), photo: "firepitLogs" as const, href: "#fogatas" },
+    ...(hidden.escalada ? [] : [{ key: "climbing", label: t("hero.shortcuts.climbing"), photo: "climberYellow" as const, href: "/escalada" }]),
   ]
 
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative flex min-h-[74vh] items-center justify-center overflow-clip pb-(--silhouette-height) [--silhouette-height:clamp(56px,9vw,130px)]">
+      {/* Cover: title at the top, two photo shortcuts at the bottom (section 26.9) */}
+      <section className="relative flex min-h-[80svh] overflow-clip pb-(--silhouette-height) [--silhouette-height:clamp(56px,9vw,130px)]">
         <div className="absolute inset-0 z-0">
-          <SitePhoto name="tentMist" sizes="100vw" className="object-cover object-[center_58%]" priority />
-          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
+          <SitePhoto name="tentMist" sizes="100vw" className="object-cover object-[32%_58%]" priority />
+          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/30 via-black/15 to-transparent" />
           <MountainSilhouette variant="hero" />
         </div>
-        
-        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
-          <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
-            {t("hero.title")}
-          </h1>
-          <p className="animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
-            {t("hero.subtitle")}
-          </p>
-          {!hidden.reservas ? (
-            <div className="animate-fade-in-up animation-delay-200 mt-8">
-              <Button asChild size="lg" className="bg-orange text-white text-shadow-none hover:bg-orange-dark">
-                <Link href="/reservas">{t("cta.reserve")}</Link>
-              </Button>
+
+        <div className="container relative z-10 mx-auto flex flex-col justify-between gap-10 px-4 pb-6 pt-14 lg:px-8 lg:pt-20">
+          <div className="max-w-2xl text-shadow-lg">
+            <h1 className="animate-fade-in-up mb-4 text-5xl text-white md:text-6xl lg:text-7xl">
+              {t("hero.title")}
+            </h1>
+            <p className="font-subtitle animate-fade-in-up animation-delay-100 max-w-xl text-pretty text-lg text-white/90 md:text-xl">
+              {t("hero.subtitle")}
+            </p>
+            <div className="animate-fade-in-up animation-delay-200 mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+              {!hidden.reservas ? (
+                <Button asChild size="lg" className="bg-orange text-white text-shadow-none hover:bg-orange-dark">
+                  <Link href="/reservas">{t("cta.reserve")}</Link>
+                </Button>
+              ) : null}
+              <TarifasLink tone="light" />
             </div>
-          ) : null}
+          </div>
+
+          <nav aria-label={t("hero.shortcuts.label")} className="animate-fade-in-up animation-delay-300 flex gap-3 self-end sm:gap-4">
+            {shortcuts.map((shortcut) => {
+              const card = (
+                <>
+                  <Image
+                    src={photoUrl(shortcut.photo)}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 176px, 144px"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-black/80" />
+                  <span className="font-title absolute bottom-2 left-3 text-xl text-white">{shortcut.label}</span>
+                </>
+              )
+              const className =
+                "group relative block aspect-[3/4] w-32 overflow-clip rounded-2xl border-[3px] border-white shadow-lg sm:w-36 lg:w-44"
+              return shortcut.href.startsWith("#") ? (
+                <a key={shortcut.key} href={shortcut.href} className={className}>{card}</a>
+              ) : (
+                <Link key={shortcut.key} href="/escalada" className={className}>{card}</Link>
+              )
+            })}
+          </nav>
         </div>
       </section>
 
@@ -205,8 +242,8 @@ export default async function CampingPage({ params }: Props) {
         </div>
       </section>
 
-      {/* Campfire Section */}
-      <section className="py-20 lg:py-28">
+      {/* Campfire Section: the "Fogatas" shortcut of the cover lands here */}
+      <section id="fogatas" className="scroll-mt-16 py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div>

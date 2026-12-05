@@ -82,10 +82,11 @@
       "visita": "Visit",
       "reservas": "Reservations",
       "galeria": "Gallery",
-      "contacto": "Contact"
+      "contacto": "Contact",
+      "tarifas": "Prices",
+      "logo": "Our logo"
     },
     "whatsapp": "WhatsApp",
-    "copyright": "© {year} Camping El Higuerón. All rights reserved.",
     "legal": {
       "line": "{razonSocial} · NIT {nit} · RNT {rnt}",
       "navigation": "Legal documents",
@@ -102,9 +103,22 @@
       "cta": "Plan your visit",
       "reserve": "Book camping"
     },
+    "scenes": {
+      "hint": "Scroll",
+      "escalada": {
+        "title": "Natural rock in the Bendito Sea sector",
+        "subtitle": "More than 15 sport routes, from 5.9 to 5.13, on a wall overlooking the Choachí valley.",
+        "cta": "See the climbing"
+      },
+      "camping": {
+        "title": "Sleep between the mist and the forest",
+        "subtitle": "Camp in a quiet, safe place, with campfires under the stars and the sound of the mountains.",
+        "cta": "Discover the camping"
+      }
+    },
     "experiences": {
-      "title": "Live the experience",
-      "subtitle": "Discover the different activities you can enjoy at Camping El Higuerón",
+      "title": "Rock, forest and campfire",
+      "subtitle": "What you can do at El Higuerón, high in the mountains of Choachí.",
       "escalada": {
         "title": "Sport Climbing",
         "tag": "15+ routes · 5.9 - 5.13",
@@ -121,9 +135,9 @@
         "description": "Camping spaces in a calm, safe setting, with campfires under the stars and recreational activities."
       },
       "senderismo": {
-        "title": "Hiking",
-        "tag": "Outdoor activities",
-        "description": "Trails through the high Andean forest and Cruz Verde páramo, surrounded by native flora and fauna of the Colombian Andes."
+        "title": "Trails and local guides",
+        "tag": "High Andean forest",
+        "description": "There are trails through the forest and spots for all kinds of activities around the place. If you want a guided hike or another guided activity, write to us and we will put you in touch with local guides."
       },
       "talleres": {
         "title": "Outdoor Workshops",
@@ -146,14 +160,16 @@
       "eyebrow": "About the place",
       "title": "A refuge between rock and cloud forest",
       "p1": "Camping El Higuerón is located in the mountains of Choachí, surrounded by high Andean forest and rock formations that bring the Bendito Sea climbing sector to life. It is a space for those seeking to disconnect from the city and reconnect with what matters.",
-      "p2": "Here there is no city noise or unnecessary distractions. Only the sound of the wind, the birds, and the fire at night. A place to camp, climb, and live the mountain in a simple, real, and close way.",
+      "p2": "A place to camp, climb and gather around the fire, with the rock and the forest a few steps from your tent. A simple, real and close way to live the mountain.",
       "location": "Choachí, Cundinamarca - Aguadulce",
       "cta": "Discover the place"
     },
     "equipment": {
       "title": "Don't have climbing gear?",
-      "description": "We offer rental gear so you can climb without worries. From harnesses and ropes to climbing shoes.",
-      "cta": "See gear rental"
+      "description": "We rent gear by the day so you can climb without worries: helmets, harnesses, crash pads, climbing shoes and more. Check availability and prices before you come.",
+      "cta": "See gear rental",
+      "eyebrow": "Gear rental",
+      "perDay": "Rented by the day"
     },
     "gallery": {
       "title": "Gallery",
@@ -394,7 +410,12 @@
   "Camping": {
     "hero": {
       "title": "Camping",
-      "subtitle": "Camp under the stars in the high Andean forest"
+      "subtitle": "Camp under the stars in the high Andean forest",
+      "shortcuts": {
+        "label": "More about camping",
+        "fire": "Campfires",
+        "climbing": "Climbing"
+      }
     },
     "intro": {
       "eyebrow": "The Experience",
@@ -410,8 +431,8 @@
         "description": "Marked, leveled areas to set up your tent comfortably."
       },
       "fire": {
-        "title": "Campfire Area",
-        "description": "A shared area for making campfires safely and responsibly."
+        "title": "Campfire area with firewood",
+        "description": "A shared area for making campfires safely and responsibly. Firewood is already included."
       },
       "water": {
         "title": "Water Access",
@@ -444,16 +465,16 @@
         "title": "Starry Sky",
         "description": "Far from light pollution, the nights reveal an impressive sky."
       },
-      "silence": {
-        "title": "Natural Silence",
-        "description": "Only the sound of the wind and nature will accompany your rest."
+      "forest": {
+        "title": "Nights in the forest",
+        "description": "You sleep surrounded by high Andean forest, with mist and birds at dawn."
       }
     },
     "fire": {
       "eyebrow": "Campfires",
       "title": "Nights by the fire",
       "p1": "There's nothing like ending the day around a campfire. Sharing stories, warming your hands, and watching the flames while the sky fills with stars is an essential part of the experience at El Higuerón.",
-      "p2": "We have a designated campfire area where you can enjoy this moment safely and responsibly with the natural surroundings."
+      "p2": "We have a designated campfire area, and the firewood you need is already included with your camping. Enjoy this moment safely and responsibly with the natural surroundings."
     },
     "place": {
       "title": "The place",
@@ -543,6 +564,7 @@
         "Coordinate your arrival in advance to receive clear, up-to-date directions",
         "Important: Before leaving, ask for directions and road condition recommendations."
       ],
+      "parking": "Parking: {car} per car and {motorcycle} per motorcycle.",
       "cta": "Request directions",
       "mapTitle": "Camping El Higuerón location"
     },
@@ -598,33 +620,12 @@
       "eyebrow": "Hours",
       "title": "Visiting hours",
       "intro": "Hours may vary depending on the season and weather conditions. We recommend confirming before your visit.",
-      "rows": [
-        {
-          "category": "Climbing",
-          "day": "Monday to Friday",
-          "hours": "7:00 AM - 5:00 PM"
-        },
-        {
-          "category": "Climbing",
-          "day": "Saturdays, Sundays and holidays",
-          "hours": "7:00 AM - 6:00 PM"
-        },
-        {
-          "category": "Camping",
-          "day": "Every day",
-          "hours": "Prior reservation"
-        },
-        {
-          "category": "Hikes",
-          "day": "Every day",
-          "hours": "Prior reservation"
-        },
-        {
-          "category": "Workshops",
-          "day": "Every day",
-          "hours": "Prior reservation"
-        }
-      ]
+      "park": "Park entry",
+      "weekdays": "Monday to Friday",
+      "weekends": "Saturdays, Sundays and holidays",
+      "camping": "Camping",
+      "everyDay": "Every day",
+      "booking": "Prior reservation"
     },
     "cta": {
       "title": "Have more questions?",
@@ -667,7 +668,9 @@
       "title": "Location",
       "line1": "Vereda Aguadulce, Choachí",
       "line2": "Bogotá–Choachí road km 23",
-      "mapsCta": "View on Google Maps"
+      "mapsCta": "View on Google Maps",
+      "line3": "PR 6+100, route 4006A, Bogotá–Choachí road",
+      "addressNote": "Both are the same address, in the old and in the new format."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -679,12 +682,9 @@
       "title": "Email",
       "cta": "Send email"
     },
-    "social": {
-      "title": "Follow us on social media"
-    },
     "legal": {
       "title": "Legal information",
-      "subtitle": "Tourism service provider registered with the competent Colombian authorities",
+      "subtitle": "Tourism service provider",
       "razonSocial": "Legal name",
       "nombreComercial": "Trade name",
       "nit": "NIT (tax ID)",
@@ -693,6 +693,31 @@
     },
     "banner": {
       "text": "We'll be waiting for you in the mountains"
+    },
+    "more": {
+      "title": "Other places on the site",
+      "subtitle": "Each topic has its own page.",
+      "guides": {
+        "label": "Climbing guides",
+        "description": "Local guides and agencies, on the climbing page"
+      },
+      "reservas": {
+        "label": "Book camping",
+        "description": "Choose dates, people and tent in the booking form"
+      },
+      "visita": {
+        "label": "Plan your visit",
+        "description": "Getting here, weather, opening hours and basic rules"
+      },
+      "tarifas": {
+        "label": "Prices",
+        "description": "Climbing, camping and gear in one place"
+      }
+    },
+    "map": {
+      "title": "How to get here",
+      "subtitle": "Look at the map or open it in Google Maps to be guided to the entrance.",
+      "iframeTitle": "Map of Camping El Higuerón on Google Maps"
     }
   },
   "ElLugar": {
@@ -704,7 +729,7 @@
       "eyebrow": "Our Surroundings",
       "title": "The High Andean Forest",
       "p1": "Camping El Higuerón is located in the mountains of Choachí, within the high Andean forest ecosystem. A setting of mist, humidity, and dense vegetation, where the mountain is lived directly and without intermediaries.",
-      "p2": "Here the landscape is not only visual: you feel it. The wind through the trees, the birdsong, and the silence of the night create an atmosphere that constantly changes and invites you to adapt to the natural rhythm of the place.",
+      "p2": "Here the landscape is not only visual: you feel it. The wind through the trees, the birdsong and the mist rising and falling create an atmosphere that constantly changes and invites you to adapt to the natural rhythm of the place.",
       "p3": "It is a space to disconnect from the urban, breathe cold mountain air, and inhabit the surroundings as they are: simple, alive, and authentic."
     },
     "characteristics": {
@@ -754,42 +779,25 @@
   },
   "Historia": {
     "hero": {
-      "title": "History of El Higuerón",
-      "subtitle": "More than 70 years of history that we're gathering to tell you"
-    },
-    "notice": {
-      "title": "Page under construction",
-      "body": "El Higuerón has more than 70 years of history, but we're still gathering and verifying that memory with the community and founding families. For now we're leaving this space reserved and only publishing the information we have confirmed: the most recent festivals. Soon we'll expand this page with the origins of the place and archival photos."
-    },
-    "origins": {
-      "eyebrow": "Our origins",
-      "title": "A place with more than 70 years of history",
-      "p1": "El Higuerón is a place with a long history in the Choachí region, with more than 70 years behind its name. We're still piecing together that memory: dates, stories, and photographs from those who have been part of this place over the decades.",
-      "p2": "This section will be filled in little by little with that history. If you have photographs, stories, or documents about the origins of El Higuerón and want to help us preserve them, write to us through our contact form.",
-      "imagePlaceholder": "Space reserved for historical photographs of the place"
+      "title": "Our history",
+      "subtitle": "From the beginnings to the climbing festivals."
     },
     "timeline": {
-      "eyebrow": "Recent milestones",
-      "title": "Festivals and events",
-      "subtitle": "What we can tell you with certainty: the festivals El Higuerón has held in recent years",
-      "items": [
-        {
-          "date": "September 14, 2024",
-          "title": "Choachí Flash Festival",
-          "description": "Opening of the Bendito Sea climbing wall. 82 climbers and 23 sponsors took part, opening 12 new routes with more than 150 bolts."
-        },
-        {
-          "date": "June 20, 2025",
-          "title": "Choachí Boulder Festival",
-          "description": "Opening of the boulder park with 12 blocks of different levels. This event gave rise to the printed boulder guide, which includes local biodiversity fact sheets."
-        }
-      ],
-      "note": "This timeline will keep extending further back as we document more of the place's history."
-    },
-    "gallery": {
-      "title": "Historical gallery",
-      "subtitle": "Space reserved for the archival photographs we'll be adding soon",
-      "placeholder": "Image coming soon"
+      "photoPending": "Space for the photo",
+      "origins": {
+        "date": "The 1950s",
+        "title": "The beginnings"
+      },
+      "flash": {
+        "date": "September 14, 2024",
+        "title": "Choachí Flash Festival",
+        "description": "The Bendito Sea climbing wall opened. 82 climbers and 23 sponsors took part, and 12 new routes were opened with more than 150 bolts."
+      },
+      "boulder": {
+        "date": "June 20, 2025",
+        "title": "Choachí Boulder Festival",
+        "description": "The boulder park opened with 12 blocks of different levels. This event gave rise to the printed boulder guide, which includes local biodiversity fact sheets."
+      }
     },
     "cta": {
       "title": "Want to be part of this history?",
@@ -800,7 +808,12 @@
   "Muro": {
     "hero": {
       "title": "Muro Bendito Sea",
-      "subtitle": "A natural crag with 15 equipped routes for sport climbing"
+      "subtitle": "A natural crag with 15 equipped routes for sport climbing",
+      "data": {
+        "routes": "routes",
+        "levels": "grades",
+        "range": "{easiest} to {hardest}"
+      }
     },
     "intro": {
       "eyebrow": "Climbing Wall",
@@ -2253,7 +2266,14 @@
         "visita": "Plan your visit",
         "galeria": "Gallery",
         "reservas": "Booking form",
-        "comunidad": "Community / Matchmaking"
+        "comunidad": "Community / Matchmaking",
+        "historia": "History (draft)",
+        "talleres": "Workshops (draft)",
+        "evento": "Event (draft)",
+        "elLugar": "The Place",
+        "tarifas": "Prices",
+        "logo": "Our logo",
+        "formulario": "Form (equipment rental survey)"
       },
       "season": {
         "title": "Logo and season",
@@ -2386,6 +2406,23 @@
         "saved": "Saved.",
         "unauthorized": "Only administrators can change this.",
         "failed": "It could not be saved. Try again."
+      },
+      "hours": {
+        "title": "Park hours",
+        "description": "Hours when the park is open. They are shown on Reservas and Visita, and the chatbot uses them in its answers.",
+        "days": {
+          "weekdays": "Monday to Friday",
+          "weekends": "Saturdays, Sundays and holidays"
+        },
+        "open": "Opens",
+        "close": "Closes",
+        "current": "Now: Monday to Friday {weekdays}; Saturdays, Sundays and holidays {weekends}.",
+        "save": "Save hours",
+        "saving": "Saving…",
+        "saved": "Hours saved.",
+        "invalid_hours": "Check the hours: each day must open before it closes.",
+        "unauthorized": "Your session is not allowed to change the hours.",
+        "failed": "Could not save. Try again."
       }
     },
     "replies": {
@@ -2793,7 +2830,7 @@
   "Reservas": {
     "meta": {
       "title": "Camping reservations | El Higuerón",
-      "description": "Request camping at El Higuerón: choose dates, people and an optional tent, and get a cost summary. Choose tomorrow or later (Colombia time)."
+      "description": "Request camping at El Higuerón: choose dates, people and an optional tent, and check the cost summary. Book at least 24 hours in advance."
     },
     "hero": {
       "title": "Book your camping",
@@ -2804,7 +2841,7 @@
       "subheading": "Fill in the details and review the cost summary before submitting.",
       "importantTitle": "Important",
       "importantText": "Camping: {price} per person per night. Tent rental is optional and charged per night. Everyone must bring their own items: sleeping bag, sleeping pad and anything else needed to spend the night.",
-      "campingAdvanceNote": "Choose tomorrow or later according to Colombia's calendar date. We will confirm through the contact method you provide.",
+      "campingAdvanceNote": "Book at least 24 hours in advance: the earliest arrival date you can choose is tomorrow. We will confirm through the contact method you provide.",
       "name": "Full name",
       "namePlaceholder": "Your name",
       "contactTitle": "Contact method",
@@ -2856,7 +2893,79 @@
       "errorInvalidEmail": "Invalid email address",
       "errorInvalidPhone": "Invalid phone. Use 10 digits (Colombian mobile) or include the country code with +",
       "errorTentCount": "Enter between 1 and {max} tent(s)",
-      "errorCampingAdvance": "Choose at least tomorrow according to Colombia's calendar date."
+      "errorCampingAdvance": "Book at least 24 hours in advance: choose an arrival from tomorrow on.",
+      "steps": {
+        "dates": "Dates",
+        "people": "People and tent",
+        "contact": "Your details"
+      }
+    },
+    "facts": {
+      "camping": {
+        "label": "Camping",
+        "value": "{price} per person per night",
+        "note": "Charged per night, whatever your arrival or departure time."
+      },
+      "tent": {
+        "label": "Tent",
+        "value": "Optional: {price} per tent per night",
+        "tbc": "Optional: price to be confirmed"
+      },
+      "arrival": {
+        "label": "Arrival",
+        "value": "At least 24 hours in advance",
+        "note": "The earliest arrival date you can choose is tomorrow."
+      },
+      "hours": {
+        "label": "Hours",
+        "weekdays": "Monday to Friday: {hours}",
+        "weekends": "Saturdays, Sundays and holidays: {hours}"
+      }
+    },
+    "links": {
+      "title": "No booking needed, and more help",
+      "escalada": {
+        "label": "Climbing",
+        "description": "No booking needed: routes, prices and guides"
+      },
+      "equipos": {
+        "label": "Gear rental",
+        "description": "No booking needed either"
+      },
+      "visita": {
+        "label": "Plan your visit",
+        "description": "Getting here, weather and opening hours"
+      },
+      "contacto": {
+        "label": "Any questions?",
+        "description": "Write to us on WhatsApp or by email"
+      },
+      "tarifas": {
+        "label": "All prices",
+        "description": "Climbing, camping and gear in one place"
+      }
+    },
+    "steps": {
+      "title": "How to book your camping",
+      "choose": {
+        "title": "Choose",
+        "body": "Date, nights, people and whether you need a tent."
+      },
+      "send": {
+        "title": "Send",
+        "body": "Leave your email or your phone."
+      },
+      "wait": {
+        "title": "Wait",
+        "body": "The team checks it and confirms your spot and the final price."
+      },
+      "arrive": {
+        "title": "Arrive",
+        "body": "It is a cold ecosystem: come as well prepared as you can, with warm clothes, a sleeping bag, a mat, a flashlight and food.",
+        "hours": "Arrive within the park hours: Monday to Friday {weekdays}; Saturdays, Sundays and holidays {weekends}."
+      },
+      "reminderTitle": "Remember:",
+      "reminder": "sending the request does not confirm your spot and you pay nothing on the site. If you cannot come, let us know 24 hours ahead if possible."
     }
   },
   "Form": {
@@ -3038,8 +3147,6 @@
     "porConfirmar": "To be confirmed",
     "loading": "Loading…",
     "close": "Close",
-    "instagram": "Instagram",
-    "facebook": "Facebook",
     "copPerPerson": "COP / person"
   },
   "BoulderRoute": {
@@ -3594,6 +3701,271 @@
     "errors": {
       "email": "Enter a valid email.",
       "code": "The code is wrong or no longer works. Check it or ask for another."
+    }
+  },
+  "Faq": {
+    "title": "Frequently asked questions",
+    "subtitle": "What is worth knowing before you come.",
+    "whatsapp": "Ask on WhatsApp",
+    "whatsappPrefill": "Hi, I have a question about Camping El Higuerón",
+    "seeAll": "See all questions",
+    "items": {
+      "payment": {
+        "question": "Do I have to pay to book?",
+        "answer": "No. You send a request and the team confirms it. The site takes no payments or deposits."
+      },
+      "payOnArrival": {
+        "question": "How do I pay when I arrive?",
+        "answer": "When you arrive, someone from the place comes out to welcome you. You can pay in cash or by Bre-B transfer."
+      },
+      "cancel": {
+        "question": "If I can't make it, can I cancel?",
+        "answer": "Yes. If you booked with your account and a confirmed email, you can cancel it yourself in My account → My reservations, up to the day before you arrive. If you don't have an account yet, you can create one to manage your next bookings. Otherwise, write to us on WhatsApp, at least 24 hours ahead if you can, so we can offer the spot to someone else.",
+        "bookings": "Go to My reservations",
+        "register": "Create an account"
+      },
+      "climbingBooking": {
+        "question": "Do I need to book to climb?",
+        "answer": "No. Climbing and gear rental need no booking. Camping does."
+      },
+      "tent": {
+        "question": "If I don't have a tent, can I rent one there?",
+        "answer": "Yes. Each person brings their own camping gear, but if you don't have a tent you can rent one when you book. It is charged per night. You do need to bring your own sleeping bag and mat."
+      },
+      "parking": {
+        "question": "Is there parking?",
+        "answer": "Yes. It costs {car} per car and {motorcycle} per motorcycle."
+      },
+      "pets": {
+        "question": "Can I bring my pet?",
+        "answer": "Yes, as long as it comes with you and stays under your control. Bring a leash and keep it on at reception, because there are neighbours' dogs around. There they will tell you where you can let it off the leash, as long as you keep an eye on it so it doesn't cause any damage."
+      },
+      "beginners": {
+        "question": "Can I come if I have never climbed?",
+        "answer": "Yes, but first you need a training with a professional guide or an agency, because we do not offer guides. You can find guides and agencies on the climbing page, or write to us on WhatsApp and we will put you in touch with one.",
+        "guides": "See guides and agencies",
+        "whatsapp": "Write on WhatsApp",
+        "whatsappPrefill": "Hi, I have never climbed and I would like to contact a guide"
+      },
+      "weather": {
+        "question": "What is the weather like?",
+        "answer": "Cold. We are in a high Andean forest, very close to the entrance of a páramo, with an average temperature between 10 and 15 °C. Sun, rain and cold can all come in the same day, and nights are colder: bring warm and waterproof clothes."
+      },
+      "rain": {
+        "question": "What if it rains?",
+        "answer": "Come prepared with a raincoat and rain gear, so the rain doesn't interrupt what you want to do. The weather changes quickly: check the conditions before you come."
+      }
+    },
+    "chatbot": "Ask Mr. Gaque",
+    "chatbotHint": "Want a faster answer? Our assistant already knows the place and answers you right here."
+  },
+  "Tarifas": {
+    "meta": {
+      "title": "Prices | El Higuerón",
+      "description": "Prices for climbing, camping and gear rental at El Higuerón, Choachí, in one place."
+    },
+    "hero": {
+      "title": "Prices",
+      "subtitle": "Every price in one place, in Colombian pesos."
+    },
+    "included": "Includes:",
+    "notIncluded": "Does not include:",
+    "escalada": {
+      "title": "Climbing",
+      "unit": "per person",
+      "wall": "Climbing wall",
+      "boulder": "Boulder area",
+      "trails": "Trails",
+      "facilities": "Other facilities",
+      "gear": "Climbing gear",
+      "insurance": "Medical insurance",
+      "cta": "See climbing"
+    },
+    "camping": {
+      "title": "Camping",
+      "unit": "per person per night",
+      "space": "Space for your tent",
+      "fire": "Campfire area with firewood included",
+      "water": "Water point",
+      "tent": "Tent, sleeping bag and mat",
+      "tentPrice": "Tent (optional, {price} per night), sleeping bag and mat",
+      "climbing": "Climbing is paid separately",
+      "cta": "Book camping"
+    },
+    "equipos": {
+      "title": "Gear rental",
+      "unit": "per day, depending on the item",
+      "from": "From {price}",
+      "byItem": "Depends on the item",
+      "perDay": "{price} / day",
+      "rangePerDay": "{min} to {max} / day",
+      "none": "Ask about the gear you need",
+      "cta": "See gear"
+    },
+    "parking": {
+      "title": "Parking",
+      "car": "Car",
+      "motorcycle": "Motorcycle",
+      "unit": "per vehicle"
+    },
+    "payment": "You pay when you arrive, in cash or by Bre-B transfer.",
+    "note": "Prices may change; we confirm the final amount before your visit. What is not included is paid separately, as stated in the",
+    "terms": "terms and conditions.",
+    "linkAll": "See all prices"
+  },
+  "Season": {
+    "meta": {
+      "title": "Our logo and the seasons | El Higuerón",
+      "description": "Why the El Higuerón logo changes colour and what is best to do in the rainy and the dry season."
+    },
+    "notice": {
+      "label": "Current season",
+      "link": "What does our logo mean?",
+      "verano": {
+        "title": "It is the dry season",
+        "good": "camp, watch the stars and climb.",
+        "hardLabel": "Better avoid",
+        "hard": "hikes that cross bodies of water."
+      },
+      "invierno": {
+        "title": "It is the rainy season",
+        "good": "hike and see waterfalls and lagoons.",
+        "hardLabel": "Can be harder",
+        "hard": "camping and climbing."
+      },
+      "goodLabel": "A good time to"
+    },
+    "weatherWarning": "The weather can change. Check the conditions before you come.",
+    "logoAlt": {
+      "verano": "Yellow El Higuerón logo, dry season",
+      "invierno": "Green El Higuerón logo, rainy season"
+    },
+    "seasons": {
+      "verano": {
+        "name": "Dry season",
+        "meaning": "The yellow marks the best times to camp and watch the stars."
+      },
+      "invierno": {
+        "name": "Rainy season",
+        "meaning": "The green speaks of lush nature and plenty of moisture."
+      }
+    },
+    "page": {
+      "title": "Our logo changes with the weather",
+      "subtitle": "Yellow is for the dry season. Green is for the rainy season. That way you know at a glance what is best to do.",
+      "now": {
+        "verano": "Now: dry season",
+        "invierno": "Now: rainy season"
+      },
+      "both": "The two logos",
+      "current": "Current season",
+      "tableTitle": "What to do in each season?",
+      "activity": "Activity",
+      "activities": {
+        "water": "Hiking, waterfalls and lagoons",
+        "camping": "Camping",
+        "climbing": "Climbing"
+      },
+      "ratings": {
+        "ideal": "Ideal",
+        "fair": "Less advisable",
+        "avoid": "Not advisable if it crosses water"
+      },
+      "fairNote": "\"Less advisable\" does not mean closed: you can come and book in any season.",
+      "actions": {
+        "reservas": "Book camping",
+        "camping": "See camping",
+        "escalada": "See climbing"
+      }
+    },
+    "explorer": {
+      "eyebrow": "Behind the logo",
+      "title": "What is in our logo?",
+      "intro": "A leaf, a climber and a tent. Tap each part to find out why it is there.",
+      "hint": "Tap the numbers on the logo or the tabs.",
+      "jump": "What is in the logo?",
+      "previous": "Previous",
+      "next": "Next",
+      "restart": "Start again",
+      "show": "Show",
+      "counter": "{current} of {total}",
+      "imageAlt": "El Higuerón logo: a higuerón leaf with a climber, a mountain and a tent inside",
+      "seasonsLink": "The colour of the leaf changes with the season: see both logos.",
+      "steps": {
+        "leaf": {
+          "label": "The leaf",
+          "title": "A higuerón leaf",
+          "body": "The logo is the leaf of <i>Oreopanax bogotensis</i>. There are many of these trees where we are, so its leaf stands for us.",
+          "facts": {
+            "scientific": "Scientific name",
+            "scientificValue": "<i>Oreopanax bogotensis</i> Cuatrec.",
+            "local": "Local name",
+            "localValue": "Higuerón, only in the Andes: other trees have that name in other regions.",
+            "common": "Best-known name",
+            "commonValue": "Mano de oso (bear's paw)"
+          }
+        },
+        "paw": {
+          "label": "Bear's paw",
+          "title": "Why “bear's paw”?",
+          "body": "Look at the tips of the leaf: it looks like a paw with its fingers. Since the tree grows in the Andes, home of the Andean bear, people linked that shape to a bear's paw, and that is where the name comes from."
+        },
+        "climber": {
+          "label": "The climber",
+          "title": "A climber",
+          "body": "Inside the leaf there is a climber. It stands for climbing, one of the activities you can do here."
+        },
+        "tent": {
+          "label": "The tent",
+          "title": "A camping tent",
+          "body": "At the base of the leaf there is a tent. It stands for camping, the other activity you can do here."
+        }
+      }
+    },
+    "tree": {
+      "eyebrow": "The tree",
+      "title": "Meet the higuerón",
+      "intro": "A native tree of the Araliaceae family. Besides higuerón and mano de oso (bear's paw), in some areas it is called amarillo or higuerillo.",
+      "cards": {
+        "where": {
+          "title": "Where it grows",
+          "body": "In high Andean forests and páramo areas of Colombia, Ecuador and northwestern Venezuela. In Cundinamarca it usually grows between 2,000 and over 3,300 m above sea level."
+        },
+        "size": {
+          "title": "Its size",
+          "body": "It can grow taller than 15 m. Its bark is light grey, with small pores called lenticels, and its wood is yellowish brown."
+        },
+        "leaves": {
+          "title": "Its leaves",
+          "body": "Thick and alternate. Young leaves are usually whole; adult ones open into marked lobes, the fingers of the paw, with a yellowish, ochre or rust-coloured underside."
+        },
+        "fruits": {
+          "title": "Flowers and fruits",
+          "body": "Small white flowers in clusters, and fruits that turn from green to purple or almost black as they ripen."
+        }
+      }
+    }
+  },
+  "Talleres": {
+    "meta": {
+      "title": "Outdoor workshops | El Higuerón",
+      "description": "Workshops in touch with nature at El Higuerón, Choachí."
+    },
+    "draft": "Draft: the workshops are not defined yet.",
+    "hero": {
+      "title": "Outdoor workshops",
+      "subtitle": "Activities in touch with nature."
+    },
+    "card": {
+      "photo": "Space for a photo of the workshop",
+      "name": "Workshop name {number}",
+      "summary": "One sentence about what you learn.",
+      "price": "Price",
+      "duration": "Duration",
+      "spots": "Spots",
+      "pending": "To be defined",
+      "ask": "Ask about this workshop",
+      "prefill": "Hi, I would like information about the workshops at Camping El Higuerón"
     }
   }
 }

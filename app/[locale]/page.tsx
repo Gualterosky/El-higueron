@@ -1,15 +1,19 @@
 import {setRequestLocale} from 'next-intl/server'
 import {getTranslations} from 'next-intl/server'
+import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { ArrowRight, MapPin, Sparkles, Trees } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getHiddenSections } from "@/lib/site-settings"
 import { PublicReviewsSection } from "@/components/reviews/public-reviews-section"
 import { SitePhoto } from "@/components/media/site-photo"
-import { MountainSilhouette } from "@/components/mountain-silhouette"
+import { HomeScenes, type HomeScene } from "@/components/home/home-scenes"
 import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
+import { FaqSection } from "@/components/content/faq-section"
+import { SeasonNotice } from "@/components/content/season-notice"
 import type { PhotoName } from "@/lib/media/photos"
 import { LEGAL_INFO } from "@/lib/legal-info"
+import { EQUIPMENT_CATEGORY_IMAGES } from "@/lib/equipos/category-images"
 import { cn } from "@/lib/utils"
 
 type Experience = {
@@ -17,8 +21,11 @@ type Experience = {
   /** null: there is no photo of it yet. */
   photo: PhotoName | null
   tag?: string
-  href?: "/escalada" | "/boulder" | "/camping"
+  href?: "/escalada" | "/boulder" | "/camping" | "/contacto"
 }
+
+/** Gear shown on the home rental block, with the photos of /equipos. */
+const HOME_GEAR = ["casco", "arnes", "crashpad", "gatos"] as const
 
 /** Size of each tile so that the mosaic never leaves a hole (sections can be hidden). */
 function tileSpan(index: number, total: number) {
@@ -37,13 +44,15 @@ export default async function HomePage({
   setRequestLocale(locale)
   const t = await getTranslations('Home')
   const tLegal = await getTranslations('Legal')
+  const tEquipos = await getTranslations('Equipos')
   const hidden = await getHiddenSections()
 
   const allExperiences: Experience[] = [
     { key: "escalada", photo: "climberYellow", tag: t('experiences.escalada.tag'), href: "/escalada" },
     { key: "boulder", photo: "boulderFestival", tag: t('experiences.boulder.tag'), href: "/boulder" },
     { key: "camping", photo: "tentWhite", tag: t('experiences.camping.tag'), href: "/camping" },
-    { key: "senderismo", photo: "stoneSteps", tag: t('experiences.senderismo.tag') },
+    // No guided hikes of our own: the tile leads to contact, where we connect with local guides.
+    { key: "senderismo", photo: "stoneSteps", tag: t('experiences.senderismo.tag'), href: "/contacto" },
     { key: "talleres", photo: null },
   ]
   const experiences = allExperiences.filter(
@@ -60,50 +69,105 @@ export default async function HomePage({
   const showVisita = !hidden.visita
   const showReservas = !hidden.reservas
 
+
+  const scenes: HomeScene[] = [
+    {
+      key: "intro",
+      photo: "mountainMist",
+      photoClassName: "object-[35%_center]",
+      shadeClassName: "bg-gradient-to-t from-black/25 from-10% via-black/60 via-40% to-black/10",
+      children: (
+        <>
+      <h1 className="animate-fade-in-up mb-5 max-w-4xl text-balance text-4xl text-white md:text-5xl lg:text-6xl">
+        {t('hero.title')}
+      </h1>
+      <p className="font-subtitle animate-fade-in-up animation-delay-100 mb-8 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
+        {t('hero.subtitle')}
+      </p>
+      {showVisita || showReservas ? (
+        <div className="animate-fade-in-up animation-delay-200 flex flex-col gap-3 sm:flex-row">
+          {showReservas ? (
+            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+              <Link href="/reservas">{t('hero.reserve')}</Link>
+            </Button>
+          ) : null}
+          {showVisita ? (
+            <Button
+              asChild
+              size="lg"
+              className={showReservas ? CLOSING_OUTLINE_BUTTON : "bg-orange text-white hover:bg-orange-dark"}
+              variant={showReservas ? "outline" : "default"}
+            >
+              <Link href="/visita">{t('hero.cta')}</Link>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <p className="animate-fade-in-up animation-delay-300 mt-6 text-xs font-medium tracking-wide text-white/80">
+        {tLegal('hero', { rnt: LEGAL_INFO.rnt })}
+      </p>
+        </>
+      ),
+    },
+  ]
+  if (!hidden.escalada) {
+    scenes.push({
+      key: "escalada",
+      photo: "climberHigh",
+      photoClassName: "object-[center_35%]",
+      shadeClassName: "bg-gradient-to-t from-black/30 from-10% via-black/60 via-40% to-black/5",
+      children: (
+        <>
+          <h2 className="mb-5 max-w-3xl text-balance text-4xl text-white md:text-5xl lg:text-6xl">
+            {t('scenes.escalada.title')}
+          </h2>
+          <p className="font-subtitle mb-8 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
+            {t('scenes.escalada.subtitle')}
+          </p>
+          <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+            <Link href="/escalada">{t('scenes.escalada.cta')}</Link>
+          </Button>
+        </>
+      ),
+    })
+  }
+  if (!hidden.camping) {
+    scenes.push({
+      key: "camping",
+      photo: "tentMist",
+      photoClassName: "object-[30%_62%]",
+      shadeClassName: "bg-gradient-to-b from-black/65 via-black/30 via-45% to-black/5",
+      align: "top",
+      children: (
+        <>
+          <h2 className="mb-5 max-w-3xl text-balance text-4xl text-white md:text-5xl lg:text-6xl">
+            {t('scenes.camping.title')}
+          </h2>
+          <p className="font-subtitle mb-8 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
+            {t('scenes.camping.subtitle')}
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
+              <Link href="/camping">{t('scenes.camping.cta')}</Link>
+            </Button>
+            {showReservas ? (
+              <Button asChild size="lg" variant="outline" className={CLOSING_OUTLINE_BUTTON}>
+                <Link href="/reservas">{t('hero.reserve')}</Link>
+              </Button>
+            ) : null}
+          </div>
+        </>
+      ),
+    })
+  }
+
   return (
     <>
-      {/* Hero Section */}
-      <section className="relative flex min-h-[88svh] items-end overflow-clip bg-forest">
-        <SitePhoto
-          name="mountainMist"
-          sizes="100vw"
-          className="object-cover object-[35%_center]"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/25 from-10% via-black/60 via-40% to-black/10" />
-        <MountainSilhouette variant="hero" className="text-beige" />
+      {/* Cover: the landscape, then climbing and camping while scrolling (section 26.8) */}
+      <HomeScenes scenes={scenes} hint={t('scenes.hint')} />
 
-        <div className="container relative z-10 mx-auto px-4 pb-[calc(var(--silhouette-height)+1.5rem)] pt-32 lg:px-8">
-          <h1 className="animate-fade-in-up mb-5 max-w-4xl text-balance text-4xl text-white md:text-5xl lg:text-6xl">
-            {t('hero.title')}
-          </h1>
-          <p className="font-subtitle animate-fade-in-up animation-delay-100 mb-8 max-w-2xl text-pretty text-lg text-white/90 md:text-xl">
-            {t('hero.subtitle')}
-          </p>
-          {showVisita || showReservas ? (
-            <div className="animate-fade-in-up animation-delay-200 flex flex-col gap-3 sm:flex-row">
-              {showReservas ? (
-                <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">
-                  <Link href="/reservas">{t('hero.reserve')}</Link>
-                </Button>
-              ) : null}
-              {showVisita ? (
-                <Button
-                  asChild
-                  size="lg"
-                  className={showReservas ? CLOSING_OUTLINE_BUTTON : "bg-orange text-white hover:bg-orange-dark"}
-                  variant={showReservas ? "outline" : "default"}
-                >
-                  <Link href="/visita">{t('hero.cta')}</Link>
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-          <p className="animate-fade-in-up animation-delay-300 mt-6 text-xs font-medium tracking-wide text-white/80">
-            {tLegal('hero', { rnt: LEGAL_INFO.rnt })}
-          </p>
-        </div>
-      </section>
+      {/* Season of the logo (section 26.10) */}
+      <SeasonNotice />
 
       {/* Experiences: swipe on phones, mosaic on computers */}
       <section className="bg-beige py-20 lg:py-28">
@@ -246,27 +310,67 @@ export default async function HomePage({
                 <MapPin className="h-5 w-5" />
                 <span className="font-medium">{t('about.location')}</span>
               </div>
-              <Button asChild size="lg" className="bg-forest text-white hover:bg-forest/90">
-                <Link href="/el-lugar">{t('about.cta')}</Link>
-              </Button>
+              {!hidden.elLugar ? (
+                <Button asChild size="lg" className="bg-forest text-white hover:bg-forest/90">
+                  <Link href="/el-lugar">{t('about.cta')}</Link>
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Equipment CTA */}
+      {/* Equipment rental: text and the gear itself (section 26.13) */}
       {showEquipos ? (
-        <section className="bg-forest py-14 lg:py-20">
-          <div className="container mx-auto px-4 text-center lg:px-8">
-            <h2 className="mb-4 text-2xl font-bold text-white md:text-3xl">
-              {t('equipment.title')}
-            </h2>
-            <p className="mx-auto mb-8 max-w-xl text-white/90">
-              {t('equipment.description')}
-            </p>
-            <Button asChild size="lg" className="bg-white text-forest hover:bg-white/90">
-              <Link href="/equipos">{t('equipment.cta')}</Link>
-            </Button>
+        <section className="bg-forest py-16 lg:py-24">
+          <div className="container mx-auto grid items-center gap-10 px-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16 lg:px-8">
+            <div className="reveal">
+              <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-orange-light">
+                {t('equipment.eyebrow')}
+              </p>
+              <h2 className="mb-4 text-balance text-3xl font-bold text-white md:text-4xl">
+                {t('equipment.title')}
+              </h2>
+              <p className="mb-8 max-w-xl text-pretty text-white/90">
+                {t('equipment.description')}
+              </p>
+              <Button asChild size="lg" className="bg-white text-forest hover:bg-white/90">
+                <Link href="/equipos">
+                  {t('equipment.cta')}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+
+            <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+              {HOME_GEAR.map((category, index) => {
+                const image = EQUIPMENT_CATEGORY_IMAGES[category]
+                return (
+                  <li key={category} className={cn("reveal", index % 2 === 1 && "sm:translate-y-6")}>
+                    <Link
+                      href="/equipos"
+                      className="group block overflow-hidden rounded-2xl bg-white shadow-lg shadow-black/20 transition-transform hover:-translate-y-1 motion-reduce:transform-none"
+                    >
+                      <div className="relative aspect-square bg-white">
+                        {image ? (
+                          <Image
+                            src={image}
+                            alt=""
+                            fill
+                            sizes="(min-width: 1024px) 22vw, 45vw"
+                            className="object-contain p-4 transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+                          />
+                        ) : null}
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 border-t border-forest/10 px-4 py-3">
+                        <span className="font-title text-lg text-forest">{tEquipos(`categories.${category}`)}</span>
+                        <span className="hidden text-xs text-muted-foreground sm:inline">{t('equipment.perDay')}</span>
+                      </div>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         </section>
       ) : null}
@@ -310,6 +414,12 @@ export default async function HomePage({
       ) : null}
 
       <PublicReviewsSection />
+
+      {/* Four questions; all of them are on /visita (section 26.10) */}
+      <FaqSection
+        only={["payment", "climbingBooking", "tent", "weather"]}
+        allHref={showVisita ? "/visita" : undefined}
+      />
 
       <PageClosing photo="mountainAfternoon" title={t('cta.title')} subtitle={t('cta.description')}>
         <Button asChild size="lg" className="bg-orange text-white hover:bg-orange-dark">

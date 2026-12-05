@@ -65,7 +65,7 @@ export async function ProfessionalGuides({ guides }: { guides: GuideRow[] }) {
                       href={formatWhatsappUrl(guide.phone)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#1ebe5a] hover:shadow-md"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-whatsapp text-sm font-semibold text-white shadow-sm transition-all hover:bg-whatsapp-dark hover:shadow-md"
                     >
                       <MessageCircle className="h-4 w-4" />
                       {t("whatsapp")}

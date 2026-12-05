@@ -26,12 +26,9 @@ import { R2_BASE_URL } from "@/lib/media/r2-url"
 //     y añádelo al arreglo `eventos`.
 //
 //  5) OCULTAR O PUBLICAR LA PÁGINA COMPLETA:
-//     Con PAGINA_EVENTO_VISIBLE en false, /evento responde 404 en todos los
-//     idiomas. Ponlo en true para volver a publicarla.
+//     Ya no es código: en el panel, Contenido > Secciones del sitio > "Evento".
+//     Mientras esté apagado, /evento lleva al inicio en todos los idiomas.
 // ============================================================================
-
-/** Si es false, /evento responde 404 (página oculta, código conservado). */
-export const PAGINA_EVENTO_VISIBLE: boolean = false
 
 /** Id del evento que se mostrará en /evento. */
 export const EVENTO_ACTIVO_ID = "festival-escalada-2026"

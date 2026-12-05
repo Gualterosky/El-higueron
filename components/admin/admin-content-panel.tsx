@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { AdminAnnouncementSection } from "@/components/admin/admin-announcement-section"
 import { AdminSeasonSection } from "@/components/admin/admin-season-section"
 import { AdminPricesSection } from "@/components/admin/admin-prices-section"
+import { AdminOpeningHoursSection } from "@/components/admin/admin-opening-hours-section"
 import { AdminCampingCapacitySection } from "@/components/admin/admin-camping-capacity-section"
 import { AdminPendingReleaseSection } from "@/components/admin/admin-pending-release-section"
 import { runAction } from "@/lib/client/run-action"
@@ -26,6 +27,7 @@ import {
   DEFAULT_HIDDEN_SECTIONS,
   type ContentSection,
   type HiddenSections,
+  type OpeningHours,
   type Season,
   type SitePrices,
 } from "@/lib/site-settings/types"
@@ -38,6 +40,7 @@ export function AdminContentPanel({
   initialAnnouncement = DEFAULT_ANNOUNCEMENT,
   initialSeason,
   initialPrices,
+  initialOpeningHours,
   initialCampingCapacity,
   initialPendingHours,
   upcomingOccupancy,
@@ -47,6 +50,7 @@ export function AdminContentPanel({
   initialAnnouncement?: AnnouncementConfig
   initialSeason: Season
   initialPrices: SitePrices
+  initialOpeningHours: OpeningHours
   initialCampingCapacity: number | null
   initialPendingHours: number | null
   upcomingOccupancy: NightOccupancy[]
@@ -145,6 +149,7 @@ export function AdminContentPanel({
 
       <AdminSeasonSection initialSeason={initialSeason} />
       <AdminPricesSection initialPrices={initialPrices} />
+      <AdminOpeningHoursSection initialHours={initialOpeningHours} />
       <AdminCampingCapacitySection initialCapacity={initialCampingCapacity} upcoming={upcomingOccupancy} />
       <AdminPendingReleaseSection initialHours={initialPendingHours} />
 

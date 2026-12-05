@@ -51,17 +51,17 @@ export default async function BoulderPage({
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative flex min-h-[60vh] items-center justify-center overflow-hidden">
+      <section className="relative flex min-h-[60vh] items-center justify-center overflow-clip">
         <div className="absolute inset-0 z-0">
           <SitePhoto name="boulderMist" sizes="100vw" priority />
-          <div className="absolute inset-0 bg-gradient-to-b from-forest/50 to-forest/70" />
+          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
         </div>
         
-        <div className="container relative z-10 mx-auto px-4 text-center lg:px-8">
-          <h1 className="animate-fade-in-up mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl lg:text-6xl">
+        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
+          <h1 className="animate-fade-in-up mb-4 text-4xl text-white md:text-5xl lg:text-6xl">
             {t('hero.title')}
           </h1>
-          <p className="animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
+          <p className="font-subtitle animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
             {t('hero.subtitle')}
           </p>
         </div>

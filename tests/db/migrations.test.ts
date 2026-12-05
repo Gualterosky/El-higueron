@@ -41,3 +41,43 @@ test("the migrations build the whole database from zero", async () => {
     await close()
   }
 })
+
+test("page switches: drafts start hidden, the rest visible, and each one changes alone", async () => {
+  const { client, close } = await createTestDb()
+  try {
+    await client.query("insert into site_settings (id) values ('default')")
+    const read = async () =>
+      (
+        await client.query<Record<string, boolean | string>>(
+          `select hide_historia, hide_talleres, hide_evento, hide_el_lugar, hide_tarifas, hide_logo,
+                  hide_formulario, weekday_open, weekday_close, weekend_open, weekend_close
+           from site_settings where id = 'default'`,
+        )
+      ).rows[0]
+
+    assert.deepEqual(await read(), {
+      hide_historia: true,
+      hide_talleres: true,
+      hide_evento: true,
+      hide_el_lugar: false,
+      hide_tarifas: false,
+      hide_logo: false,
+      hide_formulario: false,
+      weekday_open: "07:00",
+      weekday_close: "17:00",
+      weekend_open: "07:00",
+      weekend_close: "18:00",
+    })
+
+    // What the panel switch does: show Historia for a review, then hide it again.
+    await client.query("update site_settings set hide_historia = false where id = 'default'")
+    const shown = await read()
+    assert.equal(shown.hide_historia, false)
+    assert.equal(shown.hide_talleres, true)
+    assert.equal(shown.hide_evento, true)
+    await client.query("update site_settings set hide_historia = true where id = 'default'")
+    assert.equal((await read()).hide_historia, true)
+  } finally {
+    await close()
+  }
+})

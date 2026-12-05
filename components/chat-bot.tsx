@@ -20,6 +20,7 @@ import remarkGfm from "remark-gfm"
 import { Link } from "@/i18n/navigation"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import type { ChatCard } from "@/lib/chat/types"
+import { OPEN_CHAT_EVENT } from "@/lib/chat/open-chat"
 
 interface Message {
   role: "user" | "model"
@@ -79,9 +80,15 @@ export function ChatBot() {
       }
     }
 
+    const open = () => setIsOpen(true)
+
     checkHash()
     window.addEventListener("hashchange", checkHash)
-    return () => window.removeEventListener("hashchange", checkHash)
+    window.addEventListener(OPEN_CHAT_EVENT, open)
+    return () => {
+      window.removeEventListener("hashchange", checkHash)
+      window.removeEventListener(OPEN_CHAT_EVENT, open)
+    }
   }, [])
 
   useEffect(() => {

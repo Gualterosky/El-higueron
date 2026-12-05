@@ -3511,7 +3511,7 @@ probar con claves de prueba.
 
 Estado comprobado el 2026-12-02 en la noche (solo lectura): las 28 migraciones están
 aplicadas en Neon (última: `0027_steady_arachne`) y las tablas, columnas e índices
-coinciden con el código. **El 2026-12-04 quedaron aplicadas hasta la `0034` (35 en total); falta la `0035` (sección 27.7).** Pasan lint, traducciones,
+coinciden con el código. **El 2026-12-04 quedaron aplicadas hasta la `0035` (36 en total; sección 27.7).** Pasan lint, traducciones,
 119 pruebas y build. El sitio publicado todavía es la versión anterior. Sus 9
 identificadores de registros revisados existen en esta base: todo indica que es la misma.
 
@@ -4409,8 +4409,8 @@ Mi perfil → closeMyAccount       pide la contraseña, cierra sesiones y guarda
    migraciones en `drizzle.__drizzle_migrations`; historia, talleres y evento ocultos; El
    Lugar, Tarifas, Nuestro logo y Formulario visibles. Las dos solo agregan columnas con valor
    por defecto, así que el código publicado anterior sigue funcionando.
-   **Pendiente: la `0035`** (horario del parque, 26.13), también solo columnas con valor por
-   defecto. Hasta aplicarla, el panel no guarda el horario y el sitio muestra el de por defecto.
+   La `0035` (horario del parque, 26.13) la aplicó el usuario el 2026-12-04 en la noche, después de
+   la copia `backups/higueron-2026-12-05T01-51-08-241Z.bak` (29 tablas, 112 filas).
 2. Publicar el código.
 3. Copias: en Cloudflare R2 crear un bucket nuevo **sin acceso público** y sin jurisdicción (EU, US…),
    que usa otra dirección. La clave se crea en R2 → Overview → Account Details → API Tokens →

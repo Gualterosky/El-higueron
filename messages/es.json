@@ -27,6 +27,8 @@
     "description": "Vive la experiencia de Bendito Sea en Camping El Higuerón. Escalada deportiva, boulder y camping en el corazón del bosque alto andino colombiano.",
     "ogTitle": "Camping El Higuerón | Escalada y Camping en la Montaña",
     "ogDescription": "Vive la experiencia de Bendito Sea en Camping El Higuerón. Escalada deportiva, boulder y camping en el corazón del bosque alto andino.",
+    "ogImageAlt": "Montañas con niebla en El Higuerón, con el logo y el nombre del lugar",
+    "ogImageTagline": "Escalada, boulder y camping en Choachí",
     "logoAlt": "El Higuerón - Camping y Escalada",
     "loginTitle": "Acceso | El Higuerón",
     "registerTitle": "Crear cuenta | El Higuerón",
@@ -2689,6 +2691,7 @@
     "home": {
       "recovered": "Recuperaste tu cuenta: ya no se va a borrar.",
       "statsTitle": "Tu actividad",
+      "statsUnavailable": "No pudimos cargar tus números en este momento. Tus listas siguen disponibles abajo.",
       "postsLabel": "Publicaciones",
       "reservationsLabel": "Reservas",
       "quickAccess": "Acceso rápido",
@@ -2708,6 +2711,7 @@
       "description": "Aquí aparecerán todas tus reseñas en el muro de escalada, camping y boulder.",
       "emptyTitle": "Sin publicaciones aún",
       "emptyDescription": "Cuando publiques una reseña o experiencia en el sitio, aparecerá aquí con su estado.",
+      "emptyCta": "Contar mi experiencia",
       "columns": {
         "date": "Fecha",
         "type": "Tipo",
@@ -2732,6 +2736,7 @@
       "draftNote": "Esta sección está en desarrollo. Próximamente podrás ver el estado de tus reservas en tiempo real.",
       "emptyTitle": "Sin reservas aún",
       "emptyDescription": "Cuando realices una reserva, aparecerá aquí con su estado actualizado.",
+      "emptyCta": "Hacer una reserva",
       "columns": {
         "date": "Fecha",
         "type": "Tipo",

@@ -1,10 +1,17 @@
 "use client"
 
-import { useState, useSyncExternalStore } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { ProgressiveImage } from "@/components/media/progressive-image"
-import { GalleryLightbox, galleryTileId } from "@/components/galeria/gallery-lightbox"
+import {
+  GALLERY_PHOTO_TRANSITION,
+  GalleryLightbox,
+  galleryPhotoWidth,
+  galleryTileId,
+  type GalleryPreview,
+} from "@/components/galeria/gallery-lightbox"
+import { withViewTransition } from "@/lib/client/view-transition"
 import type { GalleryImage } from "@/lib/media/gallery"
 
 const categoryKeys = ["all", "escalada", "boulder", "camping", "naturaleza"] as const
@@ -41,6 +48,8 @@ export function GalleryGrid({ images }: Props) {
   const t = useTranslations("Galeria")
   const [selectedCategory, setSelectedCategory] = useState<(typeof categoryKeys)[number]>("all")
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [preview, setPreview] = useState<GalleryPreview>(null)
+  const closingTile = useRef<HTMLElement | null>(null)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const columnCount = useColumns()
 
@@ -56,6 +65,55 @@ export function GalleryGrid({ images }: Props) {
       .map((image, index) => ({ image, index }))
       .filter(({ index }) => index % columnCount === column),
   )
+
+  /**
+   * Opening: the tile grows into the big photo; closing: it shrinks back to its
+   * place (view transition, section 31 of system_architecture.md). Moving between
+   * photos changes them without that movement.
+   */
+  const changeLightbox = (next: number | null) => {
+    const tile = (index: number) => document.getElementById(galleryTileId(index))
+    const previewOf = (index: number): GalleryPreview => {
+      const img = tile(index)?.querySelector("img")
+      if (!img?.currentSrc || !img.naturalWidth) return null
+      return { src: img.currentSrc, width: galleryPhotoWidth(img.naturalWidth / img.naturalHeight) }
+    }
+
+    if (next === null) {
+      if (lightboxIndex === null) return
+      const from = tile(lightboxIndex)
+      const transition = withViewTransition(() => {
+        setLightboxIndex(null)
+        if (from) from.style.viewTransitionName = GALLERY_PHOTO_TRANSITION
+      })
+      const done = () => {
+        from?.style.removeProperty("view-transition-name")
+        if (closingTile.current === from) closingTile.current = null
+      }
+      closingTile.current = from
+      if (transition) transition.finished.then(done, done)
+      else done()
+      return
+    }
+
+    if (lightboxIndex !== null) {
+      setPreview(previewOf(next))
+      setLightboxIndex(next)
+      return
+    }
+
+    const from = tile(next)
+    const nextPreview = previewOf(next)
+    // A photo still shrinking back keeps the name: two at once would cancel this one.
+    closingTile.current?.style.removeProperty("view-transition-name")
+    closingTile.current = null
+    if (from) from.style.viewTransitionName = GALLERY_PHOTO_TRANSITION
+    withViewTransition(() => {
+      from?.style.removeProperty("view-transition-name")
+      setPreview(nextPreview)
+      setLightboxIndex(next)
+    })
+  }
 
   return (
     <div className="flex flex-col">
@@ -106,7 +164,7 @@ export function GalleryGrid({ images }: Props) {
                         total: filteredImages.length,
                       })}
                       label={t(`filters.${image.category}`)}
-                      onOpen={() => setLightboxIndex(index)}
+                      onOpen={() => changeLightbox(index)}
                     />
                   ))}
                 </div>
@@ -128,7 +186,12 @@ export function GalleryGrid({ images }: Props) {
         </div>
       </section>
 
-      <GalleryLightbox images={filteredImages} index={lightboxIndex} onIndexChange={setLightboxIndex} />
+      <GalleryLightbox
+        images={filteredImages}
+        index={lightboxIndex}
+        preview={preview}
+        onIndexChange={changeLightbox}
+      />
     </div>
   )
 }

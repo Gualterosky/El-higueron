@@ -65,7 +65,7 @@ app/
     staff/                  Panel staff (role="staff"|"administrador"): rutas operativas
                             y dos vistas en borrador (ver sección 9)
     cuenta/                 Panel visitante (role="visitante"): listados reales,
-                            portada con contadores provisionales (ver sección 9)
+                            portada con contadores reales (ver sección 31.2)
                               (boulder/ y muro/ tienen layout.tsx con assertSectionVisible)
   muro/, boulder/, camping/  Páginas públicas de contenido + formularios de publicación
     reservas/               Formulario público de reservas
@@ -1195,10 +1195,9 @@ actualiza la documentación, no la lógica de negocio:
     administrador.
   - El enlace del menú de admin es `ADMIN_PROFILE`, fuera de `ADMIN_NAV_GROUPS` para no
     salir en la portada.
-- **Cuenta parcial:** la portada `/cuenta` muestra el nombre de sesión y
-  enlaces a los dos listados, pero sus contadores de publicaciones y reservas
-  son `0` fijos (`cuenta-home-panel.tsx`); no hay
-  seguimiento detallado de reservas desde este panel.
+- **Cuenta:** la portada `/cuenta` muestra el nombre de sesión, enlaces a los
+  dos listados y contadores reales de publicaciones y reservas (desde 2026-12-05,
+  sección 31.2); no hay seguimiento detallado de reservas desde este panel.
 - **Admin operativo:** `/admin/reservas` comparte `ReservationsTable` con
   staff. `updateReservationStatusAction` requiere `getModeratorSession()` y
   la transacción SQL controla la doble cancelación; ver sección 20.
@@ -1423,8 +1422,8 @@ Notas:
 - `/cuenta/publicaciones` y `/cuenta/reservas` consultan a través de
   `contact.userId` y muestran datos reales del visitante autenticado
   (`lib/cuenta/queries.ts`), solo para contactos vinculados; no ofrecen
-  edición. La portada `/cuenta` tiene contadores fijos en `0`, no estadísticas
-  de esas consultas (sección 9).
+  edición. La portada `/cuenta` cuenta con la misma regla de contactos
+  (`lib/cuenta/activity.ts`, sección 31.2).
 - `/admin/contactos` es un directorio de contactos con conteo de
   interacciones y estado de vinculación a cuenta.
 - `pnpm db:backfill-contacts` (`scripts/backfill-contacts.ts`) recorre los
@@ -1595,8 +1594,8 @@ ya estaba, y sigue estando, en buen estado tras las auditorías de las secciones
 2.1, 4 y 13. **Nota de vigencia:** las referencias a borradores de aquella
 auditoría no describen ya los paneles actuales: reservas de admin/staff y los
 listados de cuenta usan datos reales (sección 9). Siguen en borrador las vistas
-`/staff/publicaciones`, `/staff/contenido`, `/aviso-legal` y `/historia`;
-los contadores de la portada `/cuenta` son provisionales. No completar esos
+`/staff/publicaciones`, `/staff/contenido`, `/aviso-legal` y `/historia`
+(los contadores de `/cuenta` ya son reales, sección 31.2). No completar esos
 borradores sin confirmación.
 
 ---
@@ -2318,8 +2317,11 @@ las sirve desde su propio dominio: el navegador del visitante no llama a Google.
 
 ### Pendiente (aprobado como idea, sin hacer)
 
-Sellos de zona, imagen para compartir enlaces, encabezado de correos con el nombre
+Sellos de zona, encabezado de correos con el nombre
 como imagen, títulos propios de eventos y piezas para camisetas, stickers y letreros.
+
+La imagen para compartir enlaces ya está hecha (sección 31.1): usa Joti One y
+Faculty Glyphic desde `assets/fonts/`.
 
 ### Reglas al modificar
 
@@ -3040,7 +3042,7 @@ válidos y el mismo número de filas en las tablas afectadas.
    separado (implica `@hookform/resolvers` 5 o superior). Ver 24.4.
 7. Los listados de publicaciones, contactos y chats no están paginados.
 8. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`,
-   contadores de `/cuenta`, `/aviso-legal`, `/historia`, Google Calendar,
+   `/aviso-legal`, `/historia`, Google Calendar (contadores de `/cuenta`: hechos, 31.2),
    theCrag.
 
 ### 22.8 Verificación
@@ -4637,3 +4639,75 @@ después se contrata. El componente no cambia: solo el fondo y las posiciones.
 2. Si va en una página nueva, agregarla al sitemap (28).
 3. `pnpm check:i18n`, `pnpm test`, `pnpm audit:ui` y revisar en celular.
 4. Marcar esta sección como hecha, con la fecha.
+
+---
+
+## 31. Imagen al compartir, números de Mi cuenta y transiciones (2026-12-05)
+
+Las tres ideas aprobadas del borrador "Ideas El Higuerón". Niebla en la portada y
+cifras que suben fueron rechazadas; el muro que se puede tocar y la temporada en el
+chatbot quedaron sin decidir.
+
+### 31.1 Imagen al compartir un enlace
+
+- `app/[locale]/opengraph-image.tsx` dibuja la foto `mountainMist` (R2, `photoUrl`),
+  el logo de la temporada (`SEASON_LOGOS[season].icon`), "El Higuerón" en Joti One
+  y la frase `Meta.ogImageTagline` en Faculty Glyphic. Texto alternativo:
+  `Meta.ogImageAlt`. Sirve para todas las páginas del idioma que no traigan una propia.
+- URL: `/es/opengraph-image/main` y `/en/opengraph-image/main` (`generateImageMetadata`
+  con id `main`).
+- `next/og` solo entrega PNG (más de 1 MB con una foto; WhatsApp no muestra imágenes
+  pesadas). Se convierte a JPEG con **`sharp`** (dependencia directa, calidad 78).
+- Las letras están en `assets/fonts/` con sus licencias SIL OFL. Esta carpeta no es
+  pública: solo la lee el servidor.
+- El logo se lee con `SEASON_ICON_FILES` (`lib/site-settings/season-logo-files.ts`),
+  con las rutas escritas una por una. Con una ruta armada al vuelo, el build metía
+  toda la carpeta `public/` (145 MB) en la función; así pesa unos 6 MB. Si se agrega
+  una temporada o cambia un ícono, actualizar ese archivo: lo vigila
+  `tests/site-settings/season-logo-files.test.ts`.
+- Se regenera una vez al día (`revalidate = 86400`). Al cambiar la temporada,
+  `invalidateSiteSettingsCache` ya llama `revalidatePath("/", "layout")`.
+- `app/layout.tsx` fija `metadataBase` con `getSiteUrl()`. Sin eso las redes reciben
+  una ruta relativa y no muestran la imagen. También fija `twitter.card` grande.
+- Si una página nueva define su propio `openGraph.images`, reemplaza esta imagen
+  solo en esa página.
+
+### 31.2 Mi cuenta: números reales y botones
+
+- `lib/cuenta/activity.ts` tiene:
+  - `userContactIdsQuery`: la regla de qué contactos son de la persona (vinculados
+    y con correo comprobado, o sin correo, como un teléfono). La usan los listados
+    (`getUserContactIds`) y los contadores, para que nunca muestren cosas distintas.
+  - `countMyActivity`: reservas (todas, también canceladas, igual que el listado) y
+    publicaciones (muro, camping, boulder y respuestas).
+  - `emptyListLinks`: a dónde lleva el botón de una lista vacía. Si el panel oculta
+    una sección (`getHiddenSections`), el botón no apunta allí; si todas están
+    ocultas, no hay botón.
+- `/cuenta` llama `getMyActivityCounts`. Si la base falla, muestra "—" y el aviso
+  `Cuenta.home.statsUnavailable` en vez de romper la página.
+- Pruebas: `tests/cuenta/activity.test.ts`.
+
+### 31.3 Transiciones (fotos que crecen)
+
+- **Galería:** al abrir, la miniatura crece hasta la foto grande; al cerrar, vuelve a
+  su sitio. Usa la API del navegador `document.startViewTransition` por medio de
+  `withViewTransition` (`lib/client/view-transition.ts`), con `flushSync`.
+  - La miniatura y la foto grande comparten el nombre `gallery-photo`
+    (`GALLERY_PHOTO_TRANSITION`). Nunca debe haber dos elementos con ese nombre a la
+    vez: `gallery-grid.tsx` se lo pone a la miniatura solo durante el cambio.
+  - Mientras baja la foto de 1200 px se muestra la copia que ya tenía la miniatura
+    (`preview` de `ProgressiveImage`), con el ancho final (`galleryPhotoWidth`), para
+    que nada salte.
+  - Pasar de una foto a otra con las flechas no anima.
+  - El fondo oscuro solo tiene animación de entrada. Una de salida haría que Radix
+    retrase el cierre y estropearía la transición.
+- **Muro:** el nombre de la vía viaja de la lista (`routes-list.tsx`) al título de su
+  página (`route-page-layout.tsx`) con `<ViewTransition>` de React, nombre
+  `routeNameTransition(id)` (`lib/muro/view-transition.ts`), `share="morph"` y
+  `default="none"`. Next.js la arranca solo en los `<Link>`; no necesita
+  configuración. Con el botón atrás del navegador no anima (así funciona Next).
+- **Estilos:** al final de `app/globals.css`: duración de 400 ms y recorte de las
+  fotos para que la miniatura cuadrada no se vea estirada.
+- **Movimiento reducido:** si la persona lo pidió en su sistema, no hay animación
+  (`withViewTransition` cambia directo y el CSS anula las animaciones).
+- Sin soporte del navegador todo funciona igual, sin animación.

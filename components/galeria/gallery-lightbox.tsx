@@ -7,10 +7,26 @@ import { useTranslations } from "next-intl"
 import { ProgressiveImage } from "@/components/media/progressive-image"
 import type { GalleryImage } from "@/lib/media/gallery"
 
+/** The tile and the big photo share this name while one turns into the other. */
+export const GALLERY_PHOTO_TRANSITION = "gallery-photo"
+
+/** Copy of the photo already shown by its tile, to show while the sharp one loads. */
+export type GalleryPreview = { src: string; width: string } | null
+
+/**
+ * CSS width of the big photo for a width / height ratio: the 1200 px version, no wider
+ * than the screen (minus the side padding) nor taller than its space (`PHOTO_CLASS`).
+ */
+export const galleryPhotoWidth = (ratio: number) =>
+  `min(1200px, calc(100vw - 2rem), calc((100svh - 10rem) * ${ratio.toFixed(4)}))`
+
+const PHOTO_CLASS = "mx-auto max-h-[calc(100svh-10rem)] rounded-lg"
+
 type Props = {
   images: GalleryImage[]
   /** null: closed. */
   index: number | null
+  preview: GalleryPreview
   onIndexChange: (index: number | null) => void
 }
 
@@ -20,7 +36,7 @@ const CONTROL =
 export const galleryTileId = (index: number) => `gallery-photo-${index}`
 
 /** Full-screen view. Radix keeps the focus inside and closes it with Escape. */
-export function GalleryLightbox({ images, index, onIndexChange }: Props) {
+export function GalleryLightbox({ images, index, preview, onIndexChange }: Props) {
   const t = useTranslations("Galeria")
   const total = images.length
   const image = index === null ? undefined : images[index]
@@ -43,7 +59,7 @@ export function GalleryLightbox({ images, index, onIndexChange }: Props) {
   return (
     <DialogPrimitive.Root open={image !== undefined} onOpenChange={(open) => { if (!open) onIndexChange(null) }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/95" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/95 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           // No trigger: without this the keyboard would go back to the top of the page.
@@ -69,7 +85,10 @@ export function GalleryLightbox({ images, index, onIndexChange }: Props) {
                   alt={t("photoAlt", { category, number: index + 1, total })}
                   mode="natural"
                   optimizeWidth={1200}
-                  className="mx-auto max-h-[calc(100svh-10rem)] rounded-lg"
+                  preview={preview}
+                  containerClassName="max-w-full"
+                  containerStyle={{ viewTransitionName: GALLERY_PHOTO_TRANSITION }}
+                  className={PHOTO_CLASS}
                   naturalPlaceholderClassName="h-[60svh] w-[80vw] max-w-4xl rounded-lg bg-stone-900"
                 />
               </div>

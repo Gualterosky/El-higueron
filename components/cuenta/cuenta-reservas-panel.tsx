@@ -32,6 +32,8 @@ import { isReservationStatus } from "@/lib/reservas/types"
 
 type Props = {
   reservations: MyReservation[]
+  /** null when Reservas is switched off in the panel. */
+  bookHref: "/reservas" | null
 }
 
 /** Old bookings can have types that are no longer offered. */
@@ -52,7 +54,7 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-export function CuentaReservasPanel({ reservations }: Props) {
+export function CuentaReservasPanel({ reservations, bookHref }: Props) {
   const t = useTranslations("Cuenta")
   const tPage = useTranslations("ErrorPage")
   const tRateLimit = useTranslations("RateLimit")
@@ -125,6 +127,11 @@ export function CuentaReservasPanel({ reservations }: Props) {
                         {t("reservas.emptyDescription")}
                       </p>
                     </div>
+                    {bookHref ? (
+                      <Button asChild className="mt-1 bg-orange text-white hover:bg-orange-dark">
+                        <Link href={bookHref}>{t("reservas.emptyCta")}</Link>
+                      </Button>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>

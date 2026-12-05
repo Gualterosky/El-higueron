@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl"
 import { Newspaper } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -11,11 +12,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Link } from "@/i18n/navigation"
 import { formatDate } from "@/lib/format-date"
 import type { MyPublication } from "@/lib/cuenta/queries"
 
 type Props = {
   publications: MyPublication[]
+  /** Page where a post can be made; null when all of them are switched off. */
+  publishHref: "/muro" | "/camping" | "/boulder" | null
 }
 
 function statusVariant(status: string) {
@@ -31,7 +35,7 @@ function publicationLabel(p: MyPublication, t: (key: string) => string) {
   return t(`publicaciones.kinds.${p.kind}`)
 }
 
-export function CuentaPublicacionesPanel({ publications }: Props) {
+export function CuentaPublicacionesPanel({ publications, publishHref }: Props) {
   const locale = useLocale()
   const t = useTranslations("Cuenta")
 
@@ -66,6 +70,11 @@ export function CuentaPublicacionesPanel({ publications }: Props) {
                         {t("publicaciones.emptyDescription")}
                       </p>
                     </div>
+                    {publishHref ? (
+                      <Button asChild className="mt-1 bg-forest text-white hover:bg-forest-light">
+                        <Link href={publishHref}>{t("publicaciones.emptyCta")}</Link>
+                      </Button>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>

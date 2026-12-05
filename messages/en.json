@@ -27,6 +27,8 @@
     "description": "Experience Bendito Sea at Camping El Higuerón. Sport climbing, boulder, and camping in the heart of Colombia's high Andean forest.",
     "ogTitle": "Camping El Higuerón | Climbing and Camping in the Mountains",
     "ogDescription": "Experience Bendito Sea at Camping El Higuerón. Sport climbing, boulder, and camping in the heart of the high Andean forest.",
+    "ogImageAlt": "Misty mountains at El Higuerón, with the logo and the name of the place",
+    "ogImageTagline": "Climbing, bouldering and camping in Choachí",
     "logoAlt": "El Higuerón - Camping and Climbing",
     "loginTitle": "Sign in | El Higuerón",
     "registerTitle": "Create account | El Higuerón",
@@ -2689,6 +2691,7 @@
     "home": {
       "recovered": "You recovered your account: it will not be deleted.",
       "statsTitle": "Your activity",
+      "statsUnavailable": "We could not load your numbers right now. Your lists are still available below.",
       "postsLabel": "Posts",
       "reservationsLabel": "Reservations",
       "quickAccess": "Quick access",
@@ -2708,6 +2711,7 @@
       "description": "All your reviews on the climbing wall, camping, and bouldering areas will appear here.",
       "emptyTitle": "No posts yet",
       "emptyDescription": "When you publish a review or experience on the site, it will appear here with its status.",
+      "emptyCta": "Share my experience",
       "columns": {
         "date": "Date",
         "type": "Type",
@@ -2732,6 +2736,7 @@
       "draftNote": "This section is under development. Soon you will be able to track your reservation status in real time.",
       "emptyTitle": "No reservations yet",
       "emptyDescription": "When you make a reservation, it will appear here with its current status.",
+      "emptyCta": "Make a booking",
       "columns": {
         "date": "Date",
         "type": "Type",

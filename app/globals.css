@@ -676,3 +676,40 @@
 .chat-markdown-user a {
   color: white;
 }
+/* ---- View transitions (system_architecture.md, section 31) ---- */
+
+/* Gallery: the tile grows into the big photo. Both pictures fill the moving box and
+   keep their proportions, so the square tile does not look stretched. */
+::view-transition-group(gallery-photo),
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition-old(gallery-photo),
+::view-transition-new(gallery-photo) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+  border-radius: 0.5rem;
+}
+
+/* Muro: the route name travels from the list to the title of its page. */
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+
+@keyframes via-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-image-pair(*) {
+    animation: none !important;
+  }
+}

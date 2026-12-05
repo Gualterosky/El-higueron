@@ -1,11 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, ViewTransition } from "react"
 import { useTranslations } from "next-intl"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { routeGrades } from "@/lib/muro/route-grades"
+import { routeNameTransition } from "@/lib/muro/view-transition"
 
 export type RouteRow = {
   id: string
@@ -60,7 +61,10 @@ export function RoutesList({ routes }: { routes: RouteRow[] }) {
               <span aria-hidden="true" className="font-title text-3xl text-forest/60 transition-colors group-hover:text-forest sm:text-4xl">
                 {String(route.number).padStart(2, "0")}
               </span>
-              <span className="font-title text-xl text-foreground sm:text-2xl">{route.name}</span>
+              {/* Travels to the title of the route page (system_architecture.md, section 31). */}
+              <ViewTransition name={routeNameTransition(route.id)} share="morph" default="none">
+                <span className="font-title text-xl text-foreground sm:text-2xl">{route.name}</span>
+              </ViewTransition>
               <span className="text-right font-semibold text-forest sm:text-left">
                 <span className="sr-only">{t("levelLabel")}: </span>
                 {route.level}

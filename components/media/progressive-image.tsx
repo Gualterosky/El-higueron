@@ -10,6 +10,7 @@ type Props = {
   alt: string
   className?: string
   containerClassName?: string
+  containerStyle?: React.CSSProperties
   /**
    * Ancho deseado para pedirle al Image Optimizer de Next (misma URL que
    * generaría un <Image>, pero pedida a mano con fetch() para poder medir el
@@ -33,6 +34,12 @@ type Props = {
   naturalPlaceholderClassName?: string
   /** Called with width / height once the photo is loaded. */
   onRatio?: (ratio: number) => void
+  /**
+   * Only "natural": a smaller copy already on screen (for example the gallery tile),
+   * shown while the sharp one downloads, instead of the empty box. `width` is the CSS
+   * width the sharp photo will have, so nothing moves when it arrives.
+   */
+  preview?: { src: string; width: string } | null
 }
 
 /**
@@ -48,11 +55,13 @@ export function ProgressiveImage({
   alt,
   className,
   containerClassName,
+  containerStyle,
   optimizeWidth,
   quality = 75,
   mode = "fill",
   naturalPlaceholderClassName,
   onRatio,
+  preview,
 }: Props) {
   const { ref, inView } = useInViewport<HTMLDivElement>()
   const [progress, setProgress] = useState(0)
@@ -123,7 +132,7 @@ export function ProgressiveImage({
 
   if (mode === "natural") {
     return (
-      <div ref={ref} className={containerClassName}>
+      <div ref={ref} className={containerClassName} style={containerStyle}>
         {finalSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -133,6 +142,21 @@ export function ProgressiveImage({
             className={cn("block max-h-[430px] max-w-full", className)}
             style={{ width: "auto", height: "auto" }}
           />
+        ) : preview ? (
+          <div className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={preview.src}
+              alt={alt}
+              className={cn("block max-h-[430px] max-w-full", className)}
+              style={{ width: preview.width, height: "auto" }}
+            />
+            {inView ? (
+              <div className="absolute bottom-3 right-3 rounded-full bg-white/85 p-0.5">
+                <ProgressRing percentage={progress} />
+              </div>
+            ) : null}
+          </div>
         ) : (
           <div
             className={cn(

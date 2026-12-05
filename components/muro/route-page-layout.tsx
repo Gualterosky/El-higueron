@@ -1,4 +1,5 @@
 import Image from "next/image"
+import { ViewTransition } from "react"
 import {
   ArrowLeft,
   Mountain,
@@ -11,6 +12,7 @@ import {
 import { AscentForm } from "@/components/muro/ascent-form"
 import { RouteRecommendations } from "@/components/muro/route-recommendations"
 import { RoutePublications } from "@/components/muro/route-publications"
+import { routeNameTransition } from "@/lib/muro/view-transition"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -82,7 +84,9 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
             <span className="text-sm font-bold text-white">{level}</span>
           </div>
           <h1 className="mb-4 text-4xl text-white md:text-5xl lg:text-6xl">
-            {routeName}
+            <ViewTransition name={routeNameTransition(routeId)} share="morph" default="none">
+              <span className="inline-block">{routeName}</span>
+            </ViewTransition>
           </h1>
           <p className="font-subtitle mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
             {t("hero.subtitle", { n: route.number })}

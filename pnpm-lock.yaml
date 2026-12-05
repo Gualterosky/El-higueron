@@ -175,6 +175,9 @@ importers:
       resend:
         specifier: ^6.38.0
         version: 6.38.0
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@22.19.11)
       sonner:
         specifier: ^1.7.1
         version: 1.7.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -5472,8 +5475,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
@@ -9084,7 +9086,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 22.19.11
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

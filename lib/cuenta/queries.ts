@@ -1,5 +1,6 @@
 import "server-only"
-import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm"
+import { desc, eq, inArray, isNotNull } from "drizzle-orm"
+import { countMyActivity, userContactIdsQuery, type MyActivityCounts } from "@/lib/cuenta/activity"
 import { isPhoneAccountEmail } from "@/lib/auth/phone-account"
 import { bogotaToday } from "@/lib/date"
 import { db } from "@/lib/db"
@@ -13,14 +14,15 @@ import {
   user,
 } from "@/lib/db/schema"
 
-/** An email contact only counts when its owner proved it with a code. Phones are
- *  not verified yet (system_architecture.md 24.13). */
+/** Contacts of the person, with the rule of `userContactIdsQuery` (lib/cuenta/activity.ts). */
 async function getUserContactIds(userId: string): Promise<string[]> {
-  const rows = await db
-    .select({ id: contact.id })
-    .from(contact)
-    .where(and(eq(contact.userId, userId), or(isNull(contact.email), eq(contact.emailVerified, true))))
+  const rows = await userContactIdsQuery({ db }, userId)
   return rows.map((r) => r.id)
+}
+
+/** Counters of the /cuenta home page. Same rows as the two lists below. */
+export async function getMyActivityCounts(userId: string): Promise<MyActivityCounts> {
+  return countMyActivity({ db }, userId)
 }
 
 export type MyProfile = {

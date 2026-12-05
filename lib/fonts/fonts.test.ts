@@ -50,7 +50,8 @@ test("display fonts never get a fake bold", () => {
 test("the brand name always uses the brand font", () => {
   for (const { file, code } of sources) {
     for (const [, tag] of code.matchAll(/<([^<>]*)>\s*(?:\{t(?:Nav)?\("brand"\)\}|El Higuerón)\s*</g)) {
-      assert.match(tag, /\bfont-brand\b/, `${file}: <${tag}>`)
+      // next/og pictures (opengraph-image.tsx) have no classes: they name the font.
+      assert.match(tag, /\bfont-brand\b|fontFamily: "Joti One"/, `${file}: <${tag}>`)
     }
   }
 })

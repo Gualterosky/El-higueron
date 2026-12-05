@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl"
 import { CalendarDays, Newspaper } from "lucide-react"
 import { Link } from "@/i18n/navigation"
+import type { MyActivityCounts } from "@/lib/cuenta/activity"
 
 const CATEGORIES = [
   {
@@ -21,10 +22,16 @@ type Props = {
   userName: string
   /** The account was being closed and its owner came back. */
   recovered: boolean
+  /** null: they could not be read. */
+  counts: MyActivityCounts | null
 }
 
-export function CuentaHomePanel({ userName, recovered }: Props) {
+export function CuentaHomePanel({ userName, recovered, counts }: Props) {
   const t = useTranslations("Cuenta")
+  const stats = [
+    { key: "posts", icon: Newspaper, value: counts?.publications, label: t("home.postsLabel") },
+    { key: "reservations", icon: CalendarDays, value: counts?.reservations, label: t("home.reservationsLabel") },
+  ]
 
   return (
     <div className="space-y-8">
@@ -46,25 +53,27 @@ export function CuentaHomePanel({ userName, recovered }: Props) {
           {t("home.statsTitle")}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-center gap-4 rounded-xl border border-border/60 bg-beige/20 px-5 py-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest/10 text-forest">
-              <Newspaper className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-2xl font-semibold text-forest">0</p>
-              <p className="text-sm text-muted-foreground">{t("home.postsLabel")}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4 rounded-xl border border-border/60 bg-beige/20 px-5 py-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest/10 text-forest">
-              <CalendarDays className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-2xl font-semibold text-forest">0</p>
-              <p className="text-sm text-muted-foreground">{t("home.reservationsLabel")}</p>
-            </div>
-          </div>
+          {stats.map((stat) => {
+            const Icon = stat.icon
+            return (
+              <div key={stat.key} className="flex items-center gap-4 rounded-xl border border-border/60 bg-beige/20 px-5 py-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest/10 text-forest">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-2xl font-semibold tabular-nums text-forest">
+                    {/* Without a number, the note under the counters says why. */}
+                    {stat.value === undefined ? <span aria-hidden="true">—</span> : stat.value}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{stat.label}</p>
+                </div>
+              </div>
+            )
+          })}
         </div>
+        {counts === null ? (
+          <p className="text-sm text-muted-foreground">{t("home.statsUnavailable")}</p>
+        ) : null}
       </section>
 
       {/* Quick-access cards */}

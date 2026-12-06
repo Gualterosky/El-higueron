@@ -8,7 +8,6 @@ import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
 import { getCampingTentInfo, getEquipmentCategoryPriceRanges } from "@/lib/equipos/item-queries"
 import { PUBLIC_EQUIPMENT_CATEGORIES } from "@/lib/equipos/category-images"
 import { formatCop } from "@/lib/reservas/pricing"
-import { PARKING_PRICES } from "@/lib/parking"
 import { MountainSilhouette } from "@/components/mountain-silhouette"
 import { cn } from "@/lib/utils"
 
@@ -55,6 +54,7 @@ export default async function TarifasPage({ params }: Props) {
   ])
   const hidden = settings.hiddenSections
   const cop = (value: number) => formatCop(value, priceLocale)
+  const parking = { car: settings.prices.parkingCar, motorcycle: settings.prices.parkingMotorcycle }
 
   const equipmentLines: Line[] = PUBLIC_EQUIPMENT_CATEGORIES.flatMap((category) => {
     const range = ranges.get(category)
@@ -100,7 +100,8 @@ export default async function TarifasPage({ params }: Props) {
           text: tent?.pricePerNight != null ? t("camping.tentPrice", { price: cop(tent.pricePerNight) }) : t("camping.tent"),
           included: false,
         },
-        { key: "climbing", text: t("camping.climbing"), included: false },
+        // Camping includes climbing (owner, 2026-12-06): who camps can climb during the stay.
+        { key: "climbing", text: t("camping.climbing"), included: true },
       ],
       action: hidden.reservas ? undefined : { href: "/reservas", label: t("camping.cta") },
     },
@@ -184,7 +185,7 @@ export default async function TarifasPage({ params }: Props) {
                   {(["car", "motorcycle"] as const).map((vehicle) => (
                     <div key={vehicle} className="flex items-baseline gap-2">
                       <dt className="text-muted-foreground">{t(`parking.${vehicle}`)}</dt>
-                      <dd className="font-title text-2xl text-orange-dark">{cop(PARKING_PRICES[vehicle])}</dd>
+                      <dd className="font-title text-2xl text-orange-dark">{cop(parking[vehicle])}</dd>
                     </div>
                   ))}
                 </dl>

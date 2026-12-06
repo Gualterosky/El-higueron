@@ -30,6 +30,7 @@ export default async function AdminLayout({ children, params }: Props) {
       users: t("nav.users"),
       contacts: t("nav.contacts"),
       reservations: t("nav.reservations"),
+      visitors: t("nav.visitors"),
       posts: t("nav.posts"),
       reviews: t("nav.reviews"),
       equipment: t("nav.equipment"),

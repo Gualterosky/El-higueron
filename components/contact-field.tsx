@@ -7,21 +7,22 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { normalizeContact, formatPhoneDisplay } from "@/lib/contacts/normalize"
 
-type ContactFieldProps<T extends FieldValues> = {
-  control: Control<T>
+/** `TOut` is what the form's schema turns the values into (zod 4 keeps input and output apart). */
+type ContactFieldProps<T extends FieldValues, TOut extends FieldValues = T> = {
+  control: Control<T, unknown, TOut>
   name: Path<T>
   label: string
   placeholder?: string
   hint?: string
 }
 
-export function ContactField<T extends FieldValues>({
+export function ContactField<T extends FieldValues, TOut extends FieldValues = T>({
   control,
   name,
   label,
   placeholder,
   hint,
-}: ContactFieldProps<T>) {
+}: ContactFieldProps<T, TOut>) {
   // Destructured on purpose: reading `field.x` off the object that also holds
   // `field.ref` makes the React Compiler treat every access as a ref read
   // during render (react-hooks/refs).

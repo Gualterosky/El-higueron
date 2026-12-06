@@ -75,6 +75,44 @@ test("it refuses a database with older migrations", async () => {
   await target.close()
 })
 
+test("a copy made before a migration that adds NOT NULL columns restores with their defaults", async () => {
+  // Like a copy of Neon taken before 0036: site_settings without the parking prices.
+  const site = await createMemoryDatabase()
+  await site.exec(`insert into site_settings (id, climbing_price) values ('default', 9000)`)
+  const full = await createBackup(memoryTransaction(site))
+  await site.close()
+  const older: Backup = {
+    ...full,
+    tables: {
+      ...full.tables,
+      site_settings: full.tables.site_settings.map(({ parking_car_price, parking_motorcycle_price, ...row }) => {
+        void parking_car_price
+        void parking_motorcycle_price
+        return row
+      }),
+    },
+  }
+  await checkRestore(older)
+
+  const target = await createMemoryDatabase()
+  await restoreBackup(older, memoryTransaction(target))
+  const { rows } = await target.query<{ climbing_price: number; parking_car_price: number }>(
+    `select climbing_price, parking_car_price from site_settings`,
+  )
+  assert.deepEqual(rows, [{ climbing_price: 9000, parking_car_price: 5000 }])
+  await target.close()
+})
+
+test("a copy with a column the database no longer has is refused, not lost in silence", async () => {
+  const target = await createMemoryDatabase()
+  const extra: Backup = {
+    ...backup,
+    tables: { ...backup.tables, contact: [{ ...backup.tables.contact[0], columna_borrada: "x" }] },
+  }
+  await assert.rejects(restoreBackup(extra, memoryTransaction(target)), /columna_borrada/)
+  await target.close()
+})
+
 test("the file is encrypted and cannot be changed", () => {
   const file = encryptBackup(backup, PASSPHRASE)
   assert.ok(!file.includes("ana@prueba.test"))

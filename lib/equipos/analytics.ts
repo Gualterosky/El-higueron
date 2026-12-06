@@ -1,5 +1,6 @@
 import type { EquipmentItemRentalRow, EquipmentItemRow } from "@/lib/equipos/item-queries"
 import { EQUIPMENT_ITEM_CATEGORIES, isEquipmentItemCategory } from "@/lib/equipos/types"
+import { toBogotaDate } from "@/lib/date"
 
 export type RentalStatusFilter = "all" | "active" | "returned"
 
@@ -68,7 +69,6 @@ export type EquipmentRentalAnalytics = {
   }
   monthlySeries: MonthlyRentalStat[]
   bestMonth: MonthlyRentalStat | null
-  weakestMonth: MonthlyRentalStat | null
   bestRevenueMonth: MonthlyRentalStat | null
   byCategory: CategoryRentalStat[]
   byWeekday: WeekdayRentalStat[]
@@ -89,15 +89,21 @@ function parseIsoDayUtc(dateStr: string): number | null {
   return Date.UTC(year, month - 1, day)
 }
 
-function durationDays(rentedAt: string, returnedAt: Date): number {
+/**
+ * Days between the rental day and the return day, both in Bogotá. With the UTC date, a
+ * return after 7 p.m. counted one extra day. Each rental is for one day (owner, 2026-12-06):
+ * more than 1 here means the item came back late.
+ */
+export function durationDays(rentedAt: string, returnedAt: Date): number {
   const startMs = parseIsoDayUtc(rentedAt)
-  if (startMs == null) return 1
-  const endMs = Date.UTC(
-    returnedAt.getUTCFullYear(),
-    returnedAt.getUTCMonth(),
-    returnedAt.getUTCDate(),
-  )
+  const endMs = parseIsoDayUtc(toBogotaDate(returnedAt))
+  if (startMs == null || endMs == null) return 1
   return Math.max(1, Math.round((endMs - startMs) / DAY_MS))
+}
+
+/** Item codes in natural order: "2" before "10", "EQ-999" before "EQ-1000". */
+export function compareItemCodes(a: string, b: string): number {
+  return a.localeCompare(b, "es", { numeric: true, sensitivity: "base" })
 }
 
 function listContinuousMonths(startMonth: string, endMonth: string): string[] {
@@ -299,7 +305,6 @@ export function computeEquipmentRentalAnalytics(
   })
 
   let bestMonth: MonthlyRentalStat | null = null
-  let weakestMonth: MonthlyRentalStat | null = null
   let bestRevenueMonth: MonthlyRentalStat | null = null
 
   for (const m of monthlySeries) {
@@ -309,13 +314,6 @@ export function computeEquipmentRentalAnalytics(
       (m.rentals === bestMonth.rentals && m.estimatedRevenue > bestMonth.estimatedRevenue)
     ) {
       bestMonth = m
-    }
-    if (
-      !weakestMonth ||
-      m.rentals < weakestMonth.rentals ||
-      (m.rentals === weakestMonth.rentals && m.estimatedRevenue < weakestMonth.estimatedRevenue)
-    ) {
-      weakestMonth = m
     }
     if (
       m.estimatedRevenue > 0 &&
@@ -385,7 +383,7 @@ export function computeEquipmentRentalAnalytics(
     (a, b) =>
       b.rentals - a.rentals ||
       b.estimatedRevenue - a.estimatedRevenue ||
-      a.code.localeCompare(b.code),
+      compareItemCodes(a.code, b.code),
   )
 
   const leastRentedItems = [...itemStats].sort((a, b) => {
@@ -393,7 +391,7 @@ export function computeEquipmentRentalAnalytics(
     const aLast = a.lastRentedAt ?? ""
     const bLast = b.lastRentedAt ?? ""
     if (aLast !== bLast) return aLast.localeCompare(bLast)
-    return a.code.localeCompare(b.code)
+    return compareItemCodes(a.code, b.code)
   })
 
   const byWeekday: WeekdayRentalStat[] = weekdayCounts.map((count, dayIndex) => ({
@@ -423,7 +421,6 @@ export function computeEquipmentRentalAnalytics(
     },
     monthlySeries,
     bestMonth,
-    weakestMonth,
     bestRevenueMonth,
     byCategory,
     byWeekday,

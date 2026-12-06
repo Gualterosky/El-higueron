@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 import {
   CalendarDays,
   Compass,
+  DoorOpen,
   LayoutDashboard,
   LogOut,
   Newspaper,
@@ -41,6 +42,11 @@ const STAFF_ITEMS: NavItem[] = [
     href: "/staff/reservas",
     labelKey: "reservations",
     icon: CalendarDays,
+  },
+  {
+    href: "/staff/ingresos",
+    labelKey: "visitors",
+    icon: DoorOpen,
   },
   {
     href: "/staff/publicaciones",

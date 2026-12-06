@@ -81,17 +81,21 @@ export async function getEquipmentCategoryPriceRanges(): Promise<Map<string, Equ
 export type CampingTentInfo = {
   /** Cheapest defined daily price among tents; null = not defined yet. */
   pricePerNight: number | null
-  /** Tents not in maintenance (reservation is a request, date availability is not checked). */
+  /** Tents not in maintenance. The most one booking can ask for; claim_camping_nights
+   *  (migration 0038) also checks how many are already held on each night. */
   maxTents: number
+  /** Names of those tents as written in the inventory, without repeats (e.g. "Simond MT500"). */
+  names: string[]
 }
 
 /** Tent rental info for the camping reservation form. Null when there are no tents. */
 export async function getCampingTentInfo(): Promise<CampingTentInfo | null> {
   try {
     const rows = await db
-      .select({ price: equipmentItem.price, status: equipmentItem.status })
+      .select({ name: equipmentItem.name, price: equipmentItem.price, status: equipmentItem.status })
       .from(equipmentItem)
       .where(and(eq(equipmentItem.category, "carpa"), isNull(equipmentItem.deletedAt)))
+      .orderBy(asc(equipmentItem.seq))
 
     const usable = rows.filter((row) => row.status !== "mantenimiento")
     if (usable.length === 0) return null
@@ -99,6 +103,7 @@ export async function getCampingTentInfo(): Promise<CampingTentInfo | null> {
     return {
       pricePerNight: prices.length ? Math.min(...prices) : null,
       maxTents: usable.length,
+      names: [...new Set(usable.map((row) => row.name.trim()).filter(Boolean))],
     }
   } catch (error) {
     console.error("[equipos] getCampingTentInfo failed:", error)

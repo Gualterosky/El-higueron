@@ -32,10 +32,11 @@ export default async function MuroPage({ params }: Props) {
   const routes = t.raw("routes.list") as RouteItem[]
   const safetyTips = t.raw("safety.tips") as string[]
 
-  // Counted from the route catalog, so the cover changes when a route is added.
+  // Counted from the route catalog, so the cover changes when a route is added. Shown as "+15":
+  // there are more routes being opened that can already be climbed (owner, 2026-12-06).
   const summary = getMuroSummary()
   const coverData = [
-    { key: "routes", value: String(summary.routes), label: t("hero.data.routes") },
+    { key: "routes", value: `+${summary.routes}`, label: t("hero.data.routes") },
     ...(summary.easiest && summary.hardest
       ? [{
           key: "levels",

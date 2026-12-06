@@ -28,7 +28,7 @@ export async function checkRestore(backup: Backup): Promise<void> {
     const run = memoryTransaction(client)
     await restoreBackup(backup, run)
     const { tables } = await createBackup(run)
-    // Newer migrations may have added tables or empty columns after the copy.
+    // Newer migrations may have added tables or columns (empty or with their default) after the copy.
     const same = Object.fromEntries(
       Object.entries(backup.tables).map(([name, rows]) => {
         const columns = new Set(rows.flatMap((row) => Object.keys(row)))

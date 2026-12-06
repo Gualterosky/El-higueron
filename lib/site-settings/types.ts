@@ -24,10 +24,15 @@ export type HiddenSections = Record<ContentSection, boolean>
 export const DEFAULT_SITE_PRICES = {
   climbing: 8000,
   camping: 16000,
+  parkingCar: 5000,
+  parkingMotorcycle: 2000,
 } as const
 
-/** Entry fees in COP: climbing per person, camping per person per night. */
-export type SitePrices = { climbing: number; camping: number }
+/**
+ * Prices in COP, edited in Panel > Contenido: climbing per person per day, camping per person per
+ * night (climbing included), and parking per vehicle for the whole stay (migration 0036).
+ */
+export type SitePrices = { climbing: number; camping: number; parkingCar: number; parkingMotorcycle: number }
 
 /**
  * Season shown by the logo: "invierno" = green logo, "verano" = yellow logo.

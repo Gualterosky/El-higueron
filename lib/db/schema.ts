@@ -20,6 +20,9 @@ export const user = pgTable("user", {
   role: text("role").notNull().default("visitante"),
   mustChangePassword: boolean("must_change_password").notNull().default(false),
   banned: boolean("banned").notNull().default(false),
+  // Required by the admin plugin of Better Auth 1.7 (migration 0039): without them nobody can sign in.
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
 }).enableRLS()
 
 /** Unified contact/lead identity. One row per canonical email or phone;
@@ -85,6 +88,8 @@ export const session = pgTable("session", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+  // Better Auth 1.7 admin plugin (migration 0039). The site never impersonates anyone.
+  impersonatedBy: text("impersonated_by"),
 }, (table) => [
   index("session_user_id_idx").on(table.userId),
 ]).enableRLS()
@@ -142,6 +147,9 @@ export const siteSettings = pgTable("site_settings", {
   season: text("season").notNull().default(DEFAULT_SEASON),
   climbingPrice: integer("climbing_price").notNull().default(DEFAULT_SITE_PRICES.climbing),
   campingPrice: integer("camping_price").notNull().default(DEFAULT_SITE_PRICES.camping),
+  // Parking per vehicle for the whole stay (migration 0036).
+  parkingCarPrice: integer("parking_car_price").notNull().default(DEFAULT_SITE_PRICES.parkingCar),
+  parkingMotorcyclePrice: integer("parking_motorcycle_price").notNull().default(DEFAULT_SITE_PRICES.parkingMotorcycle),
   campingCapacityPerNight: integer("camping_capacity_per_night"),
   // Pending camping requests older than this are released. null = never.
   pendingReservationHours: integer("pending_reservation_hours"),
@@ -286,13 +294,17 @@ export const reservation = pgTable("reservation", {
   index("reservation_created_at_idx").on(table.createdAt),
 ]).enableRLS()
 
-/** Occupied people per camping night (departure day is never a night). */
+/** Occupied people and rented tents per camping night (departure day is never a night). */
 export const campingNightOccupancy = pgTable("camping_night_occupancy", {
   date: text("date").primaryKey(),
   bookedPeople: integer("booked_people").notNull().default(0),
+  // Tents held by pending/confirmed bookings that night (migration 0038). The limit is the
+  // number of tents in the inventory that are not in maintenance.
+  bookedTents: integer("booked_tents").notNull().default(0),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   check("camping_night_occupancy_nonnegative", sql`${table.bookedPeople} >= 0`),
+  check("camping_night_occupancy_tents_nonnegative", sql`${table.bookedTents} >= 0`),
 ]).enableRLS()
 
 export const reservationStatusHistory = pgTable("reservation_status_history", {
@@ -463,6 +475,36 @@ export const equipmentItemRental = pgTable("equipment_item_rental", {
   index("equipment_item_rental_item_id_idx").on(table.itemId),
 ]).enableRLS()
 
+/** One group of visitors that arrived at the park ("Ingresos"), registered by
+ *  admin or staff. Climbing: one day, per person. Camping: per person per night,
+ *  climbing included; `climbers` says how many also climbed. See lib/ingresos. */
+export const visitorEntry = pgTable("visitor_entry", {
+  id: text("id").primaryKey(),
+  // "escalada" | "camping" (app-level validation, lib/ingresos/types.ts).
+  activity: text("activity").notNull(),
+  people: integer("people").notNull(),
+  // How many of the group climbed; equal to `people` for "escalada".
+  climbers: integer("climbers").notNull(),
+  // ISO date (YYYY-MM-DD) and "HH:MM" (Colombia time) of arrival.
+  entryDate: text("entry_date").notNull(),
+  entryTime: text("entry_time").notNull(),
+  // ISO date; only for camping. Nights = departure - entry (0 for climbing).
+  departureDate: text("departure_date"),
+  nights: integer("nights").notNull().default(0),
+  // Tariff in force when registered (COP per person per day or per night), so
+  // later price changes do not rewrite the history.
+  unitPrice: integer("unit_price").notNull(),
+  expectedTotal: integer("expected_total").notNull(),
+  amountPaid: integer("amount_paid").notNull(),
+  notes: text("notes").notNull().default(""),
+  registeredByUserId: text("registered_by_user_id").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  index("visitor_entry_entry_date_idx").on(table.entryDate),
+  check("visitor_entry_people_check", sql`${table.people} > 0 AND ${table.climbers} BETWEEN 0 AND ${table.people}`),
+]).enableRLS()
+
 /** Maintenance log ("Bitácora") of the climbing wall: one entry per change made
  *  to the bolts (chapas) of a route. Admin-only; see lib/muro/bitacora. */
 export const wallMaintenanceLog = pgTable("wall_maintenance_log", {
@@ -609,5 +651,6 @@ export type ChatMessage = typeof chatMessage.$inferSelect
 export type Reservation = typeof reservation.$inferSelect
 export type EquipmentItem = typeof equipmentItem.$inferSelect
 export type EquipmentItemRental = typeof equipmentItemRental.$inferSelect
+export type VisitorEntry = typeof visitorEntry.$inferSelect
 export type Guide = typeof guide.$inferSelect
 export type GuideLink = typeof guideLink.$inferSelect

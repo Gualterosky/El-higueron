@@ -6,6 +6,7 @@
  */
 
 import { formatCop, type ReservationTotals } from "@/lib/reservas/pricing"
+import { RENTAL_TENT } from "@/lib/equipos/types"
 import esMessages from "@/messages/es.json"
 import enMessages from "@/messages/en.json"
 
@@ -415,7 +416,11 @@ function reservationRows(d: ReservationEmailData) {
   ]
   if (d.tents > 0) {
     rows.push({
-      label: pick(l, "Renta de carpas", "Tent rental"),
+      label: pick(
+        l,
+        `Renta de carpas (${RENTAL_TENT.seasons} estaciones, para ${RENTAL_TENT.people} personas cada una)`,
+        `Tent rental (${RENTAL_TENT.seasons}-season, sleeps ${RENTAL_TENT.people} each)`,
+      ),
       value:
         d.tentPricePerNight != null && d.totals.tentTotal != null
           ? `${d.tents} × ${d.nights} × ${formatCop(d.tentPricePerNight, l)} = ${formatCop(d.totals.tentTotal, l)}`

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button"
 import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
 import { formatTime } from "@/lib/site-settings/types"
 import { whatsappUrl } from "@/lib/legal-info"
-import { PARKING_PRICES } from "@/lib/parking"
 import { formatCop } from "@/lib/reservas/pricing"
 import { SitePhoto } from "@/components/media/site-photo"
 import { MountainSilhouette } from "@/components/mountain-silhouette"
@@ -22,7 +21,7 @@ export default async function VisitaPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await assertSectionVisible("visita", locale)
-  const [t, { openingHours }] = await Promise.all([getTranslations("Visita"), getSiteSettings()])
+  const [t, { openingHours, prices }] = await Promise.all([getTranslations("Visita"), getSiteSettings()])
 
   const howToGetThere = t.raw("location.items") as string[]
   const priceLocale = locale === "en" ? "en" : "es"
@@ -100,8 +99,8 @@ export default async function VisitaPage({ params }: Props) {
                   <Car className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
                   <span className="text-muted-foreground">
                     {t("location.parking", {
-                      car: formatCop(PARKING_PRICES.car, priceLocale),
-                      motorcycle: formatCop(PARKING_PRICES.motorcycle, priceLocale),
+                      car: formatCop(prices.parkingCar, priceLocale),
+                      motorcycle: formatCop(prices.parkingMotorcycle, priceLocale),
                     })}
                   </span>
                 </li>

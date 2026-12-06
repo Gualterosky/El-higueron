@@ -65,13 +65,27 @@ type OptionalSection = (typeof OPTIONAL_SECTION_GROUPS)[number]["sections"][numb
 /** Opening hours (migration 0035), read apart for the same reason. */
 const HOURS_COLUMNS = ["weekdayOpen", "weekdayClose", "weekendOpen", "weekendClose"] as const
 
-type OptionalColumn = (typeof SECTION_COLUMN)[OptionalSection] | (typeof HOURS_COLUMNS)[number]
+/** Parking prices (migration 0036), read apart for the same reason. */
+const PARKING_COLUMNS = ["parkingCarPrice", "parkingMotorcyclePrice"] as const
+
+type ParkingPrices = Pick<SitePrices, "parkingCar" | "parkingMotorcycle">
+
+const DEFAULT_PARKING_PRICES: ParkingPrices = {
+  parkingCar: DEFAULT_SITE_PRICES.parkingCar,
+  parkingMotorcycle: DEFAULT_SITE_PRICES.parkingMotorcycle,
+}
+
+type OptionalColumn =
+  | (typeof SECTION_COLUMN)[OptionalSection]
+  | (typeof HOURS_COLUMNS)[number]
+  | (typeof PARKING_COLUMNS)[number]
 type SettingsRow = Omit<typeof siteSettings.$inferSelect, "pendingReservationHours" | OptionalColumn>
 
 function rowToSettings(
   row: SettingsRow | undefined,
   optional: Partial<Record<OptionalSection, boolean>> = {},
   openingHours: OpeningHours = DEFAULT_OPENING_HOURS,
+  parking: ParkingPrices = DEFAULT_PARKING_PRICES,
 ): AppSiteSettings {
   if (!row) {
     return {
@@ -88,7 +102,7 @@ function rowToSettings(
     openingHours,
     season: toSeason(row.season),
     maintenanceMode: Boolean(row.maintenanceMode),
-    prices: { climbing: row.climbingPrice, camping: row.campingPrice },
+    prices: { climbing: row.climbingPrice, camping: row.campingPrice, ...parking },
     campingCapacityPerNight: row.campingCapacityPerNight,
     hiddenSections: {
       // Defaults first: what a pending migration does not give keeps its default.
@@ -157,12 +171,30 @@ async function readOpeningHours(): Promise<OpeningHours> {
   }
 }
 
+/** Parking prices; the defaults while migration 0036 is pending. */
+async function readParkingPrices(): Promise<ParkingPrices> {
+  const columns = getTableColumns(siteSettings)
+  try {
+    const [row] = await db
+      .select({ parkingCar: columns.parkingCarPrice, parkingMotorcycle: columns.parkingMotorcyclePrice })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, SITE_SETTINGS_ID))
+      .limit(1)
+    return row ?? DEFAULT_PARKING_PRICES
+  } catch (error) {
+    const reason = error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : error
+    console.warn("[site-settings] columns of migration 0036 missing (run pnpm db:migrate):", reason)
+    return DEFAULT_PARKING_PRICES
+  }
+}
+
 async function readSiteSettings(): Promise<AppSiteSettings> {
   // Only what the site shows: a column that is newer than the database must not
   // turn every setting into its default.
   const optionalColumns = new Set<string>([
     ...OPTIONAL_SECTION_GROUPS.flatMap((group) => group.sections.map((section) => SECTION_COLUMN[section])),
     ...HOURS_COLUMNS,
+    ...PARKING_COLUMNS,
   ])
   const columns = Object.fromEntries(
     Object.entries(getTableColumns(siteSettings)).filter(
@@ -170,13 +202,14 @@ async function readSiteSettings(): Promise<AppSiteSettings> {
     ),
   ) as Omit<ReturnType<typeof getTableColumns<typeof siteSettings>>, "pendingReservationHours" | OptionalColumn>
 
-  const [[row], openingHours, ...groups] = await Promise.all([
+  const [[row], openingHours, parking, ...groups] = await Promise.all([
     db.select(columns).from(siteSettings).where(eq(siteSettings.id, SITE_SETTINGS_ID)).limit(1),
     readOpeningHours(),
+    readParkingPrices(),
     ...OPTIONAL_SECTION_GROUPS.map(readOptionalGroup),
   ])
 
-  return rowToSettings(row, Object.assign({}, ...groups), openingHours)
+  return rowToSettings(row, Object.assign({}, ...groups), openingHours, parking)
 }
 
 const cachedSiteSettings = unstable_cache(
@@ -192,6 +225,7 @@ export async function getSiteSettings(): Promise<AppSiteSettings> {
     return {
       ...settings,
       season: toSeason(settings.season),
+      prices: { ...DEFAULT_SITE_PRICES, ...settings.prices },
       hiddenSections: { ...DEFAULT_HIDDEN_SECTIONS, ...settings.hiddenSections },
       openingHours: isOpeningHours(settings.openingHours) ? settings.openingHours : DEFAULT_OPENING_HOURS,
     }
@@ -213,23 +247,21 @@ export async function getHiddenSections(): Promise<HiddenSections> {
   return settings.hiddenSections
 }
 
-/** Saves entry fees without changing visibility or maintenance settings. */
+/**
+ * Saves the prices without changing visibility or maintenance settings. Needs migration 0036
+ * (parking columns): before it, saving fails and the panel says so.
+ */
 export async function setSitePrices(prices: SitePrices): Promise<void> {
+  const values = {
+    climbingPrice: prices.climbing,
+    campingPrice: prices.camping,
+    parkingCarPrice: prices.parkingCar,
+    parkingMotorcyclePrice: prices.parkingMotorcycle,
+  }
   await db
     .insert(siteSettings)
-    .values({
-      id: SITE_SETTINGS_ID,
-      climbingPrice: prices.climbing,
-      campingPrice: prices.camping,
-    })
-    .onConflictDoUpdate({
-      target: siteSettings.id,
-      set: {
-        climbingPrice: prices.climbing,
-        campingPrice: prices.camping,
-        updatedAt: new Date(),
-      },
-    })
+    .values({ id: SITE_SETTINGS_ID, ...values })
+    .onConflictDoUpdate({ target: siteSettings.id, set: { ...values, updatedAt: new Date() } })
   invalidateSiteSettingsCache()
 }
 

@@ -106,9 +106,14 @@ export async function restoreBackup(backup: Backup, run: RunTransaction): Promis
   const inserts: Query[] = []
   for (const name of sortByDependency(Object.keys(backup.tables), links)) {
     const rows = backup.tables[name]
+    if (rows.length === 0) continue
+    // Only the columns the copy has: a column added by a later migration takes its
+    // default (with `select *` it got null and a NOT NULL column made it fail). A
+    // column the database no longer has stops the restore instead of being lost.
+    const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))].map(quote).join(", ")
     for (let start = 0; start < rows.length; start += BATCH) {
       inserts.push({
-        text: `insert into ${quote(name)} select * from jsonb_populate_recordset(null::${quote(name)}, $1::jsonb)`,
+        text: `insert into ${quote(name)} (${columns}) select ${columns} from jsonb_populate_recordset(null::${quote(name)}, $1::jsonb)`,
         values: [JSON.stringify(rows.slice(start, start + BATCH))],
       })
     }

@@ -1,0 +1,11 @@
+# False positives reviewed on 2026-12-06 (system_architecture.md, section 32.11).
+# A backup file name in a test, not a key:
+f81219c2b416b9d0fc7001919e63d5a0634c53b9:lib/backup/automatic.test.ts:generic-api-key:31
+lib/backup/automatic.test.ts:generic-api-key:31
+# Made-up keys that the monitoring test checks are hidden from error reports:
+c508ba69eb324b2cd60c6e287cc8682ba1c728a7:lib/monitoring/monitoring.test.ts:generic-api-key:16
+c508ba69eb324b2cd60c6e287cc8682ba1c728a7:lib/monitoring/monitoring.test.ts:generic-api-key:17
+c508ba69eb324b2cd60c6e287cc8682ba1c728a7:lib/monitoring/monitoring.test.ts:generic-api-key:18
+lib/monitoring/monitoring.test.ts:generic-api-key:16
+lib/monitoring/monitoring.test.ts:generic-api-key:17
+lib/monitoring/monitoring.test.ts:generic-api-key:18

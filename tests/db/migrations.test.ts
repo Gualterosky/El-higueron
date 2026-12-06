@@ -81,3 +81,22 @@ test("page switches: drafts start hidden, the rest visible, and each one changes
     await close()
   }
 })
+
+test("parking prices (0036): start with the owner's values and can be edited", async () => {
+  const { client, close } = await createTestDb()
+  try {
+    await client.query("insert into site_settings (id) values ('default')")
+    const read = async () =>
+      (
+        await client.query<{ parking_car_price: number; parking_motorcycle_price: number }>(
+          "select parking_car_price, parking_motorcycle_price from site_settings where id = 'default'",
+        )
+      ).rows[0]
+
+    assert.deepEqual(await read(), { parking_car_price: 5000, parking_motorcycle_price: 2000 })
+    await client.query("update site_settings set parking_car_price = 6000 where id = 'default'")
+    assert.deepEqual(await read(), { parking_car_price: 6000, parking_motorcycle_price: 2000 })
+  } finally {
+    await close()
+  }
+})

@@ -10,7 +10,9 @@ export const LEGAL_INFO = {
   nit: "902095612",
   rnt: "298927",
   rntVerificationUrl: "https://rnt.confecamaras.co/establecimientos",
-  address: "Vereda Aguadulce, vía Bogotá–Choachí km 23, Choachí, Cundinamarca, Colombia",
+  // PR 6+100, ruta 4006A is the address registered at the Cámara de Comercio. Neighbors and
+  // road signs still use the old "km 23", so both stay (owner's decision, 2026-12-06).
+  address: "Vereda Aguadulce, vía Bogotá–Choachí PR 6+100, ruta 4006A (km 23), Choachí, Cundinamarca, Colombia",
   phone: "+57 317 297 3537",
   email: "kevinleonardogm01@gmail.com",
 } as const

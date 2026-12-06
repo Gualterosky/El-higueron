@@ -98,7 +98,8 @@ Este documento contiene la información oficial y las directrices de control par
 * **Costo de ingreso para escalada:** Tarifa por persona por día; el valor vigente lo proporciona el sistema en cada consulta (acceso al muro y a boulder).
 * **Escalada deportiva:** Acceso al sector "Bendito Sea" con más de 15 rutas.
 * **Zona de Boulders:** Bloques de roca natural con diversos niveles de dificultad.
-* **Zona de Camping:** Espacios seguros para acampar con fogatas bajo las estrellas; tarifa por persona por noche (valor vigente proporcionado por el sistema en cada consulta).
+* **Zona de Camping:** Espacios seguros para acampar con fogatas bajo las estrellas; tarifa por persona por noche (valor vigente proporcionado por el sistema en cada consulta). **Incluye la escalada** en el muro y en el boulder durante la estadía: quien escala de día y acampa en la noche paga solo el camping. No incluye la renta de equipos ni de carpa.
+* **Parqueadero:** se paga una sola vez por toda la estadía, por vehículo (carro o moto; valores vigentes proporcionados por el sistema en cada consulta).
 * **Senderismo:** Recorridos que conectan con el Páramo de Cruz Verde, bosque alto andino, avistamiento de fauna y flora nativa (Pregunta para reservar, escribe al numero de whatsapp para que te brinden detalles ya que son temas aun en planeacion).
 * **Talleres al Aire Libre:** Espacios formativos e interactivos sobre técnicas de montaña y naturaleza (Próximamente, escribe al numero de whatsapp para que te brinden detalles).
 

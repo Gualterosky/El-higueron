@@ -23,9 +23,13 @@ import {
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import { PENDING_HOURS_OPTIONS } from "@/lib/reservas/types"
 
+const priceSchema = z.number().int().min(0).max(1_000_000)
+
 const sitePricesSchema = z.object({
-  climbing: z.number().int().min(0).max(1_000_000),
-  camping: z.number().int().min(0).max(1_000_000),
+  climbing: priceSchema,
+  camping: priceSchema,
+  parkingCar: priceSchema,
+  parkingMotorcycle: priceSchema,
 })
 
 export type SetSitePricesResult =

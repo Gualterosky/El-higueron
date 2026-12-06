@@ -8,7 +8,6 @@ import { db } from "@/lib/db"
 import { chatMessage, chatSession } from "@/lib/db/schema"
 import { getSiteSettings } from "@/lib/site-settings"
 import { formatCop } from "@/lib/reservas/pricing"
-import { PARKING_PRICES } from "@/lib/parking"
 import { ensureChatConsent } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 import {
@@ -64,8 +63,8 @@ function getSystemInstructions(locale: string, prices: SitePrices, hours: Openin
     ? `Park opening hours (set in the admin panel, current source of truth): Monday to Friday ${range("weekdays")}; Saturdays, Sundays and public holidays ${range("weekends")}. Camping is charged per person per night, whatever the arrival or departure time.`
     : `Horario del parque (lo edita el panel, es la fuente de verdad actual): lunes a viernes ${range("weekdays")}; sábados, domingos y festivos ${range("weekends")}. El camping se cobra por persona y por noche, sin importar la hora de llegada o salida.`
   const rateRule = isEn
-    ? `Current entry fees (COP): climbing ${formatCop(prices.climbing, "en")} per person per day (wall and boulder); camping ${formatCop(prices.camping, "en")} per person per night; parking ${formatCop(PARKING_PRICES.car, "en")} per car and ${formatCop(PARKING_PRICES.motorcycle, "en")} per motorcycle. Payment is made on arrival, in cash or by Bre-B transfer; the website takes no payments. These fees are the current source of truth; do not quote older rates from the knowledge base.`
-    : `Tarifas vigentes de ingreso (COP): escalada ${formatCop(prices.climbing)} por persona por día (muro y boulder); camping ${formatCop(prices.camping)} por persona por noche; parqueadero ${formatCop(PARKING_PRICES.car)} por carro y ${formatCop(PARKING_PRICES.motorcycle)} por moto. Se paga al llegar, en efectivo o por transferencia con Bre-B; el sitio web no recibe pagos. Estas tarifas son la fuente de verdad actual; no cites tarifas antiguas de la memoria.`
+    ? `Current entry fees (COP): climbing ${formatCop(prices.climbing, "en")} per person per day (wall and boulder); camping ${formatCop(prices.camping, "en")} per person per night, and it includes climbing during the stay (someone who climbs during the day and camps at night pays only camping); parking ${formatCop(prices.parkingCar, "en")} per car and ${formatCop(prices.parkingMotorcycle, "en")} per motorcycle, once for the whole stay. Payment is made on arrival, in cash or by Bre-B transfer; the website takes no payments. These fees are the current source of truth; do not quote older rates from the knowledge base.`
+    : `Tarifas vigentes de ingreso (COP): escalada ${formatCop(prices.climbing)} por persona por día (muro y boulder); camping ${formatCop(prices.camping)} por persona por noche, e incluye la escalada durante la estadía (quien escala de día y acampa en la noche paga solo el camping); parqueadero ${formatCop(prices.parkingCar)} por carro y ${formatCop(prices.parkingMotorcycle)} por moto, una sola vez por toda la estadía. Se paga al llegar, en efectivo o por transferencia con Bre-B; el sitio web no recibe pagos. Estas tarifas son la fuente de verdad actual; no cites tarifas antiguas de la memoria.`
 
   const languageRule = isEn
     ? `Always respond in English, warmly and clearly. If the knowledge base is in Spanish, translate facts into natural English. Keep proper nouns (El Higuerón, Bendito Sea, Choachí) unchanged.`

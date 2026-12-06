@@ -1,0 +1,2 @@
+ALTER TABLE "site_settings" ADD COLUMN "parking_car_price" integer DEFAULT 5000 NOT NULL;--> statement-breakpoint
+ALTER TABLE "site_settings" ADD COLUMN "parking_motorcycle_price" integer DEFAULT 2000 NOT NULL;

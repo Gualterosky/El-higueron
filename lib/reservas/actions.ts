@@ -77,7 +77,11 @@ export type ReservationInput = {
 
 export type SubmitReservationResult =
   | { ok: true; id: string; emailSent: boolean }
-  | { ok: false; error: "validation" | "price_changed" | "unavailable" | "cancelled" | "rate_limited" | "failed"; fullNights?: string[] }
+  | {
+    ok: false
+    error: "validation" | "price_changed" | "unavailable" | "tents_unavailable" | "cancelled" | "rate_limited" | "failed"
+    fullNights?: string[]
+  }
 
 export async function submitReservationAction(
   input: ReservationInput,
@@ -206,6 +210,18 @@ export async function submitReservationAction(
         }
       } catch {
         return { ok: false, error: "unavailable" }
+      }
+    }
+    if (hasDatabaseError(error, "camping_tents_exceeded")) {
+      try {
+        const nights = await getNightOccupancy(bookingNights)
+        const tents = tentInfo?.maxTents ?? 0
+        return {
+          ok: false, error: "tents_unavailable",
+          fullNights: nights.filter((night) => tents - night.bookedTents < data.tentCount).map((night) => night.date),
+        }
+      } catch {
+        return { ok: false, error: "tents_unavailable" }
       }
     }
     return { ok: false, error: "failed" }

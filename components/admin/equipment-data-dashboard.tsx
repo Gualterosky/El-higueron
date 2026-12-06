@@ -11,7 +11,6 @@ import {
   Download,
   Package,
   RotateCcw,
-  TrendingDown,
   TrendingUp,
   X,
 } from "lucide-react"
@@ -54,6 +53,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
+  compareItemCodes,
   computeEquipmentRentalAnalytics,
   type ItemRentalStat,
   type RentalStatusFilter,
@@ -300,11 +300,11 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
         (a, b) =>
           b.estimatedRevenue - a.estimatedRevenue ||
           b.rentals - a.rentals ||
-          a.code.localeCompare(b.code),
+          compareItemCodes(a.code, b.code),
       )
     }
     if (itemSort === "code") {
-      return list.sort((a, b) => a.code.localeCompare(b.code))
+      return list.sort((a, b) => compareItemCodes(a.code, b.code))
     }
     return analytics.mostRentedItems
   }, [analytics.itemStats, analytics.leastRentedItems, analytics.mostRentedItems, itemSort])
@@ -651,7 +651,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
 
       {/* ── Viability insights ─────────────────────────────────────────── */}
       {analytics.monthlySeries.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           <Card className="border-forest/30 bg-forest/5">
             <CardContent className="flex items-start gap-3 pt-6">
               <TrendingUp className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
@@ -672,30 +672,6 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                       category: analytics.bestMonth.topCategory
                         ? t(`categories.${categoryKey(analytics.bestMonth.topCategory)}`)
                         : "—",
-                    })}
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-orange/30 bg-orange/5">
-            <CardContent className="flex items-start gap-3 pt-6">
-              <TrendingDown className="mt-0.5 h-5 w-5 shrink-0 text-orange-dark" />
-              <div className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-orange-dark">
-                  {td("insights.leastViableMonth")}
-                </p>
-                <p className="text-lg font-semibold text-foreground">
-                  {analytics.weakestMonth
-                    ? formatMonthLabel(analytics.weakestMonth.month, locale)
-                    : "—"}
-                </p>
-                {analytics.weakestMonth && (
-                  <p className="text-xs text-muted-foreground">
-                    {td("insights.weakestSummary", {
-                      rentals: analytics.weakestMonth.rentals,
-                      revenue: PRICE_FORMATTER.format(analytics.weakestMonth.estimatedRevenue),
                     })}
                   </p>
                 )}

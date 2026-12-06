@@ -30,6 +30,18 @@ export function isEquipmentItemStatus(value: string): value is EquipmentItemStat
   return (EQUIPMENT_ITEM_STATUSES as readonly string[]).includes(value)
 }
 
+/**
+ * What every rental tent is, by the owner's decision (2026-12-06): a three-season tent for
+ * two people. The inventory only stores the tent's name, so change this if a different
+ * kind of tent is added. The reservation form shows it and suggests one tent per two people.
+ */
+export const RENTAL_TENT = { people: 2, seasons: 3 } as const
+
+/** Tents a group needs if they share them, two people per tent. */
+export function tentsNeededFor(people: number): number {
+  return Math.max(1, Math.ceil(people / RENTAL_TENT.people))
+}
+
 /** User-facing sequential code: 1 → "001", 12 → "012", 1000 → "1000". */
 export function formatEquipmentItemCode(seq: number): string {
   return String(seq).padStart(3, "0")

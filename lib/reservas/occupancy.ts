@@ -19,6 +19,8 @@ export type NightOccupancy = {
   booked: number
   capacity: number | null
   remaining: number | null
+  /** Tents held by pending/confirmed bookings that night. */
+  bookedTents: number
 }
 
 export async function getNightOccupancy(dates: string[]): Promise<NightOccupancy[]> {
@@ -28,13 +30,17 @@ export async function getNightOccupancy(dates: string[]): Promise<NightOccupancy
     getCampingCapacity(),
     db.select().from(campingNightOccupancy).where(inArray(campingNightOccupancy.date, unique)),
   ])
-  const counts = new Map(rows.map((row) => [row.date, row.bookedPeople]))
-  return unique.map((date) => ({
-    date,
-    booked: counts.get(date) ?? 0,
-    capacity,
-    remaining: capacity === null ? null : capacity - (counts.get(date) ?? 0),
-  }))
+  const byDate = new Map(rows.map((row) => [row.date, row]))
+  return unique.map((date) => {
+    const booked = byDate.get(date)?.bookedPeople ?? 0
+    return {
+      date,
+      booked,
+      capacity,
+      remaining: capacity === null ? null : capacity - booked,
+      bookedTents: byDate.get(date)?.bookedTents ?? 0,
+    }
+  })
 }
 
 export async function getUpcomingOccupancy(days = 14): Promise<NightOccupancy[]> {

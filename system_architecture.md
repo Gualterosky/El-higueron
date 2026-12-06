@@ -5,22 +5,20 @@
 > Usuarios, Reservas o Comentarios/Publicaciones hay que leer este archivo, y
 > después de cualquier cambio significativo hay que actualizarlo.
 
-Auditoría completa de 2026-12-02 (seguridad, errores, copias, accesibilidad): sección 24. **Empezar por ahí para conocer las reglas más recientes.**
-Tareas pendientes a desarrollar: sección 24.13.
-**Variables de Vercel:** ya están configuradas (confirmado por el usuario el 2026-12-04). Las listas de "configurar en Vercel" de las secciones 22.9, 24.11 y 27.7 quedan como historial. Solo avisar al usuario si una función nueva necesita una variable nueva o si hay que cambiar una existente.
-Fotos del sitio y rediseño de las páginas públicas (2026-12-03): sección 26.
-Contraseña, sesiones, cierre de cuenta, cancelar o liberar reservas y copias automáticas (2026-12-03): sección 27.
-Ideas de contenido nuevo aprobadas para más adelante: sección 24.14.
-Sitemap y robots, y la regla para cada página nueva: sección 28 (2026-12-04).
-Historia con línea de tiempo al bajar (en construcción): sección 29. Mapa ilustrado (plan, sin hacer): sección 30.
-Límite de envíos en formularios, chat e ingreso: sección 23 (2026-12-02).
-Letras del sitio, dónde se usa cada una y reglas: sección "Tipografías del sitio" (2026-12-02).
-Auditoría y refactor de 2026-12-02: seguridad, datos privados, rentas y peso de página (sección 22).
-Nota 2026-11-11: añadida la sección 18 (Bitácora del Muro, admin) y la sección 17 (ideas de integración con theCrag, sin implementar).
-Revisión de consistencia documental 2026-11-30: estado de paneles, verificación de tipos e índices contrastado con el código y las migraciones; sin consulta nueva a Neon.
-Auditoría/refactor de 2026-09-18: índices de BD aplicados (sección 14).
-Auditoría de 2026-09-15: limpieza de errores de tipos (sección 13).
-Auditoría de 2026-09-06: corrección de detección de idioma (sección 2.1).
+**Por dónde empezar**
+- **Todos los pendientes, en una sola lista:** sección 24.13. Ideas de contenido: 24.14.
+- **Cambios más recientes y lo que falta para publicarlos:** sección 32 (2026-12-06).
+- Reglas de seguridad, errores, copias y accesibilidad: sección 24 (auditoría 2026-12-02).
+- **Variables de Vercel:** ya están configuradas (confirmado el 2026-12-04). Solo avisar al
+  usuario si una función nueva necesita una variable nueva o si hay que cambiar una existente.
+
+**Índice por tema**
+- Tarifas y parqueadero editables: 6.1. Reservas: 6 y 20. Usuarios: 5, 12 y 27. Publicaciones: 7.
+- Límite de envíos: 23. Verificación del correo: 25. Contraseña, sesiones y cierre de cuenta: 27.
+- Fotos y diseño de las páginas públicas: 26. Letras del sitio: "Tipografías del sitio".
+- Sitemap, robots y la regla para cada página nueva: 28.
+- Borradores: estado en la sección 9; historia en 29; mapa ilustrado (plan) en 30; theCrag (ideas) en 17.
+- Auditorías anteriores (historial): 2.1 (2026-09-06), 13 (2026-09-15), 14 (2026-09-18), 22 (2026-12-02).
 
 ---
 
@@ -185,6 +183,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `errorEvent` | Errores inesperados, sin datos privados (sección 24.5) | `fingerprint` identifica el tipo de error; `hits` cuenta cuántas veces pasó |
 | `rateLimit` | Contador de envíos (sección 23) | `key` es un hash: nunca guarda IP, correo ni teléfono; las filas vencidas se borran solas |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
+| `visitorEntry` | Un grupo que llegó al parque ("Ingresos", sección 6.c): actividad, personas, cuántos escalaron, día y hora de entrada, salida y noches (camping), tarifa del momento, total según tarifa y precio pagado | `activity` (`escalada`\|`camping`, validado en la app); `registeredByUserId → user.id` (set null); CHECK `people > 0` y `climbers` entre 0 y `people`; índice por `entry_date` |
 
 **Nota de diseño importante:** `climbPost`/`campingPost`/`boulderPost`/`postReply`
 usan columnas `text` para `status`/`postType`/`type` en vez de `pgEnum`. Esto es
@@ -292,7 +291,7 @@ Hay **dos capas independientes** y ambas son necesarias:
 El administrador elige el logo en `/admin/contenido`. Se guarda en
 `site_settings.season` (texto, migración `0027`, valor inicial `invierno`). La migración **ya está aplicada en
 Neon** (comprobado el 2026-12-02: columnas iguales al esquema y guardado correcto).
-Explicar el logo a los visitantes es una idea pendiente: sección 24.14, punto 7.
+El logo se explica a los visitantes en `/nuestro-logo` (26.10, 26.11); lo que falta, en 24.14, punto 7.
 
 | Temporada | Logo | Buen momento | Menos recomendable |
 |---|---|---|---|
@@ -411,9 +410,11 @@ app/[locale]/{admin,staff}/reservas/page.tsx → components/reservas/reservation
    (confirmar/cancelar admin y staff, con guarda en Server Action; véase sección 20)
 ```
 
-- **Precios:** la única fuente de verdad de las tarifas vigentes de ingreso es
-  `site_settings` (`climbing_price`, `camping_price`, en COP). Los valores por
-  defecto (8.000 escalada/persona/día, 16.000 camping/persona/noche) están en
+- **Precios:** la única fuente de verdad de las tarifas vigentes es
+  `site_settings` (`climbing_price`, `camping_price`, `parking_car_price`,
+  `parking_motorcycle_price`, en COP). Los valores por defecto (8.000
+  escalada/persona/día, 16.000 camping/persona/noche con la escalada incluida,
+  5.000 carro y 2.000 moto por toda la estadía) están en
   `lib/site-settings/types.ts::DEFAULT_SITE_PRICES`, pero el administrador puede
   modificarlos (ver sección 6.1). `lib/reservas/pricing.ts::calcReservationTotals`
   es pura: recibe la tarifa explícitamente, la multiplica por personas y noches
@@ -443,23 +444,34 @@ app/[locale]/{admin,staff}/reservas/page.tsx → components/reservas/reservation
 - `staff/reservas` ya comparte el panel real de admin. `cuenta/reservas`
   consulta `getMyReservations` por contacto; permanece limitada a lectura.
 
-### 6.1 Tarifas de ingreso editables (2026-11)
+### 6.1 Tarifas de ingreso y parqueadero editables (2026-11; parqueadero 2026-12-06)
 
 ```
 app/[locale]/admin/contenido/page.tsx → getSiteSettings()
    ▼
 components/admin/admin-content-panel.tsx → admin-prices-section.tsx (client)
-   │ setSitePricesAction({ climbing, camping })  [solo administrador]
+   │ setSitePricesAction({ climbing, camping, parkingCar, parkingMotorcycle })  [solo administrador]
    ▼
 lib/site-settings/actions.ts (getSession + zod: COP enteros 0..1.000.000)
    │ lib/site-settings.ts::setSitePrices (upsert que no altera los flags hide*)
    ▼
-Neon: site_settings (fila id="default", climbing_price, camping_price)
+Neon: site_settings (fila id="default", climbing_price, camping_price,
+                     parking_car_price, parking_motorcycle_price)
    │ updateTag("site-settings") + revalidatePath("/", "layout")
    ▼
-getSiteSettings() → /escalada, /reservas, submitReservationAction,
-                    /api/chat y /admin/contenido
+getSiteSettings() → /escalada, /reservas, /tarifas, /visita, preguntas frecuentes,
+                    submitReservationAction, /api/chat y /admin/contenido
 ```
+
+- **Parqueadero (migración `0036_parqueadero_editable`, 2026-12-06):** se cobra **una sola
+  vez por toda la estadía**, por vehículo. Las dos columnas se leen en una consulta aparte
+  (`readParkingPrices`): sin la migración, el sitio muestra 5.000 y 2.000 y el resto de los
+  ajustes no cambia, pero **guardar tarifas en el panel falla** hasta aplicarla (escribe las
+  cuatro columnas a la vez). `lib/parking.ts` se eliminó.
+- **El camping incluye la escalada** (dueño, 2026-12-06): quien escala de día y acampa en la
+  noche paga solo el camping. Lo dicen `/tarifas`, los términos (fecha 6 de diciembre de 2026),
+  la memoria del chatbot y `rateRule` de `/api/chat`. `calcReservationTotals` nunca sumó la
+  escalada, así que el cálculo de reservas no cambió.
 
 - `/admin/configuracion` redirige a `/admin/contenido`; los precios se editan
   ahí, **solo admin**, no en el panel staff ni desde el navegador público.
@@ -997,6 +1009,87 @@ se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
 
 ---
 
+## 6.c Flujo de datos — Ingresos de visitantes (añadido 2026-12-06)
+
+Registro diario de los grupos que llegan al parque, con historial y análisis de
+datos, siguiendo el mismo esquema que las rentas de equipos (sección 6.b).
+**No es una reserva**: las reservas (sección 6) son solicitudes previas de
+camping; un ingreso es lo que pasó en la puerta. Todavía no se vinculan entre sí.
+
+**Reglas de cobro (decididas por el dueño, 2026-12-06):**
+- `escalada` (solo escalada): `personas × tarifa de escalada` (COP por persona,
+  todo el día). Duración: 1 día; `nights = 0`; `climbers = people` siempre.
+- `camping`: `personas × noches × tarifa de camping`. **La escalada va incluida**:
+  quien acampa y escala paga lo mismo. Por eso el formulario solo pregunta
+  "¿Escalaron?" y "¿Cuántos?" (`climbers`, de 1 a `people`; 0 = nadie escaló).
+  Sirve para medir qué porcentaje de campistas escala.
+- Noches = día de salida − día de ingreso (mínimo 1, máximo 60), igual que en
+  las reservas: no importa la hora de llegada o salida.
+- Un grupo mixto (unos acampan y otros solo escalan) se registra en **dos
+  ingresos**; el formulario lo indica.
+
+```
+app/[locale]/{admin,staff}/ingresos/page.tsx (server)
+   │ requireRole (admin | staff+admin) + getAllVisitorEntries() + getSiteSettings().prices
+   ▼
+components/admin/admin-visitors-panel.tsx (client) — 3 pestañas
+   │ Registro: hoy (visitantes, cobrado, grupos) + "Acampando ahora" + lista del día
+   │ Historial: agrupado por día (festivos y fines de semana marcados), filtros
+   │            por actividad y fechas, de 20 en 20 días
+   │ Datos: components/admin/visitors-data-dashboard.tsx + lib/ingresos/analytics.ts
+   │ EntryFormDialog → create/updateVisitorEntryAction(input)
+   ▼
+lib/ingresos/actions.ts ("use server")
+   │ create/update: getModeratorSession() (admin + staff); delete: getAdminSession()
+   │ zod + normalize(): fecha de ingreso ≤ hoy (Bogotá), hora "HH:MM", reglas de
+   │ cada actividad. El total se recalcula SIEMPRE en el servidor
+   │ (lib/ingresos/pricing.ts::calcVisitorTotal) con la tarifa de site_settings.
+   │ El navegador solo manda `amountPaid` cuando difiere (null = pagó la tarifa).
+   ▼
+Neon: tabla `visitor_entry` (migración drizzle/0037_ingresos_visitantes.sql)
+```
+
+- **Migración 0037:** aditiva (solo `CREATE TABLE`, RLS, FK e índice). Se
+  escribió a mano junto con `drizzle/meta/0037_snapshot.json` (copia de 0036
+  más la tabla nueva) porque en el equipo donde se hizo no había Node para
+  `pnpm db:generate`. Verificada el 2026-12-06 con Node instalado:
+  `drizzle-kit check` sin problemas, cadena de snapshots 0036 → 0039 enlazada y
+  `pnpm db:generate` sin cambios (31 tablas). `pnpm test` (243), `check:i18n`,
+  `tsc`, `lint` y `build` pasan. **Aplicada a Neon el 2026-12-06** junto con
+  0036, 0038 y 0039 (Neon llegaba hasta 0035), después de la copia
+  `backups/higueron-2026-12-06T20-57-02-627Z.bak` (29 tablas, 114 filas,
+  revisada con `pnpm db:backup --check`). Revisado en Neon después: últimas
+  migraciones 0036–0039, `visitor_entry` con sus 15 columnas, RLS, CHECK, FK e
+  índice; columnas nuevas de parqueadero, `booked_tents`, `ban_*` e
+  `impersonated_by` presentes; precios sin cambios.
+
+- **Tarifa congelada:** `unitPrice` guarda la tarifa vigente al registrar;
+  `expectedTotal` es lo que dice la tarifa y `amountPaid` lo que se cobró
+  (descuentos, cortesías). Al editar se conserva la tarifa del registro; solo un
+  cambio de actividad toma la tarifa vigente de la nueva actividad.
+- **Permisos:** staff registra y edita (pedido del dueño); solo el administrador
+  borra (borrado físico con confirmación). La página de staff pasa
+  `canDelete` según el rol, y la Server Action lo vuelve a verificar.
+- **Análisis (`lib/ingresos/analytics.ts`, puro, con pruebas):** filtros por
+  fechas, actividad y "¿escalaron?"; visitantes (= personas, no registros),
+  ingresos cobrados y por persona, % de campistas que escalan, personas-noche,
+  noches promedio, mezcla solo escalada / camping + escalada / solo camping,
+  serie mensual continua (meses vacíos incluidos), comparación con el mes
+  anterior y el mismo mes del año pasado, día de la semana, entre semana frente
+  a fines de semana y festivos, hora de llegada, noches por estadía, tamaño de
+  grupo, descuentos y exportación CSV.
+- **Festivos:** `lib/colombia-holidays.ts` calcula los festivos de Colombia (Ley
+  Emiliani + Semana Santa) sin depender de servicios externos; se prueba con
+  la lista oficial de 2026.
+- **Volumen:** el panel carga todas las filas y filtra en el navegador (como
+  equipos). Con ~10 grupos al día son unas 3.600 filas al año; si crece mucho,
+  paginar `getAllVisitorEntries()` por rango de fechas.
+- **Pendiente (idea, no implementado):** vincular un ingreso de camping con su
+  reserva confirmada (reservas frente a llegadas sin reserva) y cruzar con las
+  rentas de equipos (qué porcentaje de visitantes renta algo).
+
+---
+
 ## 7.b Flujo de datos — Pop-up de noticias/novedades
 
 ```
@@ -1165,8 +1258,9 @@ actualiza la documentación, no la lógica de negocio:
 - **Staff operativo:** `/staff` ofrece la navegación; `/staff/reservas` usa
   `getReservationsPage` y comparte `ReservationsTable` con admin (confirmar/
   cancelar camping y reintentar trabajos, con guarda de moderador en las
-  Server Actions). `/staff/comunidad`, `/staff/equipos` y `/staff/guias`
-  cargan datos reales y reutilizan los paneles de admin. Ver secciones 4 y 20.
+  Server Actions). `/staff/comunidad`, `/staff/equipos`, `/staff/guias` e
+  `/staff/ingresos` cargan datos reales y reutilizan los paneles de admin (en
+  ingresos, staff no ve el botón de borrar). Ver secciones 4, 6.c y 20.
 - **Staff en borrador:** `/staff/publicaciones` y `/staff/contenido` muestran
   avisos "próximamente" y esqueletos estáticos; no consultan datos ni permiten
   moderar publicaciones o editar la configuración desde esas vistas.
@@ -1202,11 +1296,12 @@ actualiza la documentación, no la lógica de negocio:
   staff. `updateReservationStatusAction` requiere `getModeratorSession()` y
   la transacción SQL controla la doble cancelación; ver sección 20.
 - ~~`corporate-ai-chatbot/`~~: eliminado el 2026-09-15 (ver secciones 1 y 13).
-- Página de **aviso legal** (`/aviso-legal`): borrador **todavía pendiente**,
-  independiente de las cuatro páginas de privacidad, términos, cookies y
-  reembolsos implementadas posteriormente (sección 19). Los datos del prestador
-  están centralizados en `lib/legal-info.ts` y exhibidos en el footer y en
-  `/contacto`. No crear el aviso legal adicional sin confirmar su alcance.
+- **Aviso legal: cerrado el 2026-12-06, sin página aparte.** Nunca existió
+  `/aviso-legal` ni había enlaces a ella. Lo que pide la Ley 1480 de 2011, art. 50
+  (razón social, NIT, dirección, teléfono y correo) ya se muestra en el pie y en
+  `/contacto` desde `lib/legal-info.ts`, junto con el RNT, y las condiciones están en
+  los cuatro documentos legales (sección 19). El dueño decidió mantener RNT, razón
+  social y NIT a la vista.
 - Página de **historia** (`app/[locale]/historia/page.tsx`, namespace
   `Historia` en `messages/*.json`): **borrador/en construcción a propósito**.
   El Higuerón tiene más de 70 años de historia que todavía no está
@@ -1247,6 +1342,7 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar qué secciones del sitio se pueden ocultar / modo mantenimiento | `lib/site-settings/types.ts` (lista) + `lib/site-settings.ts` (lógica) + `lib/site-settings/actions.ts` (Server Actions, solo admin) |
 | Cambiar el pop-up de noticias/novedades | `lib/announcement/types.ts` (forma y reglas de visibilidad) + `lib/announcement/queries.ts` (lectura cacheada y guardado) + `lib/announcement/actions.ts` (Server Actions admin, incluida la subida de imagen) + `components/announcement-modal.tsx` (UI pública) + `components/admin/admin-announcement-section.tsx` (panel) |
 | Cambiar el esquema de la base de datos | `lib/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate` |
+| Cambiar el registro, historial o análisis de ingresos de visitantes | `lib/ingresos/types.ts` (actividades/límites) + `lib/ingresos/pricing.ts` (cobro) + `lib/ingresos/actions.ts` (mutaciones: admin+staff, borrar solo admin) + `lib/ingresos/queries.ts` + `lib/ingresos/analytics.ts` + `lib/colombia-holidays.ts` + `components/admin/admin-visitors-panel.tsx` + `components/admin/visitors-data-dashboard.tsx` — ver sección 6.c |
 | Cambiar el inventario, rentas o analítica de equipos (nuevo modelo) | `lib/equipos/types.ts` (categorías/estados) + `lib/equipos/item-actions.ts` (mutaciones, solo admin+staff) + `lib/equipos/item-queries.ts` (lecturas) + `lib/equipos/analytics.ts` (métricas) + `components/admin/admin-equipment-panel.tsx` + `components/admin/equipment-data-dashboard.tsx` |
 | Cambiar el catálogo público de `/equipos` (categorías, imágenes, "pendiente") | `app/[locale]/equipos/page.tsx` (constantes `PUBLIC_EQUIPMENT_CATEGORIES` y `CATEGORY_IMAGES`) + `components/equipos/equipment-category-card.tsx` (UI de la tarjeta) + `messages/{es,en}.json` (`Equipos.*`) |
 | Cambiar las guías/agencias de la sección "Guías Profesionales" de `/escalada` | `lib/guias/types.ts` (íconos de botón extra + `formatWhatsappUrl`) + `lib/guias/actions.ts` (mutaciones admin+staff, subida de logo a R2) + `lib/guias/queries.ts` (lecturas) + `components/admin/admin-guides-panel.tsx` (panel) + `components/guias/professional-guides.tsx` (sección pública) |
@@ -1594,9 +1690,9 @@ ya estaba, y sigue estando, en buen estado tras las auditorías de las secciones
 2.1, 4 y 13. **Nota de vigencia:** las referencias a borradores de aquella
 auditoría no describen ya los paneles actuales: reservas de admin/staff y los
 listados de cuenta usan datos reales (sección 9). Siguen en borrador las vistas
-`/staff/publicaciones`, `/staff/contenido`, `/aviso-legal` y `/historia`
-(los contadores de `/cuenta` ya son reales, sección 31.2). No completar esos
-borradores sin confirmación.
+`/staff/publicaciones`, `/staff/contenido` y `/historia` (el aviso legal se cerró
+el 2026-12-06 sin página aparte, sección 9). No completar esos borradores sin
+confirmación.
 
 ---
 
@@ -2195,8 +2291,13 @@ API sea aprobada.
 - Subir el topo (`Rutas bendito sea.png`) y fotos propias.
 - Igualar datos entre ambos lados. Altura y chapas de las 15 rutas ya están
   completas en el sitio (2026-12-02). Siguen pendientes `image` (placeholder en
-  las 15 rutas) y confirmar grados: el usuario aún está reuniendo esos datos;
-  no cambiarlos sin su confirmación.
+  las 15 rutas) y los grados de MBS03 y MBS06, que siguen como "Proyecto" (rutas
+  aún en trabajo). Los demás grados no tienen una duda concreta registrada; no
+  cambiarlos sin confirmación del dueño.
+- **Número de rutas (decisión del dueño, 2026-12-06):** decir siempre **"más de
+  15"** ("+15" en etiquetas cortas), nunca "15" a secas: hay rutas en trabajo
+  que ya se pueden escalar y no están en `MURO_ROUTES`. La portada de `/muro`
+  muestra `+{getMuroSummary().routes}`.
 - **La altura de cada ruta está en varios lugares; cambiarlos juntos:**
   `lib/muro/routes.ts`, la lista `routes.list` y el rango de alturas del muro en
   `messages/es.json` y `en.json`, `public/Rutas Bendito sea.txt`,
@@ -2859,9 +2960,9 @@ localmente en puerto aislado: `/es` y `/es/reservas` respondieron 200 y
 `/api/cron/reservation-sync` respondió 401 sin `CRON_SECRET`, como corresponde.
 Esa verificación no sustituye configurar correctamente las variables de Vercel
 Production ni una prueba con datos reales controlados tras desplegar.
-Política/condiciones deben pasar revisión legal del responsable. La
-disponibilidad de carpas por fecha y el captcha siguen pendientes (el límite de
-envíos se agregó el 2026-12-02, sección 23).
+Política/condiciones deben pasar revisión legal del responsable. El captcha sigue
+pendiente (el límite de envíos se agregó el 2026-12-02, sección 23). Las carpas por
+noche se controlan desde el 2026-12-06 (32.6).
 
 **Verificación local antes de migrar:** `pnpm build` compiló y generó rutas,
 pero el prerender consultó la Neon antigua y registró errores
@@ -3038,12 +3139,10 @@ válidos y el mismo número de filas en las tablas afectadas.
 4. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
    Borrarlas también es una decisión de negocio. Al 2026-12-02 hay 1 así (muro).
 5. ~~`0005_redundant_proteus.sql` falla sobre una base vacía~~: resuelto (24.6).
-6. `better-auth` pide `zod` 4 y el proyecto usa 3.25.76. Funciona hoy; actualizar por
-   separado (implica `@hookform/resolvers` 5 o superior). Ver 24.4.
+6. ~~`better-auth` pide `zod` 4~~: actualizados el 2026-12-06 (32.8).
 7. Los listados de publicaciones, contactos y chats no están paginados.
-8. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`,
-   `/aviso-legal`, `/historia`, Google Calendar (contadores de `/cuenta`: hechos, 31.2),
-   theCrag.
+8. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`, `/historia`,
+   Google Calendar y theCrag. (Aviso legal: cerrado el 2026-12-06, sección 9.)
 
 ### 22.8 Verificación
 
@@ -3062,16 +3161,10 @@ guardada es de una publicación borrada y no se muestra, así
 que la corrección del contacto expuesto se verificó por columnas y tipos, no con
 una fila real.
 
-### 22.9 Lista de pendientes antes de publicar
+### 22.9 Lista de pendientes antes de publicar (cerrada)
 
-1. Probar con cuentas reales: paneles admin, staff y cuenta; crear, restablecer y
-   bloquear usuarios; rentar y devolver un equipo.
-2. Probar como visitante: publicar con foto, responder y reservar (con correo).
-3. En Vercel Production confirmar `DATABASE_URL`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`,
-   `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL` y `CRON_SECRET`.
-4. Subir los cambios. **Hasta desplegarlos, el sitio publicado conserva los
-   problemas de la sección 22.1.**
-5. Demás puntos de 22.7.
+Las variables de Vercel están configuradas y los cambios ya se publicaron (sección 15.9). Lo
+que sigue abierto está en 24.11 (pruebas en el sitio publicado) y en 24.13.
 
 ### 22.10 Contraste sobre el verde `accent` (2026-12-02)
 
@@ -3113,15 +3206,16 @@ con precio.
   Usuarios (el rol elegido pasaba al siguiente usuario).
 - **Filtro de fechas** propias: ya no marca "Todo el historial".
 
-**Errores pendientes (no corregidos):**
-1. Ingresos: cada renta suma un solo día, sin importar cuántos duró
-   (`lib/equipos/analytics.ts`).
-2. Duración: `durationDays` usa la fecha UTC; devolver después de las 7 p. m.
-   suma un día. Usar `toBogotaDate`.
-3. Con un solo mes de datos, el mejor y el peor mes son el mismo. Además, el mes
-   en curso compite incompleto.
-4. Ordenar por código compara texto: `1000` sale antes que `999`.
-5. ~~Acciones sin manejo de fallas de internet~~: resuelto en la sección 24.5.
+**Regla de negocio (dueño, 2026-12-06): cada renta es de un día.** Si el cliente se
+queda con el equipo otro día, se registra **otra renta**. Por eso los ingresos suman
+un día por renta, y está bien.
+
+**Revisión del 2026-12-06** (`lib/equipos/analytics.ts`, pruebas en `analytics.test.ts`):
+- La duración usa el día de Bogotá (`toBogotaDate`): antes, devolver después de las
+  7 p. m. sumaba un día. Una duración mayor que 1 significa que el equipo volvió tarde.
+- Se quitó el "mes de menor demanda" (el dueño no lo necesita). Queda el mes más viable;
+  el mes en curso compite aunque esté incompleto.
+- Los códigos se ordenan por su número (`compareItemCodes`): `999` antes que `1000`.
 
 **Mejoras hechas (2026-12-02):**
 - **CSV.** En español separa con `;` y usa coma decimal; en inglés, `,` y punto.
@@ -3233,7 +3327,8 @@ consola del navegador. El mensaje no decía la causa.
 - **Proyecto:** `tsc`, `pnpm lint`, `pnpm check:i18n`, 47 pruebas y `pnpm build`
   (132 páginas) sin errores. `pnpm-lock.yaml` coincide con `package.json`.
 - **Build servido en local:** 76 páginas públicas con 200; 48 rutas de panel sin
-  sesión van al login; `/evento` e `/historia` dan 404 a propósito.
+  sesión van al login; `/evento` e `/historia` daban 404 a propósito (desde el
+  2026-12-04, ocultas, llevan al inicio).
 - **No comprobado:** variables de Vercel Production, paneles con sesión real, envío
   real de formularios y correos.
 
@@ -3301,7 +3396,8 @@ Ahora usan el texto traducido. Las acciones no deben devolver texto para mostrar
    30 noches, y la reserva pendiente ya descuenta cupo. El límite de envíos no lo
    evita. Desde 2026-12-03 se pueden liberar las pendientes viejas (sección 27.4), pero
    **viene apagado**. Otra opción: bajar esos máximos.
-3. **Política de privacidad:** no menciona el uso de la IP para evitar abusos.
+3. **Política de privacidad y la IP:** descartado por el dueño el 2026-12-06. La política no
+   menciona la huella cifrada de la IP que guarda el límite de envíos; no volver a proponerlo.
 4. Las cargas directas a Cloudinary y el Google Forms de `/form` no pasan por este
    servidor, así que no tienen este límite.
 5. Muchas conexiones distintas a la vez todavía pueden abusar del sitio.
@@ -3349,19 +3445,19 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
 | Criterio | Resultado |
 |---|---|
 | Claves en el navegador | Ninguna. Revisados 53 archivos del sitio publicado y 86 del build |
-| Base de datos y RLS | No había RLS. Escrita y probada; **falta aplicar la migración 0026** |
+| Base de datos y RLS | No había RLS. Escrita, probada y aplicada (0026). Falta un usuario con menos permisos (24.13, tarea 3) |
 | Ingreso | Corregidas las contraseñas conocidas y las rutas sin uso (24.2) |
 | Datos de otra persona | Consultas correctas. Correo verificado desde 2026-12-03 (25); falta el teléfono (24.13, tarea 1) |
 | Inyección SQL y XSS | No se encontró ninguna. Reforzado (24.3) |
 | Dependencias | De 78 avisos a 10; ninguno se puede usar contra el sitio (24.4) |
 | Rutas de la API | Todas responden lo esperado |
-| Errores y monitoreo | Nuevo (24.5); **falta aplicar la migración 0025** |
+| Errores y monitoreo | Nuevo (24.5); migración 0025 aplicada |
 | Registros sin datos privados | Nuevo: se limpian todos (24.5) |
 | Pruebas de ingreso y contraseñas | 26 pruebas nuevas (24.6) |
 | Copias de seguridad | No había. Creadas y probadas con la base real (24.7) |
 | Responsive | 9 desbordes corregidos; 0 en 44 páginas y 5 anchos (24.8) |
 | Pagos y webhooks | **No existen en el sitio** (24.9) |
-| Accesibilidad | 8 tipos de problema corregidos (24.8, 26.7); falta el verde de WhatsApp |
+| Accesibilidad | 8 tipos de problema corregidos (24.8, 26.7); verde de WhatsApp resuelto (26.10) |
 
 ### 24.2 Ingreso y contraseñas
 
@@ -3404,9 +3500,9 @@ también la del administrador principal (sección 27.1).
 
 - Next 16.2.0 → 16.5.0 (tenía 5 fallas críticas), `drizzle-orm` 0.45.4,
   `better-auth` 1.6.35, y versiones mínimas de otras en `pnpm.overrides`.
-- **No subir `better-auth` a 1.7 sin migración.** Exige `user.ban_reason`,
-  `user.ban_expires` y `session.impersonated_by`. Sin ellas **nadie puede entrar**, y
-  ni `tsc` ni el build avisan. Lo detectó `pnpm test`.
+- **`better-auth` 1.7.29 y `zod` 4.6 desde el 2026-12-06 (32.8).** La 1.7 exige
+  `user.ban_reason`, `user.ban_expires` y `session.impersonated_by` (migración 0039). Sin ellas
+  **nadie puede entrar**, y ni `tsc` ni el build avisan: aplicar la 0039 antes de publicar.
 - Los 10 avisos que quedan: 5 de `better-auth` (funciones que el sitio no usa), 1 de
   `zod` (cubierto con `boundedArray`) y 4 de herramientas que no se publican
   (`esbuild` y `minimatch`).
@@ -3479,6 +3575,13 @@ y fallaba. Se corrigió el archivo; la base actual no cambia.
   base del sitio o en una con datos.
 - **Comprobado** con la base real (solo lectura): 26 tablas y 106 filas, idénticas al
   restaurarlas en memoria. La tabla `rate_limit` no se copia: vence en horas.
+  El 2026-12-06, antes de aplicar 0036–0039: 29 tablas y 114 filas, idénticas.
+- **Copia anterior a una migración (corregido 2026-12-06):** `restoreBackup`
+  inserta solo las columnas que trae la copia. Antes usaba `select *` y una
+  columna nueva `NOT NULL` (p. ej. `parking_car_price`) llegaba en `null` y la
+  restauración fallaba; ahora toma su valor por defecto. Si la copia trae una
+  columna que la base ya no tiene, se detiene en vez de perderla en silencio.
+  Pruebas en `tests/db/backup.test.ts`.
 - **No comprobado:** restaurar en una base de Neon real y la retención del historial
   de Neon (Settings → History retention), que es la primera opción ante un borrado
   reciente.
@@ -3495,8 +3598,8 @@ y fallaba. Se corrigió el archivo; la base actual no cambia.
   Escalada, Muro, Boulder y sus fichas. Listas sin nombre para lectores de pantalla,
   orden de títulos, enlaces muy pequeños y zonas repetidas. Enlace "Saltar al
   contenido".
-- **Naranja:** corregido el 2026-12-03 (26.7). Sigue pendiente el verde de WhatsApp con texto
-  blanco (1,98).
+- **Naranja:** corregido el 2026-12-03 (26.7). Verde de WhatsApp: `bg-whatsapp` desde el
+  2026-12-04 (26.10).
 - **No comprobado:** los paneles con sesión real y un lector de pantalla real.
 
 ### 24.9 Pagos y webhooks
@@ -3509,31 +3612,25 @@ probar con claves de prueba.
 
 ### 24.10 Funciones en desarrollo encontradas (no estaban documentadas)
 
-- **Instagram y Facebook** en el footer y en `/contacto`: los botones no llevan a
-  ninguna parte (`href="#"`). Faltan las direcciones reales.
-- Carpetas vacías `app/[locale]/auth/callback` y `app/[locale]/talleres`: restos sin
-  código.
+- ~~Instagram y Facebook con `href="#"`~~: se quitaron los botones el 2026-12-04 (26.10).
+- Carpeta vacía `app/[locale]/auth/callback`: resto sin código. (`talleres` ya tiene
+  página, oculta con interruptor: 26.10.)
 - **Festival de Escalada:** evento con `esBorrador: true` en `lib/eventos/config.ts`,
   dentro de la página oculta de la sección 9.
 - **Ingreso con código por teléfono:** sin proveedor; rutas cerradas (24.2).
 
 ### 24.11 Pendientes antes de publicar
 
-Estado comprobado el 2026-12-02 en la noche (solo lectura): las 28 migraciones están
-aplicadas en Neon (última: `0027_steady_arachne`) y las tablas, columnas e índices
-coinciden con el código. **El 2026-12-04 quedaron aplicadas hasta la `0035` (36 en total; sección 27.7).** Pasan lint, traducciones,
-119 pruebas y build. El sitio publicado todavía es la versión anterior. Sus 9
-identificadores de registros revisados existen en esta base: todo indica que es la misma.
+Migraciones en Neon: aplicadas hasta la `0035` el 2026-12-04 (27.7); la `0036` está en
+la sección 32. El sitio ya se publicó con las variables nuevas (15.9). Lo que sigue
+abierto de la lista del 2026-12-02:
 
-1. En Vercel Production: agregar `ERROR_ALERT_EMAIL` (opcional, sección 24.12).
-2. Subir los cambios, incluidos los archivos nuevos y el borrado de `app/icon.svg`.
-3. **Después de publicar: en el panel de `elhigueron.xyz` (no en el local), apagar el
-   mantenimiento y guardar la temporada.** Ver la nota de abajo.
-4. Revisar `/api/health`; entrar a los paneles; "Mi perfil"; restablecer una contraseña;
-   abrir `/admin/errores`; hacer una reserva y una publicación de prueba.
-5. Borrar `DEFAULT_PASSWORD_STAFF` y `DEFAULT_PASSWORD_VISITANTE` de Vercel y de
-   `.env.local`.
-6. Guardar `BACKUP_PASSPHRASE` y el archivo de la copia fuera del equipo.
+1. Opcional: `ERROR_ALERT_EMAIL` en Vercel Production (sección 24.12).
+2. Probar en el sitio publicado: `/api/health`, los paneles, "Mi perfil", restablecer una
+   contraseña, `/admin/errores`, una reserva y una publicación de prueba.
+3. Borrar `DEFAULT_PASSWORD_STAFF` y `DEFAULT_PASSWORD_VISITANTE` de Vercel y de
+   `.env.local` (ya no se usan).
+4. Guardar `BACKUP_PASSPHRASE` y el archivo de la copia fuera del equipo.
 
 **Cambiar ajustes desde el panel local no actualiza el sitio publicado.** Los dos usan
 la misma base, pero Vercel guarda su propia copia de `site_settings` (`unstable_cache`
@@ -3547,7 +3644,7 @@ alto son de enlace mágico, OAuth Proxy e ingreso por dispositivo, que este siti
 tiene activados. El bajo (conteo de intentos simultáneos en PostgreSQL) sí aplica; se
 corrige en 1.7.7. El de zod 3 se reduce con `boundedArray` (`lib/validation.ts`).
 
-Lo que puede esperar está en la sección 24.13.
+Todos los pendientes están reunidos en la sección 24.13.
 
 ### 24.12 Variables de errores y copias: qué hacer en cada caso
 
@@ -3606,20 +3703,33 @@ todo funciona. Estos pasos **no se han ensayado** en una base de Neon real.
 **No empezar ninguna sin que el usuario lo pida.** Al terminar una, marcarla aquí con la
 fecha y actualizar la sección que corresponda.
 
+Hechas y retiradas de esta lista: "Olvidé mi contraseña" (27.1), botones de Instagram y
+Facebook (quitados, 26.10), contraste del naranja (26.7), dirección de las imágenes (Worker
+de Cloudflare, 15.9) y cerrar una cuenta (27.5).
+
 | # | Tarea | Prioridad | Quién la hace |
 |---|---|---|---|
 | 1 | Verificar el **teléfono** (el correo quedó hecho el 2026-12-03) | **Alta** | Desarrollo + usuario |
-| ~~2~~ | ~~"Olvidé mi contraseña"~~ **Hecho el 2026-12-03 (27.1)** | — | — |
-| 3 | Entrar a la base con menos permisos | Media | Usuario + desarrollo |
-| ~~4~~ | ~~Direcciones de Instagram y Facebook~~ **Resuelto el 2026-12-04: se quitaron los botones** | — | — |
-| 5 | ~~Contraste del naranja~~ (hecho, 26.7) | — | — |
-| 6 | Dirección propia para las imágenes | Media | Usuario (Cloudflare y Vercel) |
-| 7 | Ensayar una restauración en Neon | Media | Usuario, con guía |
-| 8 | Buscar claves en el historial de git | Media | Usuario (los agentes no usan git) |
-| ~~9~~ | ~~Cerrar una cuenta~~ **Hecho el 2026-12-03 (27.5)** | — | — |
+| 3 | Entrar a la base con un usuario de menos permisos | **Alta** | Usuario + desarrollo |
+| 7 | Ensayar una restauración en Neon | **Alta** | Usuario, con guía |
+| 8 | ~~Buscar claves en el historial de git~~ Hecho el 2026-12-06: ninguna clave vigente (32.11) | — | — |
 | 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
 | 11 | Registrar el sitio en **Google Search Console** (y Bing) | **Alta** | Usuario |
 | 12 | Que las **búsquedas con IA** encuentren el sitio (ChatGPT, Claude, Gemini, Perplexity, Copilot) | Media | Usuario + desarrollo |
+
+**Otros pendientes** (el detalle está en la sección indicada):
+
+| Pendiente | Prioridad | Sección |
+|---|---|---|
+| Fotos rotas de las 15 rutas del muro (`/placeholder.svg` no existe) | **Alta** | 26.5 |
+| Una sola reserva puede ocupar todo el cupo (50 personas, 30 noches; liberar pendientes viene apagado) | **Alta** | 23, 27.4 |
+| Segundo paso de ingreso para administradores y staff | **Alta** (sin aprobar) | 25.6 |
+| Pasos legales operativos: precio final antes de cobrar, Tarjeta de Registro de Alojamiento, revisión con abogado | Media | 19 |
+| Listados sin paginación (publicaciones, contactos, chats). Plan en 32.10 | Media | 22.7, 32.10 |
+| Respuestas que quedan al borrar una publicación | Media (decisión) | 22.7 |
+| Fotos que faltan o no corresponden | Media | 26.5 |
+| Borradores con contenido del dueño: historia, talleres, evento, logo (preguntas 4–6) | Futuro | 29, 24.14 |
+| Mapa ilustrado, theCrag, captcha, Google Calendar, rentas con cliente | Futuro | 30, 17, 23.1, 20, 22.11 |
 
 **1. Verificar el teléfono (la más importante).**
 
@@ -3635,47 +3745,45 @@ fecha y actualizar la sección que corresponda.
 - *Mientras tanto, opciones:* ocultar esas reservas en `/cuenta` o quitar el registro
   con teléfono.
 
-**2. "Olvidé mi contraseña".** Hecho el 2026-12-03. Sección 27.1.
-
 **3. Permisos de la base.**
 - *Riesgo:* el sitio entra como `neondb_owner`, que puede borrar tablas y se salta RLS.
-  Si se filtra `DATABASE_URL`, se pierde todo.
-- *Qué hacer:* crear en Neon un rol que solo lea y escriba datos, usarlo en Vercel y
-  dejar el dueño para `pnpm db:migrate` y las copias.
-- *Cuidado:* con la migración 0026 ese rol **no vería ningún dato** hasta crear políticas
-  RLS para él. Probar primero en una rama de Neon.
-
-**4. Instagram y Facebook.**
-- *Hoy:* los botones del footer (`components/footer.tsx`) y de `/contacto` usan
-  `href="#"`.
-- *Qué hacer:* poner las direcciones reales en un solo lugar (por ejemplo
-  `lib/legal-info.ts`) y abrirlas en otra pestaña. Si no existen, quitar los botones.
-
-**5. Contraste del naranja.** Hecho el 2026-12-03 (26.7). Queda el botón verde de WhatsApp.
-
-**6. Dirección de las imágenes.**
-- *Hoy:* salen de `pub-….r2.dev`, que Cloudflare limita y no recomienda para sitios
-  publicados. Pueden tardar o dejar de cargar con muchas visitas.
-- *Qué hacer:* conectar `media.elhigueron.xyz` al bucket en Cloudflare, cambiar
-  `R2_PUBLIC_URL` y `NEXT_PUBLIC_R2_PUBLIC_URL` (mismo valor) en Vercel y en
-  `.env.local`, y volver a publicar.
-- *Cuidado:* la base guarda direcciones completas de fotos de equipos, guías y
-  novedades. Hay que actualizarlas, con copia previa, o dejarían de verse.
+  Si se filtra `DATABASE_URL`, se puede borrar todo. Con un usuario limitado, una filtración
+  todavía deja leer y cambiar filas, pero no borrar tablas ni cambiar su estructura.
+- *Qué hacer:*
+  1. Probar en una **rama** de Neon.
+  2. Crear el usuario con SQL (`CREATE ROLE app_user LOGIN PASSWORD ...`), no desde el panel
+     de Neon: según su documentación, los usuarios del panel reciben permisos de administrador.
+  3. Darle `USAGE` en el esquema, `SELECT/INSERT/UPDATE/DELETE` en las tablas, uso de las
+     secuencias, `EXECUTE` en las 7 funciones (`claim_camping_nights`,
+     `change_camping_reservation`, `set_camping_capacity`, `cancel_camping_by_visitor`,
+     `expire_camping_reservation`, `account_has_active_booking`, `delete_closed_account`;
+     todas corren con los permisos de quien llama) y `ALTER DEFAULT PRIVILEGES` para
+     tablas futuras.
+  4. Una migración con una política RLS por tabla para `app_user`. Sin ella **no ve ningún
+     dato** (la 0026 activó RLS sin políticas). Una prueba debe fallar si una tabla nueva no
+     trae su política.
+  5. Separar la llave maestra: `drizzle.config.ts`, `scripts/db-backup.ts` y
+     `scripts/db-restore.ts` leen hoy `DATABASE_URL`; pasarían a otra variable (p. ej.
+     `OWNER_DATABASE_URL`) que solo exista en `.env.local`.
+  6. Probar el sitio completo contra la rama y luego cambiar `DATABASE_URL` en Vercel.
 
 **7. Ensayo de restauración.**
 - *Hoy:* la copia se probó en memoria, no en una base de Neon.
 - *Qué hacer:* seguir la sección 24.12 hasta el paso 7 con un proyecto nuevo, anotar
-  cuánto tarda y borrar el proyecto. **No** cambiar `DATABASE_URL` en el ensayo. Revisar
-  también cuántos días de historial guarda Neon.
+  cuánto tarda y borrar el proyecto. **No** cambiar `DATABASE_URL` en el ensayo. Abrir la
+  copia con la `BACKUP_PASSPHRASE` guardada en el gestor de contraseñas (no la de
+  `.env.local`): es la que habrá si el equipo se daña. Si la copia semanal está activa,
+  ensayar con una bajada de R2 (`pnpm db:backup:download latest`). Revisar también cuántos
+  días de historial guarda Neon (Settings → History retention).
 
 **8. Claves en el historial de git.**
 - *Riesgo:* una clave que estuvo en el repositorio sigue en el historial aunque se
   borre. `.env.example` tuvo contraseñas; las de restablecer ya no se usan.
-- *Qué hacer:* revisar el historial con una herramienta como `gitleaks`. Si aparece una
-  clave real, **cambiarla** en su servicio; borrarla del historial no basta.
-
-**9. Cerrar una cuenta.** Hecho el 2026-12-03, con botón en Mi perfil y pasos en la política.
-Sección 27.5.
+- *Qué hacer:* `gitleaks git -v --redact` en la carpeta del proyecto (versiones anteriores
+  a la 8.19: `gitleaks detect -v --redact`). Si aparece una clave real y vigente,
+  **cambiarla** en su servicio; borrarla del historial no basta. Cambiar
+  `BETTER_AUTH_SECRET` cierra todas las sesiones y reinicia los contadores del límite de
+  envíos. No subir el reporte de gitleaks al repositorio.
 
 **10. Menores de edad.**
 - *Hoy:* el registro no pide la edad y la política no dice si un menor puede crear una
@@ -3708,90 +3816,47 @@ Sección 27.5.
   robot o usa el índice de un buscador (Bing, Google). Lo que se puede hacer es dejarlas entrar,
   estar en esos índices y darles datos claros.
 - *Hoy:* `/robots.txt` deja entrar a todos los robots a lo público (`userAgent: "*"`, sección 28),
-  así que los de IA ya pueden leer el sitio. No hay datos estructurados (JSON-LD) ni `llms.txt`.
+  así que los de IA ya pueden leer el sitio. Desde el 2026-12-06 hay datos estructurados
+  (JSON-LD) en el inicio y `/llms.txt` (32.7).
 - *Pasos:*
 
 | # | Qué | Quién | Nota |
 | --- | --- | --- | --- |
 | 1 | Hacer la tarea 11 (Google y Bing) | Usuario | Es la base: Gemini y las respuestas de Google usan su índice; Copilot y otros, el de Bing |
-| 2 | Crear o reclamar el **Perfil de Empresa de Google** (Google Maps) con dirección, horario, fotos, teléfono y enlace al sitio | Usuario | Es lo que más usan las IA y Google para preguntas como "camping cerca de Choachí" |
+| 2 | ~~Crear o reclamar el **Perfil de Empresa de Google**~~ Existe como "Camping El Higuerón" y el dueño lo administra (2026-12-06). Mantener al día horario, fotos, teléfono y el enlace al sitio | Usuario | Es lo que más usan las IA y Google para preguntas como "camping cerca de Choachí". El JSON-LD usa el mismo nombre |
 | 3 | Mantener abiertos en `robots.txt` los robots de búsqueda de IA | Desarrollo | Hoy ya lo están. Si algún día se bloquea alguno, hacerlo con una regla por nombre (por ejemplo `GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `Claude-SearchBot`, `PerplexityBot`, `Google-Extended`), revisando antes los nombres vigentes en la página de cada empresa |
-| 4 | Agregar **datos estructurados** (JSON-LD de schema.org: `LocalBusiness`/`Campground`, con nombre, dirección, coordenadas, horario del panel, precios y enlaces) | Desarrollo | Les dice a Google y a las IA, sin adivinar, qué es el lugar. Leer horario y precios de `getSiteSettings()` para no duplicarlos. Probar con la prueba de resultados enriquecidos de Google |
-| 5 | Opcional: `public/llms.txt` con un resumen del lugar y enlaces a las páginas clave | Desarrollo | Es una propuesta, no un estándar; ayuda poco. Se puede partir de `public/Memoria_Camping_El_Higueron.md`, sin datos internos |
+| 4 | ~~Agregar datos estructurados~~ Hecho el 2026-12-06 (32.7). Falta probarlo publicado con la prueba de resultados enriquecidos de Google | Desarrollo + usuario | |
+| 5 | ~~`llms.txt`~~ Hecho el 2026-12-06 (32.7) | Desarrollo | |
 | 6 | Aparecer en otros sitios: directorios de turismo, guías de escalada, reseñas en Google | Usuario | Las IA confían más en un lugar que se menciona en varias partes |
 
 - *Cómo comprobarlo:* unas semanas después de la tarea 11, preguntar en ChatGPT, Claude, Gemini
   y Perplexity por "escalada y camping en Choachí" o "El Higuerón Choachí" y ver si lo nombran y
   con qué datos.
 
-### 24.14 IDEAS DE CONTENIDO NUEVO (aprobadas por el usuario el 2026-12-02, NO implementadas)
+### 24.14 IDEAS DE CONTENIDO (aprobadas por el usuario el 2026-12-02)
 
-**Se harán más adelante. No empezar ninguna sin que el usuario lo pida.** Son ideas de
-contenido (información que hoy falta), no de diseño. Al terminar una, marcarla aquí con
-la fecha y actualizar la sección que corresponda.
+Al terminar una, marcarla aquí con la fecha y actualizar la sección que corresponda. No
+empezar las que faltan sin que el usuario lo pida.
 
-| # | Idea | Dónde iría | Prioridad | Qué falta para empezar |
-|---|---|---|---|---|
-| 1 | Preguntas frecuentes | Por definir (`/visita` o inicio) | **Alta** | Preguntas y respuestas reales |
-| 2 | Pasos para reservar | `/reservas` | **Alta** | Confirmar los pasos con el usuario |
-| 3 | Comparación de tarifas | Por definir | Media | Qué incluye cada precio |
-| 4 | Cifras del lugar | Inicio | Media | Elegir y verificar los datos |
-| 5 | Página de talleres | `/talleres` (nueva) | Futuro | Qué talleres hay, precio, duración y cupo |
-| 6 | Línea de tiempo de la historia | `/historia` (oculta) | Futuro | Historia y fotos verificadas. Movimiento al bajar hecho el 2026-12-04; lo que falta, en la sección 29 |
-| 7 | Explicar el logo y la temporada | Inicio, `/visita`, página nueva y pie de página | Media | Responder las 8 preguntas de 7.6 |
+| # | Idea | Estado |
+|---|---|---|
+| 1 | Preguntas frecuentes | **Hecha** el 2026-12-04: `/visita#preguntas` e inicio (26.10, 26.12) |
+| 2 | Pasos para reservar | **Hecha** el 2026-12-04: `/reservas` (26.10, 26.13) |
+| 3 | Comparación de tarifas | **Hecha** el 2026-12-04: `/tarifas` (26.10, 26.14) |
+| 4 | Cifras del lugar | **Descartada** el 2026-12-04: el muro ya las muestra (26.9) |
+| 5 | Página de talleres | Página oculta con 3 tarjetas vacías. Falta: qué talleres hay, precio, duración, cupo y una foto |
+| 6 | Línea de tiempo de la historia | Movimiento hecho; falta el contenido (sección 29) |
+| 7 | Explicar el logo y la temporada | Publicada (26.10, 26.11). Faltan las preguntas 4–6 de 7.6 y el significado de la montaña |
 
-**1. Preguntas frecuentes.**
-- *Hoy:* solo los eventos tienen preguntas frecuentes (`components/evento/`), y esa
-  página está oculta. No hay una sección general.
-- *Qué hacer:* responder dudas comunes, como mascotas, parqueadero, lluvia, pagos y
-  cancelaciones.
-- *Cómo:* usar `components/ui/accordion.tsx`. Las conversaciones de Mr. Gaque
-  (`/admin/chatbot`) sirven para saber qué pregunta la gente; no copiar
-  datos personales.
-- *Cuidado:* las respuestas no deben contradecir `/visita`, los documentos legales
-  (sección 19) ni lo que responde el chatbot (sección 8).
+**5. Página de talleres.** Oculta (interruptor "Talleres (borrador)"). El inicio los anuncia
+como "próximamente" y `/visita` ya no tiene fila de talleres (26.13). No inventar datos.
 
-**2. Pasos para reservar.**
-- *Hoy:* `/reservas` muestra el formulario, pero no explica el proceso completo.
-- *Qué hacer:* mostrar pocos pasos: elegir, enviar la reserva, recibir la confirmación y
-  llegar.
-- *Cuidado:* describir el flujo real (secciones 6 y 20). El formulario solo crea solicitudes
-  pendientes y sin pago (sección 19): no prometer confirmación inmediata ni pago en línea.
+**6. Línea de tiempo de la historia.** Oculta; qué falta, en la sección 29. No inventar
+fechas ni hechos: publicar solo lo verificado.
 
-**3. Comparación de tarifas.**
-- *Hoy:* los precios se muestran por separado (por ejemplo, en `/escalada` y en el
-  formulario de reservas).
-- *Qué hacer:* reunirlos y explicar qué incluye cada uno.
-- *Cuidado:* leer los precios con `getSiteSettings()`. No escribirlos a mano: se cambian
-  desde el panel. Si incluye equipos, usar los precios del inventario (sección 6.b).
-
-**4. Cifras del lugar.**
-- *Qué hacer:* mostrar datos como el número de rutas, de bloques de boulder o de niveles.
-- *Cómo:* contar desde `MURO_ROUTES` y los bloques de `lib/boulder/`, no escribir números.
-- *Cuidado:* los textos del inicio dicen "Más de 15 rutas" y "+15 rutas", pero el resto
-  del sitio dice 15. Aclarar el dato antes de publicarlo.
-
-**5. Página de talleres.**
-- *Hoy:* el inicio los anuncia como "próximamente". `app/[locale]/talleres/` y
-  `components/talleres/` son carpetas vacías.
-- *Cuidado:* los horarios de `/visita` dicen "Talleres: todos los días, reserva previa",
-  lo que contradice el "próximamente". Corregirlo cuando el usuario confirme el dato.
-
-**6. Línea de tiempo de la historia.**
-- *Hoy:* la página existe como borrador y responde 404 (sección 9).
-- *Cuidado:* no inventar fechas ni hechos. Publicar solo lo verificado.
-
-**7. Explicar el logo y la temporada.**
-
-*Estado (2026-12-04):* hechas la Parte A (`SeasonNotice` en inicio y `/visita`) y la Parte B
-en `/nuestro-logo`, solo con lo confirmado (sección 26.10). Falta lo que depende de las preguntas
-1–6 de 7.6.
-
-**7.1 Por qué hacerla**
-- El logo cambia según la época, pero el visitante no sabe qué significa el cambio.
-- Muchos ven "una hojita, como tipo huella" y no conocen su significado.
-- La temporada ayuda a decidir qué actividad hacer y cuándo venir.
-- Hoy ni el sitio ni el chatbot explican el logo o las dos temporadas.
+**7. Explicar el logo y la temporada.** Publicado: aviso de temporada en inicio y `/visita`
+(`SeasonNotice`), página `/nuestro-logo` con el explorador del logo y el árbol (26.10, 26.11,
+26.14), enlace en el pie. Datos que se conservan:
 
 **7.2 Qué significa cada logo (dato del usuario)**
 
@@ -3808,23 +3873,7 @@ en `/nuestro-logo`, solo con lo confirmado (sección 26.10). Falta lo que depend
 En Colombia "invierno" es la época de lluvias y "verano" la seca. En inglés no usar
 *winter* ni *summer*: un turista extranjero entendería otra cosa.
 
-**7.3 Parte A: aviso corto de temporada (la más útil)**
-- *Dónde:* inicio y `/visita`.
-- *Contenido:* logo actual, nombre de la temporada, una frase y un enlace a la Parte B.
-- *Frase de verano (borrador):* "Estamos en verano: buen momento para acampar, ver
-  estrellas y escalar. Evita las caminatas que pasan por cuerpos de agua."
-- *Frase de invierno (borrador):* "Estamos en invierno: buen momento para hacer
-  senderismo y ver cascadas y lagunas. Acampar y escalar puede ser más difícil."
-- *Siempre al final:* "El clima puede cambiar. Confirma las condiciones antes de venir."
-
-**7.4 Parte B: página "Nuestro logo"**
-- *Dirección propuesta:* `/nuestro-logo` (por confirmar).
-- *Contenido, en este orden:*
-  1. El logo actual en grande y la temporada en que estamos.
-  2. Qué significa cada dibujo: la hoja con forma de huella, el escalador, la montaña y
-     la carpa. **Texto pendiente del usuario: no inventarlo.**
-  3. Los dos logos lado a lado, con la época de cada uno.
-  4. Tabla de actividades:
+Tabla de actividades de `/nuestro-logo` (solo se muestran las filas confirmadas):
 
 | Actividad | Invierno (verde) | Verano (amarillo) |
 |---|---|---|
@@ -3834,53 +3883,30 @@ En Colombia "invierno" es la época de lluvias y "verano" la seca. En inglés no
 | Escalar | Poco recomendable | Ideal |
 | Ver estrellas | Por confirmar | Ideal |
 
-  5. El mismo aviso sobre el clima de la Parte A.
-  6. Botones a `/reservas`, `/camping` y `/escalada`.
-
-**7.5 Parte C: cómo llegar a la página**
-- Enlace en el pie de página: "¿Qué significa nuestro logo?".
-- Enlace desde el aviso de la Parte A.
-- No agregarla al menú principal: ya tiene muchas opciones.
-- Opcional, después: que Mr. Gaque (chatbot) sepa la temporada actual y la explique.
-
 **7.6 PREGUNTAS PENDIENTES PARA EL USUARIO**
 
-> **Instrucción para agentes de IA:** cuando el usuario pida hacer esta idea, o pregunte
+> **Instrucción para agentes de IA:** cuando el usuario pida completar esta idea, o pregunte
 > por ella, **recordarle primero estas preguntas** y esperar sus respuestas. No inventar
-> ninguna. Al recibir una, escribirla en la columna "Respuesta" con la fecha. Si falta
-> alguna, se puede avanzar solo con lo que no dependa de ella.
+> ninguna. Al recibir una, escribirla en la columna "Respuesta" con la fecha.
 
-| # | Pregunta | Se necesita para | Respuesta |
-|---|---|---|---|
-| 1 | ¿Qué significa cada dibujo: hoja, escalador, montaña y carpa? | Parte B | Pendiente |
-| 2 | ¿Por qué la hoja parece una huella? ¿Es a propósito? | Parte B | Pendiente |
-| 3 | ¿De qué planta es la hoja? ¿Tiene relación con el nombre "El Higuerón"? | Parte B | Pendiente |
-| 4 | ¿Qué caminatas se recomiendan en verano y cuáles no? | Partes A y B | Pendiente |
-| 5 | ¿En invierno se pueden ver estrellas algunas noches? | Parte B | Pendiente |
-| 6 | ¿En qué meses suele caer cada temporada? Si varía mucho, no se ponen meses | Partes A y B | Pendiente |
-| 7 | ¿Qué dirección y título tendrá la página? Propuesta: `/nuestro-logo`, "Nuestro logo" | Partes B y C | Se usó la propuesta (2026-12-04); cambiable |
-| 8 | ¿Apruebas las frases de ejemplo de 7.3? | Parte A | Sí: aprobó la demo con esas frases (2026-12-04) |
+| # | Pregunta | Respuesta |
+|---|---|---|
+| 1 | ¿Qué significa cada dibujo: hoja, escalador, montaña y carpa? | Hoja, pata, escalador y carpa respondidos el 2026-12-04 (26.11). **Falta la montaña** |
+| 2 | ¿Por qué la hoja parece una huella? | Respondida el 2026-12-04: "mano de oso" (26.14) |
+| 3 | ¿De qué planta es la hoja? | Respondida el 2026-12-04: *Oreopanax bogotensis*, nombre local higuerón (26.11, 26.14) |
+| 4 | ¿Qué caminatas se recomiendan en verano y cuáles no? | Pendiente |
+| 5 | ¿En invierno se pueden ver estrellas algunas noches? | Pendiente |
+| 6 | ¿En qué meses suele caer cada temporada? Si varía mucho, no se ponen meses | Pendiente |
 
-**7.7 Cómo hacerla cuando se pida**
-- Leer la temporada con `getSiteSettings().season`. No calcularla por la fecha: la decide
-  el administrador.
-- Mostrar el logo con `SiteLogo`; con su propiedad `season` se elige uno de los dos.
-- No hace falta cambiar la base de datos.
-- Textos en español e inglés. Los que ya existen en `Panel.content.season` son del panel
-  y no llegan a las páginas públicas (sección 22.4): crear otros.
-- Respetar las secciones ocultas: no enlazar `/camping`, `/escalada` o `/reservas` si el
-  administrador las ocultó.
-- Si se amplía el chatbot, actualizar `public/Memoria_Camping_El_Higueron*.md` y pasar la
-  temporada en cada consulta, como ya se hace con las tarifas (sección 8).
+Para completarla: la temporada se lee con `getSiteSettings().season` (la decide el
+administrador, nunca la fecha); el logo con `SiteLogo`; textos en `Season.*` (es y en).
+Sin decidir (31): que el chatbot conozca la temporada actual.
 
 **7.8 Cuidados**
 - La temporada orienta, no garantiza el clima ni la seguridad. No prometer nada.
 - "Poco recomendable" no significa cerrado: no bloquear reservas por la temporada.
 - No depender solo del color: escribir siempre "Invierno" o "Verano".
 - Que los textos no contradigan `/visita`, que hoy dice que el clima cambia rápido.
-
-**7.9 Orden recomendado:** primero la Parte A, después la B con los datos de 7.6 y por
-último la C.
 
 **Reglas para todas:**
 - Antes de empezar una idea, recordar al usuario las preguntas o datos que le faltan.
@@ -4026,9 +4052,9 @@ es la única tarjeta sin foto.
 ### 26.3 Pendiente
 
 - ~~Verde de WhatsApp con texto blanco~~: resuelto el 2026-12-04 con `bg-whatsapp` (26.10).
-- **Para confirmar con el usuario:** "más de 15 rutas" frente a 15; "Talleres: próximamente"
-  frente a su horario en `/visita`; foto del problema PP01 (`lib/boulder/boulders.ts`), que es
-  `Img21` y tiene texto de redes.
+- ~~"Más de 15 rutas" frente a 15~~: decidido el 2026-12-06, siempre "más de 15" (17.4 E).
+- ~~"Talleres: próximamente" frente a `/visita`~~: `/visita` ya no tiene fila de talleres (26.13).
+- Foto del problema PP01 (`lib/boulder/boulders.ts`): es `Img21` y tiene texto de redes.
 - El evento (`lib/eventos/`, oculto) todavía usa fotos con texto de redes.
 
 ### 26.4 Comprobado
@@ -4168,7 +4194,7 @@ en la portada del inicio (9).
 | Contacto | Título grande, mucho espacio y opciones en lista (`LinkList`): WhatsApp, correo, ubicación. Abajo "Otros lugares del sitio": guías de escalada (`/escalada#guias-profesionales`), reservas y visita, cada una en su página (se ocultan con su sección). Datos legales en filas | `app/[locale]/contacto/page.tsx`, `components/link-list.tsx` |
 | Reservas | Título grande y datos clave a la izquierda (precio del camping y de la carpa salen de la base, llegada desde mañana); formulario a la derecha en 3 pasos (Fechas, Personas y carpa, Tus datos) con campos de línea (`FIELD`). Enlaces a lo que no necesita reserva (escalada, equipos) y a contacto/visita. La lógica del formulario no cambió, solo el orden visual | `app/[locale]/reservas/page.tsx`, `components/reservation-form.tsx` |
 | Camping | Título arriba a la izquierda y dos fotos-botón abajo a la derecha: "Fogatas" baja a `#fogatas` (sección "Noches junto al fuego") y "Escalada" va a `/escalada` (no sale si escalada está oculta) | `app/[locale]/camping/page.tsx` |
-| Muro | Datos sobre la foto: rutas y niveles, **calculados** de `MURO_ROUTES` con `getMuroSummary()` (hoy 15 rutas, 5.9 a 5.13a). La altura no se muestra: el usuario lo pidió | `app/[locale]/muro/page.tsx`, `lib/muro/routes.ts` (+ test) |
+| Muro | Datos sobre la foto: rutas y niveles, **calculados** de `MURO_ROUTES` con `getMuroSummary()` (se muestra "+15" rutas, de 5.9 a 5.13a; regla de "más de 15" en 17.4 E). La altura no se muestra: el usuario lo pidió | `app/[locale]/muro/page.tsx`, `lib/muro/routes.ts` (+ test) |
 | Galería | Portada verde con 7 fotos quietas alrededor del título (4 en celular, pegadas a los bordes para no tapar el título) | `components/galeria/gallery-hero.tsx` |
 | El Lugar | Foto a pantalla completa, título arriba. El perro está abajo a la derecha de la foto: `object-[78%_70%]` lo deja encima de la silueta | `app/[locale]/el-lugar/page.tsx` |
 
@@ -4204,13 +4230,13 @@ Reglas:
    2026-12-04 (mascotas, parqueadero, lluvia y pago al llegar; ver 26.12). Para agregar una: su
    clave en `FAQ_KEYS` y sus textos en `Faq.items.<clave>`.
 2. **Tarifas** lee los precios del panel (`getSiteSettings().prices`), la carpa y los precios por
-   día de los equipos del inventario. "La escalada se paga aparte" en el camping sale de los
-   términos (`LegalPages.terms`: la escalada, el equipo y otros servicios no están incluidos en
-   el precio de camping salvo indicación expresa); si el camping llega a incluir la escalada,
-   cambiar ese renglón y los términos. Pendiente de confirmar por el dueño.
+   día de los equipos del inventario. **El camping incluye la escalada** (dueño, 2026-12-06): la
+   tarjeta lo marca como incluido y los términos lo dicen (`LegalPages.terms`, fecha 6 de
+   diciembre de 2026). El equipo y la carpa siguen aparte. El parqueadero también sale del panel
+   (6.1).
 3. **Nuestro logo** solo muestra las filas de la tabla confirmadas en 7.2 (agua, acampar,
    escalar). Faltan "otras caminatas en verano" y "estrellas en invierno" (preguntas 4 y 5 de
-   7.6) y el significado de cada dibujo (1 a 3). La temporada la elige el panel, nunca la fecha.
+   7.6) y el significado de la montaña. La temporada la elige el panel, nunca la fecha.
 4. **Páginas en borrador ocultas con interruptor.** `historia`, `talleres` y `evento` están en
    `CONTENT_SECTIONS` con columna propia (`hide_*`, migración `0033`, por defecto `true`). Esas
    tres columnas se leen en una consulta aparte (`lib/site-settings.ts`): si la migración aún no
@@ -4261,7 +4287,7 @@ Datos del dueño, dados el 2026-12-04.
 
 | Dato | Valor | Dónde se muestra |
 | --- | --- | --- |
-| Parqueadero | $5.000 por carro y $2.000 por moto | Preguntas frecuentes (`parking`), `/tarifas` (bloque bajo las tarjetas), `/visita` ("¿Cómo llegar?") y chatbot |
+| Parqueadero | $5.000 por carro y $2.000 por moto, **una sola vez por toda la estadía** (confirmado el 2026-12-06) | Preguntas frecuentes (`parking`), `/tarifas` (bloque bajo las tarjetas), `/visita` ("¿Cómo llegar?") y chatbot |
 | Pago al llegar | Una persona del lugar sale a atender; efectivo o transferencia con Bre-B | Preguntas frecuentes (`payOnArrival`), `/tarifas` y chatbot |
 | Mascotas | Con su dueño y bajo control; con correa en la recepción (hay perros vecinos); allí dicen dónde soltarlas | Preguntas frecuentes (`pets`) y chatbot (memoria) |
 | Lluvia | Venir con impermeable y ropa para la lluvia | Preguntas frecuentes (`rain`) y chatbot (memoria) |
@@ -4269,14 +4295,11 @@ Datos del dueño, dados el 2026-12-04.
 
 Reglas:
 
-1. **Precios del parqueadero en un solo lugar:** `PARKING_PRICES` en `lib/parking.ts`. Los textos
+1. **Precios del parqueadero:** se editan en Panel > Contenido > Tarifas desde el 2026-12-06
+   (`settings.prices.parkingCar` y `parkingMotorcycle`, migración 0036, sección 6.1). Los textos
    reciben `{car}` y `{motorcycle}`; nunca escribir el valor en `messages/*.json`. El chatbot los
    recibe en `rateRule` (`app/api/chat/route.ts`), no en la memoria.
-2. **Todavía no se editan desde el panel.** Para eso harían falta una columna en
-   `site_settings`, su migración y un campo en `admin-prices-section.tsx`; mientras tanto se cambian
-   en `lib/parking.ts`.
-3. No se sabe si el parqueadero se cobra por día o por estadía: el sitio dice "por vehículo".
-4. Mascotas, lluvia y pago están también en `public/Memoria_Camping_El_Higueron*.md` (sección
+2. Mascotas, lluvia y pago están también en `public/Memoria_Camping_El_Higueron*.md` (sección
    "6. Mascotas y lluvia"), para que el chatbot no contradiga las preguntas frecuentes.
 
 ### 26.13 Revisión del dueño (2026-12-04)
@@ -4308,9 +4331,8 @@ Reglas:
    escribir "sin ruido", "solo el sonido del viento" ni "silencio".
 3. **No ofrecemos guías ni caminatas propias**: los textos invitan a escribir para ponerse en
    contacto con guías locales o agencias.
-4. **Datos legales**: el dueño preguntó si basta el RNT. Se recomendó mantener razón social y NIT
-   (Ley 1480 de 2011, art. 50: quien vende por medios electrónicos debe mostrar su identidad, razón
-   social y NIT). Pendiente de su decisión; hoy siguen en `/contacto` y en el pie.
+4. **Datos legales**: RNT, razón social y NIT se mantienen en `/contacto` y en el pie (decisión
+   del dueño, 2026-12-06; Ley 1480 de 2011, art. 50). No quitarlos.
 
 ### 26.14 Caminos a Tarifas, el árbol y los borradores (2026-12-04)
 
@@ -4711,3 +4733,186 @@ chatbot quedaron sin decidir.
 - **Movimiento reducido:** si la persona lo pidió en su sistema, no hay animación
   (`withViewTransition` cambia directo y el CSS anula las animaciones).
 - Sin soporte del navegador todo funciona igual, sin animación.
+
+---
+
+## 32. Decisiones y cambios del 2026-12-06
+
+### 32.1 Decisiones del dueño
+
+| Tema | Decisión | Dónde quedó |
+| --- | --- | --- |
+| Aviso legal | No se hace página aparte; los datos ya están en el pie y en `/contacto` | Sección 9 |
+| RNT, razón social y NIT | Se mantienen a la vista | 26.13, regla 4 |
+| Número de rutas | Siempre "más de 15" ("+15"): hay rutas en trabajo que ya se escalan | 17.4 E |
+| Parqueadero | Se cobra una vez por toda la estadía; se edita en el panel | 6.1, 26.12 |
+| Camping | Incluye la escalada en el muro y el boulder | 6.1, 26.10 |
+| Rentas de equipos | Cada renta es de un día; un día más es otra renta. Sin "mes de menor demanda" | 22.11 |
+| Páginas legales | El aviso legal se reparte en privacidad, términos, reembolsos y cookies; las cuatro existen y cada una trae razón social, NIT, RNT, dirección y contacto (`components/legal-document.tsx`) | Sección 9 |
+| Dirección | Se muestran las dos: PR 6+100, ruta 4006A (la registrada en la Cámara de Comercio) y "km 23" (como la conocen los vecinos y dicen los letreros) | `lib/legal-info.ts` |
+| IP en la política de privacidad | Descartado: no se agrega | 23 |
+| Carpa de alquiler | Carpa de 3 estaciones para 2 personas; el formulario muestra cuál es | 32.6 |
+| Perfil de Google Maps | Existe como "Camping El Higuerón" y lo administra el dueño | 24.13, tarea 12 |
+
+### 32.2 Cambios en el código
+
+- **Parqueadero editable:** columnas `parking_car_price` y `parking_motorcycle_price`
+  (migración `drizzle/0036_parqueadero_editable.sql`), `SitePrices` con `parkingCar` y
+  `parkingMotorcycle`, cuatro campos en `admin-prices-section.tsx`. Lo leen `/tarifas`, `/visita`,
+  las preguntas frecuentes y el chatbot. Se borró `lib/parking.ts`. Prueba en
+  `tests/db/migrations.test.ts`.
+- **Camping con escalada:** tarjeta de `/tarifas`, términos (fecha 6 de diciembre de 2026, es y
+  en), `rateRule` del chatbot y `public/Memoria_Camping_El_Higueron*.md`.
+- **"Más de 15 rutas":** textos de `Escalada`, `Muro` y `MuroRoute` (es y en) y la portada de
+  `/muro` (`+15`).
+- **Equipos:** duración con el día de Bogotá, códigos en orden numérico, sin "mes de menor
+  demanda" (`lib/equipos/analytics.ts`, `analytics.test.ts`, `equipment-data-dashboard.tsx`).
+- **Documento:** se retiraron tareas resueltas o descartadas y se reunieron los pendientes en
+  24.13.
+
+### 32.3 Para publicar (en este orden)
+
+**Estado (2026-12-06, noche):** copia de seguridad hecha y las cuatro migraciones aplicadas en
+Neon (40 registradas, 0000–0039). Falta publicar el código. Las migraciones eran:
+
+| Migración | Qué hace | Si se publica el código sin ella |
+| --- | --- | --- |
+| `0036_parqueadero_editable` | Precios del parqueadero en `site_settings` | Guardar tarifas en el panel falla |
+| `0037_ingresos_visitantes` | Tabla `visitor_entry` (trabajo de otra sesión del mismo día, no descrito aquí) | Falla el registro de ingresos |
+| `0038_carpas_por_noche` | `booked_tents` y las funciones de reserva con carpas (32.6) | Reservar y ver la ocupación fallan |
+| `0039_better_auth_17` | Columnas que exige Better Auth 1.7 (32.8) | **Nadie puede iniciar sesión** |
+
+1. `pnpm db:backup`.
+2. `pnpm db:migrate`. Las cuatro solo agregan columnas, una tabla y reemplazan dos funciones; el
+   código que está publicado hoy sigue funcionando con ellas.
+3. Publicar el código.
+4. En el sitio publicado: iniciar sesión, abrir Contenido > Tarifas y guardar, y hacer una reserva
+   de prueba con carpa y cancelarla.
+
+### 32.4 Comprobado
+
+- La base de datos responde y tenía 36 migraciones registradas (0000–0035).
+- `pnpm db:generate` confirmó que la 0036 escrita a mano coincide con el esquema.
+- Lint, i18n, pruebas y build: ver el resultado al final de 32.9.
+
+### 32.5 Quedó abierto
+
+- Probar el JSON-LD publicado con la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results)
+  y revisar que las coordenadas (centro del mapa del perfil) caigan en el lugar.
+- Paginación de los listados del panel: plan en 32.10, sin empezar.
+
+### 32.6 Carpas por noche (migración 0038)
+
+**Antes:** la reserva solo comprobaba que no se pidieran más carpas de las que hay en total.
+Dos reservas en las mismas noches podían pedir, entre las dos, más carpas de las que existen.
+
+**Ahora:** funciona igual que el cupo de personas.
+
+1. `camping_night_occupancy.booked_tents`: carpas apartadas en cada noche.
+2. `claim_camping_nights` suma las carpas de la reserva a cada noche. Si pasan de las carpas del
+   inventario que no están en mantenimiento (`equipment_item`, categoría `carpa`, sin borrar),
+   falla con `camping_tents_exceeded` y la reserva no se guarda. El `upsert` bloquea la fila de
+   esa noche, así que dos reservas al mismo tiempo no pueden llevarse la última carpa.
+3. `change_camping_reservation` devuelve las carpas al cancelar (también al vencer una pendiente
+   o cancelar desde "Mis reservas", que la usan por dentro).
+4. `submitReservationAction` responde `tents_unavailable` con las noches sin carpas, y el
+   formulario lo muestra (`errorTentsUnavailable`).
+5. La migración rellena `booked_tents` con las reservas activas que ya existían (hoy no hay).
+
+Una carpa marcada como "rentada" sí cuenta: ese estado es de hoy y la reserva es para otra fecha.
+Solo "mantenimiento" la saca.
+
+**Qué carpa es.** El inventario solo guarda el nombre (hoy una: "Simond MT500", $37.000 la
+noche). Lo demás es `RENTAL_TENT` en `lib/equipos/types.ts`: 3 estaciones, 2 personas, por
+decisión del dueño. Si se agrega otro tipo de carpa, cambiar esa constante y los textos que la
+repiten (`Reservas.facts.tent`, `Faq.items.tent`, `Tarifas.camping.tentPrice`). El formulario de
+reserva muestra "Carpa Simond MT500 · 3 estaciones · para 2 personas", sugiere una carpa por cada
+dos personas y lleva el nombre al resumen; el correo de la reserva dice el tipo de carpa.
+
+Pruebas: `tests/reservas/tents.test.ts`.
+
+### 32.7 Datos estructurados (JSON-LD) y llms.txt
+
+**JSON-LD** (`components/seo/business-json-ld.tsx`, solo en la página de inicio):
+
+- Tipo `["Campground", "SportsActivityLocation"]`: un camping que además es un lugar para hacer
+  deporte (muro y boulder). Los dos son `LocalBusiness` en schema.org.
+- Nombre "Camping El Higuerón", igual al perfil de Google Maps, para que Google los una.
+  `legalName`, `taxID` (NIT) y el RNT como `identifier`.
+- Dirección (las dos nomenclaturas), coordenadas, enlace al mapa, teléfono y correo de
+  `LEGAL_INFO`.
+- Horario, precios (camping, escalada, parqueadero) y rango de precios **del panel**
+  (`getSiteSettings()`): al cambiarlos en el panel cambia solo.
+- Servicios (`amenityFeature`) y textos en el idioma de la página (`StructuredData` en
+  `messages`).
+- Coordenadas: centro del mapa incrustado del perfil (`4.563569, -73.973316`). Revisarlas.
+
+**`/llms.txt`** (`app/llms.txt/route.ts`, texto en `lib/seo/llms-txt.ts`): resumen del lugar para
+asistentes de IA en formato llmstxt.org. Lleva los datos clave (dirección, horario, precios, carpas,
+parqueadero, contacto, RNT) y los enlaces a las páginas útiles. Sale del panel en cada visita:
+no lista páginas ocultas y en mantenimiento solo las legales. Pruebas en
+`lib/seo/llms-txt.test.ts`. No es una página: no va en `lib/seo/public-pages.ts`.
+
+### 32.8 Better Auth 1.7 y zod 4 (migración 0039)
+
+| Paquete | Antes | Ahora |
+| --- | --- | --- |
+| `better-auth` | 1.6.35 | 1.7.29 |
+| `zod` | 3.25.76 | 4.6.7 |
+| `@hookform/resolvers` | 3.10 | 5.9.2 (la 5 es la primera compatible con zod 4; la 7 no hacía falta) |
+
+- **Migración 0039:** `user.ban_reason`, `user.ban_expires` y `session.impersonated_by`, que pide
+  el plugin `admin` de la 1.7. El sitio no usa suspensiones con motivo ni suplantación.
+- **zod 4 en formularios:** con `z.coerce`, lo que entra al formulario (texto) y lo que sale
+  (número) son tipos distintos. Los formularios con números usan
+  `useForm<z.input<typeof schema>, unknown, FormValues>` (`reservation-form.tsx`,
+  `community-post-form.tsx`) y `ContactField` acepta ese segundo tipo.
+  `invalid_type_error` pasó a ser `error`.
+- **Cambios de zod 4 que `tsc` no ve, revisados:** UUID más estrictos (las reservas usan
+  `randomUUID()`, que cumple; la base no tenía reservas) y correo más estricto (los 2 usuarios y
+  el contacto guardados pasan). No se usan `required_error`, `errorMap`, `z.record` de un
+  argumento ni `.errors`.
+
+### 32.9 Equipo de desarrollo
+
+Este equipo no tenía Node ni pnpm; por eso fallaba `pnpm db:backup`. La base de datos no está
+en la carpeta del proyecto: está en Neon (en la nube) y se llega a ella con `DATABASE_URL` de
+`.env.local`.
+
+- Node 26.14.0 (LTS), descargado de nodejs.org con su firma SHA-256 comprobada, en
+  `%LOCALAPPDATA%\Programs\nodejs` (sin permisos de administrador) y agregado al `PATH` del
+  usuario. Abrir una terminal nueva para que lo vea.
+- pnpm 10.34.9 (el `pnpm-lock.yaml` es formato 9, que usa pnpm 9 y 10).
+- `node_modules` se reinstaló: el anterior no era de pnpm 10.
+
+### 32.11 Claves en el historial de git (revisado el 2026-12-06)
+
+Con gitleaks 8.30.1 y MinGit portátiles en `%LOCALAPPDATA%\Programs` (solo lectura, sin tocar el
+repositorio). Se revisaron 268 commits y los archivos actuales.
+
+- 4 falsos positivos en pruebas (`automatic.test.ts`, `monitoring.test.ts`), marcados en
+  `.gitleaksignore`.
+- 2 contraseñas por defecto (staff y visitante) en un `.env.example` viejo (commit `4cd3b218`):
+  ninguna cuenta las usa. Se dejan sin ignorar para que se vean.
+- Cada valor de `.env.local` se buscó en todo el historial: ninguna clave real (base de datos,
+  secreto de sesión, Resend, OpenAI, Cloudinary, R2, cron, copias). Solo aparecen correos, el
+  nombre del administrador y el nombre del bucket de R2, que no son secretos.
+- `ADMIN_PASSWORD` de `.env.local` es el mismo valor de 7 caracteres del commit viejo. Ninguna
+  cuenta lo usa y `seed-admin` exige 8 o más. **Cambiarlo** en `.env.local` por uno nuevo y largo.
+
+Repetir: `gitleaks git . --redact` (necesita git en el `PATH`).
+
+### 32.10 Plan de paginación (sin empezar)
+
+Hoy el panel trae todas las filas de publicaciones, contactos y chats en una sola consulta.
+
+1. La consulta recibe `page` y trae solo 50 filas (`limit 50 offset (page-1)*50`), más un
+   `count(*)` para saber cuántas páginas hay.
+2. La página lee `?pagina=` de la dirección, así cada página tiene su enlace y el botón "atrás"
+   funciona.
+3. Abajo, los botones de `components/ui/pagination.tsx` (ya existe).
+4. Los filtros y la búsqueda pasan a la consulta (hoy filtran en el navegador lo ya cargado), y
+   cambiar un filtro vuelve a la página 1.
+5. Revisar que existan índices por fecha en esas tablas.
+
+Conviene empezar por la lista que más crezca (publicaciones).

@@ -253,6 +253,34 @@
       "when": 1796432715454,
       "tag": "0035_horario_parque",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796518800000,
+      "tag": "0036_parqueadero_editable",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796522400000,
+      "tag": "0037_ingresos_visitantes",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796588778670,
+      "tag": "0038_carpas_por_noche",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796589266044,
+      "tag": "0039_better_auth_17",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import { SitePhoto } from "@/components/media/site-photo"
 import { HomeScenes, type HomeScene } from "@/components/home/home-scenes"
 import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 import { FaqSection } from "@/components/content/faq-section"
+import { BusinessJsonLd } from "@/components/seo/business-json-ld"
 import { SeasonNotice } from "@/components/content/season-notice"
 import type { PhotoName } from "@/lib/media/photos"
 import { LEGAL_INFO } from "@/lib/legal-info"
@@ -163,6 +164,9 @@ export default async function HomePage({
 
   return (
     <>
+      {/* Data about the business for Google and AI tools (section 32.7) */}
+      <BusinessJsonLd locale={locale} />
+
       {/* Cover: the landscape, then climbing and camping while scrolling (section 26.8) */}
       <HomeScenes scenes={scenes} hint={t('scenes.hint')} />
 

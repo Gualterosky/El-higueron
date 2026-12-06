@@ -2,6 +2,7 @@ import {
   BotMessageSquare,
   CalendarDays,
   ClipboardList,
+  DoorOpen,
   Compass,
   Contact,
   LayoutDashboard,
@@ -31,6 +32,7 @@ export const ADMIN_NAV_GROUPS = [
     key: "operations",
     items: [
       { href: "/admin/reservas", labelKey: "reservations", icon: CalendarDays },
+      { href: "/admin/ingresos", labelKey: "visitors", icon: DoorOpen },
       { href: "/admin/equipos", labelKey: "equipment", icon: Package },
       { href: "/admin/guias", labelKey: "guides", icon: Compass },
       { href: "/admin/bitacora-muro", labelKey: "wallLog", icon: ClipboardList },

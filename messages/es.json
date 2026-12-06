@@ -98,6 +98,26 @@
       "refunds": "Cancelaciones y reembolsos"
     }
   },
+  "StructuredData": {
+    "description": "Parque natural de camping y escalada en el bosque altoandino de Choachí, Cundinamarca. Muro Bendito Sea con más de 15 rutas equipadas, zona de boulder, camping con escalada incluida y alquiler de carpas y equipo.",
+    "amenities": {
+      "wall": "Muro de escalada Bendito Sea, más de 15 rutas equipadas",
+      "boulder": "Zona de boulder",
+      "camping": "Zona de camping",
+      "tentRental": "Alquiler de carpas de 3 estaciones para 2 personas",
+      "gearRental": "Alquiler de equipo de escalada",
+      "parking": "Parqueadero"
+    },
+    "offers": {
+      "camping": "Camping (incluye la escalada)",
+      "campingUnit": "Por persona, por noche",
+      "climbing": "Ingreso para escalar",
+      "climbingUnit": "Por persona, por día",
+      "parkingCar": "Parqueadero de carro",
+      "parkingMotorcycle": "Parqueadero de moto",
+      "parkingUnit": "Por vehículo, por toda la estadía"
+    }
+  },
   "Home": {
     "hero": {
       "title": "Escalada, camping y conexión con la naturaleza en el corazón de la montaña",
@@ -225,8 +245,8 @@
       "cta": "Ver detalles y rutas",
       "muro": {
         "title": "Muro Bendito Sea",
-        "description": "15 rutas de escalada deportiva en roca natural con chapas ya ancladas. Niveles desde 5.9 hasta 5.13a para todos los escaladores.",
-        "routes": "15 rutas",
+        "description": "Más de 15 rutas de escalada deportiva en roca natural con chapas ya ancladas. Niveles desde 5.9 hasta 5.13a para todos los escaladores.",
+        "routes": "+15 rutas",
         "height": "8m - 33m"
       },
       "boulder": {
@@ -566,7 +586,7 @@
         "Coordina tu llegada previamente para recibir indicaciones claras y actualizadas",
         "Importante: Antes de salir, solicita las indicaciones y recomendaciones del estado de la vía."
       ],
-      "parking": "Parqueadero: {car} por carro y {motorcycle} por moto.",
+      "parking": "Parqueadero: {car} por carro y {motorcycle} por moto, por toda la estadía.",
       "cta": "Solicitar indicaciones",
       "mapTitle": "Ubicación Camping El Higuerón"
     },
@@ -810,7 +830,7 @@
   "Muro": {
     "hero": {
       "title": "Muro Bendito Sea",
-      "subtitle": "Una peña natural con 15 rutas equipadas para la escalada deportiva",
+      "subtitle": "Una peña natural con más de 15 rutas equipadas para la escalada deportiva",
       "data": {
         "routes": "rutas",
         "levels": "niveles",
@@ -821,7 +841,7 @@
       "eyebrow": "Muro de Escalada",
       "title": "Bendito Sea: Escalada en roca natural",
       "p1": "Bendito Sea es una impresionante formación rocosa natural ubicada en el corazón de Camping El Higuerón. Esta peña ofrece una experiencia auténtica de escalada deportiva.",
-      "p2": "15 rutas de escalada ya equipadas con chapas ancladas, el muro Bendito Sea es un destino ideal tanto para escaladores principiantes como para aquellos que buscan desafíos más exigentes. Cada ruta ofrece características únicas que te permitirán desarrollar y poner a prueba tus habilidades."
+      "p2": "Con más de 15 rutas de escalada ya equipadas con chapas ancladas, el muro Bendito Sea es un destino ideal tanto para escaladores principiantes como para aquellos que buscan desafíos más exigentes. Cada ruta ofrece características únicas que te permitirán desarrollar y poner a prueba tus habilidades."
     },
     "features": {
       "title": "Características del muro",
@@ -831,7 +851,7 @@
         "description": "Una peña natural con formaciones únicas perfectas para la escalada deportiva."
       },
       "routes": {
-        "title": "15 Rutas Equipadas",
+        "title": "Más de 15 rutas equipadas",
         "description": "Todas las rutas cuentan con chapas ya ancladas para una escalada segura."
       },
       "levels": {
@@ -840,7 +860,7 @@
       }
     },
     "routes": {
-      "eyebrow": "Las 15 Rutas",
+      "eyebrow": "Nuestras rutas",
       "title": "Rutas de Escalada",
       "subtitle": "Todas las rutas están equipadas con chapas ancladas.",
       "filterLabel": "Filtrar rutas por nivel",
@@ -963,7 +983,7 @@
     "posts": {
       "eyebrow": "Comunidad",
       "title": "Lo que dice la comunidad",
-      "subtitle": "Publicaciones de escaladores de las 15 rutas del muro. Filtra por tipo o por ruta, y comparte tu propia experiencia.",
+      "subtitle": "Publicaciones de escaladores de las rutas del muro. Filtra por tipo o por ruta, y comparte tu propia experiencia.",
       "formTitle": "Comparte tu experiencia en el muro",
       "empty": "Aún no hay publicaciones. ¡Sé el primero en compartir tu experiencia!",
       "routeFilterLabel": "Filtrar por ruta",
@@ -973,7 +993,7 @@
   },
   "MuroRoute": {
     "hero": {
-      "subtitle": "Muro Bendito Sea · Ruta {n} de 15"
+      "subtitle": "Muro Bendito Sea · Ruta {n}"
     },
     "back": "Volver al Muro Bendito Sea",
     "details": {
@@ -1649,6 +1669,7 @@
       "settings": "Configuración",
       "content": "Contenido",
       "reservations": "Reservas",
+      "visitors": "Ingresos",
       "posts": "Publicaciones",
       "reviews": "Reseñas",
       "equipment": "Equipos",
@@ -1692,6 +1713,10 @@
         "reservations": {
           "title": "Solicitudes de reserva",
           "description": "Consulta las solicitudes de reserva de camping."
+        },
+        "visitors": {
+          "title": "Ingresos de visitantes",
+          "description": "Registra los grupos que llegan, su historial y el análisis de datos."
         },
         "posts": {
           "title": "Gestión de publicaciones",
@@ -2163,8 +2188,6 @@
         "insights": {
           "mostViableMonth": "Mes más viable (mayor demanda)",
           "monthSummary": "{rentals} rentas · {items} equipos distintos · top: {category}",
-          "leastViableMonth": "Mes de menor demanda",
-          "weakestSummary": "{rentals} rentas · {revenue} estimados",
           "monthlyAverage": "Promedio mensual",
           "avgValue": "{avg} rentas / mes",
           "peakDay": "Día pico: {day} ({rentals} rentas)"
@@ -2300,13 +2323,17 @@
         "failed": "No se pudo guardar el logo. Intenta de nuevo."
       },
       "prices": {
-        "title": "Tarifas de ingreso",
-        "description": "Edita los precios de ingreso en COP. Se actualizan en el sitio público, las reservas, los correos y el chatbot. El precio de las carpas se gestiona en Inventario.",
+        "title": "Tarifas de ingreso y parqueadero",
+        "description": "Edita los precios en COP. Se actualizan en el sitio público, las reservas, los correos y el chatbot. El precio de las carpas se gestiona en Inventario.",
         "climbing": "Escalada (COP)",
         "climbingHint": "Por persona, por día. Incluye muro y boulder.",
         "camping": "Camping (COP)",
-        "campingHint": "Por persona, por noche.",
-        "current": "Tarifas guardadas: escalada {climbing} · camping {camping}",
+        "campingHint": "Por persona, por noche. Incluye la escalada durante la estadía.",
+        "parkingCar": "Parqueadero de carro (COP)",
+        "parkingCarHint": "Por vehículo, una sola vez por toda la estadía.",
+        "parkingMotorcycle": "Parqueadero de moto (COP)",
+        "parkingMotorcycleHint": "Por vehículo, una sola vez por toda la estadía.",
+        "current": "Tarifas guardadas: escalada {climbing} · camping {camping} · carro {car} · moto {motorcycle}",
         "save": "Guardar tarifas",
         "saving": "Guardando…",
         "saved": "Tarifas actualizadas.",
@@ -2574,12 +2601,225 @@
         "invalidBolts": "Formato de chapas no válido."
       }
     },
+    "visitors": {
+      "title": "Ingresos de visitantes",
+      "description": "Registra cada grupo que llega al parque y compara el historial: personas, escalada o camping, noches y lo que se cobró.",
+      "cancel": "Cancelar",
+      "createSuccess": "Ingreso registrado.",
+      "updateSuccess": "Ingreso actualizado.",
+      "deleteSuccess": "Ingreso eliminado.",
+      "tabs": {
+        "register": "Registro",
+        "history": "Historial",
+        "data": "Datos"
+      },
+      "activity": {
+        "escalada": "Escalada",
+        "camping": "Camping"
+      },
+      "kind": {
+        "soloClimbing": "Solo escalada",
+        "campingAndClimbing": "Camping + escalada",
+        "campingOnly": "Solo camping"
+      },
+      "register": {
+        "addEntry": "Registrar ingreso",
+        "today": "Hoy, {date}",
+        "todayVisitors": "Visitantes hoy",
+        "todayRevenue": "Cobrado hoy",
+        "campingNow": "Acampando ahora",
+        "groups": "{count, plural, =0 {Sin grupos} one {# grupo} other {# grupos}}",
+        "todayTitle": "Ingresos de hoy",
+        "noEntriesToday": "Todavía no hay ingresos registrados hoy.",
+        "campingNowTitle": "Grupos acampando",
+        "campingNowEmpty": "No hay nadie acampando en este momento.",
+        "campingNowRow": "Del {from} al {to}"
+      },
+      "row": {
+        "people": "{count, plural, one {# persona} other {# personas}}",
+        "nightsUntil": "{count, plural, one {# noche} other {# noches}} · sale el {date}",
+        "climbedOf": "{climbers} de {people} escalaron",
+        "nobodyClimbed": "Nadie escaló",
+        "oneDay": "1 día",
+        "registeredBy": "Registró: {name}",
+        "discount": "Descuento de {amount}",
+        "surplus": "Pagó {amount} de más",
+        "edit": "Editar ingreso",
+        "delete": "Eliminar ingreso"
+      },
+      "history": {
+        "activity": "Actividad",
+        "allActivities": "Todas",
+        "dateFrom": "Desde",
+        "dateTo": "Hasta",
+        "reset": "Limpiar filtros",
+        "empty": "No hay ingresos con estos filtros.",
+        "emptyAll": "Todavía no hay ingresos registrados.",
+        "weekendOrHoliday": "Fin de semana o festivo",
+        "dayTotals": "{people, plural, one {# persona} other {# personas}} · {revenue}",
+        "showMore": "Ver más días ({count, plural, one {queda #} other {quedan #}})"
+      },
+      "form": {
+        "createTitle": "Registrar ingreso",
+        "editTitle": "Editar ingreso",
+        "description": "Un registro por grupo. Si en un grupo unos acampan y otros solo escalan, regístralos por separado.",
+        "activity": "Actividad",
+        "onlyClimbing": "Solo escalada",
+        "people": "Personas",
+        "entryDate": "Día de ingreso",
+        "entryTime": "Hora de entrada",
+        "departureDate": "Día de salida",
+        "nights": "{count, plural, one {# noche} other {# noches}}",
+        "climbed": "¿Escalaron?",
+        "climbersCount": "¿Cuántos?",
+        "climbersOf": "de {people}",
+        "climbingIncluded": "La escalada está incluida en el camping: marcarla no cambia el precio.",
+        "calcClimbing": "Tarifa: {people} × {price} = {total}",
+        "calcCamping": "Tarifa: {people} pers. × {nights, plural, one {# noche} other {# noches}} × {price} = {total}",
+        "keepsTariff": "Se mantiene la tarifa del día del registro ({price}).",
+        "amountPaid": "Precio pagado",
+        "matchesTariff": "Coincide con la tarifa",
+        "useTariff": "Usar la tarifa",
+        "amountHint": "Se llena con el total de la tarifa. Cámbialo solo si hubo descuento, cortesía o un cobro distinto.",
+        "notes": "Notas (opcional)",
+        "notesPlaceholder": "Grupo de universidad, cortesía, pagó con transferencia…",
+        "save": "Guardar ingreso"
+      },
+      "delete": {
+        "title": "Eliminar ingreso",
+        "confirm": "Se eliminará el ingreso de {people, plural, one {# persona} other {# personas}} del {date} a las {time} ({amount}). No se puede deshacer.",
+        "button": "Eliminar"
+      },
+      "errors": {
+        "unauthorized": "No tienes permiso para realizar esta acción.",
+        "validation": "Revisa los datos del formulario.",
+        "future_date": "El día de ingreso no puede ser posterior a hoy.",
+        "departure_before_entry": "La salida debe ser al menos un día después del ingreso.",
+        "too_many_nights": "El camping no puede pasar de 60 noches.",
+        "climbers_exceed": "Los que escalaron deben ser entre 1 y el número de personas.",
+        "not_found": "El ingreso ya no existe.",
+        "failed": "Ocurrió un error. Intenta de nuevo.",
+        "connection": "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.",
+        "amount": "Escribe el precio pagado como un número entero, sin puntos."
+      },
+      "data": {
+        "noData": "Sin datos para este período.",
+        "exportCsv": "Exportar CSV",
+        "presets": {
+          "all": "Todo",
+          "30d": "30 días",
+          "90d": "90 días",
+          "180d": "6 meses",
+          "year": "Este año"
+        },
+        "filters": {
+          "title": "Filtros",
+          "subtitle": "Los indicadores y gráficas usan solo los ingresos filtrados.",
+          "reset": "Limpiar filtros",
+          "dateFrom": "Desde",
+          "dateTo": "Hasta",
+          "activity": "Actividad",
+          "allActivities": "Todas",
+          "climbed": "¿Escalaron?",
+          "climbedAll": "Todos",
+          "climbedYes": "Sí escalaron",
+          "climbedNo": "Solo camping, sin escalar"
+        },
+        "kpis": {
+          "visitors": "Visitantes",
+          "visitorsDetail": "{entries, plural, one {# registro} other {# registros}} · grupo promedio de {avg}",
+          "revenue": "Ingresos cobrados",
+          "revenueDetail": "{avg} por persona en promedio",
+          "campersClimb": "Campistas que escalan",
+          "campersClimbDetail": "{climbed} de {campers, plural, one {# campista} other {# campistas}}",
+          "personNights": "Personas-noche",
+          "personNightsDetail": "{stays, plural, one {# estadía} other {# estadías}} · {avg} noches en promedio",
+          "noCamping": "Sin camping en este período"
+        },
+        "mix": {
+          "title": "¿A qué vienen?",
+          "description": "Personas que vinieron solo a escalar, que acamparon y escalaron, o que solo acamparon.",
+          "people": "{count, plural, one {# persona} other {# personas}} · {pct}%",
+          "totalClimbers": "Escalaron en total:",
+          "climbingRevenue": "Cobrado por escalada:",
+          "campingRevenue": "Cobrado por camping:"
+        },
+        "comparison": {
+          "title": "Comparación de {month}",
+          "description": "El mes del final del período (o el actual) frente al mes anterior y al mismo mes del año pasado.",
+          "previousMonth": "Mes anterior · {month}",
+          "lastYear": "Año pasado · {month}",
+          "visitors": "{count, plural, one {# visitante} other {# visitantes}}",
+          "visitorsChange": "Visitantes",
+          "revenueChange": "Ingresos",
+          "noBase": "sin datos para comparar"
+        },
+        "insights": {
+          "bestMonth": "Mes con más visitantes",
+          "weakestMonth": "Mes más flojo",
+          "monthDetail": "{visitors, plural, one {# visitante} other {# visitantes}} · {revenue}",
+          "needTwoMonths": "Hace falta más de un mes de datos.",
+          "busiestDay": "Día con más visitantes",
+          "busiestDayDetail": "{visitors, plural, one {# persona} other {# personas}} · promedio de {avg} por día con visitas",
+          "discounts": "Descuentos dados",
+          "discountsDetail": "{count, plural, =0 {Ningún grupo pagó menos de la tarifa} one {# grupo pagó menos de la tarifa} other {# grupos pagaron menos de la tarifa}} · tarifa total {expected}"
+        },
+        "charts": {
+          "monthlyTitle": "Evolución mensual",
+          "monthlyDesc": "Escalada y camping por mes.",
+          "visitorsLabel": "Visitantes",
+          "revenueLabel": "Ingresos",
+          "campersClimbTitle": "Campistas que escalan, por mes",
+          "campersClimbDesc": "Porcentaje de campistas que también escalaron.",
+          "campersClimbPctLabel": "% que escaló",
+          "weekdayTitle": "Visitantes por día de la semana",
+          "weekdayDesc": "El {day} es el día con más visitantes: {avg} en promedio.",
+          "weekdayDescEmpty": "Personas según el día de llegada.",
+          "hourTitle": "Hora de llegada",
+          "hourDesc": "La mayoría llega hacia las {hour}.",
+          "hourDescEmpty": "Personas según la hora de entrada.",
+          "nightsTitle": "Noches por estadía",
+          "nightsDesc": "Cuántas noches se quedan los grupos de camping.",
+          "nightsBucket": "{bucket, select, 1 {1 noche} other {{bucket} noches}}",
+          "groupTitle": "Tamaño de los grupos",
+          "groupDesc": "Cuántas personas llegan juntas.",
+          "groupBucket": "{bucket, select, 1 {1 persona} other {{bucket} personas}}",
+          "groupsLabel": "Grupos"
+        },
+        "dayType": {
+          "title": "Entre semana frente a fines de semana",
+          "description": "Promedio de visitantes por día con visitas. Los festivos de Colombia cuentan como fin de semana.",
+          "weekday": "Lunes a viernes",
+          "weekendOrHoliday": "Fines de semana y festivos",
+          "detail": "{days, plural, one {# día} other {# días}} · {visitors} visitantes · {revenue}"
+        },
+        "csv": {
+          "date": "Fecha",
+          "time": "Hora",
+          "kind": "Tipo",
+          "people": "Personas",
+          "climbers": "Escalaron",
+          "nights": "Noches",
+          "departure": "Salida",
+          "unitPrice": "Tarifa",
+          "expected": "Total tarifa",
+          "paid": "Pagado",
+          "difference": "Diferencia",
+          "registeredBy": "Registró",
+          "notes": "Notas"
+        }
+      }
+    },
     "staff": {
       "home": {
         "categories": {
           "reservations": {
             "title": "Gestión de reservas",
             "description": "Consulta y administra las solicitudes de reserva recibidas."
+          },
+          "visitors": {
+            "title": "Ingresos de visitantes",
+            "description": "Registra los grupos que llegan y consulta el historial."
           },
           "posts": {
             "title": "Gestión de publicaciones",
@@ -2864,12 +3104,16 @@
       "tentHint": "{price} por carpa por noche.",
       "tentPriceTbc": "Precio por confirmar.",
       "tentQuantity": "Cantidad de carpas",
+      "tentDetails": "Carpa {name} · {seasons} estaciones · para {people} personas",
+      "tentGenericName": "de alquiler",
+      "tentSuggestion": "Cada carpa es para {perTent} personas: para {people, plural, one {# persona} other {# personas}} sugerimos {count, plural, one {# carpa} other {# carpas}}.",
+      "errorTentsUnavailable": "No quedan carpas suficientes para estas noches: {dates}. Pide menos carpas, elige otras fechas o trae tu propia carpa.",
       "notes": "Notas adicionales (opcional)",
       "notesPlaceholder": "Cuéntanos algo más sobre tu visita, dudas o requerimientos especiales...",
       "summaryTitle": "Resumen del pedido",
       "summaryEntry": "Ingreso camping: {people} persona(s) × {nights} noche(s) × {price}",
-      "summaryTent": "Renta de carpa: {count} × {nights} noche(s) × {price}",
-      "summaryTentTbc": "Renta de carpa: {count} carpa(s)",
+      "summaryTent": "Renta de carpa {name}: {count} × {nights} noche(s) × {price}",
+      "summaryTentTbc": "Renta de carpa {name}: {count} carpa(s)",
       "toBeConfirmed": "Por confirmar",
       "summaryTotal": "Total estimado",
       "summaryNote": "Es un estimado del ingreso y la renta de carpas. No incluye otros servicios. Te confirmaremos el valor final por el medio de contacto que indiques.",
@@ -2913,8 +3157,8 @@
       },
       "tent": {
         "label": "Carpa",
-        "value": "Opcional: {price} por carpa por noche",
-        "tbc": "Opcional: precio por confirmar"
+        "value": "Opcional: {price} por carpa por noche (3 estaciones, para 2 personas)",
+        "tbc": "Opcional: carpa 3 estaciones para 2 personas, precio por confirmar"
       },
       "arrival": {
         "label": "Llegada",
@@ -3460,12 +3704,12 @@
     "terms": {
       "title": "Términos y condiciones",
       "description": "Información sobre los servicios turísticos, solicitudes de reserva y condiciones de uso del sitio.",
-      "updated": "Última actualización: 3 de diciembre de 2026",
+      "updated": "Última actualización: 6 de diciembre de 2026",
       "sections": [
         {
           "heading": "Prestador y servicios",
           "paragraphs": [
-            "EL HIGUERON CHOACHI S.A.S. opera Camping El Higuerón en Choachí, Cundinamarca, como prestador de servicios turísticos inscrito en el Registro Nacional de Turismo. La tarifa de camping se calcula por persona y noche; la renta de carpa, si se solicita, se cotiza aparte. El sitio también informa sobre escalada, boulder, equipos y actividades de la comunidad, pero esas actividades, el equipo de escalada y otros servicios no están incluidos en el precio de camping salvo indicación expresa. Su disponibilidad y condiciones se informan por separado."
+            "EL HIGUERON CHOACHI S.A.S. opera Camping El Higuerón en Choachí, Cundinamarca, como prestador de servicios turísticos inscrito en el Registro Nacional de Turismo. La tarifa de camping se calcula por persona y noche; la renta de carpa, si se solicita, se cotiza aparte. El precio de camping incluye la escalada en el muro y en la zona de boulder durante la estadía. El sitio también informa sobre equipos y actividades de la comunidad; el equipo de escalada, la renta de carpa y otros servicios no están incluidos en el precio de camping salvo indicación expresa. Su disponibilidad y condiciones se informan por separado."
           ]
         },
         {
@@ -3735,11 +3979,11 @@
       },
       "tent": {
         "question": "Si no tengo carpa, ¿puedo alquilar una en el lugar?",
-        "answer": "Sí. Cada persona trae su equipo de camping, pero si no tienes carpa puedes alquilar una al hacer tu reserva. Se cobra por noche. El sleeping bag y la colchoneta sí debes traerlos."
+        "answer": "Sí. Cada persona trae su equipo de camping, pero si no tienes carpa puedes alquilar una al hacer tu reserva. Son carpas de 3 estaciones para 2 personas y se cobran por noche. El sleeping bag y la colchoneta sí debes traerlos."
       },
       "parking": {
         "question": "¿Hay parqueadero?",
-        "answer": "Sí. Cuesta {car} por carro y {motorcycle} por moto."
+        "answer": "Sí. Cuesta {car} por carro y {motorcycle} por moto, y se paga una sola vez por toda tu estadía."
       },
       "pets": {
         "question": "¿Puedo traer a mi mascota?",
@@ -3793,8 +4037,8 @@
       "fire": "Zona de fogata con leña incluida",
       "water": "Punto de agua",
       "tent": "Carpa, sleeping bag y colchoneta",
-      "tentPrice": "Carpa (opcional, {price} por noche), sleeping bag y colchoneta",
-      "climbing": "La escalada se paga aparte",
+      "tentPrice": "Carpa (opcional, 3 estaciones para 2 personas, {price} por noche), sleeping bag y colchoneta",
+      "climbing": "Escalada en el muro y el boulder durante tu estadía",
       "cta": "Reservar camping"
     },
     "equipos": {
@@ -3811,7 +4055,7 @@
       "title": "Parqueadero",
       "car": "Carro",
       "motorcycle": "Moto",
-      "unit": "por vehículo"
+      "unit": "por vehículo, por toda la estadía"
     },
     "payment": "Pagas al llegar, en efectivo o por transferencia con Bre-B.",
     "note": "Los precios pueden cambiar; te confirmamos el valor final antes de tu visita. Lo que no está incluido se paga aparte, como dicen los",

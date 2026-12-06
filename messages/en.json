@@ -98,6 +98,26 @@
       "refunds": "Cancellations and refunds"
     }
   },
+  "StructuredData": {
+    "description": "Nature park for camping and climbing in the high Andean forest of Choachí, Cundinamarca, Colombia. Bendito Sea wall with more than 15 bolted routes, a boulder area, camping with climbing included, and tent and gear rental.",
+    "amenities": {
+      "wall": "Bendito Sea climbing wall, more than 15 bolted routes",
+      "boulder": "Boulder area",
+      "camping": "Camping area",
+      "tentRental": "Rental of 3-season tents for 2 people",
+      "gearRental": "Climbing gear rental",
+      "parking": "Parking"
+    },
+    "offers": {
+      "camping": "Camping (climbing included)",
+      "campingUnit": "Per person, per night",
+      "climbing": "Climbing entry",
+      "climbingUnit": "Per person, per day",
+      "parkingCar": "Car parking",
+      "parkingMotorcycle": "Motorcycle parking",
+      "parkingUnit": "Per vehicle, for the whole stay"
+    }
+  },
   "Home": {
     "hero": {
       "title": "Climbing, camping, and a connection with nature in the heart of the mountains",
@@ -225,8 +245,8 @@
       "cta": "See details and routes",
       "muro": {
         "title": "Muro Bendito Sea",
-        "description": "15 sport climbing routes on natural rock with bolts already in place. Grades from 5.9 to 5.13a for all climbers.",
-        "routes": "15 routes",
+        "description": "More than 15 sport climbing routes on natural rock with bolts already in place. Grades from 5.9 to 5.13a for all climbers.",
+        "routes": "15+ routes",
         "height": "8m - 33m"
       },
       "boulder": {
@@ -566,7 +586,7 @@
         "Coordinate your arrival in advance to receive clear, up-to-date directions",
         "Important: Before leaving, ask for directions and road condition recommendations."
       ],
-      "parking": "Parking: {car} per car and {motorcycle} per motorcycle.",
+      "parking": "Parking: {car} per car and {motorcycle} per motorcycle, for your whole stay.",
       "cta": "Request directions",
       "mapTitle": "Camping El Higuerón location"
     },
@@ -810,7 +830,7 @@
   "Muro": {
     "hero": {
       "title": "Muro Bendito Sea",
-      "subtitle": "A natural crag with 15 equipped routes for sport climbing",
+      "subtitle": "A natural crag with more than 15 equipped routes for sport climbing",
       "data": {
         "routes": "routes",
         "levels": "grades",
@@ -821,7 +841,7 @@
       "eyebrow": "Climbing Wall",
       "title": "Bendito Sea: Climbing on natural rock",
       "p1": "Bendito Sea is an impressive natural rock formation in the heart of Camping El Higuerón. This crag offers an authentic sport climbing experience.",
-      "p2": "With 15 climbing routes already equipped with bolted anchors, the Bendito Sea wall is an ideal destination for both beginners and those seeking more demanding challenges. Each route offers unique features that let you develop and test your skills."
+      "p2": "With more than 15 climbing routes already equipped with bolted anchors, the Bendito Sea wall is an ideal destination for both beginners and those seeking more demanding challenges. Each route offers unique features that let you develop and test your skills."
     },
     "features": {
       "title": "Wall features",
@@ -831,7 +851,7 @@
         "description": "A natural crag with unique formations perfect for sport climbing."
       },
       "routes": {
-        "title": "15 Equipped Routes",
+        "title": "15+ Equipped Routes",
         "description": "All routes have bolts already in place for safe climbing."
       },
       "levels": {
@@ -840,7 +860,7 @@
       }
     },
     "routes": {
-      "eyebrow": "The 15 Routes",
+      "eyebrow": "Our Routes",
       "title": "Climbing Routes",
       "subtitle": "All routes are equipped with bolted anchors.",
       "filterLabel": "Filter routes by grade",
@@ -963,7 +983,7 @@
     "posts": {
       "eyebrow": "Community",
       "title": "What the community says",
-      "subtitle": "Posts from climbers across all 15 wall routes. Filter by type or by route, and share your own experience.",
+      "subtitle": "Posts from climbers across the wall's routes. Filter by type or by route, and share your own experience.",
       "formTitle": "Share your experience on the wall",
       "empty": "No posts yet. Be the first to share your experience!",
       "routeFilterLabel": "Filter by route",
@@ -973,7 +993,7 @@
   },
   "MuroRoute": {
     "hero": {
-      "subtitle": "Muro Bendito Sea · Route {n} of 15"
+      "subtitle": "Muro Bendito Sea · Route {n}"
     },
     "back": "Back to Muro Bendito Sea",
     "details": {
@@ -1649,6 +1669,7 @@
       "settings": "Settings",
       "content": "Content",
       "reservations": "Reservations",
+      "visitors": "Visitor entries",
       "posts": "Publications",
       "reviews": "Reviews",
       "equipment": "Equipment",
@@ -1692,6 +1713,10 @@
         "reservations": {
           "title": "Reservation requests",
           "description": "Browse camping reservation requests."
+        },
+        "visitors": {
+          "title": "Visitor entries",
+          "description": "Register arriving groups, their history, and the data analysis."
         },
         "posts": {
           "title": "Post management",
@@ -2163,8 +2188,6 @@
         "insights": {
           "mostViableMonth": "Most viable month (peak demand)",
           "monthSummary": "{rentals} rentals · {items} unique items · top: {category}",
-          "leastViableMonth": "Lowest demand month",
-          "weakestSummary": "{rentals} rentals · {revenue} est.",
           "monthlyAverage": "Monthly average",
           "avgValue": "{avg} rentals / month",
           "peakDay": "Peak day: {day} ({rentals} rentals)"
@@ -2300,13 +2323,17 @@
         "failed": "The logo could not be saved. Try again."
       },
       "prices": {
-        "title": "Entry fees",
-        "description": "Edit entry fees in COP. Prices update across the public site, reservations, emails and chatbot. Tent rental prices are managed under Inventory.",
+        "title": "Entry fees and parking",
+        "description": "Edit prices in COP. They update across the public site, reservations, emails and chatbot. Tent rental prices are managed under Inventory.",
         "climbing": "Climbing (COP)",
         "climbingHint": "Per person, per day. Covers wall and boulder.",
         "camping": "Camping (COP)",
-        "campingHint": "Per person, per night.",
-        "current": "Saved rates: climbing {climbing} · camping {camping}",
+        "campingHint": "Per person, per night. Includes climbing during the stay.",
+        "parkingCar": "Car parking (COP)",
+        "parkingCarHint": "Per vehicle, once for the whole stay.",
+        "parkingMotorcycle": "Motorcycle parking (COP)",
+        "parkingMotorcycleHint": "Per vehicle, once for the whole stay.",
+        "current": "Saved rates: climbing {climbing} · camping {camping} · car {car} · motorcycle {motorcycle}",
         "save": "Save rates",
         "saving": "Saving…",
         "saved": "Rates updated.",
@@ -2574,12 +2601,225 @@
         "invalidBolts": "Invalid bolt format."
       }
     },
+    "visitors": {
+      "title": "Visitor entries",
+      "description": "Register every group that arrives at the park and compare the history: people, climbing or camping, nights, and what was charged.",
+      "cancel": "Cancel",
+      "createSuccess": "Entry registered.",
+      "updateSuccess": "Entry updated.",
+      "deleteSuccess": "Entry deleted.",
+      "tabs": {
+        "register": "Register",
+        "history": "History",
+        "data": "Data"
+      },
+      "activity": {
+        "escalada": "Climbing",
+        "camping": "Camping"
+      },
+      "kind": {
+        "soloClimbing": "Climbing only",
+        "campingAndClimbing": "Camping + climbing",
+        "campingOnly": "Camping only"
+      },
+      "register": {
+        "addEntry": "Register entry",
+        "today": "Today, {date}",
+        "todayVisitors": "Visitors today",
+        "todayRevenue": "Charged today",
+        "campingNow": "Camping now",
+        "groups": "{count, plural, =0 {No groups} one {# group} other {# groups}}",
+        "todayTitle": "Today's entries",
+        "noEntriesToday": "No entries registered today yet.",
+        "campingNowTitle": "Groups camping",
+        "campingNowEmpty": "Nobody is camping right now.",
+        "campingNowRow": "From {from} to {to}"
+      },
+      "row": {
+        "people": "{count, plural, one {# person} other {# people}}",
+        "nightsUntil": "{count, plural, one {# night} other {# nights}} · leaves on {date}",
+        "climbedOf": "{climbers} of {people} climbed",
+        "nobodyClimbed": "Nobody climbed",
+        "oneDay": "1 day",
+        "registeredBy": "Registered by {name}",
+        "discount": "{amount} discount",
+        "surplus": "Paid {amount} extra",
+        "edit": "Edit entry",
+        "delete": "Delete entry"
+      },
+      "history": {
+        "activity": "Activity",
+        "allActivities": "All",
+        "dateFrom": "From",
+        "dateTo": "To",
+        "reset": "Clear filters",
+        "empty": "No entries match these filters.",
+        "emptyAll": "No entries registered yet.",
+        "weekendOrHoliday": "Weekend or holiday",
+        "dayTotals": "{people, plural, one {# person} other {# people}} · {revenue}",
+        "showMore": "Show more days ({count} left)"
+      },
+      "form": {
+        "createTitle": "Register entry",
+        "editTitle": "Edit entry",
+        "description": "One entry per group. If some people in a group camp and others only climb, register them separately.",
+        "activity": "Activity",
+        "onlyClimbing": "Climbing only",
+        "people": "People",
+        "entryDate": "Arrival day",
+        "entryTime": "Arrival time",
+        "departureDate": "Departure day",
+        "nights": "{count, plural, one {# night} other {# nights}}",
+        "climbed": "Did they climb?",
+        "climbersCount": "How many?",
+        "climbersOf": "of {people}",
+        "climbingIncluded": "Climbing is included in camping: ticking it doesn't change the price.",
+        "calcClimbing": "Tariff: {people} × {price} = {total}",
+        "calcCamping": "Tariff: {people} people × {nights, plural, one {# night} other {# nights}} × {price} = {total}",
+        "keepsTariff": "The tariff of the day it was registered is kept ({price}).",
+        "amountPaid": "Amount paid",
+        "matchesTariff": "Matches the tariff",
+        "useTariff": "Use the tariff",
+        "amountHint": "Filled with the tariff total. Change it only for a discount, a courtesy, or a different charge.",
+        "notes": "Notes (optional)",
+        "notesPlaceholder": "University group, courtesy, paid by transfer…",
+        "save": "Save entry"
+      },
+      "delete": {
+        "title": "Delete entry",
+        "confirm": "The entry of {people, plural, one {# person} other {# people}} on {date} at {time} ({amount}) will be deleted. This can't be undone.",
+        "button": "Delete"
+      },
+      "errors": {
+        "unauthorized": "You don't have permission to perform this action.",
+        "validation": "Review the form data.",
+        "future_date": "The arrival day can't be after today.",
+        "departure_before_entry": "Departure must be at least one day after arrival.",
+        "too_many_nights": "Camping can't go over 60 nights.",
+        "climbers_exceed": "The number who climbed must be between 1 and the number of people.",
+        "not_found": "The entry no longer exists.",
+        "failed": "Something went wrong. Try again.",
+        "connection": "Couldn't reach the server. Check your connection and try again.",
+        "amount": "Enter the amount paid as a whole number, without separators."
+      },
+      "data": {
+        "noData": "No data for this period.",
+        "exportCsv": "Export CSV",
+        "presets": {
+          "all": "All",
+          "30d": "30 days",
+          "90d": "90 days",
+          "180d": "6 months",
+          "year": "This year"
+        },
+        "filters": {
+          "title": "Filters",
+          "subtitle": "Indicators and charts only use the filtered entries.",
+          "reset": "Clear filters",
+          "dateFrom": "From",
+          "dateTo": "To",
+          "activity": "Activity",
+          "allActivities": "All",
+          "climbed": "Did they climb?",
+          "climbedAll": "Everyone",
+          "climbedYes": "They climbed",
+          "climbedNo": "Camping only, no climbing"
+        },
+        "kpis": {
+          "visitors": "Visitors",
+          "visitorsDetail": "{entries, plural, one {# entry} other {# entries}} · average group of {avg}",
+          "revenue": "Revenue charged",
+          "revenueDetail": "{avg} per person on average",
+          "campersClimb": "Campers who climb",
+          "campersClimbDetail": "{climbed} of {campers, plural, one {# camper} other {# campers}}",
+          "personNights": "Person-nights",
+          "personNightsDetail": "{stays, plural, one {# stay} other {# stays}} · {avg} nights on average",
+          "noCamping": "No camping in this period"
+        },
+        "mix": {
+          "title": "What do they come for?",
+          "description": "People who came only to climb, who camped and climbed, or who only camped.",
+          "people": "{count, plural, one {# person} other {# people}} · {pct}%",
+          "totalClimbers": "Climbed in total:",
+          "climbingRevenue": "Charged for climbing:",
+          "campingRevenue": "Charged for camping:"
+        },
+        "comparison": {
+          "title": "{month} comparison",
+          "description": "The month at the end of the period (or the current one) against the previous month and the same month last year.",
+          "previousMonth": "Previous month · {month}",
+          "lastYear": "Last year · {month}",
+          "visitors": "{count, plural, one {# visitor} other {# visitors}}",
+          "visitorsChange": "Visitors",
+          "revenueChange": "Revenue",
+          "noBase": "no data to compare"
+        },
+        "insights": {
+          "bestMonth": "Month with most visitors",
+          "weakestMonth": "Weakest month",
+          "monthDetail": "{visitors, plural, one {# visitor} other {# visitors}} · {revenue}",
+          "needTwoMonths": "More than one month of data is needed.",
+          "busiestDay": "Busiest day",
+          "busiestDayDetail": "{visitors, plural, one {# person} other {# people}} · average of {avg} per day with visits",
+          "discounts": "Discounts given",
+          "discountsDetail": "{count, plural, =0 {No group paid under the tariff} one {# group paid under the tariff} other {# groups paid under the tariff}} · tariff total {expected}"
+        },
+        "charts": {
+          "monthlyTitle": "Monthly trend",
+          "monthlyDesc": "Climbing and camping per month.",
+          "visitorsLabel": "Visitors",
+          "revenueLabel": "Revenue",
+          "campersClimbTitle": "Campers who climb, per month",
+          "campersClimbDesc": "Share of campers who also climbed.",
+          "campersClimbPctLabel": "% who climbed",
+          "weekdayTitle": "Visitors by day of the week",
+          "weekdayDesc": "{day} is the busiest day: {avg} visitors on average.",
+          "weekdayDescEmpty": "People by arrival day.",
+          "hourTitle": "Arrival time",
+          "hourDesc": "Most people arrive around {hour}.",
+          "hourDescEmpty": "People by arrival time.",
+          "nightsTitle": "Nights per stay",
+          "nightsDesc": "How many nights camping groups stay.",
+          "nightsBucket": "{bucket, select, 1 {1 night} other {{bucket} nights}}",
+          "groupTitle": "Group size",
+          "groupDesc": "How many people arrive together.",
+          "groupBucket": "{bucket, select, 1 {1 person} other {{bucket} people}}",
+          "groupsLabel": "Groups"
+        },
+        "dayType": {
+          "title": "Weekdays against weekends",
+          "description": "Average visitors per day with visits. Colombian public holidays count as weekends.",
+          "weekday": "Monday to Friday",
+          "weekendOrHoliday": "Weekends and holidays",
+          "detail": "{days, plural, one {# day} other {# days}} · {visitors} visitors · {revenue}"
+        },
+        "csv": {
+          "date": "Date",
+          "time": "Time",
+          "kind": "Type",
+          "people": "People",
+          "climbers": "Climbed",
+          "nights": "Nights",
+          "departure": "Departure",
+          "unitPrice": "Tariff",
+          "expected": "Tariff total",
+          "paid": "Paid",
+          "difference": "Difference",
+          "registeredBy": "Registered by",
+          "notes": "Notes"
+        }
+      }
+    },
     "staff": {
       "home": {
         "categories": {
           "reservations": {
             "title": "Reservation management",
             "description": "View and manage incoming booking requests."
+          },
+          "visitors": {
+            "title": "Visitor entries",
+            "description": "Register arriving groups and browse the history."
           },
           "posts": {
             "title": "Post management",
@@ -2864,12 +3104,16 @@
       "tentHint": "{price} per tent per night.",
       "tentPriceTbc": "Price to be confirmed.",
       "tentQuantity": "Number of tents",
+      "tentDetails": "{name} tent · {seasons}-season · sleeps {people}",
+      "tentGenericName": "Rental",
+      "tentSuggestion": "Each tent sleeps {perTent}: for {people, plural, one {# person} other {# people}} we suggest {count, plural, one {# tent} other {# tents}}.",
+      "errorTentsUnavailable": "Not enough tents left on these nights: {dates}. Ask for fewer tents, choose different dates or bring your own tent.",
       "notes": "Additional notes (optional)",
       "notesPlaceholder": "Tell us more about your visit, any questions, or special requirements...",
       "summaryTitle": "Order summary",
       "summaryEntry": "Camping entry: {people} person(s) × {nights} night(s) × {price}",
-      "summaryTent": "Tent rental: {count} × {nights} night(s) × {price}",
-      "summaryTentTbc": "Tent rental: {count} tent(s)",
+      "summaryTent": "{name} tent rental: {count} × {nights} night(s) × {price}",
+      "summaryTentTbc": "{name} tent rental: {count} tent(s)",
       "toBeConfirmed": "To be confirmed",
       "summaryTotal": "Estimated total",
       "summaryNote": "This is an estimate of the entry fee and tent rental. It does not include other services. We will confirm the final amount through the contact method you provide.",
@@ -2913,8 +3157,8 @@
       },
       "tent": {
         "label": "Tent",
-        "value": "Optional: {price} per tent per night",
-        "tbc": "Optional: price to be confirmed"
+        "value": "Optional: {price} per tent per night (3-season, sleeps 2)",
+        "tbc": "Optional: 3-season tent for 2 people, price to be confirmed"
       },
       "arrival": {
         "label": "Arrival",
@@ -3460,12 +3704,12 @@
     "terms": {
       "title": "Terms and Conditions",
       "description": "Information about tourism services, reservation requests, and conditions for using this site.",
-      "updated": "Last updated: December 3, 2026",
+      "updated": "Last updated: December 6, 2026",
       "sections": [
         {
           "heading": "Provider and services",
           "paragraphs": [
-            "EL HIGUERON CHOACHI S.A.S. operates Camping El Higuerón in Choachí, Cundinamarca, as a tourism provider registered with Colombia's National Tourism Registry. The camping rate is calculated per person per night; tent rental, if requested, is quoted separately. The site also describes climbing, bouldering, equipment, and community activities, but these activities, climbing gear, and other services are not included in the camping price unless expressly stated. Their availability and conditions are communicated separately."
+            "EL HIGUERON CHOACHI S.A.S. operates Camping El Higuerón in Choachí, Cundinamarca, as a tourism provider registered with Colombia's National Tourism Registry. The camping rate is calculated per person per night; tent rental, if requested, is quoted separately. The camping price includes climbing on the wall and in the boulder area during the stay. The site also describes equipment and community activities; climbing gear, tent rental, and other services are not included in the camping price unless expressly stated. Their availability and conditions are communicated separately."
           ]
         },
         {
@@ -3735,11 +3979,11 @@
       },
       "tent": {
         "question": "If I don't have a tent, can I rent one there?",
-        "answer": "Yes. Each person brings their own camping gear, but if you don't have a tent you can rent one when you book. It is charged per night. You do need to bring your own sleeping bag and mat."
+        "answer": "Yes. Each person brings their own camping gear, but if you don't have a tent you can rent one when you book. They are 3-season tents for 2 people, charged per night. You do need to bring your own sleeping bag and mat."
       },
       "parking": {
         "question": "Is there parking?",
-        "answer": "Yes. It costs {car} per car and {motorcycle} per motorcycle."
+        "answer": "Yes. It costs {car} per car and {motorcycle} per motorcycle, paid once for your whole stay."
       },
       "pets": {
         "question": "Can I bring my pet?",
@@ -3793,8 +4037,8 @@
       "fire": "Campfire area with firewood included",
       "water": "Water point",
       "tent": "Tent, sleeping bag and mat",
-      "tentPrice": "Tent (optional, {price} per night), sleeping bag and mat",
-      "climbing": "Climbing is paid separately",
+      "tentPrice": "Tent (optional, 3-season for 2 people, {price} per night), sleeping bag and mat",
+      "climbing": "Climbing on the wall and boulders during your stay",
       "cta": "Book camping"
     },
     "equipos": {
@@ -3811,7 +4055,7 @@
       "title": "Parking",
       "car": "Car",
       "motorcycle": "Motorcycle",
-      "unit": "per vehicle"
+      "unit": "per vehicle, for your whole stay"
     },
     "payment": "You pay when you arrive, in cash or by Bre-B transfer.",
     "note": "Prices may change; we confirm the final amount before your visit. What is not included is paid separately, as stated in the",

@@ -80,7 +80,8 @@ export function CommunityPostForm({ defaultActivity }: Props) {
     notes: z.string().max(2000).optional(),
   })
 
-  const form = useForm<FormValues>({
+  // zod 4: the form holds the schema's input (the number arrives as text) and submits its output.
+  const form = useForm<z.input<typeof schema>, unknown, FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       activity: defaultActivity ?? "escalada_deportiva",

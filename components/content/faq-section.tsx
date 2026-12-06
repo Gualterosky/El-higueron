@@ -1,11 +1,10 @@
 import { ArrowRight, Bot, CalendarX, MessageCircle, Mountain, UserPlus, type LucideIcon } from "lucide-react"
 import { getLocale, getTranslations } from "next-intl/server"
 import { OpenChatButton } from "@/components/chat/open-chat-button"
-import { getHiddenSections } from "@/lib/site-settings"
+import { getSiteSettings } from "@/lib/site-settings"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { whatsappUrl } from "@/lib/legal-info"
-import { PARKING_PRICES } from "@/lib/parking"
 import { formatCop } from "@/lib/reservas/pricing"
 import { cn } from "@/lib/utils"
 
@@ -34,13 +33,14 @@ type Props = {
 
 /** Frequently asked questions: title on the left, questions that open on the right. */
 export async function FaqSection({ only, allHref, className }: Props) {
-  const [t, hidden, locale] = await Promise.all([getTranslations("Faq"), getHiddenSections(), getLocale()])
+  const [t, settings, locale] = await Promise.all([getTranslations("Faq"), getSiteSettings(), getLocale()])
+  const hidden = settings.hiddenSections
   const keys = only ?? FAQ_KEYS
-  // Values some answers use; prices come from lib/parking.ts, never written in the texts.
+  // Values some answers use; prices come from the panel, never written in the texts.
   const priceLocale = locale === "en" ? "en" : "es"
   const values = {
-    car: formatCop(PARKING_PRICES.car, priceLocale),
-    motorcycle: formatCop(PARKING_PRICES.motorcycle, priceLocale),
+    car: formatCop(settings.prices.parkingCar, priceLocale),
+    motorcycle: formatCop(settings.prices.parkingMotorcycle, priceLocale),
   }
   // Extra buttons under some answers.
   const actions: Partial<

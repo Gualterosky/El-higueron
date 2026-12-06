@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { submitReservationAction } from "@/lib/reservas/actions"
+import { RENTAL_TENT, tentsNeededFor } from "@/lib/equipos/types"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import { bogotaToday } from "@/lib/date"
 import {
@@ -27,7 +28,7 @@ import {
 
 type Props = {
   /** null = no tents in inventory, so the rental option is hidden. */
-  tent: { pricePerNight: number | null; maxTents: number } | null
+  tent: { pricePerNight: number | null; maxTents: number; names: string[] } | null
   campingPricePerNight: number
 }
 
@@ -84,6 +85,8 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
   }, [])
 
   const maxTentsFor = (people: number) => Math.max(0, Math.min(tent?.maxTents ?? 0, people))
+  // Inventory name(s) of the rental tents, e.g. "Simond MT500"; the generic word if none is written.
+  const tentName = tent?.names.length ? tent.names.join(" / ") : t("tentGenericName")
 
   const schema = useMemo(
     () =>
@@ -93,7 +96,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
           contactEmail: z.string().trim().max(200).optional(),
           contactPhone: z.string().trim().max(50).optional(),
           arrivalDate: z.string().min(1, t("errorRequired")),
-          nights: z.coerce.number({ invalid_type_error: t("errorNights") }).int(t("errorNights")).min(1, t("errorNights")).max(MAX_NIGHTS, t("errorNights")),
+          nights: z.coerce.number({ error: t("errorNights") }).int(t("errorNights")).min(1, t("errorNights")).max(MAX_NIGHTS, t("errorNights")),
           numberOfPeople: z.coerce.number().int().min(1, t("errorMin1")).max(MAX_PEOPLE, t("errorMaxPeople")),
           needTent: z.boolean().optional(),
           tentCount: z.coerce.number().int().min(0).optional(),
@@ -124,9 +127,11 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
     [t, tConsent, minDate, tent?.maxTents],
   )
 
-  type FormValues = z.infer<typeof schema>
+  // zod 4: number fields arrive as text (input) and leave as numbers (output).
+  type FormInput = z.input<typeof schema>
+  type FormValues = z.output<typeof schema>
 
-  const form = useForm<FormValues>({
+  const form = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { nights: 1, numberOfPeople: 1, needTent: false, tentCount: 1, privacyConsent: false },
   })
@@ -175,6 +180,9 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
       }
       else if (result.error === "unavailable") {
         setServerError(t("errorUnavailable", { dates: result.fullNights?.map(isoToDmy).join(", ") || t("selectedNights") }))
+      }
+      else if (result.error === "tents_unavailable") {
+        setServerError(t("errorTentsUnavailable", { dates: result.fullNights?.map(isoToDmy).join(", ") || t("selectedNights") }))
       }
       else if (result.error === "cancelled") setServerError(t("errorPreviouslyCancelled"))
       else if (result.error === "rate_limited") setServerError(tRateLimit("form"))
@@ -294,6 +302,13 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
                   <Tent className="h-3.5 w-3.5 text-forest" />
                   {t("tentNeed")}
                 </Label>
+                <p className="mt-1 text-sm font-medium text-foreground">
+                  {t("tentDetails", {
+                    name: tentName,
+                    seasons: RENTAL_TENT.seasons,
+                    people: RENTAL_TENT.people,
+                  })}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {tent.pricePerNight != null
                     ? t("tentHint", { price: formatCop(tent.pricePerNight, locale) })
@@ -302,8 +317,13 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
               </div>
             </div>
             {needTent ? (
-              <div className="space-y-1.5 sm:max-w-[200px]">
+              <div className="space-y-1.5 sm:max-w-[260px]">
                 <Label htmlFor="tentCount">{t("tentQuantity")}</Label>
+                {peopleValid ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("tentSuggestion", { people, count: tentsNeededFor(people), perTent: RENTAL_TENT.people })}
+                  </p>
+                ) : null}
                 <Input
                   className={FIELD}
                   id="tentCount"
@@ -404,8 +424,8 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">
                   {tent?.pricePerNight != null
-                    ? t("summaryTent", { count: tentCount, nights, price: formatCop(tent.pricePerNight, locale) })
-                    : t("summaryTentTbc", { count: tentCount })}
+                    ? t("summaryTent", { count: tentCount, nights, price: formatCop(tent.pricePerNight, locale), name: tentName })
+                    : t("summaryTentTbc", { count: tentCount, name: tentName })}
                 </dt>
                 <dd className="shrink-0 font-medium text-foreground">
                   {totals.tentTotal != null ? formatCop(totals.tentTotal, locale) : t("toBeConfirmed")}

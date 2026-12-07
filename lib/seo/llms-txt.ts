@@ -5,7 +5,7 @@ import type { HiddenSections, OpeningHours, SitePrices } from "@/lib/site-settin
 
 /**
  * /llms.txt: a short guide to the site for AI assistants (llmstxt.org format: a title, a summary
- * in a quote, then lists of links). section 32.7 of system_architecture.md. Prices, hours and the
+ * in a quote, then lists of links). section 32.5 of system_architecture.md. Prices, hours and the
  * list of pages come from the panel, so it never says something the site does not.
  */
 

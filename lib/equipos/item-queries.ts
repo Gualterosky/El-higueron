@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, isNotNull, isNull, max, min } from "drizzle-orm"
 import { db } from "@/lib/db"
-import { equipmentItem, equipmentItemRental } from "@/lib/db/schema"
+import { equipmentComboRental, equipmentItem, equipmentItemRental } from "@/lib/db/schema"
 import { formatEquipmentItemCode } from "@/lib/equipos/types"
 
 export type EquipmentItemRow = {
@@ -12,6 +12,8 @@ export type EquipmentItemRow = {
   talla: string | null
   price: number | null
   imageUrl: string | null
+  /** Free notes to keep in mind (e.g. a tent's measurements); null = none. */
+  details: string | null
   status: string
 }
 
@@ -28,6 +30,13 @@ export type EquipmentItemRentalRow = {
   rentedAt: string
   returnedAt: Date | null
   createdAt: Date
+  /** null = rented alone; otherwise the combo rental it belongs to. */
+  comboRentalId: string | null
+  /** Combo name on the day of the rental (copy), null when rented alone. */
+  comboName: string | null
+  comboId: string | null
+  /** The item's own price that day when it went in a combo (itemPrice is its share). */
+  listPrice: number | null
 }
 
 /** Full item-level inventory (ordered by code, without deleted items), for the admin/staff panel. */
@@ -47,6 +56,7 @@ export async function getAllEquipmentItems(): Promise<EquipmentItemRow[]> {
     talla: item.talla,
     price: item.price,
     imageUrl: item.imageUrl,
+    details: item.details,
     status: item.status,
   }))
 }
@@ -148,10 +158,19 @@ export async function getAllEquipmentItemRentals(): Promise<EquipmentItemRentalR
       rentedAt: equipmentItemRental.rentedAt,
       returnedAt: equipmentItemRental.returnedAt,
       createdAt: equipmentItemRental.createdAt,
+      comboRentalId: equipmentItemRental.comboRentalId,
+      listPrice: equipmentItemRental.listPrice,
+      comboName: equipmentComboRental.comboName,
+      comboId: equipmentComboRental.comboId,
     })
     .from(equipmentItemRental)
     .innerJoin(equipmentItem, eq(equipmentItemRental.itemId, equipmentItem.id))
-    .orderBy(desc(equipmentItemRental.rentedAt), desc(equipmentItemRental.createdAt))
+    .leftJoin(equipmentComboRental, eq(equipmentItemRental.comboRentalId, equipmentComboRental.id))
+    .orderBy(
+      desc(equipmentItemRental.rentedAt),
+      desc(equipmentItemRental.createdAt),
+      asc(equipmentItem.seq),
+    )
 
   return rows.map((row) => ({
     id: row.id,
@@ -165,5 +184,9 @@ export async function getAllEquipmentItemRentals(): Promise<EquipmentItemRentalR
     rentedAt: row.rentedAt,
     returnedAt: row.returnedAt,
     createdAt: row.createdAt,
+    comboRentalId: row.comboRentalId,
+    comboName: row.comboName,
+    comboId: row.comboId,
+    listPrice: row.listPrice,
   }))
 }

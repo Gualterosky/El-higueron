@@ -9,11 +9,12 @@ import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { formatDateTime, formatTime } from "@/lib/format-date"
 import { getChatMessagesAction } from "@/lib/chat/chat-actions"
-import type { ChatMessage, ChatSession } from "@/lib/db/schema"
+import type { ChatSessionWithCount } from "@/lib/chat/chat-queries"
+import type { ChatMessage } from "@/lib/db/schema"
+import type { Page } from "@/lib/pagination"
+import { PanelPagination } from "@/components/panel/panel-pagination"
 
-type SessionWithCount = ChatSession & { messageCount: number }
-
-function SessionRow({ session }: { session: SessionWithCount }) {
+function SessionRow({ session }: { session: ChatSessionWithCount }) {
   const locale = useLocale()
   const t = useTranslations("Panel.chatbot")
   const tPage = useTranslations("ErrorPage")
@@ -130,9 +131,9 @@ function SessionRow({ session }: { session: SessionWithCount }) {
   )
 }
 
-export function AdminChatPanel({ initialSessions }: { initialSessions: SessionWithCount[] }) {
+export function AdminChatPanel({ data }: { data: Page<ChatSessionWithCount> }) {
   const t = useTranslations("Panel.chatbot")
-  const tPage = useTranslations("ErrorPage")
+  const { rows: sessions, ...pageInfo } = data
 
   return (
     <div className="space-y-6">
@@ -141,7 +142,7 @@ export function AdminChatPanel({ initialSessions }: { initialSessions: SessionWi
         <p className="max-w-2xl text-muted-foreground">{t("description")}</p>
       </div>
 
-      {initialSessions.length === 0 ? (
+      {sessions.length === 0 ? (
         <p
           className={cn(
             "rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground"
@@ -151,11 +152,12 @@ export function AdminChatPanel({ initialSessions }: { initialSessions: SessionWi
         </p>
       ) : (
         <div className="space-y-3">
-          {initialSessions.map((session) => (
+          {sessions.map((session) => (
             <SessionRow key={session.id} session={session} />
           ))}
         </div>
       )}
+      <PanelPagination {...pageInfo} />
     </div>
   )
 }

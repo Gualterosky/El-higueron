@@ -12,7 +12,3 @@ export async function getApprovedCampingPosts() {
     .where(ne(campingPost.status, "hidden"))
     .orderBy(desc(campingPost.createdAt))
 }
-
-export async function getAllCampingPosts() {
-  return db.select().from(campingPost).orderBy(desc(campingPost.createdAt))
-}

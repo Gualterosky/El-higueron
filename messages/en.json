@@ -33,6 +33,7 @@
     "loginTitle": "Sign in | El Higuerón",
     "registerTitle": "Create account | El Higuerón",
     "changePasswordTitle": "Change password | El Higuerón",
+    "twoFactorTitle": "Second sign-in step | El Higuerón",
     "formTitle": "Form",
     "formDescription": "Help us create a better service.",
     "eventoTitleFallback": "Events | El Higuerón",
@@ -1648,7 +1649,108 @@
       "tooLong": "The new password can have up to {max} characters."
     }
   },
+  "TwoFactor": {
+    "page": {
+      "brand": "El Higuerón",
+      "title": "Turn on the second step",
+      "why": "Administrator accounts see the data of every visitor. That is why, besides the password, they ask for a code from an app on your phone. Turn it on to enter the panel.",
+      "signOut": "Sign out"
+    },
+    "setup": {
+      "passwordIntro": "Type your password to start.",
+      "password": "Password",
+      "continue": "Continue",
+      "cancel": "Cancel",
+      "step1": "On your phone open Google Authenticator (or Microsoft Authenticator) and tap the + button.",
+      "step2": "Choose \"Scan a QR code\" and point it at this code.",
+      "step3": "The app shows \"El Higuerón\" with 6 digits that change every 30 seconds. Type them below.",
+      "qrAlt": "QR code to add your El Higuerón account to the authenticator app",
+      "manual": "Cannot scan it? In the app choose \"Enter a setup key\" and type this key:",
+      "copyKey": "Copy the key",
+      "keyCopied": "Key copied.",
+      "keyCopyFailed": "It could not be copied. Select it and copy it by hand.",
+      "codeLabel": "Code from the app",
+      "activate": "Turn on",
+      "enabled": "Done: the second step is on.",
+      "finish": "Finish",
+      "errors": {
+        "format": "Type the 6 digits the app shows.",
+        "invalid_password": "The password is not correct.",
+        "already_enabled": "The second step is already on for your account. Reload the page.",
+        "invalid_code": "The code is not correct. Check that it is the one of \"El Higuerón\" and type the one shown now.",
+        "not_started": "The previous step was lost. Start again.",
+        "unauthorized": "Your session ended. Sign in again.",
+        "failed": "It could not be turned on. Try again."
+      }
+    },
+    "codes": {
+      "title": "Your backup codes",
+      "description": "If you lose your phone, each of these codes lets you in once instead of the app's code. Keep them somewhere safe, away from the phone: in your password manager or printed.",
+      "once": "They will not be shown again.",
+      "copy": "Copy",
+      "download": "Download",
+      "copied": "Codes copied.",
+      "copyFailed": "They could not be copied. Select them and copy them by hand.",
+      "fileTitle": "El Higuerón: backup codes. Each one works only once.",
+      "savedCheck": "I saved my codes somewhere safe."
+    },
+    "login": {
+      "title": "Second step",
+      "intro": "Open your authenticator app and type the 6-digit code of \"El Higuerón\".",
+      "backupIntro": "Type one of your backup codes. Each one works only once.",
+      "label": "Code from the app",
+      "backupLabel": "Backup code",
+      "submit": "Sign in",
+      "useBackup": "I do not have my phone: use a backup code",
+      "useApp": "Use the app's code",
+      "back": "Back",
+      "lost": "Lost your phone and the codes? Ask the administrator to remove your second step.",
+      "errors": {
+        "format": "Type the 6 digits the app shows.",
+        "backupFormat": "Type the whole backup code (10 letters and numbers).",
+        "wrong": "The code is not correct. Type the one shown now in the app.",
+        "wrongBackup": "That backup code does not work or was already used.",
+        "locked": "Too many wrong codes. Wait 15 minutes and try again.",
+        "restart": "Too much time passed or there were too many tries. Type your password again."
+      }
+    },
+    "profile": {
+      "title": "Second sign-in step",
+      "on": "On",
+      "off": "Off",
+      "description": "Besides the password, signing in asks for a code from an app on your phone (Google Authenticator or another). So even if someone knows your password, they cannot get in.",
+      "required": "It is required for administrator accounts.",
+      "codesLeft": "{count, plural, =0 {You have no backup codes left. Create new codes.} one {You have # backup code left.} other {You have # backup codes left.}}",
+      "enable": "Turn on",
+      "renew": "Create new backup codes",
+      "disable": "Turn off",
+      "renewIntro": "10 new codes will be created and the old ones will stop working. Type your password.",
+      "disableIntro": "Your account will only ask for the password. Type your password to confirm.",
+      "password": "Password",
+      "renewConfirm": "Create codes",
+      "disableConfirm": "Turn off",
+      "cancel": "Cancel",
+      "done": "Done",
+      "enabledNow": "The second step is on. Your other sessions were closed.",
+      "renewed": "You have new backup codes.",
+      "disabled": "The second step is off.",
+      "errors": {
+        "invalid_password": "The password is not correct.",
+        "not_allowed": "Administrator accounts cannot turn it off.",
+        "not_enabled": "The second step is not on.",
+        "unauthorized": "Your session ended. Sign in again.",
+        "failed": "It could not be saved. Try again."
+      }
+    }
+  },
   "Panel": {
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "goTo": "Go to page {page}",
+      "showing": "{from}–{to} of {total}"
+    },
     "adminTitle": "Administration",
     "staffTitle": "Staff panel",
     "adminWelcome": "Administration hub",
@@ -1833,7 +1935,18 @@
           "reset_failed": "Could not reset the password. Please try again."
         }
       },
-      "resetButton": "Reset password"
+      "resetButton": "Reset password",
+      "twoFactor": {
+        "on": "Second step on",
+        "off": "No second step",
+        "remove": "Remove second step",
+        "confirmTitle": "Remove the second step",
+        "confirmBody": "Use it only if {name} lost the phone and the backup codes. Their sessions will be closed and they will sign in with the password only. They can turn it on again in My profile.",
+        "cancel": "Cancel",
+        "confirm": "Remove",
+        "removed": "The second step was removed.",
+        "failed": "It could not be removed. Try again."
+      }
     },
     "reservations": {
       "title": "Reservation management",
@@ -1935,7 +2048,9 @@
       "systemReasons": {
         "cancelled_by_visitor": "Cancelled by the customer from their account",
         "expired": "Nobody confirmed it in time"
-      }
+      },
+      "combos": "Combos",
+      "comboLine": "{count} × {name} ({price} per night)"
     },
     "posts": {
       "title": "Post management",
@@ -2037,7 +2152,6 @@
       "description": "Manage inventory items, register rentals and review the history.",
       "tabs": {
         "inventory": "Inventory",
-        "rentals": "Rentals",
         "history": "History",
         "data": "Data"
       },
@@ -2100,7 +2214,8 @@
         "casco": "Helmet",
         "botas": "Boots",
         "carpa": "Camping tent",
-        "otros": "Other"
+        "otros": "Other",
+        "combo": "Combo"
       },
       "columns": {
         "equipment": "Item",
@@ -2123,6 +2238,8 @@
         "image": "Photo",
         "imageHint": "Upload a photo of the item. If you don't upload one, a placeholder icon is shown.",
         "removeImage": "Remove photo",
+        "details": "Details",
+        "detailsHint": "Information to always keep in mind, for example a tent's measurements for the mattress.",
         "equipment": "Item",
         "rentedAt": "Rental date"
       },
@@ -2136,7 +2253,8 @@
         "rented": "This item is rented. Mark it as returned before deleting it.",
         "future_date": "The rental date cannot be in the future.",
         "connection": "Could not reach the server. Check your internet and reload the page to see if the change was saved.",
-        "failed": "Something went wrong. Please try again."
+        "failed": "Something went wrong. Please try again.",
+        "in_combo": "This item was rented in a combo: cancel the whole combo."
       },
       "uploadErrors": {
         "unauthorized": "You do not have permission to upload images.",
@@ -2172,7 +2290,11 @@
           "status": "Rental status",
           "statusAll": "All",
           "statusActive": "Active",
-          "statusReturned": "Returned"
+          "statusReturned": "Returned",
+          "kind": "Rental type",
+          "kindAll": "Single and in combo",
+          "kindSingle": "Single only",
+          "kindCombo": "In combo only"
         },
         "kpis": {
           "totalRentals": "Total rentals",
@@ -2252,6 +2374,101 @@
           "sharePct": "Share",
           "estimatedRevenue": "EstimatedRevenue",
           "lastRentedAt": "LastRentedAt"
+        },
+        "combos": {
+          "title": "Combos",
+          "desc": "Combo rentals within the filters. Each item adds the share of the combo price it got.",
+          "rentals": "Combos rented",
+          "itemsDetail": "{items} items · {pct}% of rentals",
+          "revenue": "Combo revenue",
+          "discount": "Discount given",
+          "discountDetail": "Compared with renting the same items separately.",
+          "name": "Combo"
+        }
+      },
+      "combos": {
+        "badge": "Combo",
+        "addCombo": "Add combo",
+        "editCombo": "Edit combo",
+        "deleteCombo": "Delete combo",
+        "formDescription": "Group two or more models of the inventory and split the combo price among them. Changes apply to new rentals and bookings; earlier ones keep their amounts.",
+        "noModels": "Add items to the inventory first: a combo is built from their models.",
+        "name": "Combo name",
+        "namePlaceholder": "E.g. Rest combo",
+        "price": "Combo price (COP per day)",
+        "normalPrice": "Normal price separately: {price}",
+        "normalPriceUnknown": "Normal price: a model has no price.",
+        "normalUnitPrice": "Normal price: {price} each",
+        "noSavings": "Note: the combo is not cheaper than renting the items separately.",
+        "savings": "The customer saves {amount}",
+        "parts": "Items in the combo",
+        "partsHint": "Choose the model of each item, how many units it has and how much of the price goes to each unit.",
+        "model": "Model",
+        "modelPlaceholder": "Choose a model",
+        "quantity": "Quantity",
+        "unitPrice": "Amount per unit in the combo",
+        "addPart": "Add item to the combo",
+        "removePart": "Remove",
+        "split": "Split by normal price",
+        "assigned": "Assigned: {assigned} of {price}",
+        "balanced": "The split matches the combo price.",
+        "missing": "{amount} still to assign.",
+        "over": "{amount} too much: lower an amount.",
+        "active": "Active",
+        "activeHint": "It can be rented from the panel.",
+        "showInReservations": "Show in camping bookings",
+        "showInReservationsHint": "It appears in the booking form while it is active.",
+        "inactive": "Inactive",
+        "inReservations": "In camping bookings",
+        "perUnit": "{price} each",
+        "partLine": "{quantity} × {name}",
+        "noModelItems": "No items of this model in the inventory",
+        "availableNow": "{count, plural, =0 {None available now} one {# available now} other {# available now}}",
+        "rentalCount": "{count, plural, =0 {No rentals} one {# rental} other {# rentals}}",
+        "createSuccess": "Combo created.",
+        "updateSuccess": "Combo updated.",
+        "deleteSuccess": "Combo deleted.",
+        "flagsSuccess": "Combo updated.",
+        "deleteConfirm": "Delete the combo “{name}”? The inventory items do not change.",
+        "deleteKeepsHistory": "This combo has {count, plural, one {# rental} other {# rentals}}: it leaves the list, but its rentals stay in History and Data.",
+        "emptyHint": "No combos yet. To create one use “Add item” and choose the Combo category.",
+        "modeLabel": "What is rented",
+        "modeItem": "Single item",
+        "modeCombo": "Combo",
+        "registerComboDescription": "Choose the combo, which item goes out in each part and the date. You can adjust each item's amount for this rental only.",
+        "noActiveCombos": "There are no active combos.",
+        "chooseCombo": "Combo",
+        "chooseItems": "Items going out",
+        "chooseItem": "Choose the item",
+        "slotLabel": "{name} · unit {index}",
+        "slotPrice": "Amount in this rental",
+        "charged": "Total to charge: {price}",
+        "chargedNormal": "Separately: {price}",
+        "chargedDiffers": "The combo price is {price}; this rental keeps the amounts you wrote.",
+        "pickAllItems": "Choose an item for each part of the combo and check that the amounts are whole numbers from 0.",
+        "registerSuccess": "Combo rented.",
+        "inCombo": "In combo: {name}",
+        "shareInCombo": "{price} in the combo",
+        "ownPrice": "normal price {price}",
+        "returnCombo": "Return whole combo",
+        "returnComboSuccess": "Combo marked as returned.",
+        "cancelComboTitle": "Cancel the whole combo?",
+        "cancelComboBody": "Item #{code} was rented in the combo “{name}” on {date}. The rental of every item in the combo will be erased and this cannot be undone. If the customer already returned the items, use “Mark returned”.",
+        "cancelComboConfirm": "Yes, cancel combo",
+        "cancelComboSuccess": "Combo cancelled.",
+        "errors": {
+          "unauthorized": "You do not have permission to do this.",
+          "validation": "Check the data you entered.",
+          "not_found": "The combo was not found.",
+          "not_available": "An item or the combo is no longer available. Reload the page and choose again.",
+          "model_not_found": "A model is no longer in the inventory. Choose another one.",
+          "future_date": "The rental date cannot be in the future.",
+          "failed": "Something went wrong. Try again.",
+          "connection": "Could not reach the server. Check your internet and reload the page to see whether the change was saved.",
+          "combo_no_parts": "Add at least one item to the combo.",
+          "combo_too_few_units": "A combo has two or more items.",
+          "combo_duplicate_part": "That model is already in the combo: raise its quantity instead of repeating it.",
+          "combo_price_mismatch": "The amounts must add up to the combo price."
         }
       }
     },
@@ -2435,6 +2652,24 @@
         "saved": "Saved.",
         "unauthorized": "Only administrators can change this.",
         "failed": "It could not be saved. Try again."
+      },
+      "bookingRules": {
+        "title": "Web booking limits",
+        "description": "What the camping form accepts. The most people is the capacity per night above. For more nights or a bigger group, the form invites people to message on WhatsApp.",
+        "nights": "Most nights on the web",
+        "nightsHint": "Between 1 and 30. To stay longer, people say so in the notes and on WhatsApp.",
+        "groupSize": "Group from (people)",
+        "groupSizeHint": "A request this size or bigger is a group. Empty: no group rule.",
+        "groupHours": "Release an unconfirmed group after",
+        "groupHoursHint": "If you do not confirm it in that time, the request is cancelled and its places become free. Works even when the setting above is \"Never\".",
+        "likeOthers": "Like any other request",
+        "hours": "{hours} hours",
+        "off": "No rule",
+        "save": "Save",
+        "saved": "Saved.",
+        "invalid": "Check the values: nights between 1 and 30 and groups from 2 people.",
+        "unauthorized": "Only administrators can change this.",
+        "failed": "It could not be saved. If this is the first time, migration 0041 may not be applied yet."
       },
       "hours": {
         "title": "Park hours",
@@ -3136,8 +3371,15 @@
       "errorRequired": "Required field",
       "errorMin2": "Minimum 2 characters",
       "errorMin1": "Must be at least 1 person",
-      "errorMaxPeople": "Maximum 50 people per booking",
-      "errorNights": "Enter between 1 and 30 nights",
+      "errorMaxPeople": "On the web the maximum is {max} people. For a bigger group, message us on WhatsApp.",
+      "errorNights": "On the web you can book 1 to {max} nights. For longer stays, message us on WhatsApp.",
+      "nightsLimitHint": "On the web, up to {max} nights. To stay longer, book {max} nights, say so in the notes and",
+      "peopleLimitHint": "On the web, up to {max} people. For a bigger group,",
+      "whatsappCta": "message us on WhatsApp.",
+      "whatsappLongStay": "Hi, I'd like to book camping at El Higuerón for more nights than the website allows.",
+      "whatsappBigGroup": "Hi, I'd like to book camping at El Higuerón for a large group.",
+      "groupNotice": "For groups of {size} or more we hold the places for {hours} hours: if we have not confirmed the booking by then, the places are released. We will contact you soon.",
+      "errorPendingExists": "You already have a camping request waiting for confirmation with this email or phone. Wait for our reply or message us on WhatsApp to change it.",
       "errorContactRequired": "Enter at least an email or a phone number",
       "errorInvalidEmail": "Invalid email address",
       "errorInvalidPhone": "Invalid phone. Use 10 digits (Colombian mobile) or include the country code with +",
@@ -3147,7 +3389,16 @@
         "dates": "Dates",
         "people": "People and tent",
         "contact": "Your details"
-      }
+      },
+      "combosTitle": "Combos (optional)",
+      "combosHint": "Several items together for less than they cost separately. Charged per night.",
+      "comboPrice": "{price} per night",
+      "comboSavings": "You save {amount}",
+      "comboQuantity": "Quantity",
+      "errorComboCount": "Enter between 0 and {max}",
+      "errorComboTents": "Between single tents and combos you ask for {asked} tents, and there are only {max}. Ask for fewer.",
+      "errorCombosChanged": "The combos changed while you filled in the form. Check the new information and send it again.",
+      "summaryCombo": "{name}: {count} × {nights} night(s) × {price}"
     },
     "facts": {
       "camping": {

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto"
-import { and, asc, eq, gte, lt, sql } from "drizzle-orm"
+import { and, asc, eq, gte, lt, or, sql } from "drizzle-orm"
 import { bogotaToday } from "@/lib/date"
 import type { db as appDb } from "@/lib/db"
-import { reservation, siteSettings } from "@/lib/db/schema"
+import { reservation } from "@/lib/db/schema"
+import { getBookingRules } from "@/lib/reservas/rules"
 
 /**
  * Cancelling one's own booking and releasing pending requests that nobody
@@ -28,20 +29,23 @@ export function cancelOwnReservation(
   )
 }
 
-/** Hours that a request can wait, or null when nothing is released. */
-export async function getPendingReservationHours({ db }: Deps): Promise<number | null> {
-  const [row] = await db
-    .select({ hours: siteSettings.pendingReservationHours })
-    .from(siteSettings)
-    .where(eq(siteSettings.id, "default"))
-    .limit(1)
-  return row?.hours ?? null
-}
-
-/** Called by the hourly cron. Returns the ids of what it released. */
+/**
+ * Called by the hourly cron. Returns the ids of what it released. Groups (migration 0041) wait
+ * their own hours; expire_camping_reservation makes the final decision with the row locked.
+ */
 export async function releaseOldPendingReservations(deps: Deps, limit = 10): Promise<string[]> {
-  const hours = await getPendingReservationHours(deps)
-  if (hours === null) return []
+  const rules = await getBookingRules(deps)
+  const olderThan = (hours: number) => lt(reservation.createdAt, sql`now() - make_interval(hours => ${hours}::int)`)
+  const { groupSize, groupPendingHours, pendingHours } = rules
+  const hasGroupRule = groupSize !== null && groupPendingHours !== null
+  const groupRule = hasGroupRule
+    ? and(gte(reservation.numberOfPeople, groupSize), olderThan(groupPendingHours))
+    : undefined
+  const normalRule = pendingHours !== null
+    ? and(...(hasGroupRule ? [lt(reservation.numberOfPeople, groupSize)] : []), olderThan(pendingHours))
+    : undefined
+  const due = [groupRule, normalRule].filter((rule) => rule !== undefined)
+  if (due.length === 0) return []
   const candidates = await deps.db
     .select({ id: reservation.id })
     .from(reservation)
@@ -49,7 +53,7 @@ export async function releaseOldPendingReservations(deps: Deps, limit = 10): Pro
       and(
         eq(reservation.type, "camping"),
         eq(reservation.status, "pending"),
-        lt(reservation.createdAt, sql`now() - make_interval(hours => ${hours}::int)`),
+        or(...due),
         // Past dates hold no places: cancelling them would only send an odd email.
         gte(reservation.arrivalDate, bogotaToday()),
       ),

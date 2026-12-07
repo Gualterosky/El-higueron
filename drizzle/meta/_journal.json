@@ -281,6 +281,41 @@
       "when": 1796589266044,
       "tag": "0039_better_auth_17",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796645539680,
+      "tag": "0040_detalles_equipos",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796646717730,
+      "tag": "0041_reglas_reservas",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796647542501,
+      "tag": "0042_combos_equipos",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796648950288,
+      "tag": "0043_indices_paginacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796649363076,
+      "tag": "0044_segundo_paso",
+      "breakpoints": true
     }
   ]
 }

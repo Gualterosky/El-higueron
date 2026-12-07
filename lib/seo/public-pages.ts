@@ -65,6 +65,7 @@ export const NOT_IN_SITEMAP: Record<string, string> = {
   "/staff/*": "Panel: needs an account",
   "/cuenta/*": "Panel: needs an account",
   "/cambiar-contrasena": "Needs an account; the page says noindex",
+  "/segundo-paso": "Needs an administrator account; the page says noindex",
   "/login": "Sign-in form; the page says noindex",
   "/registro": "Sign-up form; the page says noindex",
   "/recuperar-contrasena": "Account form; the page says noindex",
@@ -73,7 +74,7 @@ export const NOT_IN_SITEMAP: Record<string, string> = {
 }
 
 /** Paths of the panels and the API: never for Google (robots.txt). */
-export const PRIVATE_PATHS = ["/admin", "/staff", "/cuenta", "/cambiar-contrasena"] as const
+export const PRIVATE_PATHS = ["/admin", "/staff", "/cuenta", "/cambiar-contrasena", "/segundo-paso"] as const
 
 /** Pages Google may see now: the ones not hidden from the panel, and in maintenance only the legal ones. */
 export function visiblePublicPages(hidden: HiddenSections, maintenanceMode: boolean): PublicPage[] {

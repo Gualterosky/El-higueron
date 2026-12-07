@@ -5,12 +5,13 @@ import { runAction } from "@/lib/client/run-action"
 import { bogotaToday } from "@/lib/date"
 import { useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
-import { Loader2, Package, Pencil, Plus, RotateCcw, Trash2, Wrench, X } from "lucide-react"
+import { Layers, Loader2, Package, Pencil, Plus, RotateCcw, Trash2, Wrench, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import {
   Dialog,
   DialogContent,
@@ -52,6 +53,24 @@ import {
 } from "@/components/admin/equipment-item-filters"
 import { EquipmentDataDashboard } from "@/components/admin/equipment-data-dashboard"
 import {
+  COP,
+  ComboFormDialog,
+  ComboList,
+  ComboRentalPicker,
+  DeleteComboDialog,
+  comboDraftLines,
+  comboErrorMessage,
+  filterCombos,
+  usePartLabel,
+  type ComboRentalDraft,
+} from "@/components/admin/equipment-combos"
+import {
+  cancelComboRentalAction,
+  createComboRentalAction,
+  markComboRentalReturnedAction,
+} from "@/lib/equipos/combo-actions"
+import type { EquipmentComboRow } from "@/lib/equipos/combo-queries"
+import {
   createEquipmentItemAction,
   updateEquipmentItemAction,
   deleteEquipmentItemAction,
@@ -64,7 +83,10 @@ import {
 } from "@/lib/equipos/item-actions"
 import type { EquipmentItemRow, EquipmentItemRentalRow } from "@/lib/equipos/item-queries"
 import {
+  COMBO_CATEGORY,
   EQUIPMENT_ITEM_CATEGORIES,
+  EQUIPMENT_PANEL_CATEGORIES,
+  ITEM_DETAILS_MAX_LENGTH,
   isEquipmentItemCategory,
   isEquipmentItemStatus,
 } from "@/lib/equipos/types"
@@ -72,9 +94,10 @@ import {
 type Props = {
   initialItems: EquipmentItemRow[]
   initialRentals: EquipmentItemRentalRow[]
+  initialCombos: EquipmentComboRow[]
 }
 
-export function AdminEquipmentPanel({ initialItems, initialRentals }: Props) {
+export function AdminEquipmentPanel({ initialItems, initialRentals, initialCombos }: Props) {
   const t = useTranslations("Panel.equipment")
 
   return (
@@ -84,20 +107,17 @@ export function AdminEquipmentPanel({ initialItems, initialRentals }: Props) {
         <p className="max-w-2xl text-muted-foreground">{t("description")}</p>
       </div>
 
-      <Tabs defaultValue="rentals">
+      <Tabs defaultValue="inventory">
         <TabsList>
           <TabsTrigger value="inventory">{t("tabs.inventory")}</TabsTrigger>
-          <TabsTrigger value="rentals">{t("tabs.rentals")}</TabsTrigger>
           <TabsTrigger value="history">{t("tabs.history")}</TabsTrigger>
           <TabsTrigger value="data">{t("tabs.data")}</TabsTrigger>
         </TabsList>
 
+        {/* Inventory and rentals share one tab (2026-12): each item is edited,
+            put in maintenance or deleted here, and rentals are registered here too. */}
         <TabsContent value="inventory" className="mt-6">
-          <InventoryTab items={initialItems} rentals={initialRentals} />
-        </TabsContent>
-
-        <TabsContent value="rentals" className="mt-6">
-          <RentalsTab items={initialItems} rentals={initialRentals} />
+          <InventoryTab items={initialItems} rentals={initialRentals} combos={initialCombos} />
         </TabsContent>
 
         <TabsContent value="history" className="mt-6">
@@ -169,50 +189,101 @@ function ItemThumb({ item }: { item: EquipmentItemRow }) {
 function InventoryTab({
   items,
   rentals,
+  combos,
 }: {
   items: EquipmentItemRow[]
   rentals: EquipmentItemRentalRow[]
+  combos: EquipmentComboRow[]
 }) {
   const t = useTranslations("Panel.equipment")
   const router = useRouter()
+  const partLabel = usePartLabel()
   const [createOpen, setCreateOpen] = useState(false)
+  const [comboCreateOpen, setComboCreateOpen] = useState(false)
+  const [rentalOpen, setRentalOpen] = useState(false)
   const [editItem, setEditItem] = useState<EquipmentItemRow | null>(null)
   const [deleteItem, setDeleteItem] = useState<EquipmentItemRow | null>(null)
+  const [editCombo, setEditCombo] = useState<EquipmentComboRow | null>(null)
+  const [deleteCombo, setDeleteCombo] = useState<EquipmentComboRow | null>(null)
   const search = useEquipmentItemFilters(items)
+  const activeRentals = rentals.filter((rental) => rental.returnedAt === null)
+  // Combos have no size nor status: they show with "all" or "Combo" and no size/status filter.
+  const showCombos =
+    (search.filters.category === "all" || search.filters.category === COMBO_CATEGORY) &&
+    search.filters.talla === "all" &&
+    search.filters.status === "all"
+  const visibleCombos = showCombos ? filterCombos(combos, search.filters.query, partLabel) : []
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
+    <div className="space-y-8">
+      {/* "Agregar renta" is the everyday action, so it is the big one; adding an
+          item is rare, so its button is small and light to avoid mixing them up. */}
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <Button
           type="button"
+          size="sm"
+          variant="outline"
           onClick={() => setCreateOpen(true)}
-          className="gap-2 bg-forest text-white hover:bg-forest/90"
+          className="gap-1.5 border-forest/30 bg-forest/10 text-forest hover:bg-forest/20 hover:text-forest"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5" />
           {t("addItem")}
+        </Button>
+        <Button
+          type="button"
+          size="lg"
+          onClick={() => setRentalOpen(true)}
+          className="h-12 gap-2 bg-forest px-6 text-base text-white shadow-md hover:bg-forest/90"
+        >
+          <Plus className="h-5 w-5" />
+          {t("registerRental")}
         </Button>
       </div>
 
-      {items.length === 0 ? (
+      <div className="space-y-3">
+        <h3 className="text-lg font-medium text-forest">{t("activeRentals")}</h3>
+        {activeRentals.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-sm text-muted-foreground">
+            {t("noActiveRentals")}
+          </p>
+        ) : (
+          <ActiveRentalsTable rentals={activeRentals} onChanged={router.refresh} />
+        )}
+      </div>
+
+      <div className="space-y-3">
+      <h3 className="text-lg font-medium text-forest">{t("inventoryStatus")}</h3>
+      {items.length === 0 && combos.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
           {t("noItems")}
         </p>
       ) : (
         <div className="space-y-3">
-          <EquipmentItemFilters state={search} />
-          {search.filtered.length === 0 && (
+          <EquipmentItemFilters state={search} includeCombo />
+          {search.filtered.length === 0 && visibleCombos.length === 0 && (
             <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-              {t("search.noResults")}
+              {search.filters.category === COMBO_CATEGORY && combos.length === 0
+                ? t("combos.emptyHint")
+                : t("search.noResults")}
             </p>
+          )}
+          {visibleCombos.length > 0 && (
+            <ComboList
+              combos={visibleCombos}
+              items={items}
+              onEdit={setEditCombo}
+              onDelete={setDeleteCombo}
+              onChanged={router.refresh}
+            />
           )}
           {search.filtered.map((item) => (
             <div
               key={item.id}
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-4"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <ItemThumb item={item} />
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-muted-foreground">#{item.code}</span>
                     <p className="font-medium text-foreground">{combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name)}</p>
@@ -226,9 +297,23 @@ function InventoryTab({
                     )}
                     <StatusBadge status={item.status} />
                   </div>
+                  {item.details && (
+                    <p
+                      className="mt-1.5 line-clamp-3 max-w-xl whitespace-pre-line break-words text-xs text-foreground/80"
+                      title={item.details}
+                    >
+                      <span className="font-medium">{t("form.details")}:</span> {item.details}
+                    </p>
+                  )}
                 </div>
               </div>
-              <div className="ml-auto flex gap-1">
+              <div className="ml-auto flex flex-wrap items-center gap-1">
+                {item.status === "disponible" && (
+                  <MaintenanceButton item={item} maintenance onChanged={router.refresh} />
+                )}
+                {item.status === "mantenimiento" && (
+                  <MaintenanceButton item={item} maintenance={false} onChanged={router.refresh} />
+                )}
                 <Button
                   type="button"
                   variant="ghost"
@@ -253,14 +338,73 @@ function InventoryTab({
           ))}
         </div>
       )}
+      </div>
+
+      {rentalOpen && (
+        <RegisterRentalDialog
+          items={items}
+          combos={combos}
+          open={rentalOpen}
+          onOpenChange={setRentalOpen}
+          onCreated={() => {
+            setRentalOpen(false)
+            router.refresh()
+          }}
+        />
+      )}
 
       {/* Mounted only while open, so each new item starts empty. */}
       {createOpen && (
         <ItemFormDialog
           open={createOpen}
           onOpenChange={setCreateOpen}
+          onChooseCombo={() => {
+            setCreateOpen(false)
+            setComboCreateOpen(true)
+          }}
           onSaved={() => {
             setCreateOpen(false)
+            router.refresh()
+          }}
+        />
+      )}
+
+      {comboCreateOpen && (
+        <ComboFormDialog
+          items={items}
+          open={comboCreateOpen}
+          onOpenChange={setComboCreateOpen}
+          onSaved={() => {
+            setComboCreateOpen(false)
+            router.refresh()
+          }}
+        />
+      )}
+
+      {editCombo && (
+        <ComboFormDialog
+          combo={editCombo}
+          items={items}
+          open={!!editCombo}
+          onOpenChange={(open) => {
+            if (!open) setEditCombo(null)
+          }}
+          onSaved={() => {
+            setEditCombo(null)
+            router.refresh()
+          }}
+        />
+      )}
+
+      {deleteCombo && (
+        <DeleteComboDialog
+          combo={deleteCombo}
+          open={!!deleteCombo}
+          onOpenChange={(open) => {
+            if (!open) setDeleteCombo(null)
+          }}
+          onDeleted={() => {
+            setDeleteCombo(null)
             router.refresh()
           }}
         />
@@ -303,11 +447,14 @@ function ItemFormDialog({
   open,
   onOpenChange,
   onSaved,
+  onChooseCombo,
 }: {
   item?: EquipmentItemRow
   open: boolean
   onOpenChange: (open: boolean) => void
   onSaved: () => void
+  /** Only when creating: choosing the "Combo" category opens the combo form instead. */
+  onChooseCombo?: () => void
 }) {
   const t = useTranslations("Panel.equipment")
   const [error, setError] = useState<string | null>(null)
@@ -361,6 +508,7 @@ function ItemFormDialog({
     const talla = String(form.get("talla") ?? "").trim()
     const priceRaw = String(form.get("price") ?? "").trim()
     const price = priceRaw === "" ? null : Number(priceRaw)
+    const details = String(form.get("details") ?? "").trim()
 
     if (!name) return
 
@@ -371,6 +519,7 @@ function ItemFormDialog({
       talla: talla || null,
       price: price != null && Number.isFinite(price) ? price : null,
       imageUrl: imageUrl || null,
+      details: details || null,
     }
 
     startTransition(async () => {
@@ -389,7 +538,7 @@ function ItemFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!isPending) onOpenChange(o) }}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{item ? t("editItem") : t("addItem")}</DialogTitle>
           <DialogDescription>{t("formDescription")}</DialogDescription>
@@ -419,13 +568,16 @@ function ItemFormDialog({
             <Label htmlFor="it-category">{t("form.category")}</Label>
             <Select
               value={category}
-              onValueChange={(v) => setCategory(v as EquipmentItemInput["category"])}
+              onValueChange={(v) => {
+                if (v === COMBO_CATEGORY) onChooseCombo?.()
+                else setCategory(v as EquipmentItemInput["category"])
+              }}
             >
               <SelectTrigger id="it-category" className="h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {EQUIPMENT_ITEM_CATEGORIES.map((cat) => (
+                {(onChooseCombo ? EQUIPMENT_PANEL_CATEGORIES : EQUIPMENT_ITEM_CATEGORIES).map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {t(`categories.${cat}`)}
                   </SelectItem>
@@ -493,6 +645,19 @@ function ItemFormDialog({
                 {t("form.removeImage")}
               </Button>
             )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="it-details">{t("form.details")}</Label>
+            <p className="text-xs text-muted-foreground">{t("form.detailsHint")}</p>
+            {/* No fixed height: the box grows with the text (field-sizing: content). */}
+            <Textarea
+              id="it-details"
+              name="details"
+              defaultValue={item?.details ?? ""}
+              maxLength={ITEM_DETAILS_MAX_LENGTH}
+              className="min-h-20"
+            />
           </div>
 
           {error && (
@@ -631,114 +796,7 @@ function DeleteItemDialog({
   )
 }
 
-// ── Rentals tab ────────────────────────────────────────────────────────────────
-
-function RentalsTab({
-  items,
-  rentals,
-}: {
-  items: EquipmentItemRow[]
-  rentals: EquipmentItemRentalRow[]
-}) {
-  const t = useTranslations("Panel.equipment")
-  const router = useRouter()
-  const [createOpen, setCreateOpen] = useState(false)
-  const search = useEquipmentItemFilters(items)
-
-  const activeRentals = rentals.filter((r) => r.returnedAt === null)
-
-  return (
-    <div className="space-y-8">
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="gap-2 bg-forest text-white hover:bg-forest/90"
-        >
-          <Plus className="h-4 w-4" />
-          {t("registerRental")}
-        </Button>
-      </div>
-
-      <div className="space-y-3">
-        <h3 className="text-lg font-medium text-forest">{t("activeRentals")}</h3>
-        {activeRentals.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-sm text-muted-foreground">
-            {t("noActiveRentals")}
-          </p>
-        ) : (
-          <ActiveRentalsTable
-            rentals={activeRentals}
-            onChanged={router.refresh}
-          />
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <h3 className="text-lg font-medium text-forest">{t("inventoryStatus")}</h3>
-        {items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-sm text-muted-foreground">
-            {t("noItems")}
-          </p>
-        ) : (
-          <div className="space-y-3">
-            <EquipmentItemFilters state={search} />
-            {search.filtered.length === 0 && (
-              <p className="rounded-xl border border-dashed border-border/60 px-4 py-6 text-center text-sm text-muted-foreground">
-                {t("search.noResults")}
-              </p>
-            )}
-            {search.filtered.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-4"
-              >
-                <div className="flex items-center gap-3">
-                  <ItemThumb item={item} />
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs text-muted-foreground">#{item.code}</span>
-                      <p className="font-medium text-foreground">{combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name)}</p>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      {item.talla && <span>{t("tallaLabel")}: {item.talla}</span>}
-                      {item.price != null && (
-                        <span className="font-medium text-forest">
-                          {t("pricePerDay", { price: PRICE_FORMATTER.format(item.price) })}
-                        </span>
-                      )}
-                      <StatusBadge status={item.status} />
-                    </div>
-                  </div>
-                </div>
-                <div className="ml-auto flex gap-1">
-                  {item.status === "disponible" && (
-                    <MaintenanceButton item={item} maintenance onChanged={router.refresh} />
-                  )}
-                  {item.status === "mantenimiento" && (
-                    <MaintenanceButton item={item} maintenance={false} onChanged={router.refresh} />
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {createOpen && (
-        <RegisterRentalDialog
-          items={items}
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          onCreated={() => {
-            setCreateOpen(false)
-            router.refresh()
-          }}
-        />
-      )}
-    </div>
-  )
-}
+// ── Rentals and maintenance (shown inside the inventory tab) ──────────────────
 
 function MaintenanceButton({
   item,
@@ -826,6 +884,7 @@ function ActiveRentalsTable({
                       #{rental.itemCode}
                       {rental.itemTalla ? ` · ${t("tallaLabel")}: ${rental.itemTalla}` : ""}
                     </p>
+                    <ComboTag rental={rental} />
                   </div>
                 </div>
               </TableCell>
@@ -834,7 +893,15 @@ function ActiveRentalsTable({
                 <Badge className="border-transparent bg-orange text-white">{t("status.rentado")}</Badge>
               </TableCell>
               <TableCell className="text-right">
-                <RentalRowActions rental={rental} onChanged={onChanged} />
+                <RentalRowActions
+                  rental={rental}
+                  comboActiveCount={
+                    rental.comboRentalId
+                      ? rentals.filter((other) => other.comboRentalId === rental.comboRentalId).length
+                      : 0
+                  }
+                  onChanged={onChanged}
+                />
               </TableCell>
             </TableRow>
           ))}
@@ -844,16 +911,55 @@ function ActiveRentalsTable({
   )
 }
 
+/** "En combo: Combo descanso · $12.000 en el combo" under an item rented in a combo. */
+function ComboTag({ rental }: { rental: EquipmentItemRentalRow }) {
+  const t = useTranslations("Panel.equipment")
+  if (!rental.comboRentalId) return null
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+      <Badge variant="outline" className="gap-1 border-forest/40 text-forest">
+        <Layers className="h-3 w-3" aria-hidden />
+        {t("combos.inCombo", { name: rental.comboName ?? "—" })}
+      </Badge>
+      {rental.itemPrice != null && (
+        <span className="text-muted-foreground">
+          {t("combos.shareInCombo", { price: COP.format(rental.itemPrice) })}
+          {rental.listPrice != null && rental.listPrice !== rental.itemPrice
+            ? ` · ${t("combos.ownPrice", { price: COP.format(rental.listPrice) })}`
+            : ""}
+        </span>
+      )}
+    </p>
+  )
+}
+
 function RentalRowActions({
   rental,
+  comboActiveCount,
   onChanged,
 }: {
   rental: EquipmentItemRentalRow
+  /** Items of the same combo still out (this one included); 0 when rented alone. */
+  comboActiveCount: number
   onChanged: () => void
 }) {
   const t = useTranslations("Panel.equipment")
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [isPending, startTransition] = useTransition()
+  const comboRentalId = rental.comboRentalId
+
+  function handleReturnCombo() {
+    if (!comboRentalId) return
+    startTransition(async () => {
+      const result = await runAction(() => markComboRentalReturnedAction(comboRentalId))
+      if (result.ok) {
+        toast.success(t("combos.returnComboSuccess"))
+        onChanged()
+      } else {
+        toast.error(comboErrorMessage(t, result.error))
+      }
+    })
+  }
 
   function handleReturn() {
     startTransition(async () => {
@@ -869,19 +975,40 @@ function RentalRowActions({
 
   function handleCancel() {
     startTransition(async () => {
-      const result = await runAction(() => cancelEquipmentItemRentalAction(rental.id))
-      if (result.ok) {
-        toast.success(t("cancelRentalSuccess"))
+      // An item rented in a combo is cancelled with its whole combo.
+      let message: string | null = null
+      if (comboRentalId) {
+        const result = await runAction(() => cancelComboRentalAction(comboRentalId))
+        if (!result.ok) message = comboErrorMessage(t, result.error)
+      } else {
+        const result = await runAction(() => cancelEquipmentItemRentalAction(rental.id))
+        if (!result.ok) message = t(`errors.${result.error}`)
+      }
+      if (message === null) {
+        toast.success(comboRentalId ? t("combos.cancelComboSuccess") : t("cancelRentalSuccess"))
         setConfirmCancel(false)
         onChanged()
       } else {
-        toast.error(t(`errors.${result.error}`))
+        toast.error(message)
       }
     })
   }
 
   return (
-    <div className="flex justify-end gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
+      {comboActiveCount > 1 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleReturnCombo}
+          disabled={isPending}
+          className="gap-1 border-forest/30 text-forest hover:bg-forest/10 hover:text-forest"
+        >
+          <Layers className="h-3.5 w-3.5" />
+          {t("combos.returnCombo")}
+        </Button>
+      )}
       <Button
         type="button"
         variant="outline"
@@ -913,16 +1040,24 @@ function RentalRowActions({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("cancelRentalConfirmTitle")}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {comboRentalId ? t("combos.cancelComboTitle") : t("cancelRentalConfirmTitle")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("cancelRentalConfirmBody", {
-                name: combinedName(
-                  t(`categories.${categoryLabelKey(rental.itemCategory)}`),
-                  rental.itemName,
-                ),
-                code: rental.itemCode,
-                date: formatDate(rental.rentedAt),
-              })}
+              {comboRentalId
+                ? t("combos.cancelComboBody", {
+                    code: rental.itemCode,
+                    name: rental.comboName ?? "—",
+                    date: formatDate(rental.rentedAt),
+                  })
+                : t("cancelRentalConfirmBody", {
+                    name: combinedName(
+                      t(`categories.${categoryLabelKey(rental.itemCategory)}`),
+                      rental.itemName,
+                    ),
+                    code: rental.itemCode,
+                    date: formatDate(rental.rentedAt),
+                  })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -935,7 +1070,7 @@ function RentalRowActions({
               className="text-white"
             >
               {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {t("cancelRentalConfirm")}
+              {comboRentalId ? t("combos.cancelComboConfirm") : t("cancelRentalConfirm")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -946,11 +1081,13 @@ function RentalRowActions({
 
 function RegisterRentalDialog({
   items,
+  combos,
   open,
   onOpenChange,
   onCreated,
 }: {
   items: EquipmentItemRow[]
+  combos: EquipmentComboRow[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: () => void
@@ -963,6 +1100,11 @@ function RegisterRentalDialog({
   // Nothing is preselected: the first item could be rented by mistake.
   const [itemId, setItemId] = useState("")
   const selectedItem = available.find((item) => item.id === itemId)
+  // "Objeto suelto" or "Combo"; the combo tab only appears when there are combos.
+  const [mode, setMode] = useState<"item" | "combo">("item")
+  const [comboDraft, setComboDraft] = useState<ComboRentalDraft | null>(null)
+  const comboLines = comboDraftLines(comboDraft)
+  const canSubmit = mode === "item" ? Boolean(selectedItem) : Boolean(comboDraft && comboLines)
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -970,8 +1112,29 @@ function RegisterRentalDialog({
 
     const form = new FormData(event.currentTarget)
     const rentedAt = String(form.get("rentedAt") ?? "").trim()
+    if (!rentedAt) return
 
-    if (!selectedItem || !rentedAt) return
+    if (mode === "combo") {
+      if (!comboDraft) return
+      if (!comboLines) {
+        setError(t("combos.pickAllItems"))
+        return
+      }
+      startTransition(async () => {
+        const result = await runAction(() =>
+          createComboRentalAction({ comboId: comboDraft.comboId, rentedAt, lines: comboLines }),
+        )
+        if (!result.ok) {
+          setError(comboErrorMessage(t, result.error))
+          return
+        }
+        toast.success(t("combos.registerSuccess"))
+        onCreated()
+      })
+      return
+    }
+
+    if (!selectedItem) return
 
     startTransition(async () => {
       const result = await runAction(() =>
@@ -991,10 +1154,37 @@ function RegisterRentalDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t("registerRental")}</DialogTitle>
-          <DialogDescription>{t("registerRentalDescription")}</DialogDescription>
+          <DialogDescription>
+            {mode === "combo" ? t("combos.registerComboDescription") : t("registerRentalDescription")}
+          </DialogDescription>
         </DialogHeader>
 
         <form id="rental-form" onSubmit={onSubmit} className="flex flex-col gap-4 py-2">
+          {combos.length > 0 && (
+            <div role="group" aria-label={t("combos.modeLabel")} className="inline-flex self-start rounded-lg border border-border/60 p-1">
+              {(["item", "combo"] as const).map((option) => (
+                <Button
+                  key={option}
+                  type="button"
+                  size="sm"
+                  variant={mode === option ? "default" : "ghost"}
+                  aria-pressed={mode === option}
+                  onClick={() => {
+                    setMode(option)
+                    setError(null)
+                  }}
+                  className={mode === option ? "bg-forest text-white hover:bg-forest/90" : ""}
+                >
+                  {option === "combo" && <Layers className="mr-1 h-3.5 w-3.5" />}
+                  {option === "item" ? t("combos.modeItem") : t("combos.modeCombo")}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          {mode === "combo" ? (
+            <ComboRentalPicker combos={combos} items={items} draft={comboDraft} onChange={setComboDraft} />
+          ) : (
           <fieldset className="flex min-w-0 flex-col gap-2">
             <legend className="mb-2 text-sm font-medium">{t("form.equipment")}</legend>
             {available.length === 0 ? (
@@ -1068,6 +1258,7 @@ function RegisterRentalDialog({
               </>
             )}
           </fieldset>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="r-rentedAt">{t("form.rentedAt")}</Label>
@@ -1092,7 +1283,7 @@ function RegisterRentalDialog({
           <Button
             type="submit"
             form="rental-form"
-            disabled={isPending || !selectedItem}
+            disabled={isPending || !canSubmit}
             className="bg-forest text-white hover:bg-forest/90"
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -1161,6 +1352,7 @@ function HistoryTab({ rentals }: { rentals: EquipmentItemRentalRow[] }) {
                         {t("tallaLabel")}: {rental.itemTalla}
                       </p>
                     ) : null}
+                    <ComboTag rental={rental} />
                   </div>
                 </div>
               </div>

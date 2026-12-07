@@ -156,6 +156,18 @@ export function ReservationsTable({ data, status, search }: Props) {
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <p>{t("contact")}: {booking.contactEmail || booking.contactPhone || booking.contactInfo}</p>
                     <p>{t("tents")}: {booking.tentCount}</p>
+                    {(booking.combos ?? []).length > 0 && (
+                      <p className="sm:col-span-2">
+                        {t("combos")}:{" "}
+                        {(booking.combos ?? [])
+                          .map((combo) => t("comboLine", {
+                            count: combo.quantity,
+                            name: combo.name,
+                            price: formatCop(combo.pricePerNight, locale),
+                          }))
+                          .join(" · ")}
+                      </p>
+                    )}
                     <p>{t("total")}: {booking.estimatedTotal == null ? t("unknown") : formatCop(booking.estimatedTotal, locale)}
                       {booking.tentCount > 0 && booking.tentPricePerNight == null ? ` + ${t("tentTbc")}` : ""}</p>
                     <p>{t("calendar")}: {knownSyncStatus(booking.calendarSyncStatus) ? t(`sync.${booking.calendarSyncStatus}`) : t("unknown")}

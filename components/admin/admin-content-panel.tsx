@@ -12,6 +12,8 @@ import { AdminPricesSection } from "@/components/admin/admin-prices-section"
 import { AdminOpeningHoursSection } from "@/components/admin/admin-opening-hours-section"
 import { AdminCampingCapacitySection } from "@/components/admin/admin-camping-capacity-section"
 import { AdminPendingReleaseSection } from "@/components/admin/admin-pending-release-section"
+import { AdminBookingRulesSection } from "@/components/admin/admin-booking-rules-section"
+import type { BookingRules } from "@/lib/reservas/types"
 import { runAction } from "@/lib/client/run-action"
 import type { NightOccupancy } from "@/lib/reservas/occupancy"
 import {
@@ -43,6 +45,7 @@ export function AdminContentPanel({
   initialOpeningHours,
   initialCampingCapacity,
   initialPendingHours,
+  initialBookingRules,
   upcomingOccupancy,
 }: {
   initialMaintenance?: boolean
@@ -53,6 +56,7 @@ export function AdminContentPanel({
   initialOpeningHours: OpeningHours
   initialCampingCapacity: number | null
   initialPendingHours: number | null
+  initialBookingRules: Pick<BookingRules, "maxOnlineNights" | "groupSize" | "groupPendingHours">
   upcomingOccupancy: NightOccupancy[]
 }) {
   const t = useTranslations("Panel.content")
@@ -152,6 +156,7 @@ export function AdminContentPanel({
       <AdminOpeningHoursSection initialHours={initialOpeningHours} />
       <AdminCampingCapacitySection initialCapacity={initialCampingCapacity} upcoming={upcomingOccupancy} />
       <AdminPendingReleaseSection initialHours={initialPendingHours} />
+      <AdminBookingRulesSection initialRules={initialBookingRules} />
 
       <AdminAnnouncementSection initialConfig={initialAnnouncement} />
 

@@ -2,8 +2,9 @@ import { betterAuth } from "better-auth"
 import { APIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
-import { admin, phoneNumber } from "better-auth/plugins"
+import { admin, phoneNumber, twoFactor } from "better-auth/plugins"
 import { isClosureExpired, reopenAccount } from "@/lib/auth/close-account"
+import { TWO_FACTOR_ISSUER } from "@/lib/auth/two-factor-policy"
 import type { db as appDb } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
@@ -18,6 +19,10 @@ import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
  * - Password and sessions: only lib/auth/security-actions.ts, which limits the
  *   tries, sends the notice and never shows the session tokens.
  * - Admin: user management goes through lib/auth/user-actions.ts.
+ * - Second step: turning it on or off and new backup codes go through
+ *   lib/auth/two-factor-actions.ts (role checks, limits, notices). Only the two
+ *   endpoints that the login form needs stay open: verify-totp and verify-backup-code.
+ *   There are no codes by email or SMS (send-otp, verify-otp).
  */
 export const DISABLED_AUTH_PATHS = [
   "/sign-up/email",
@@ -57,6 +62,12 @@ export const DISABLED_AUTH_PATHS = [
   "/admin/stop-impersonating",
   "/admin/unban-user",
   "/admin/update-user",
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/send-otp",
+  "/two-factor/verify-otp",
 ]
 
 type AuthDeps = {
@@ -94,6 +105,8 @@ export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLim
       customRules: {
         "/get-session": false,
         "/sign-in/*": { window: 10 * 60, max: 20 },
+        // Typing the code of the second step. Each try also counts per account (twoFactor below).
+        "/two-factor/*": { window: 10 * 60, max: 20 },
       },
       customStorage: {
         get: async () => null,
@@ -168,6 +181,15 @@ export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLim
           throw new Error("Phone codes are not available yet.")
         },
         phoneNumberValidator: async (value) => /^\+\d{7,15}$/.test(value),
+      }),
+      // Second step with an authenticator app (Google Authenticator, Microsoft
+      // Authenticator…) and 10 backup codes. With it on, a right password opens no
+      // session: the login form asks for the code (/two-factor/verify-totp). Works for
+      // email and phone sign-in. 5 tries per sign-in; 10 wrong codes in a row lock the
+      // second step of that account for 15 minutes. No "trust this device".
+      twoFactor({
+        issuer: TWO_FACTOR_ISSUER,
+        twoFactorCookieMaxAge: 10 * 60,
       }),
       nextCookies(),
     ],

@@ -1,8 +1,10 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useTransition } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { Trash2 } from "lucide-react"
+import { useRouter } from "@/i18n/navigation"
+import { PanelPagination } from "@/components/panel/panel-pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,15 +20,17 @@ import { formatDate } from "@/lib/format-date"
 import { deleteContactAction } from "@/lib/contacts/actions"
 import { formatPhoneDisplay } from "@/lib/contacts/normalize"
 import type { AdminContact } from "@/lib/contacts/queries"
+import type { Page } from "@/lib/pagination"
 
 type Props = {
-  contacts: AdminContact[]
+  data: Page<AdminContact>
 }
 
-export function AdminContactsPanel({ contacts }: Props) {
+export function AdminContactsPanel({ data }: Props) {
   const locale = useLocale()
   const t = useTranslations("Contacts")
-  const [items, setItems] = useState<AdminContact[]>(contacts)
+  const router = useRouter()
+  const { rows: items, ...pageInfo } = data
   const [isPending, startTransition] = useTransition()
   const run = usePanelAction()
 
@@ -34,9 +38,8 @@ export function AdminContactsPanel({ contacts }: Props) {
     if (!confirm(t("confirmDelete"))) return
     startTransition(async () => {
       const result = await run(() => deleteContactAction(id))
-      if (result.ok) {
-        setItems((prev) => prev.filter((c) => c.id !== id))
-      }
+      // Reload the page from the server so the next contact fills the gap.
+      if (result.ok) router.refresh()
     })
   }
 
@@ -102,6 +105,7 @@ export function AdminContactsPanel({ contacts }: Props) {
           </TableBody>
         </Table>
       </div>
+      <PanelPagination {...pageInfo} />
     </div>
   )
 }

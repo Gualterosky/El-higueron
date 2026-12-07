@@ -4,7 +4,7 @@ import { AdminContentPanel } from "@/components/admin/admin-content-panel"
 import { getSiteSettings } from "@/lib/site-settings"
 import { getAnnouncement } from "@/lib/announcement/queries"
 import { getUpcomingOccupancy } from "@/lib/reservas/occupancy"
-import { getPendingReservationHours } from "@/lib/reservas/release"
+import { getBookingRules } from "@/lib/reservas/rules"
 import { db } from "@/lib/db"
 
 type Props = {
@@ -15,15 +15,12 @@ export default async function AdminContentPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await requireRole(locale, ["administrador"])
-  const [settings, announcement, upcomingOccupancy, pendingHours] = await Promise.all([
+  const [settings, announcement, upcomingOccupancy, rules] = await Promise.all([
     getSiteSettings(),
     getAnnouncement(),
     getUpcomingOccupancy(7),
-    getPendingReservationHours({ db }).catch((error: unknown) => {
-      // The rest of the page must work without migration 0029.
-      console.error("[reservas] getPendingReservationHours failed:", error)
-      return null
-    }),
+    // Falls back to the defaults while migrations 0029/0041 are pending.
+    getBookingRules({ db }),
   ])
 
   return (
@@ -34,7 +31,8 @@ export default async function AdminContentPage({ params }: Props) {
       initialPrices={settings.prices}
       initialOpeningHours={settings.openingHours}
       initialCampingCapacity={settings.campingCapacityPerNight}
-      initialPendingHours={pendingHours}
+      initialPendingHours={rules.pendingHours}
+      initialBookingRules={rules}
       upcomingOccupancy={upcomingOccupancy}
       initialAnnouncement={announcement}
     />

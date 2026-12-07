@@ -1,35 +1,29 @@
 import { setRequestLocale } from "next-intl/server"
 import { requireRole } from "@/lib/auth/session"
 import { AdminPostsPanel } from "@/components/admin/admin-posts-panel"
-import { getAllPosts } from "@/lib/muro/post-queries"
-import { getAllCampingPosts } from "@/lib/camping/post-queries"
-import { getAllBoulderPosts } from "@/lib/boulder/post-queries"
-import { getAllEquipmentPosts } from "@/lib/equipos/post-queries"
-import { getAllReplies } from "@/lib/replies/reply-queries"
+import { getAdminPostTabCounts, getAdminPostsPage } from "@/lib/posts/admin-queries"
+import { parseAdminPostTab, parseCategoryFilter } from "@/lib/posts/admin-tabs"
+import { parsePage } from "@/lib/pagination"
 
 type Props = {
   params: Promise<{ locale: string }>
+  searchParams: Promise<{ tab?: string; category?: string; page?: string }>
 }
 
-export default async function AdminPostsPage({ params }: Props) {
+export default async function AdminPostsPage({ params, searchParams }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await requireRole(locale, ["administrador"])
-  const [posts, campingPosts, boulderPosts, equipmentPosts, replies] = await Promise.all([
-    getAllPosts(),
-    getAllCampingPosts(),
-    getAllBoulderPosts(),
-    getAllEquipmentPosts(),
-    getAllReplies(),
+  const query = await searchParams
+  const tab = parseAdminPostTab(query.tab)
+  const [tabCounts, data] = await Promise.all([
+    getAdminPostTabCounts(),
+    getAdminPostsPage({
+      tab,
+      category: parseCategoryFilter(query.category),
+      page: parsePage(query.page),
+    }),
   ])
 
-  return (
-    <AdminPostsPanel
-      initialPosts={posts}
-      initialCampingPosts={campingPosts}
-      initialBoulderPosts={boulderPosts}
-      initialEquipmentPosts={equipmentPosts}
-      initialReplies={replies}
-    />
-  )
+  return <AdminPostsPanel tabCounts={tabCounts} data={data} />
 }

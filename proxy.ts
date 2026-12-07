@@ -10,6 +10,7 @@ const AUTH_ONLY_PREFIXES = [
   "/staff",
   "/cuenta",
   "/cambiar-contrasena",
+  "/segundo-paso",
 ] as const
 
 function stripLocale(pathname: string): { locale: string | null; path: string } {

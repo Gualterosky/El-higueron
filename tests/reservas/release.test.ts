@@ -40,11 +40,11 @@ beforeEach(async () => {
 const day = (offset: number) => new Date(Date.now() - 5 * 3600_000 + offset * 86_400_000).toISOString().slice(0, 10)
 
 /** A booking of 3 people and 2 nights that already holds its places. */
-async function book(input: { contactId?: string; arrival?: number; hoursAgo?: number; email?: string | null } = {}) {
-  const { contactId = "correo", arrival = 5, hoursAgo = 0, email = "ana@prueba.test" } = input
+async function book(input: { contactId?: string; arrival?: number; hoursAgo?: number; email?: string | null; people?: number } = {}) {
+  const { contactId = "correo", arrival = 5, hoursAgo = 0, email = "ana@prueba.test", people = 3 } = input
   const id = randomUUID()
   await db.insert(reservation).values({
-    id, type: "camping", name: "Ana", contactInfo: "x", contactId, contactEmail: email, numberOfPeople: 3,
+    id, type: "camping", name: "Ana", contactInfo: "x", contactId, contactEmail: email, numberOfPeople: people,
     arrivalDate: day(arrival), departureDate: day(arrival + 2), nights: 2,
   })
   await db.execute(sql`select claim_camping_nights(${id}, false)`)
@@ -146,6 +146,40 @@ test("a customer without email is released and only the team is told", async () 
   await book({ hoursAgo: 25, contactId: "telefono", email: null })
   assert.equal((await releaseOldPendingReservations(deps())).length, 1)
   assert.deepEqual(await kinds(), ["expired_admin"])
+})
+
+// ── Groups (migration 0041: 15 people or more wait 24 hours by default) ─────────
+
+test("a group is released after its own hours, even with the general release off", async () => {
+  const late = await book({ people: 20, hoursAgo: 25 })
+  const early = await book({ people: 20, hoursAgo: 23, arrival: 10 })
+  const small = await book({ people: 14, hoursAgo: 100, arrival: 15 })
+  assert.deepEqual(await releaseOldPendingReservations(deps()), [late])
+  assert.equal(await status(early), "pending")
+  assert.equal(await status(small), "pending")
+})
+
+test("small requests keep the general hours and groups keep theirs", async () => {
+  await setHours(72)
+  const small = await book({ people: 4, hoursAgo: 50 })
+  const group = await book({ people: 15, hoursAgo: 50, arrival: 10 })
+  assert.deepEqual(await releaseOldPendingReservations(deps()), [group])
+  assert.equal(await status(small), "pending")
+})
+
+test("without group hours a group waits like any other request", async () => {
+  await db.update(siteSettings).set({ groupPendingHours: null })
+  await book({ people: 25, hoursAgo: 30 })
+  assert.deepEqual(await releaseOldPendingReservations(deps()), [])
+  await setHours(24)
+  assert.equal((await releaseOldPendingReservations(deps())).length, 1)
+})
+
+test("a confirmed group is never released", async () => {
+  const id = await book({ people: 20, hoursAgo: 40 })
+  await db.update(reservation).set({ status: "confirmed" })
+  assert.deepEqual(await releaseOldPendingReservations(deps()), [])
+  assert.equal(await status(id), "confirmed")
 })
 
 test("one broken booking does not stop the others", async () => {

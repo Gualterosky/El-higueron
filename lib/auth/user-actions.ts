@@ -8,8 +8,9 @@ import { getAdminSession } from "@/lib/auth/guards"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import { resetPasswordToTemporary } from "@/lib/auth/password-recovery"
 import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
+import { removeTwoFactor } from "@/lib/auth/two-factor"
 import { db } from "@/lib/db"
-import { equipmentItemRental, session, user } from "@/lib/db/schema"
+import { equipmentComboRental, equipmentItemRental, session, user } from "@/lib/db/schema"
 import { ROLES, isRole, type Role } from "@/lib/auth/roles"
 
 /**
@@ -27,6 +28,8 @@ export type UserRow = {
   email: string
   role: Role
   banned: boolean
+  /** Second sign-in step on (section 33). */
+  twoFactorEnabled: boolean
   /** Day it will be deleted, when its owner closed it. */
   deleteAt?: Date | null
   createdAt: Date
@@ -51,6 +54,7 @@ export async function listUsersAction(): Promise<ActionResult<UserRow[]>> {
         email: user.email,
         role: user.role,
         banned: user.banned,
+        twoFactorEnabled: user.twoFactorEnabled,
         createdAt: user.createdAt,
       })
       .from(user)
@@ -130,6 +134,7 @@ export async function createUserAction(
         email: data.email,
         role: data.role,
         banned: false,
+        twoFactorEnabled: false,
         createdAt: new Date(result.user.createdAt),
       },
     }
@@ -219,6 +224,34 @@ export async function resetUserPasswordAction(
   }
 }
 
+// ── Remove the second step (lost phone) ──────────────────────────────────────
+
+/**
+ * For a staff member who lost the phone and the backup codes. Not for administrators:
+ * the main one uses a backup code or `pnpm auth:quitar-segundo-paso` (section 33).
+ */
+export async function removeUserTwoFactorAction(id: string): Promise<ActionResult> {
+  const admin = await getAdminSession()
+  if (!admin) return { ok: false, error: "remove_2fa_failed" }
+  if (!idSchema.safeParse(id).success || id === admin.user.id) return { ok: false, error: "remove_2fa_failed" }
+
+  try {
+    const [target] = await db
+      .select({ role: user.role, twoFactorEnabled: user.twoFactorEnabled })
+      .from(user)
+      .where(eq(user.id, id))
+      .limit(1)
+    if (!target || target.role === "administrador") return { ok: false, error: "remove_2fa_failed" }
+    // Nothing to remove: the row may be left from a setup that was never confirmed.
+    await removeTwoFactor({ db }, id)
+    if (target.twoFactorEnabled) sendSecurityNotice(await getNoticeEmail(id), "two_factor_removed")
+    return { ok: true }
+  } catch (error) {
+    console.error("[users] removeUserTwoFactorAction failed:", error)
+    return { ok: false, error: "remove_2fa_failed" }
+  }
+}
+
 // ── Delete ────────────────────────────────────────────────────────────────────
 
 export async function deleteUserAction(id: string): Promise<ActionResult> {
@@ -241,6 +274,10 @@ export async function deleteUserAction(id: string): Promise<ActionResult> {
         .update(equipmentItemRental)
         .set({ registeredByUserId: null })
         .where(eq(equipmentItemRental.registeredByUserId, id)),
+      db
+        .update(equipmentComboRental)
+        .set({ registeredByUserId: null })
+        .where(eq(equipmentComboRental.registeredByUserId, id)),
       db.delete(user).where(eq(user.id, id)),
     ])
 

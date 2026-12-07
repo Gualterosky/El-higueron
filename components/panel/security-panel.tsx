@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { KeyRound, Laptop, Loader2, LogOut, Smartphone } from "lucide-react"
 import { PasswordFields, usePasswordErrors } from "@/components/auth/password-fields"
+import { TwoFactorSection, type TwoFactorPanelState } from "@/components/panel/two-factor-section"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useRouter } from "@/i18n/navigation"
@@ -204,11 +205,19 @@ function SessionsSection({ sessions }: { sessions: OpenSession[] }) {
   )
 }
 
-/** Password and open sessions, below the data of "My profile". */
-export function SecurityPanel({ sessions }: { sessions: OpenSession[] }) {
+/** Password, second step (team only) and open sessions, below the data of "My profile". */
+export function SecurityPanel({
+  sessions,
+  twoFactor,
+}: {
+  sessions: OpenSession[]
+  /** null for visitors: they do not have a second step. */
+  twoFactor?: TwoFactorPanelState | null
+}) {
   return (
     <div className="mt-10 space-y-10 border-t border-border/60 pt-8">
       <PasswordSection />
+      {twoFactor ? <TwoFactorSection state={twoFactor} /> : null}
       <SessionsSection sessions={sessions} />
     </div>
   )

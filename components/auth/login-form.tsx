@@ -6,6 +6,7 @@ import { Lock, Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { EmailCodeStep } from "@/components/auth/email-code-step"
+import { TwoFactorStep } from "@/components/auth/two-factor-step"
 import { useEmailCodeErrors } from "@/components/auth/use-email-code-errors"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
@@ -25,10 +26,21 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null)
   /** Accounts that never proved their email. Only in memory, until the code is right. */
   const [pendingLogin, setPendingLogin] = useState<{ email: string; password: string } | null>(null)
+  /** Right password, second step on: the authenticator app code comes next (section 33). */
+  const [needsSecondStep, setNeedsSecondStep] = useState(false)
   const [isPending, startTransition] = useTransition()
 
   function navigateAfterAuth(path: string) {
     navigateWithFullReload(locale, path)
+  }
+
+  /** The session is open: where this account goes. */
+  function goHome(user: { role?: unknown; mustChangePassword?: unknown }) {
+    if (user.mustChangePassword) {
+      navigateAfterAuth("/cambiar-contrasena")
+      return
+    }
+    navigateAfterAuth(homePathForRole(isRole(user.role) ? user.role : "visitante"))
   }
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -68,6 +80,12 @@ export function LoginForm() {
 
     const { data, error: signInError } = result
 
+    // No session yet: Better Auth waits for the code of the app.
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      setNeedsSecondStep(true)
+      return null
+    }
+
     if (signInError?.code === "EMAIL_NOT_VERIFIED") {
       const login = { email: contact.value, password }
       const sent = await runAction(() => sendSignInCode({ ...login, locale }))
@@ -89,19 +107,21 @@ export function LoginForm() {
           : tPage("connection")
     }
 
-    const user = data.user as {
-      role?: string
-      mustChangePassword?: boolean
-    }
-
-    if (user.mustChangePassword) {
-      navigateAfterAuth("/cambiar-contrasena")
-      return null
-    }
-
-    const role = isRole(user.role) ? user.role : "visitante"
-    navigateAfterAuth(homePathForRole(role))
+    goHome(data.user as { role?: unknown; mustChangePassword?: unknown })
     return null
+  }
+
+  if (needsSecondStep) {
+    return (
+      <TwoFactorStep
+        onVerified={goHome}
+        onRestart={(message) => {
+          setNeedsSecondStep(false)
+          setError(message)
+        }}
+        onBack={() => setNeedsSecondStep(false)}
+      />
+    )
   }
 
   if (pendingLogin) {

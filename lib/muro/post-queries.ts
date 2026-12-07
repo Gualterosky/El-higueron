@@ -36,7 +36,3 @@ export async function getApprovedPosts() {
     .where(ne(climbPost.status, "hidden"))
     .orderBy(desc(climbPost.createdAt))
 }
-
-export async function getAllPosts() {
-  return db.select().from(climbPost).orderBy(desc(climbPost.createdAt))
-}

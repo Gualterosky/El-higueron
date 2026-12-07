@@ -41,7 +41,3 @@ export async function getApprovedRepliesByPosts(
     )
     .orderBy(desc(postReply.createdAt))
 }
-
-export async function getAllReplies() {
-  return db.select().from(postReply).orderBy(desc(postReply.createdAt))
-}

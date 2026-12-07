@@ -9,6 +9,7 @@ import {
   Calendar,
   ChevronDown,
   Download,
+  Layers,
   Package,
   RotateCcw,
   TrendingUp,
@@ -56,6 +57,7 @@ import {
   compareItemCodes,
   computeEquipmentRentalAnalytics,
   type ItemRentalStat,
+  type RentalKindFilter,
   type RentalStatusFilter,
 } from "@/lib/equipos/analytics"
 import type { EquipmentItemRentalRow, EquipmentItemRow } from "@/lib/equipos/item-queries"
@@ -153,6 +155,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [itemFilter, setItemFilter] = useState<string>("all")
   const [statusFilter, setStatusFilter] = useState<RentalStatusFilter>("all")
+  const [kindFilter, setKindFilter] = useState<RentalKindFilter>("all")
   const [monthlyMetric, setMonthlyMetric] = useState<MonthlyMetric>("rentals")
   const [itemSort, setItemSort] = useState<ItemSort>("most")
 
@@ -175,8 +178,9 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
         categories: selectedCategories,
         itemId: effectiveItemFilter,
         status: statusFilter,
+        kind: kindFilter,
       }),
-    [items, rentals, dateFrom, dateTo, selectedCategories, effectiveItemFilter, statusFilter],
+    [items, rentals, dateFrom, dateTo, selectedCategories, effectiveItemFilter, statusFilter, kindFilter],
   )
 
   const handlePresetChange = (next: DatePreset) => {
@@ -224,6 +228,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
     setSelectedCategories([])
     setItemFilter("all")
     setStatusFilter("all")
+    setKindFilter("all")
   }
 
   const hasActiveFilters =
@@ -231,7 +236,8 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
     Boolean(dateTo) ||
     selectedCategories.length > 0 ||
     effectiveItemFilter !== "all" ||
-    statusFilter !== "all"
+    statusFilter !== "all" ||
+    kindFilter !== "all"
 
   const monthlyChartData = useMemo(
     () =>
@@ -413,7 +419,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
             ))}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <div className="space-y-1.5">
               <Label htmlFor="eq-date-from">{td("filters.dateFrom")}</Label>
               <Input
@@ -527,6 +533,20 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                   <SelectItem value="all">{td("filters.statusAll")}</SelectItem>
                   <SelectItem value="active">{td("filters.statusActive")}</SelectItem>
                   <SelectItem value="returned">{td("filters.statusReturned")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="eq-kind">{td("filters.kind")}</Label>
+              <Select value={kindFilter} onValueChange={(v) => setKindFilter(v as RentalKindFilter)}>
+                <SelectTrigger id="eq-kind">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{td("filters.kindAll")}</SelectItem>
+                  <SelectItem value="single">{td("filters.kindSingle")}</SelectItem>
+                  <SelectItem value="combo">{td("filters.kindCombo")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -648,6 +668,64 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      {/* ── Combos (section 6.b.3): each item counts the share of the combo price it got ── */}
+      {analytics.combos.itemRentals > 0 && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-forest" aria-hidden />
+              <CardTitle className="text-base">{td("combos.title")}</CardTitle>
+            </div>
+            <CardDescription>{td("combos.desc")}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-muted-foreground">{td("combos.rentals")}</p>
+                <p className="text-2xl font-bold text-forest">{analytics.combos.comboRentals}</p>
+                <p className="text-xs text-muted-foreground">
+                  {td("combos.itemsDetail", {
+                    items: analytics.combos.itemRentals,
+                    pct: analytics.combos.itemSharePct.toFixed(0),
+                  })}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">{td("combos.revenue")}</p>
+                <p className="text-2xl font-bold text-forest">{PRICE_FORMATTER.format(analytics.combos.revenue)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">{td("combos.discount")}</p>
+                <p className="text-2xl font-bold text-orange-dark">{PRICE_FORMATTER.format(analytics.combos.discount)}</p>
+                <p className="text-xs text-muted-foreground">{td("combos.discountDetail")}</p>
+              </div>
+            </div>
+            <div className="overflow-x-auto rounded-lg border border-border/60">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{td("combos.name")}</TableHead>
+                    <TableHead className="text-right">{td("combos.rentals")}</TableHead>
+                    <TableHead className="text-right">{td("combos.revenue")}</TableHead>
+                    <TableHead className="text-right">{td("combos.discount")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {analytics.combos.byCombo.map((combo) => (
+                    <TableRow key={combo.key}>
+                      <TableCell className="font-medium">{combo.name}</TableCell>
+                      <TableCell className="text-right">{combo.rentals}</TableCell>
+                      <TableCell className="text-right">{PRICE_FORMATTER.format(combo.revenue)}</TableCell>
+                      <TableCell className="text-right">{PRICE_FORMATTER.format(combo.discount)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Viability insights ─────────────────────────────────────────── */}
       {analytics.monthlySeries.length > 0 && (

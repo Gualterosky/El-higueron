@@ -164,7 +164,7 @@ export default async function HomePage({
 
   return (
     <>
-      {/* Data about the business for Google and AI tools (section 32.7) */}
+      {/* Data about the business for Google and AI tools (section 32.5) */}
       <BusinessJsonLd locale={locale} />
 
       {/* Cover: the landscape, then climbing and camping while scrolling (section 26.8) */}

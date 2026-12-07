@@ -43,14 +43,8 @@ Drizzle ORM (lib/db/index.ts) ── HTTP ──▶ Neon Postgres (DATABASE_URL)
 ```
 
 Solo hay **un** servidor/app en el repo (raíz): todo lo descrito en este
-documento.
-
-~~**`corporate-ai-chatbot/`**~~ — eliminado el 2026-09-15 (ver sección 13).
-Era un sub-proyecto Vite/React de un prototipo de chatbot exportado de Google
-AI Studio, con su propio `package.json`/servidor Express, nunca importado
-desde la app principal (0 referencias en `app/`, `components/`, `lib/`). El
-chatbot real que ven los visitantes es `components/chat-bot.tsx` +
-`app/api/chat/route.ts` (ver sección 8), sin relación con ese subproyecto.
+documento. El chatbot que ven los visitantes es `components/chat-bot.tsx` +
+`app/api/chat/route.ts` (sección 8).
 
 ---
 
@@ -165,7 +159,8 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 
 | Tabla | Rol | Relaciones / notas |
 |---|---|---|
-| `user` | Cuenta de usuario (Better Auth + campos propios) | `role` (`administrador`\|`staff`\|`visitante`), `banned`, `mustChangePassword` |
+| `user` | Cuenta de usuario (Better Auth + campos propios) | `role` (`administrador`\|`staff`\|`visitante`), `banned`, `mustChangePassword`, `twoFactorEnabled` (segundo paso, sección 33) |
+| `twoFactor` | Clave de la app de autenticación y códigos de respaldo (sección 33). Solo la escribe el plugin `twoFactor` de Better Auth | FK única `userId → user.id` (cascade); `secret` y `backupCodes` cifrados con `BETTER_AUTH_SECRET`; `verified` = false mientras no se escribe el primer código; `failedVerificationCount`/`lockedUntil` bloquean 15 min tras 10 códigos malos |
 | `session` | Sesión activa (Better Auth) | FK `userId → user.id` (cascade) |
 | `account` | Credenciales por proveedor (Better Auth) | FK `userId → user.id` (cascade) |
 | `verification` | Tokens de verificación (Better Auth) | — |
@@ -184,6 +179,9 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `rateLimit` | Contador de envíos (sección 23) | `key` es un hash: nunca guarda IP, correo ni teléfono; las filas vencidas se borran solas |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
 | `visitorEntry` | Un grupo que llegó al parque ("Ingresos", sección 6.c): actividad, personas, cuántos escalaron, día y hora de entrada, salida y noches (camping), tarifa del momento, total según tarifa y precio pagado | `activity` (`escalada`\|`camping`, validado en la app); `registeredByUserId → user.id` (set null); CHECK `people > 0` y `climbers` entre 0 y `people`; índice por `entry_date` |
+| `equipmentCombo` | Combo de equipos (sección 6.b.3): nombre, precio del combo por día, foto, detalles, `active`, `showInReservations`, `deletedAt` | CHECK `price >= 0`. Con rentas se oculta (`deletedAt`); sin rentas se borra |
+| `equipmentComboPart` | Una parte del combo: un **modelo** (categoría + nombre) × cantidad, con el precio por unidad que le toca | FK `comboId → equipment_combo.id` (cascade); CHECK `quantity` 1–10 y `unit_price >= 0`. No apunta a un objeto: el modelo se compara normalizado (6.b.3) |
+| `equipmentComboRental` | Una renta de combo: agrupa las rentas de sus objetos | FK `comboId → equipment_combo.id` (set null); `price` = suma de las partes; `registeredByUserId → user.id` (set null). Las filas de `equipment_item_rental` lo apuntan con `combo_rental_id` (cascade) |
 
 **Nota de diseño importante:** `climbPost`/`campingPost`/`boulderPost`/`postReply`
 usan columnas `text` para `status`/`postType`/`type` en vez de `pgEnum`. Esto es
@@ -195,21 +193,13 @@ confiable y usar los type guards (`isReservationStatus`, `postStatusSchema`,
 etc.) antes de usarlas como si fueran el union type — así se evita que un valor
 inesperado en BD rompa el render (ver `admin-reservations-panel.tsx`).
 
-**Índices aplicados (2026-09-18, ver sección 14):** `schema.ts` ahora declara
-explícitamente, vía el 3er argumento de `pgTable`, los índices que antes eran
-solo una recomendación:
+**Índices:** `schema.ts` los declara en el tercer argumento de `pgTable`. Entre ellos:
 - `postReply(post_type, post_id)` + `postReply(status)`.
 - `climbPost(route_id)` + `climbPost(status)`.
 - `boulderPost(boulder_name)` + `boulderPost(status)`.
 - `campingPost(status)`, `reservation(status)`.
 - `chatMessage(session_id)`, `session(user_id)`.
-
-**Índices agregados el 2026-12-02:** `drizzle/0022_glossy_maverick.sql` suma 12
-`CREATE INDEX` (no cambia datos) y **ya está aplicada a Neon**. Ver sección 22.5.
-
-Migración generada en `drizzle/0012_cultured_cardiac.sql` (solo `CREATE INDEX`,
-no destructiva, no reescribe datos) y **ya aplicada a Neon** con `pnpm db:push`
-(autorizado explícitamente por el usuario el 2026-09-18).
+- Los 12 de `drizzle/0022_glossy_maverick.sql` (sección 22.5).
 
 ---
 
@@ -245,6 +235,10 @@ Hay **dos capas independientes** y ambas son necesarias:
   administrador** (`getAdminSession()`).
 - Gestión de usuarios (`lib/auth/user-actions.ts`) y configuración del sitio
   (`lib/site-settings/actions.ts`): **solo administrador**.
+- **Segundo paso (sección 33):** un administrador sin segundo paso activo no pasa ninguna de
+  las dos capas: `requireRole` lo envía a `/segundo-paso` y `getAuthorizedSession` devuelve
+  `null`. La regla vive en `needsTwoFactorSetup` (`lib/auth/two-factor-policy.ts`). Las acciones
+  para activarlo (`lib/auth/two-factor-actions.ts`) usan su propia guarda, `getTeamSession`.
 - **Cuándo usar `"use server"`:** solo en archivos de Server Actions que llama
   el navegador. Los archivos de lectura interna llevan `import "server-only"`.
 - Contactos (listar y borrar): **solo administrador**.
@@ -289,8 +283,7 @@ Hay **dos capas independientes** y ambas son necesarias:
 ### 4.2 Logo según la temporada
 
 El administrador elige el logo en `/admin/contenido`. Se guarda en
-`site_settings.season` (texto, migración `0027`, valor inicial `invierno`). La migración **ya está aplicada en
-Neon** (comprobado el 2026-12-02: columnas iguales al esquema y guardado correcto).
+`site_settings.season` (texto, migración `0027`, valor inicial `invierno`).
 El logo se explica a los visitantes en `/nuestro-logo` (26.10, 26.11); lo que falta, en 24.14, punto 7.
 
 | Temporada | Logo | Buen momento | Menos recomendable |
@@ -337,8 +330,9 @@ lib/auth/user-actions.ts ("use server")
    │ - resetUserPasswordAction → lib/auth/password-recovery.ts: contraseña temporal al azar
    │                             + mustChangePassword=true + cierra sus sesiones (sección 24.2)
    │ - deleteUserAction  → bloquea borrar administradores; desvincula sus rentas y borra la fila
+   │ - removeUserTwoFactorAction → solo staff: quita el segundo paso y cierra sus sesiones (sección 33)
    ▼
-Neon Postgres: tabla `user` (+ `session`/`account` en cascade)
+Neon Postgres: tabla `user` (+ `session`/`account`/`two_factor` en cascade)
 ```
 
 - ⚠️ El plugin `admin` de Better Auth solo da permisos al rol literal `"admin"`,
@@ -906,7 +900,20 @@ crear se autoasigna `max+1`) y su estado propio.
   movimientos. `itemId` (FK cascade), `rentedAt` (fecha ISO `YYYY-MM-DD`),
   `returnedAt` (null = renta activa), `price` (precio por día al rentar),
   `registeredByUserId`.
+- `equipmentItemRental.listPrice` y `comboRentalId` (añadidos 2026-12-07, migración
+  `0042_combos_equipos.sql`): en una renta de combo, `price` es la parte del precio del
+  combo que le tocó al objeto y `listPrice` su precio propio ese día (para medir el
+  descuento); `comboRentalId` apunta a `equipment_combo_rental`. En rentas sueltas
+  ambos son null (6.b.3).
 - `equipmentItem.deletedAt`: objeto eliminado que conserva sus rentas (22.11).
+- `equipmentItem.details` (añadido 2026-12-07, migración `0040_detalles_equipos.sql`):
+  texto libre nullable con información que se debe tener siempre en cuenta
+  (ej. las medidas de una carpa para el colchón). Solo se ve en el panel
+  admin/staff (no en la página pública). Tope `ITEM_DETAILS_MAX_LENGTH = 5000`
+  (`lib/equipos/types.ts`), compartido por el `<Textarea maxLength>` y el zod de
+  `item-actions.ts`. En el formulario va debajo de la foto y el cuadro crece con
+  el texto (`field-sizing: content` del `Textarea` de shadcn); en la lista se
+  muestra bajo el nombre recortado a 3 líneas (texto completo en el `title`).
 
 **Estados (por item):** `disponible` (En inventario) → `rentado` (lo tiene el
 cliente) → de vuelta a `disponible` al devolverlo; `mantenimiento` (fuera de
@@ -931,9 +938,14 @@ eliminó).
 historial) y `getEquipmentCategoryPriceRanges()` (min/max de precio por
 categoría, solo items con precio definido — usado por la página pública).
 
-**Panel** (`components/admin/admin-equipment-panel.tsx`): 4 tabs — Inventario
-(crear/editar/eliminar con doble confirmación), Rentas (registrar renta por
-objeto+fecha, marcar devuelto, marcar mantenimiento), Historial (agrupado por
+**Panel** (`components/admin/admin-equipment-panel.tsx`): 3 tabs. Desde
+2026-12-07 las antiguas pestañas Inventario y Rentas están **fusionadas** en una
+sola, **Inventario** (pestaña por defecto): arriba el botón grande "Agregar
+renta" (acción diaria, verde sólido) y el pequeño "Agregar objeto" (verde claro,
+uso raro, para no confundirlos); luego "Rentas activas" (marcar devuelto /
+cancelar) y "Estado del inventario", donde cada objeto se pone en
+mantenimiento/disponible, se edita o se elimina (doble confirmación). La key
+`Panel.equipment.tabs.rentals` se eliminó. Las otras pestañas: Historial (agrupado por
 día con foto y detalles) y Datos (`components/admin/equipment-data-dashboard.tsx` +
 `lib/equipos/analytics.ts`, dashboard analítico con filtros por fecha/múltiples categorías/equipo/estado,
 KPIs, evolución histórica mensual, comparativa por categoría y día de semana,
@@ -1006,6 +1018,135 @@ se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
 - Los comentarios de la página (`equipmentPost` + `postReply` con
   `postType = "equipos"`) no cambian: siguen en `lib/equipos/post-actions.ts`
   / `post-queries.ts` y son independientes del inventario.
+- **PARA MÁS ADELANTE (pedido por el dueño el 2026-12-07; no empezar sin que lo pida):
+  mostrar en `/equipos` los combos y los objetos nuevos.**
+  - **Combos (6.b.3):** hoy no salen en la página pública. Idea: una tarjeta por combo
+    activo (nombre, foto, partes, precio del combo, precio por separado y ahorro), con
+    disponibilidad según `comboAvailableUnits`. Falta decidir si basta `active` o si
+    hace falta un tercer interruptor "Mostrar en la página pública" aparte de
+    `showInReservations`.
+  - **Objetos nuevos:** la página solo muestra las categorías fijas de
+    `PUBLIC_EQUIPMENT_CATEGORIES` y **omite "Otros"**, así que lo que se agrega ahí
+    (por ejemplo, colchonetas) no aparece. Hay que decidir cómo mostrarlo: una
+    tarjeta "Otros", o una tarjeta por modelo con su foto (hoy la imagen es fija por
+    categoría en `CATEGORY_IMAGES`).
+  - Al hacerlo, revisar `getAvailableEquipmentItems()` y
+    `getEquipmentCategoryPriceRanges()`, las keys `Equipos.*` (es/en) y los datos del
+    chatbot si describen el equipo que se renta.
+
+### 6.b.3 Combos de equipos (añadido 2026-12-07, migración 0042)
+
+Un **combo** junta dos o más unidades de equipo a un precio menor que por
+separado (ej. carpa + colchoneta). Decisiones del dueño:
+
+- Se llama **combo**. En el panel aparece como una categoría más ("Combo", en
+  `EQUIPMENT_PANEL_CATEGORIES`, antes de "Otros"), pero **no se guarda en
+  `equipment_item.category`**: elegirla en "Agregar objeto" abre el formulario de
+  combo. No se agregaron categorías de objetos (la colchoneta va en "Otros").
+- No hay combos ni precios cargados de fábrica: los crea el dueño desde el panel.
+- Un combo puede tener varias partes y varias unidades (mínimo 2 unidades en total,
+  `COMBO_MIN_UNITS`; hasta 10 partes y 10 unidades por parte).
+- Las partes son **por modelo**: categoría + nombre del objeto (ej. carpa "Simond
+  MT500"). Al rentar, el staff elige qué objeto físico de ese modelo sale.
+- Los montos son editables: el combo guarda cuánto le toca a cada parte (la suma
+  debe dar el precio del combo, `combo_price_mismatch`), y al registrar cada renta
+  se puede cambiar el monto de cada objeto.
+- El formulario de reserva de camping ofrece un combo **solo si** está `active` y
+  `showInReservations` (dos interruptores en la tarjeta del combo).
+
+**Modelo (comparación).** `normalizeModelName` (trim, espacios colapsados,
+minúsculas) y `modelKey(categoria, nombre)` en `lib/equipos/combos.ts`. Si se cambia
+el nombre o la categoría de un objeto, `updateEquipmentItemAction` actualiza las
+partes de combo que apuntaban al modelo viejo, **solo si** ningún otro objeto activo
+sigue con ese modelo (si quedan otros, la parte sigue apuntando a ellos). El SQL usa
+`regexp_replace(lower(btrim(...)), '[[:space:]]+', ' ', 'g')` — no `\s`, que el
+template de drizzle pierde.
+
+**Funciones puras** (`lib/equipos/combos.ts`, compartidas con el cliente, pruebas en
+`combos.test.ts`): `validateComboDefinition`, `splitComboPrice` (reparte el precio
+en proporción al precio normal, en pesos enteros; botón "Repartir según el precio
+normal"), `comboAvailableUnits` (cuántos combos completos se pueden armar con los
+objetos dados), `comboListPrice` (precio por separado: el menor precio de cada
+modelo; null si algún modelo no tiene precio), `comboTentsPerUnit` (partes de
+categoría `carpa`), `comboPartLabel` ("otros" muestra solo el nombre).
+
+**Lecturas** (`lib/equipos/combo-queries.ts`): `getAllEquipmentCombos()` (panel,
+sin borrados, con partes y número de rentas) y `getReservableCombos()` (reservas:
+activos, visibles en reservas, sin borrar, con `maxUnits` > 0 contando objetos sin
+borrar y fuera de mantenimiento, `listPrice` y `tentsPerUnit`).
+
+**Acciones** (`lib/equipos/combo-actions.ts`, todas con `getModeratorSession()`):
+- `createEquipmentComboAction` / `updateEquipmentComboAction` (borra y vuelve a
+  insertar las partes en un `db.batch`; borra la foto vieja de R2 si nada más la usa),
+  `setEquipmentComboFlagsAction` (interruptores), `deleteEquipmentComboAction`
+  (con rentas → `deletedAt`; sin rentas → se borra).
+- `createComboRentalAction({comboId, rentedAt, lines})`: una línea por unidad con
+  `partId`, `itemId` y `price`. Revisa que cada parte reciba exactamente su
+  cantidad, que el objeto sea del modelo y que no se repita, y llama
+  `rent_equipment_combo(...)`.
+- `markComboRentalReturnedAction` y `cancelComboRentalAction`: una sola sentencia
+  (CTE) para todos los objetos del combo. Cancelar borra las rentas de sus objetos,
+  libera los que no se habían devuelto y borra la renta del combo.
+- `cancelEquipmentItemRentalAction` rechaza una renta que es parte de un combo
+  (`in_combo`): se cancela el combo entero. "Marcar devuelto" sí funciona objeto
+  por objeto, y además hay "Devolver combo completo".
+
+**`rent_equipment_combo`** (plpgsql, en la 0042): revisa que el combo exista, esté
+activo y sin borrar, y que los arreglos tengan el mismo largo (≥ 2); pone los
+objetos en `rentado` con un `UPDATE ... WHERE status = 'disponible'` y si
+`ROW_COUNT` no coincide falla con `equipment_not_available` (se deshace todo:
+**todo o nada**). Luego inserta la renta del combo (precio = suma) y una renta por
+objeto con `list_price` = su precio actual. Errores: `equipment_combo_unavailable`,
+`equipment_combo_invalid`, `equipment_not_available`. Desde drizzle los arreglos se
+pasan como `ARRAY[${sql.join(...)}]::text[]` (drizzle expande un arreglo de JS en
+varios parámetros).
+
+**Panel** (`components/admin/equipment-combos.tsx` + `admin-equipment-panel.tsx`):
+en "Estado del inventario" los combos salen como tarjetas (filtro de categoría
+"Combo" o "Todas", sin filtro de talla ni estado), con aviso si un modelo ya no
+tiene objetos. El formulario muestra lo asignado frente al precio del combo, el
+precio por separado y el ahorro. "Agregar renta" tiene un selector Objeto / Combo
+(solo si hay combos); en modo combo se elige un objeto por cada unidad y se puede
+cambiar el monto de cada uno. En Rentas activas e Historial cada objeto de un
+combo lleva la etiqueta "En combo" con su parte y su precio propio.
+
+**Datos** (`lib/equipos/analytics.ts`): filtro "Tipo de renta" (todas / sueltas /
+combos) y tarjeta Combos (rentas de combo, objetos en combo y su porcentaje,
+ingresos, descuento frente al precio propio, tabla por combo). Cada objeto cuenta
+la parte del precio que le tocó.
+
+**Reservas de camping:**
+- `/reservas` lee `getReservableCombos()` (si falla, sigue sin combos) y arma en el
+  servidor el texto de contenido (`Panel.equipment.categories`, porque el formulario
+  público solo usa `Reservas`).
+- El formulario permite pedir cantidad por combo (hasta `maxUnits`) y lo suma al
+  total por noche (`calcReservationTotals({ combos })`).
+- `submitReservationAction` vuelve a leer los combos: si uno ya no se ofrece, cambió
+  de precio o no alcanza, responde `combos_changed` y el formulario recarga.
+- Guarda una copia en `reservation.combos` (jsonb, `ReservationComboLine[]`: nombre,
+  cantidad, precio por noche, precio por separado, carpas por unidad y partes) y
+  `reservation.combo_tent_count`. Las carpas de los combos cuentan como carpas
+  apartadas por noche (32.3).
+- El correo de la reserva y la tabla de reservas del panel muestran los combos.
+
+**Pendiente / límites conocidos:**
+- Los combos de una reserva no se enlazan con las rentas del panel: al llegar el
+  cliente, el staff registra la renta del combo a mano.
+- Solo las carpas se apartan por noche. Las demás partes de un combo en una reserva
+  solo se limitan por cuántos objetos hay en el inventario (`maxUnits`), no por
+  fecha.
+- **PARA MÁS ADELANTE — textos que piden traer colchoneta (anotado 2026-12-07).**
+  Varios textos dicen que cada persona debe traer su colchoneta, pero en el lugar
+  también se rentan (sueltas en "Otros" o dentro de un combo). Hay que reescribirlos
+  para que digan que se puede traer o rentar. Keys (es y en):
+  `Reservas.form.importantText`, `Reservas.steps.arrive.body`,
+  `Faq.items.tent.answer`, `Camping.bring.items.2`, `Tarifas.camping.tent` y
+  `Tarifas.camping.tentPrice`. Revisar también el JSON-LD y `llms.txt` (32.5) por
+  si repiten la idea. Las frases de "colchonetas de boulder" (crashpads) no cuentan.
+  No se cambió todavía: el dueño lo deja anotado.
+- Pruebas: `lib/equipos/combos.test.ts`, `lib/equipos/analytics.test.ts`,
+  `lib/reservas/pricing.test.ts` y `tests/equipos/combos.test.ts` (función SQL, todo
+  o nada, cancelación y carpas por noche).
 
 ---
 
@@ -1153,7 +1294,7 @@ app/api/chat/route.ts
    ▼
 Neon Postgres: chatSession / chatMessage
    ▲
-   │ lib/chat/chat-queries.ts::getAllChatSessions() (admin, con conteo de mensajes)
+   │ lib/chat/chat-queries.ts::getChatSessionsPage(page) (admin, 50 por página, con conteo de mensajes)
    │ lib/chat/chat-actions.ts::getChatMessagesAction(sessionId) — SOLO ADMIN
    ▼
 components/admin/admin-chat-panel.tsx
@@ -1295,13 +1436,10 @@ actualiza la documentación, no la lógica de negocio:
 - **Admin operativo:** `/admin/reservas` comparte `ReservationsTable` con
   staff. `updateReservationStatusAction` requiere `getModeratorSession()` y
   la transacción SQL controla la doble cancelación; ver sección 20.
-- ~~`corporate-ai-chatbot/`~~: eliminado el 2026-09-15 (ver secciones 1 y 13).
-- **Aviso legal: cerrado el 2026-12-06, sin página aparte.** Nunca existió
-  `/aviso-legal` ni había enlaces a ella. Lo que pide la Ley 1480 de 2011, art. 50
-  (razón social, NIT, dirección, teléfono y correo) ya se muestra en el pie y en
+- **Aviso legal: sin página aparte (decisión del dueño).** Lo que pide la Ley 1480 de
+  2011, art. 50 (razón social, NIT, dirección, teléfono y correo) se muestra en el pie y en
   `/contacto` desde `lib/legal-info.ts`, junto con el RNT, y las condiciones están en
-  los cuatro documentos legales (sección 19). El dueño decidió mantener RNT, razón
-  social y NIT a la vista.
+  los cuatro documentos legales (sección 19). RNT, razón social y NIT quedan a la vista.
 - Página de **historia** (`app/[locale]/historia/page.tsx`, namespace
   `Historia` en `messages/*.json`): **borrador/en construcción a propósito**.
   El Higuerón tiene más de 70 años de historia que todavía no está
@@ -1344,6 +1482,7 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar el esquema de la base de datos | `lib/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate` |
 | Cambiar el registro, historial o análisis de ingresos de visitantes | `lib/ingresos/types.ts` (actividades/límites) + `lib/ingresos/pricing.ts` (cobro) + `lib/ingresos/actions.ts` (mutaciones: admin+staff, borrar solo admin) + `lib/ingresos/queries.ts` + `lib/ingresos/analytics.ts` + `lib/colombia-holidays.ts` + `components/admin/admin-visitors-panel.tsx` + `components/admin/visitors-data-dashboard.tsx` — ver sección 6.c |
 | Cambiar el inventario, rentas o analítica de equipos (nuevo modelo) | `lib/equipos/types.ts` (categorías/estados) + `lib/equipos/item-actions.ts` (mutaciones, solo admin+staff) + `lib/equipos/item-queries.ts` (lecturas) + `lib/equipos/analytics.ts` (métricas) + `components/admin/admin-equipment-panel.tsx` + `components/admin/equipment-data-dashboard.tsx` |
+| Cambiar los combos de equipos (definición, renta, reservas) | `lib/equipos/combos.ts` (reglas puras: modelo, validación, reparto, disponibilidad) + `lib/equipos/combo-actions.ts` (mutaciones admin+staff) + `lib/equipos/combo-queries.ts` (panel y reservas) + función SQL `rent_equipment_combo` (migración 0042) + `components/admin/equipment-combos.tsx` (UI) + `lib/reservas/actions.ts` (combos en la reserva) — ver sección 6.b.3 |
 | Cambiar el catálogo público de `/equipos` (categorías, imágenes, "pendiente") | `app/[locale]/equipos/page.tsx` (constantes `PUBLIC_EQUIPMENT_CATEGORIES` y `CATEGORY_IMAGES`) + `components/equipos/equipment-category-card.tsx` (UI de la tarjeta) + `messages/{es,en}.json` (`Equipos.*`) |
 | Cambiar las guías/agencias de la sección "Guías Profesionales" de `/escalada` | `lib/guias/types.ts` (íconos de botón extra + `formatWhatsappUrl`) + `lib/guias/actions.ts` (mutaciones admin+staff, subida de logo a R2) + `lib/guias/queries.ts` (lecturas) + `components/admin/admin-guides-panel.tsx` (panel) + `components/guias/professional-guides.tsx` (sección pública) |
 | Ver/modificar contactos acumulados y su vínculo con cuentas | `lib/contacts/*` (normalización, upsert, link, queries) + `components/admin/admin-contacts-panel.tsx` + `scripts/backfill-contacts.ts` |
@@ -1507,7 +1646,7 @@ Notas:
 
 ### 12.4 Verificación
 
-- **Correo: hecho el 2026-12-03.** Ver la sección 25.
+- **Correo:** con códigos (sección 25).
 - **Teléfono: PENDIENTE.** No hay proveedor de SMS o WhatsApp. El usuario decidió el
   2026-12-03 dejarlo igual y **pidió que se le recuerde** (sección 24.13, tarea 1).
 - El plugin `phoneNumber` de Better Auth está habilitado solo para entrar con teléfono
@@ -2961,8 +3100,8 @@ localmente en puerto aislado: `/es` y `/es/reservas` respondieron 200 y
 Esa verificación no sustituye configurar correctamente las variables de Vercel
 Production ni una prueba con datos reales controlados tras desplegar.
 Política/condiciones deben pasar revisión legal del responsable. El captcha sigue
-pendiente (el límite de envíos se agregó el 2026-12-02, sección 23). Las carpas por
-noche se controlan desde el 2026-12-06 (32.6).
+aplazado; hoy protege el límite de envíos (sección 23). Las carpas también se apartan por
+noche (32.3) y la web tiene límites de personas y noches (32.4).
 
 **Verificación local antes de migrar:** `pnpm build` compiló y generó rutas,
 pero el prerender consultó la Neon antigua y registró errores
@@ -3129,20 +3268,14 @@ válidos y el mismo número de filas en las tablas afectadas.
 - Se conservan las primitivas `components/ui/*` sin uso (decisión de la sección
   21.1): no entran en el build.
 
-### 22.7 Observaciones abiertas (no se tocaron)
+### 22.7 Observaciones abiertas
 
-1. **Verificación de usuarios nuevos:** por correo, resuelta el 2026-12-03 (sección
-   25). Por teléfono sigue pendiente (sección 24.13, tarea 1).
-2. ~~Sin límite de envíos~~: resuelto en la sección 23. Captcha aplazado: sección 23.1.
-3. ~~`sendOTP` escribe el código en el log~~: resuelto en la sección 24.2. Sigue
-   siendo un borrador.
-4. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
+1. **Verificación por teléfono:** pendiente (24.13, tarea 1). La del correo está en la
+   sección 25.
+2. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
    Borrarlas también es una decisión de negocio. Al 2026-12-02 hay 1 así (muro).
-5. ~~`0005_redundant_proteus.sql` falla sobre una base vacía~~: resuelto (24.6).
-6. ~~`better-auth` pide `zod` 4~~: actualizados el 2026-12-06 (32.8).
-7. Los listados de publicaciones, contactos y chats no están paginados.
-8. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`, `/historia`,
-   Google Calendar y theCrag. (Aviso legal: cerrado el 2026-12-06, sección 9.)
+3. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`, `/historia`,
+   Google Calendar y theCrag.
 
 ### 22.8 Verificación
 
@@ -3160,11 +3293,6 @@ correos, ni el despliegue en Vercel. La única respuesta
 guardada es de una publicación borrada y no se muestra, así
 que la corrección del contacto expuesto se verificó por columnas y tipos, no con
 una fila real.
-
-### 22.9 Lista de pendientes antes de publicar (cerrada)
-
-Las variables de Vercel están configuradas y los cambios ya se publicaron (sección 15.9). Lo
-que sigue abierto está en 24.11 (pruebas en el sitio publicado) y en 24.13.
 
 ### 22.10 Contraste sobre el verde `accent` (2026-12-02)
 
@@ -3251,7 +3379,8 @@ clientes de las rentas:
   cuánto tiempo se guardan (propuesta: borrarlos al año y conservar la renta).
 - Orden propuesto: A, luego B y C.
 
-**Propuestas sin decidir:** varios objetos por renta; fecha de devolución esperada.
+**Propuestas sin decidir:** fecha de devolución esperada. ("Varios objetos por renta"
+quedó cubierto en parte por los combos, 6.b.3, el 2026-12-07.)
 
 **Comprobado:** 30 pruebas de las acciones y consultas reales en Postgres en
 memoria, con todas las migraciones (salvo las sentencias repetidas de la 0005);
@@ -3386,21 +3515,16 @@ Neon: rate_limit (key = hash, hits, reset_at)
 "Datos inválidos" o "Error al guardar" en español a quien usa el sitio en inglés.
 Ahora usan el texto traducido. Las acciones no deben devolver texto para mostrar.
 
-**Migración `drizzle/0024_heavy_speed_demon.sql`:** solo agrega la tabla
-`rate_limit` y su índice. **Ya está aplicada** en la Neon de `.env.local`
-(comprobado el 2026-12-02, sección 22.15).
+**Migración `drizzle/0024_heavy_speed_demon.sql`:** la tabla `rate_limit` y su índice.
+
+**Decidido:** la política de privacidad no menciona la huella cifrada de la IP que guarda el
+límite de envíos (dueño, 2026-12-06). No volver a proponerlo.
 
 **Pendiente (no empezar sin que el usuario lo pida):**
 1. **Captcha:** aplazado por el usuario. Ver la sección 23.1.
-2. **Una sola reserva puede ocupar todo el cupo:** se permiten hasta 50 personas y
-   30 noches, y la reserva pendiente ya descuenta cupo. El límite de envíos no lo
-   evita. Desde 2026-12-03 se pueden liberar las pendientes viejas (sección 27.4), pero
-   **viene apagado**. Otra opción: bajar esos máximos.
-3. **Política de privacidad y la IP:** descartado por el dueño el 2026-12-06. La política no
-   menciona la huella cifrada de la IP que guarda el límite de envíos; no volver a proponerlo.
-4. Las cargas directas a Cloudinary y el Google Forms de `/form` no pasan por este
+2. Las cargas directas a Cloudinary y el Google Forms de `/form` no pasan por este
    servidor, así que no tienen este límite.
-5. Muchas conexiones distintas a la vez todavía pueden abusar del sitio.
+3. Muchas conexiones distintas a la vez todavía pueden abusar del sitio.
 
 **Comprobado:** 27 pruebas, `tsc`, `pnpm check:i18n`, ESLint en las carpetas tocadas y `pnpm build` (132 páginas). El SQL se probó en Neon con una tabla temporal que se borró sola: cuenta, reinicia al vencer y limpia filas viejas. **No comprobado:** el bloqueo en el sitio real ni los mensajes en pantalla.
 
@@ -3464,8 +3588,6 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
 - **Contraseñas conocidas (grave, corregido).** Restablecer una cuenta ponía siempre
   la misma contraseña, y era la que aparecía en `.env.example`. Ahora cada vez se
   crea una distinta, al azar. El panel la muestra una sola vez.
-- Las variables `DEFAULT_PASSWORD_STAFF` y `DEFAULT_PASSWORD_VISITANTE` **ya no se
-  usan**: se pueden borrar de Vercel y de `.env.local`.
 - `.env.example` ya no trae contraseñas. `pnpm db:seed-admin` exige
   `ADMIN_PASSWORD` de 8 caracteres o más.
 - **Rutas de Better Auth sin uso: cerradas (404).** La lista es
@@ -3500,9 +3622,9 @@ también la del administrador principal (sección 27.1).
 
 - Next 16.2.0 → 16.5.0 (tenía 5 fallas críticas), `drizzle-orm` 0.45.4,
   `better-auth` 1.6.35, y versiones mínimas de otras en `pnpm.overrides`.
-- **`better-auth` 1.7.29 y `zod` 4.6 desde el 2026-12-06 (32.8).** La 1.7 exige
-  `user.ban_reason`, `user.ban_expires` y `session.impersonated_by` (migración 0039). Sin ellas
-  **nadie puede entrar**, y ni `tsc` ni el build avisan: aplicar la 0039 antes de publicar.
+- **`better-auth` 1.7.29 y `zod` 4.6 (32.6).** La 1.7 exige `user.ban_reason`,
+  `user.ban_expires` y `session.impersonated_by` (migración 0039). Sin ellas **nadie puede
+  entrar**, y ni `tsc` ni el build avisan.
 - Los 10 avisos que quedan: 5 de `better-auth` (funciones que el sitio no usa), 1 de
   `zod` (cubierto con `boundedArray`) y 4 de herramientas que no se publican
   (`esbuild` y `minimatch`).
@@ -3612,25 +3734,15 @@ probar con claves de prueba.
 
 ### 24.10 Funciones en desarrollo encontradas (no estaban documentadas)
 
-- ~~Instagram y Facebook con `href="#"`~~: se quitaron los botones el 2026-12-04 (26.10).
 - Carpeta vacía `app/[locale]/auth/callback`: resto sin código. (`talleres` ya tiene
   página, oculta con interruptor: 26.10.)
 - **Festival de Escalada:** evento con `esBorrador: true` en `lib/eventos/config.ts`,
   dentro de la página oculta de la sección 9.
 - **Ingreso con código por teléfono:** sin proveedor; rutas cerradas (24.2).
 
-### 24.11 Pendientes antes de publicar
+### 24.11 Cuidado al publicar
 
-Migraciones en Neon: aplicadas hasta la `0035` el 2026-12-04 (27.7); la `0036` está en
-la sección 32. El sitio ya se publicó con las variables nuevas (15.9). Lo que sigue
-abierto de la lista del 2026-12-02:
-
-1. Opcional: `ERROR_ALERT_EMAIL` en Vercel Production (sección 24.12).
-2. Probar en el sitio publicado: `/api/health`, los paneles, "Mi perfil", restablecer una
-   contraseña, `/admin/errores`, una reserva y una publicación de prueba.
-3. Borrar `DEFAULT_PASSWORD_STAFF` y `DEFAULT_PASSWORD_VISITANTE` de Vercel y de
-   `.env.local` (ya no se usan).
-4. Guardar `BACKUP_PASSPHRASE` y el archivo de la copia fuera del equipo.
+Lo que falta publicar y qué revisar después está en 32.2 (y 33.7 para el segundo paso).
 
 **Cambiar ajustes desde el panel local no actualiza el sitio publicado.** Los dos usan
 la misma base, pero Vercel guarda su propia copia de `site_settings` (`unstable_cache`
@@ -3639,33 +3751,25 @@ publicación. Solo se renueva al guardar desde el panel publicado. El 2026-12-02
 decía "sin mantenimiento" y el sitio seguía mostrando la pantalla de mantenimiento.
 Lo mismo pasa con `site-announcement`.
 
-Avisos de `pnpm audit` revisados ese día: los de Better Auth 1.6.35 de nivel crítico o
-alto son de enlace mágico, OAuth Proxy e ingreso por dispositivo, que este sitio no
-tiene activados. El bajo (conteo de intentos simultáneos en PostgreSQL) sí aplica; se
-corrige en 1.7.7. El de zod 3 se reduce con `boundedArray` (`lib/validation.ts`).
+### 24.12 Variables de errores y copias
 
-Todos los pendientes están reunidos en la sección 24.13.
-
-### 24.12 Variables de errores y copias: qué hacer en cada caso
+Configuradas en Vercel Production (el dueño, 2026-12-07): `BACKUP_PASSPHRASE`, las tres
+`R2_BACKUP_*`, `ERROR_ALERT_EMAIL`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`. Las viejas
+(`DEFAULT_PASSWORD_*`) se borraron.
 
 | Variable | `.env.local` | Vercel | Si falta |
 |---|---|---|---|
 | `BACKUP_PASSPHRASE` | Sí | Sí, la **misma** (copia semanal, 27.6) | No se pueden hacer ni abrir copias |
-| `R2_BACKUP_*` (tres) | Solo para bajar copias | Sí (Production) | No hay copia semanal |
+| `R2_BACKUP_*` (tres) | Para bajar copias | Sí | No hay copia semanal |
 | `RESTORE_DATABASE_URL` | Solo mientras se restaura | **No** | No pasa nada |
-| `ERROR_ALERT_EMAIL` | No (ahí no hace nada) | Opcional (Production) | Si falta o está mal escrita, no llegan correos; los errores se ven en `/admin/errores` |
+| `ERROR_ALERT_EMAIL` | No | Sí (una sola dirección) | No llegan correos; los errores se ven en `/admin/errores` |
 
 No confundir `RESTORE_DATABASE_URL` (base nueva, solo para restaurar) con
 `DATABASE_URL` (base real del sitio).
 
-**`ERROR_ALERT_EMAIL`: quiero que los errores me lleguen por correo**
-1. En Vercel → Settings → Environment Variables → Production, poner el correo, por
-   ejemplo `avisos@ejemplo.com`. Solo una dirección.
-2. Volver a publicar: Vercel no aplica variables nuevas a lo ya publicado.
-3. También hacen falta `RESEND_API_KEY` en Vercel y la migración 0025.
-4. Para apagar los avisos: borrar la variable y volver a publicar.
-
-En `.env.local` no conviene: llegarían los errores de las pruebas. El equipo y el
+**Cambiar una variable de Vercel** solo vale después de volver a publicar. `ERROR_ALERT_EMAIL`
+necesita también `RESEND_API_KEY`; para apagar los avisos, borrarla y publicar. En `.env.local`
+no conviene: llegarían los errores de las pruebas. El equipo y el
 sitio usan la misma base, así que los errores locales **también aparecen en**
 `/admin/errores`.
 
@@ -3700,19 +3804,15 @@ todo funciona. Estos pasos **no se han ensayado** en una base de Neon real.
 
 ### 24.13 TAREAS PENDIENTES A DESARROLLAR (pedido por el usuario el 2026-12-02)
 
-**No empezar ninguna sin que el usuario lo pida.** Al terminar una, marcarla aquí con la
-fecha y actualizar la sección que corresponda.
-
-Hechas y retiradas de esta lista: "Olvidé mi contraseña" (27.1), botones de Instagram y
-Facebook (quitados, 26.10), contraste del naranja (26.7), dirección de las imágenes (Worker
-de Cloudflare, 15.9) y cerrar una cuenta (27.5).
+**No empezar ninguna sin que el usuario lo pida.** Al terminar una, **quitarla** de esta lista y
+dejar descrito en la sección que corresponda cómo funciona. Los números se conservan porque
+otras secciones los citan.
 
 | # | Tarea | Prioridad | Quién la hace |
 |---|---|---|---|
-| 1 | Verificar el **teléfono** (el correo quedó hecho el 2026-12-03) | **Alta** | Desarrollo + usuario |
+| 1 | Verificar el **teléfono** | **Alta** | Desarrollo + usuario |
 | 3 | Entrar a la base con un usuario de menos permisos | **Alta** | Usuario + desarrollo |
 | 7 | Ensayar una restauración en Neon | **Alta** | Usuario, con guía |
-| 8 | ~~Buscar claves en el historial de git~~ Hecho el 2026-12-06: ninguna clave vigente (32.11) | — | — |
 | 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
 | 11 | Registrar el sitio en **Google Search Console** (y Bing) | **Alta** | Usuario |
 | 12 | Que las **búsquedas con IA** encuentren el sitio (ChatGPT, Claude, Gemini, Perplexity, Copilot) | Media | Usuario + desarrollo |
@@ -3722,14 +3822,16 @@ de Cloudflare, 15.9) y cerrar una cuenta (27.5).
 | Pendiente | Prioridad | Sección |
 |---|---|---|
 | Fotos rotas de las 15 rutas del muro (`/placeholder.svg` no existe) | **Alta** | 26.5 |
-| Una sola reserva puede ocupar todo el cupo (50 personas, 30 noches; liberar pendientes viene apagado) | **Alta** | 23, 27.4 |
-| Segundo paso de ingreso para administradores y staff | **Alta** (sin aprobar) | 25.6 |
+| Segundo paso de ingreso: código y migración listos; falta publicar y activarlo | **Alta** | 33.7 |
+| Botón "Cambiar de teléfono" del segundo paso (hoy el administrador necesita un comando en el equipo) | Media | 33.9 |
 | Pasos legales operativos: precio final antes de cobrar, Tarjeta de Registro de Alojamiento, revisión con abogado | Media | 19 |
-| Listados sin paginación (publicaciones, contactos, chats). Plan en 32.10 | Media | 22.7, 32.10 |
+| Probar el JSON-LD publicado y sus coordenadas | Media | 32.2 |
 | Respuestas que quedan al borrar una publicación | Media (decisión) | 22.7 |
 | Fotos que faltan o no corresponden | Media | 26.5 |
 | Borradores con contenido del dueño: historia, talleres, evento, logo (preguntas 4–6) | Futuro | 29, 24.14 |
 | Mapa ilustrado, theCrag, captcha, Google Calendar, rentas con cliente | Futuro | 30, 17, 23.1, 20, 22.11 |
+| Textos que piden traer colchoneta propia, aunque en el lugar se rentan | Futuro | 6.b.3 |
+| Mostrar en `/equipos` los combos y los objetos nuevos (hoy "Otros" no sale) | Futuro | 6.b.2 |
 
 **1. Verificar el teléfono (la más importante).**
 
@@ -3737,7 +3839,7 @@ de Cloudflare, 15.9) y cerrar una cuenta (27.5).
 > **recuerde más adelante**. Recordárselo cuando hable de reservas, usuarios, SMS o
 > WhatsApp, o cuando prepare una publicación del sitio. No empezar sin que lo pida.
 
-- *Correo:* hecho el 2026-12-03, también en Mi perfil. Ver la sección 25.
+- *Correo:* ya se verifica, también en Mi perfil (sección 25).
 - *Riesgo que sigue abierto:* quien se registre con el **teléfono** de otra persona ve
   sus reservas y publicaciones en `/cuenta`.
 - *Qué falta:* un proveedor de SMS o WhatsApp. Los códigos ya existen
@@ -3754,9 +3856,10 @@ de Cloudflare, 15.9) y cerrar una cuenta (27.5).
   2. Crear el usuario con SQL (`CREATE ROLE app_user LOGIN PASSWORD ...`), no desde el panel
      de Neon: según su documentación, los usuarios del panel reciben permisos de administrador.
   3. Darle `USAGE` en el esquema, `SELECT/INSERT/UPDATE/DELETE` en las tablas, uso de las
-     secuencias, `EXECUTE` en las 7 funciones (`claim_camping_nights`,
+     secuencias, `EXECUTE` en las 8 funciones (`claim_camping_nights`,
      `change_camping_reservation`, `set_camping_capacity`, `cancel_camping_by_visitor`,
-     `expire_camping_reservation`, `account_has_active_booking`, `delete_closed_account`;
+     `expire_camping_reservation`, `account_has_active_booking`, `delete_closed_account`,
+     `rent_equipment_combo`;
      todas corren con los permisos de quien llama) y `ALTER DEFAULT PRIVILEGES` para
      tablas futuras.
   4. Una migración con una política RLS por tabla para `app_user`. Sin ella **no ve ningún
@@ -3772,18 +3875,9 @@ de Cloudflare, 15.9) y cerrar una cuenta (27.5).
 - *Qué hacer:* seguir la sección 24.12 hasta el paso 7 con un proyecto nuevo, anotar
   cuánto tarda y borrar el proyecto. **No** cambiar `DATABASE_URL` en el ensayo. Abrir la
   copia con la `BACKUP_PASSPHRASE` guardada en el gestor de contraseñas (no la de
-  `.env.local`): es la que habrá si el equipo se daña. Si la copia semanal está activa,
-  ensayar con una bajada de R2 (`pnpm db:backup:download latest`). Revisar también cuántos
+  `.env.local`): es la que habrá si el equipo se daña. Ensayar con una copia semanal bajada de
+  R2 (`pnpm db:backup:download latest`). Revisar también cuántos
   días de historial guarda Neon (Settings → History retention).
-
-**8. Claves en el historial de git.**
-- *Riesgo:* una clave que estuvo en el repositorio sigue en el historial aunque se
-  borre. `.env.example` tuvo contraseñas; las de restablecer ya no se usan.
-- *Qué hacer:* `gitleaks git -v --redact` en la carpeta del proyecto (versiones anteriores
-  a la 8.19: `gitleaks detect -v --redact`). Si aparece una clave real y vigente,
-  **cambiarla** en su servicio; borrarla del historial no basta. Cambiar
-  `BETTER_AUTH_SECRET` cierra todas las sesiones y reinicia los contadores del límite de
-  envíos. No subir el reporte de gitleaks al repositorio.
 
 **10. Menores de edad.**
 - *Hoy:* el registro no pide la edad y la política no dice si un menor puede crear una
@@ -3816,18 +3910,17 @@ de Cloudflare, 15.9) y cerrar una cuenta (27.5).
   robot o usa el índice de un buscador (Bing, Google). Lo que se puede hacer es dejarlas entrar,
   estar en esos índices y darles datos claros.
 - *Hoy:* `/robots.txt` deja entrar a todos los robots a lo público (`userAgent: "*"`, sección 28),
-  así que los de IA ya pueden leer el sitio. Desde el 2026-12-06 hay datos estructurados
-  (JSON-LD) en el inicio y `/llms.txt` (32.7).
+  así que los de IA ya pueden leer el sitio. El inicio lleva datos estructurados (JSON-LD) y
+  existe `/llms.txt` (32.5). El perfil de Google se llama "Camping El Higuerón", como el JSON-LD.
 - *Pasos:*
 
 | # | Qué | Quién | Nota |
 | --- | --- | --- | --- |
 | 1 | Hacer la tarea 11 (Google y Bing) | Usuario | Es la base: Gemini y las respuestas de Google usan su índice; Copilot y otros, el de Bing |
-| 2 | ~~Crear o reclamar el **Perfil de Empresa de Google**~~ Existe como "Camping El Higuerón" y el dueño lo administra (2026-12-06). Mantener al día horario, fotos, teléfono y el enlace al sitio | Usuario | Es lo que más usan las IA y Google para preguntas como "camping cerca de Choachí". El JSON-LD usa el mismo nombre |
+| 2 | Mantener al día el **perfil de Google** (horario, fotos, teléfono, enlace al sitio) | Usuario | Es lo que más usan las IA y Google para preguntas como "camping cerca de Choachí" |
 | 3 | Mantener abiertos en `robots.txt` los robots de búsqueda de IA | Desarrollo | Hoy ya lo están. Si algún día se bloquea alguno, hacerlo con una regla por nombre (por ejemplo `GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `Claude-SearchBot`, `PerplexityBot`, `Google-Extended`), revisando antes los nombres vigentes en la página de cada empresa |
-| 4 | ~~Agregar datos estructurados~~ Hecho el 2026-12-06 (32.7). Falta probarlo publicado con la prueba de resultados enriquecidos de Google | Desarrollo + usuario | |
-| 5 | ~~`llms.txt`~~ Hecho el 2026-12-06 (32.7) | Desarrollo | |
-| 6 | Aparecer en otros sitios: directorios de turismo, guías de escalada, reseñas en Google | Usuario | Las IA confían más en un lugar que se menciona en varias partes |
+| 4 | Probar el JSON-LD publicado (32.2) | Usuario | Con la prueba de resultados enriquecidos de Google |
+| 5 | Aparecer en otros sitios: directorios de turismo, guías de escalada, reseñas en Google | Usuario | Las IA confían más en un lugar que se menciona en varias partes |
 
 - *Cómo comprobarlo:* unas semanas después de la tarea 11, preguntar en ChatGPT, Claude, Gemini
   y Perplexity por "escalada y camping en Choachí" o "El Higuerón Choachí" y ver si lo nombran y
@@ -3992,7 +4085,8 @@ códigos vacía, 1 administrador verificado, 1 visitante sin verificar (2 sesion
 cancelar y liberar reservas, cerrar la cuenta, sesiones abiertas y copias automáticas.
 
 **Sin aprobar (no empezar sin que el usuario lo pida):**
-- Segundo paso para administradores y staff: con solo la contraseña se ven los datos de todos.
+- ~~Segundo paso para administradores y staff~~ Aprobado y hecho el 2026-12-07: obligatorio para
+  administradores, opcional para staff (sección 33).
 - Verificar el teléfono (24.13, tarea 1). El usuario pidió que se le recuerde.
 
 ---
@@ -4051,9 +4145,6 @@ es la única tarjeta sin foto.
 
 ### 26.3 Pendiente
 
-- ~~Verde de WhatsApp con texto blanco~~: resuelto el 2026-12-04 con `bg-whatsapp` (26.10).
-- ~~"Más de 15 rutas" frente a 15~~: decidido el 2026-12-06, siempre "más de 15" (17.4 E).
-- ~~"Talleres: próximamente" frente a `/visita`~~: `/visita` ya no tiene fila de talleres (26.13).
 - Foto del problema PP01 (`lib/boulder/boulders.ts`): es `Img21` y tiene texto de redes.
 - El evento (`lib/eventos/`, oculto) todavía usa fotos con texto de redes.
 
@@ -4423,8 +4514,8 @@ Mi perfil                           security-panel.tsx → changeMyPassword → 
   Se le pide que escriba al equipo.
 - La decisión la toma SQL con la fila bloqueada: una reserva recién confirmada no se libera y dos
   cancelaciones juntas devuelven el cupo una sola vez.
-- El plazo está en `site_settings.pending_reservation_hours`. `getSiteSettings` **no** lo lee: así el
-  sitio funciona aunque falte la migración.
+- El plazo está en `site_settings.pending_reservation_hours` y lo lee `getBookingRules`, no
+  `getSiteSettings`. Los grupos tienen su propio plazo (32.4).
 - `reservation_notification.kind` nuevos: `expired`, `cancelled_admin`, `expired_admin`.
 
 ### 27.5 Cerrar la cuenta (30 días de espera, pedido por el usuario el 2026-12-03)
@@ -4472,27 +4563,11 @@ Mi perfil → closeMyAccount       pide la contraseña, cierra sesiones y guarda
 - Sin las variables no hace nada. `/admin/errores` muestra si está apagada, al día o atrasada (más
   de 8 días).
 - `pnpm db:backup:download` lista las copias; con `latest` o un nombre, la baja a `backups/`.
-
-### 27.7 Para publicar (en este orden)
-
-1. ~~`pnpm db:backup` y `pnpm db:migrate`~~: **hecho el 2026-12-04.** De la `0028` a la `0032`
-   las aplicó el usuario; la `0033` y la `0034` se aplicaron ese día después de una copia
-   (`backups/higueron-2026-12-04T21-40-43-530Z.bak`, 29 tablas, 112 filas). Comprobado: 35
-   migraciones en `drizzle.__drizzle_migrations`; historia, talleres y evento ocultos; El
-   Lugar, Tarifas, Nuestro logo y Formulario visibles. Las dos solo agregan columnas con valor
-   por defecto, así que el código publicado anterior sigue funcionando.
-   La `0035` (horario del parque, 26.13) la aplicó el usuario el 2026-12-04 en la noche, después de
-   la copia `backups/higueron-2026-12-05T01-51-08-241Z.bak` (29 tablas, 112 filas).
-2. Publicar el código.
-3. Copias: en Cloudflare R2 crear un bucket nuevo **sin acceso público** y sin jurisdicción (EU, US…),
-   que usa otra dirección. La clave se crea en R2 → Overview → Account Details → API Tokens →
-   Manage, con permiso Object Read & Write solo para ese bucket.
-4. En Vercel Production: `R2_BACKUP_BUCKET_NAME`, `R2_BACKUP_ACCESS_KEY_ID`,
-   `R2_BACKUP_SECRET_ACCESS_KEY` y `BACKUP_PASSPHRASE` (la misma de `.env.local`). Confirmar
-   `R2_ACCOUNT_ID` y `CRON_SECRET`. Publicar de nuevo.
-5. Después del primer lunes, revisar la tarjeta de copias en `/admin/errores`.
-6. Para borrar fotos de cuentas cerradas: `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` en Vercel.
-7. Si se quiere, elegir el plazo de las solicitudes en `/admin/contenido`.
+  `pnpm db:restore backups/ARCHIVO.bak` (sin `--apply`) revisa que esté completa sin cambiar nada.
+- **Funciona:** la primera copia automática se hizo el lunes 2026-12-07 a las 3:14 a. m.; se
+  bajó, abrió con la `BACKUP_PASSPHRASE` local y pasó la revisión completa (15 tablas con datos).
+- El bucket de copias es privado y su clave solo tiene permiso sobre ese bucket. Si hay que
+  crear otro: R2 → Overview → Account Details → API Tokens → Manage, Object Read & Write.
 
 ### 27.8 Comprobado
 
@@ -4736,77 +4811,46 @@ chatbot quedaron sin decidir.
 
 ---
 
-## 32. Decisiones y cambios del 2026-12-06
+## 32. Reservas, carpas, SEO y herramientas (diciembre de 2026)
 
 ### 32.1 Decisiones del dueño
 
-| Tema | Decisión | Dónde quedó |
+No volver a proponer lo contrario sin que el dueño lo pida.
+
+| Tema | Decisión | Dónde está |
 | --- | --- | --- |
-| Aviso legal | No se hace página aparte; los datos ya están en el pie y en `/contacto` | Sección 9 |
-| RNT, razón social y NIT | Se mantienen a la vista | 26.13, regla 4 |
+| Aviso legal | Sin página aparte: los datos van en el pie, en `/contacto` y en los cuatro documentos legales (privacidad, términos, reembolsos y cookies), cada uno con razón social, NIT, RNT, dirección y contacto (`components/legal-document.tsx`) | Sección 9 |
+| RNT, razón social y NIT | A la vista | 26.13, regla 4 |
+| Dirección | Las dos: PR 6+100, ruta 4006A (la registrada en la Cámara de Comercio) y "km 23" (como la conocen los vecinos y dicen los letreros) | `lib/legal-info.ts` |
 | Número de rutas | Siempre "más de 15" ("+15"): hay rutas en trabajo que ya se escalan | 17.4 E |
 | Parqueadero | Se cobra una vez por toda la estadía; se edita en el panel | 6.1, 26.12 |
 | Camping | Incluye la escalada en el muro y el boulder | 6.1, 26.10 |
 | Rentas de equipos | Cada renta es de un día; un día más es otra renta. Sin "mes de menor demanda" | 22.11 |
-| Páginas legales | El aviso legal se reparte en privacidad, términos, reembolsos y cookies; las cuatro existen y cada una trae razón social, NIT, RNT, dirección y contacto (`components/legal-document.tsx`) | Sección 9 |
-| Dirección | Se muestran las dos: PR 6+100, ruta 4006A (la registrada en la Cámara de Comercio) y "km 23" (como la conocen los vecinos y dicen los letreros) | `lib/legal-info.ts` |
-| IP en la política de privacidad | Descartado: no se agrega | 23 |
-| Carpa de alquiler | Carpa de 3 estaciones para 2 personas; el formulario muestra cuál es | 32.6 |
-| Perfil de Google Maps | Existe como "Camping El Higuerón" y lo administra el dueño | 24.13, tarea 12 |
+| Carpa de alquiler | 3 estaciones, para 2 personas | 32.3 |
+| Reservas por la web | Personas hasta el cupo del panel, noches hasta un máximo; lo demás por WhatsApp | 32.4 |
+| IP en la política de privacidad | No se menciona | 23 |
+| Perfil de Google Maps | "Camping El Higuerón", lo administra el dueño | 24.13, tarea 12 |
 
-### 32.2 Cambios en el código
+### 32.2 Para publicar (en este orden)
 
-- **Parqueadero editable:** columnas `parking_car_price` y `parking_motorcycle_price`
-  (migración `drizzle/0036_parqueadero_editable.sql`), `SitePrices` con `parkingCar` y
-  `parkingMotorcycle`, cuatro campos en `admin-prices-section.tsx`. Lo leen `/tarifas`, `/visita`,
-  las preguntas frecuentes y el chatbot. Se borró `lib/parking.ts`. Prueba en
-  `tests/db/migrations.test.ts`.
-- **Camping con escalada:** tarjeta de `/tarifas`, términos (fecha 6 de diciembre de 2026, es y
-  en), `rateRule` del chatbot y `public/Memoria_Camping_El_Higueron*.md`.
-- **"Más de 15 rutas":** textos de `Escalada`, `Muro` y `MuroRoute` (es y en) y la portada de
-  `/muro` (`+15`).
-- **Equipos:** duración con el día de Bogotá, códigos en orden numérico, sin "mes de menor
-  demanda" (`lib/equipos/analytics.ts`, `analytics.test.ts`, `equipment-data-dashboard.tsx`).
-- **Documento:** se retiraron tareas resueltas o descartadas y se reunieron los pendientes en
-  24.13.
+**Base de datos al día (2026-12-07):** Neon tiene las 45 migraciones (0000–0044), aplicadas
+después de la copia `backups/higueron-2026-12-07T14-10-54-484Z.bak` (30 tablas, 109 filas,
+revisada). Se comprobaron las tablas, columnas, índices y funciones nuevas, RLS en todas las
+tablas y las mismas filas de antes; el sitio publicado siguió respondiendo (`/api/health` = 200).
 
-### 32.3 Para publicar (en este orden)
+**Falta:**
+1. Publicar el código.
+2. En el sitio publicado:
+   - Iniciar sesión (Better Auth 1.7, 32.6).
+   - Guardar Contenido > Tarifas y Contenido > "Límites de la reserva por la web".
+   - Hacer una reserva de prueba con carpa y cancelarla.
+   - Probar el inicio en la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results)
+     y revisar que las coordenadas del JSON-LD caigan en el lugar (32.5).
+   - Activar el segundo paso del administrador y probar que el ingreso lo pide (33.7).
 
-**Estado (2026-12-06, noche):** copia de seguridad hecha y las cuatro migraciones aplicadas en
-Neon (40 registradas, 0000–0039). Falta publicar el código. Las migraciones eran:
+### 32.3 Carpas por noche (migración 0038)
 
-| Migración | Qué hace | Si se publica el código sin ella |
-| --- | --- | --- |
-| `0036_parqueadero_editable` | Precios del parqueadero en `site_settings` | Guardar tarifas en el panel falla |
-| `0037_ingresos_visitantes` | Tabla `visitor_entry` (trabajo de otra sesión del mismo día, no descrito aquí) | Falla el registro de ingresos |
-| `0038_carpas_por_noche` | `booked_tents` y las funciones de reserva con carpas (32.6) | Reservar y ver la ocupación fallan |
-| `0039_better_auth_17` | Columnas que exige Better Auth 1.7 (32.8) | **Nadie puede iniciar sesión** |
-
-1. `pnpm db:backup`.
-2. `pnpm db:migrate`. Las cuatro solo agregan columnas, una tabla y reemplazan dos funciones; el
-   código que está publicado hoy sigue funcionando con ellas.
-3. Publicar el código.
-4. En el sitio publicado: iniciar sesión, abrir Contenido > Tarifas y guardar, y hacer una reserva
-   de prueba con carpa y cancelarla.
-
-### 32.4 Comprobado
-
-- La base de datos responde y tenía 36 migraciones registradas (0000–0035).
-- `pnpm db:generate` confirmó que la 0036 escrita a mano coincide con el esquema.
-- Lint, i18n, pruebas y build: ver el resultado al final de 32.9.
-
-### 32.5 Quedó abierto
-
-- Probar el JSON-LD publicado con la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results)
-  y revisar que las coordenadas (centro del mapa del perfil) caigan en el lugar.
-- Paginación de los listados del panel: plan en 32.10, sin empezar.
-
-### 32.6 Carpas por noche (migración 0038)
-
-**Antes:** la reserva solo comprobaba que no se pidieran más carpas de las que hay en total.
-Dos reservas en las mismas noches podían pedir, entre las dos, más carpas de las que existen.
-
-**Ahora:** funciona igual que el cupo de personas.
+Las carpas se apartan por noche, igual que el cupo de personas:
 
 1. `camping_night_occupancy.booked_tents`: carpas apartadas en cada noche.
 2. `claim_camping_nights` suma las carpas de la reserva a cada noche. Si pasan de las carpas del
@@ -4817,10 +4861,14 @@ Dos reservas en las mismas noches podían pedir, entre las dos, más carpas de l
    o cancelar desde "Mis reservas", que la usan por dentro).
 4. `submitReservationAction` responde `tents_unavailable` con las noches sin carpas, y el
    formulario lo muestra (`errorTentsUnavailable`).
-5. La migración rellena `booked_tents` con las reservas activas que ya existían (hoy no hay).
 
 Una carpa marcada como "rentada" sí cuenta: ese estado es de hoy y la reserva es para otra fecha.
 Solo "mantenimiento" la saca.
+
+**Combos (0042).** Las carpas que trae un combo pedido en la reserva se guardan en
+`reservation.combo_tent_count`. `claim_camping_nights` y `change_camping_reservation` apartan y
+devuelven `tent_count + combo_tent_count`, y la acción compara ese total con las carpas del
+inventario (6.b.3).
 
 **Qué carpa es.** El inventario solo guarda el nombre (hoy una: "Simond MT500", $37.000 la
 noche). Lo demás es `RENTAL_TENT` en `lib/equipos/types.ts`: 3 estaciones, 2 personas, por
@@ -4831,7 +4879,36 @@ dos personas y lleva el nombre al resumen; el correo de la reserva dice el tipo 
 
 Pruebas: `tests/reservas/tents.test.ts`.
 
-### 32.7 Datos estructurados (JSON-LD) y llms.txt
+### 32.4 Límites de la reserva por la web y grupos (migración 0041)
+
+Los grupos grandes son bienvenidos. Lo que se evita es que una solicitud que nadie confirma
+aparte el cupo.
+
+**Reglas** (Panel > Contenido > "Límites de la reserva por la web"; columnas de `site_settings`):
+
+| Regla | Columna | Valor inicial | Dónde se aplica |
+| --- | --- | --- | --- |
+| Personas máximas = cupo por noche del panel (tope 50) | `camping_capacity_per_night` | 30 | Formulario y `submitReservationAction` (`too_many_people`) |
+| Noches máximas por la web | `max_online_nights` | 7 (1–30) | Formulario y acción (`too_many_nights`) |
+| Grupo desde | `group_size` | 15 (vacío = sin regla) | Aviso en el formulario y liberación |
+| Liberar un grupo sin confirmar a las | `group_pending_hours` | 24 h (12/24/48/72; vacío = como las demás) | `expire_camping_reservation` y el cron |
+| Una solicitud pendiente por correo o teléfono | — | siempre | Acción (`pending_exists`) |
+
+- **Más noches o más personas:** el formulario muestra el límite y un enlace a WhatsApp con un
+  mensaje ya escrito (`whatsappUrl` de `lib/legal-info.ts`). Para quedarse más noches se reserva el
+  máximo y se cuenta en las notas.
+- **Grupos:** se liberan aunque la regla general ("Liberar solicitudes sin confirmar", 27.4) esté
+  en "Nunca". Las solicitudes pequeñas siguen esa regla general. Una reserva confirmada nunca se
+  libera. El cron corre cada hora, así que se libera entre las 24 y 25 h.
+- **Lectura:** `getBookingRules` (`lib/reservas/rules.ts`) lee las cuatro columnas sin caché. Si
+  falta la 0041 usa los valores iniciales. `getSiteSettings` no las lee (`BOOKING_RULE_COLUMNS`
+  en `lib/site-settings.ts`).
+- **`expire_camping_reservation`** (0041) bloquea la fila, elige las horas según el tamaño del
+  grupo y luego decide. `releaseOldPendingReservations` (`lib/reservas/release.ts`) busca las
+  candidatas con las dos reglas.
+- Pruebas: `tests/reservas/release.test.ts`.
+
+### 32.5 Datos estructurados (JSON-LD) y llms.txt
 
 **JSON-LD** (`components/seo/business-json-ld.tsx`, solo en la página de inicio):
 
@@ -4853,66 +4930,236 @@ parqueadero, contacto, RNT) y los enlaces a las páginas útiles. Sale del panel
 no lista páginas ocultas y en mantenimiento solo las legales. Pruebas en
 `lib/seo/llms-txt.test.ts`. No es una página: no va en `lib/seo/public-pages.ts`.
 
-### 32.8 Better Auth 1.7 y zod 4 (migración 0039)
+### 32.6 Better Auth 1.7 y zod 4 (migración 0039)
 
-| Paquete | Antes | Ahora |
-| --- | --- | --- |
-| `better-auth` | 1.6.35 | 1.7.29 |
-| `zod` | 3.25.76 | 4.6.7 |
-| `@hookform/resolvers` | 3.10 | 5.9.2 (la 5 es la primera compatible con zod 4; la 7 no hacía falta) |
+Versiones: `better-auth` 1.7.29, `zod` 4.6.7 y `@hookform/resolvers` 5.9.2 (la 5 es la primera
+compatible con zod 4).
 
 - **Migración 0039:** `user.ban_reason`, `user.ban_expires` y `session.impersonated_by`, que pide
-  el plugin `admin` de la 1.7. El sitio no usa suspensiones con motivo ni suplantación.
+  el plugin `admin` de la 1.7. Sin ellas nadie puede iniciar sesión. El sitio no usa
+  suspensiones con motivo ni suplantación.
 - **zod 4 en formularios:** con `z.coerce`, lo que entra al formulario (texto) y lo que sale
   (número) son tipos distintos. Los formularios con números usan
   `useForm<z.input<typeof schema>, unknown, FormValues>` (`reservation-form.tsx`,
   `community-post-form.tsx`) y `ContactField` acepta ese segundo tipo.
   `invalid_type_error` pasó a ser `error`.
-- **Cambios de zod 4 que `tsc` no ve, revisados:** UUID más estrictos (las reservas usan
-  `randomUUID()`, que cumple; la base no tenía reservas) y correo más estricto (los 2 usuarios y
-  el contacto guardados pasan). No se usan `required_error`, `errorMap`, `z.record` de un
-  argumento ni `.errors`.
+- **Cambios de zod 4 que `tsc` no ve:** UUID y correos más estrictos. Las reservas usan
+  `randomUUID()`, que cumple, y los datos guardados pasan. No usar `required_error`, `errorMap`,
+  `z.record` de un argumento ni `.errors`.
 
-### 32.9 Equipo de desarrollo
+### 32.7 Equipo de desarrollo y revisión de claves
 
-Este equipo no tenía Node ni pnpm; por eso fallaba `pnpm db:backup`. La base de datos no está
-en la carpeta del proyecto: está en Neon (en la nube) y se llega a ella con `DATABASE_URL` de
-`.env.local`.
+- La base de datos está en Neon (en la nube), no en el proyecto. Los comandos `pnpm db:*` se
+  corren desde el computador y usan `DATABASE_URL` de `.env.local`. El sitio y los cron corren en
+  Vercel con sus propias variables.
+- Node 26 (LTS) está en `%LOCALAPPDATA%\Programs\nodejs`, en el `PATH` del usuario, con pnpm 10.
+- **Claves en git:** el historial se revisó con gitleaks el 2026-12-06 y no tiene claves vigentes.
+  Los falsos positivos de las pruebas están en `.gitleaksignore`. Las dos contraseñas por defecto
+  de un `.env.example` viejo (commit `4cd3b218`) no las usa ninguna cuenta y se dejan sin ignorar.
+  Para repetirlo: `gitleaks git . --redact` (necesita git en el `PATH`). Si aparece una clave
+  vigente, **cambiarla** en su servicio: borrarla del historial no basta. Cambiar
+  `BETTER_AUTH_SECRET` cierra todas las sesiones, reinicia los contadores del límite de envíos
+  y **deja sin servir el segundo paso de todas las cuentas** (sección 33.6).
+  No subir el reporte de gitleaks al repositorio.
 
-- Node 26.14.0 (LTS), descargado de nodejs.org con su firma SHA-256 comprobada, en
-  `%LOCALAPPDATA%\Programs\nodejs` (sin permisos de administrador) y agregado al `PATH` del
-  usuario. Abrir una terminal nueva para que lo vea.
-- pnpm 10.34.9 (el `pnpm-lock.yaml` es formato 9, que usa pnpm 9 y 10).
-- `node_modules` se reinstaló: el anterior no era de pnpm 10.
+### 32.8 Listados del panel por páginas (migración 0043)
 
-### 32.11 Claves en el historial de git (revisado el 2026-12-06)
+Los listados largos del panel traen **50 filas por página** desde la base, no todas:
 
-Con gitleaks 8.30.1 y MinGit portátiles en `%LOCALAPPDATA%\Programs` (solo lectura, sin tocar el
-repositorio). Se revisaron 268 commits y los archivos actuales.
+| Página | Consulta | Dirección | Orden |
+| --- | --- | --- | --- |
+| `/admin/publicaciones` | `getAdminPostTabCounts` + `getAdminPostsPage` (`lib/posts/admin-queries.ts`) | `?tab=camping&category=incident&page=2` | Incidentes primero (el más urgente primero; sin urgencia = baja), después los más nuevos |
+| `/admin/contactos` | `getContactsPage` (`lib/contacts/queries.ts`) | `?page=2` | Visto por última vez |
+| `/admin/chatbot` | `getChatSessionsPage` (`lib/chat/chat-queries.ts`) | `?page=2` | Última actividad |
+| `/admin/reservas`, `/staff/reservas` | `getReservationsPage` (ya era así, 20 por página) | `?status=&q=&page=` | Más nuevas |
 
-- 4 falsos positivos en pruebas (`automatic.test.ts`, `monitoring.test.ts`), marcados en
-  `.gitleaksignore`.
-- 2 contraseñas por defecto (staff y visitante) en un `.env.example` viejo (commit `4cd3b218`):
-  ninguna cuenta las usa. Se dejan sin ignorar para que se vean.
-- Cada valor de `.env.local` se buscó en todo el historial: ninguna clave real (base de datos,
-  secreto de sesión, Resend, OpenAI, Cloudinary, R2, cron, copias). Solo aparecen correos, el
-  nombre del administrador y el nombre del bucket de R2, que no son secretos.
-- `ADMIN_PASSWORD` de `.env.local` es el mismo valor de 7 caracteres del commit viejo. Ninguna
-  cuenta lo usa y `seed-admin` exige 8 o más. **Cambiarlo** en `.env.local` por uno nuevo y largo.
+- **Piezas comunes:** `lib/pagination.ts` (`PANEL_PAGE_SIZE`, `parsePage`, `loadPage`,
+  `pageItems`) y los botones `components/panel/panel-pagination.tsx` ("1–50 de 230", anterior,
+  números y siguiente; cada botón es un enlace, así el botón "atrás" funciona). `loadPage` cuenta
+  primero: una página que ya no existe (por ejemplo, al borrar la última fila de la última
+  página) muestra la última.
+- **Publicaciones:** solo se consulta la pestaña abierta. La pestaña y el filtro de categoría
+  están en la dirección; cambiarlos vuelve a la página 1. El orden y el filtro corren en SQL con
+  las reglas de antes: "Reseña" incluye las categorías viejas (`suggestion`) y los números de los
+  botones cuentan toda la pestaña. Las respuestas se cargan solo para las publicaciones de la
+  página (`getAdminRepliesByPosts`); `/admin/comunidad` y `/staff/comunidad` también cargan solo
+  las de sus publicaciones. `lib/posts/admin-tabs.ts` tiene lo que también usa el navegador
+  (pestañas, filtro, `adminPostsQuery`).
+- **Al aprobar, ocultar o borrar** se recarga la página desde el servidor (`router.refresh()`):
+  la siguiente fila ocupa el lugar de la borrada y los números quedan al día.
+- **Índices (0043):** `contact_last_seen_at_idx` y `chat_session_updated_at_idx`. Las
+  publicaciones no llevan índice por fecha: el orden por prioridad se calcula para cada fila y un
+  índice por `created_at` no lo usaría.
+- `/admin/comunidad` todavía trae todas sus publicaciones (pocas); si crece, usar el mismo patrón.
+- Pruebas: `lib/pagination.test.ts` y `tests/posts/admin-lists.test.ts`.
 
-Repetir: `gitleaks git . --redact` (necesita git en el `PATH`).
+---
 
-### 32.10 Plan de paginación (sin empezar)
+## 33. Segundo paso de ingreso (2026-12-07, migración 0044)
 
-Hoy el panel trae todas las filas de publicaciones, contactos y chats en una sola consulta.
+Pedido por el usuario el 2026-12-07: **obligatorio para administradores, opcional para staff**,
+con Google Authenticator (o cualquier app de códigos TOTP) y códigos de respaldo. Con solo la
+contraseña de un administrador se veían los datos de todos los visitantes.
 
-1. La consulta recibe `page` y trae solo 50 filas (`limit 50 offset (page-1)*50`), más un
-   `count(*)` para saber cuántas páginas hay.
-2. La página lee `?pagina=` de la dirección, así cada página tiene su enlace y el botón "atrás"
-   funciona.
-3. Abajo, los botones de `components/ui/pagination.tsx` (ya existe).
-4. Los filtros y la búsqueda pasan a la consulta (hoy filtran en el navegador lo ya cargado), y
-   cambiar un filtro vuelve a la página 1.
-5. Revisar que existan índices por fecha en esas tablas.
+### 33.1 Cómo funciona
 
-Conviene empezar por la lista que más crezca (publicaciones).
+```
+Ingreso (login-form.tsx)
+   signIn.email / signIn.phoneNumber
+      contraseña correcta + segundo paso activo
+        → Better Auth NO abre sesión: responde { twoFactorRedirect: true }
+          y guarda una cookie de 10 minutos (better-auth.two_factor)
+   TwoFactorStep (two-factor-step.tsx)
+      authClient.twoFactor.verifyTotp       código de la app (6 números)
+      authClient.twoFactor.verifyBackupCode código de respaldo (Xxxxx-xxxxx, una vez cada uno)
+        → abre la sesión → goHome() según el rol
+
+Activarlo
+   /segundo-paso (administrador sin él)  ┐
+   Mi perfil → "Segundo paso" (staff)    ┘→ TwoFactorSetup (two-factor-setup.tsx)
+      1. contraseña        → startTwoFactorSetup → auth.api.enableTwoFactor (clave sin confirmar)
+                             devuelve QR (SVG con `uqr`), clave manual y 10 códigos de respaldo
+      2. primer código     → confirmTwoFactorSetup → auth.api.verifyTOTP
+                             → user.twoFactorEnabled = true, cierra las OTRAS sesiones, aviso por correo
+      3. códigos de respaldo (se muestran una sola vez; copiar o descargar .txt)
+```
+
+- Plugin `twoFactor` de Better Auth (`lib/auth/create-auth.ts`). Actúa en `/sign-in/email`,
+  `/sign-in/phone-number` y `/sign-in/username`: también pide el código al entrar con teléfono.
+- **Rutas HTTP abiertas solo dos:** `/two-factor/verify-totp` y `/two-factor/verify-backup-code`
+  (las usa el formulario). `enable`, `disable`, `get-totp-uri`, `generate-backup-codes`,
+  `send-otp` y `verify-otp` están en `DISABLED_AUTH_PATHS` (404): se llaman solo desde el
+  servidor, con límite de intentos y aviso por correo. No hay códigos por correo ni SMS.
+- **Intentos:** 5 por ingreso (luego hay que escribir otra vez la contraseña); 10 códigos malos
+  seguidos bloquean el segundo paso de esa cuenta 15 minutos; además 20 por IP cada 10 minutos
+  (`customRules`) y los límites `clave`/`verificacion` en las acciones.
+- No se ofrece "confiar en este dispositivo".
+- Escanear el QR sin escribir el código no cambia nada: `verified` queda en false y se sigue
+  entrando solo con la contraseña.
+
+### 33.2 Quién lo tiene
+
+| Rol | Segundo paso | Dónde |
+|---|---|---|
+| Administrador | **Obligatorio.** Sin él, `requireRole` envía a `/segundo-paso` y `getAuthorizedSession` devuelve `null`. No se puede desactivar | `/segundo-paso` (solo activar o cerrar sesión), después Mi perfil |
+| Staff | Opcional: activar, desactivar con la contraseña, códigos nuevos | `/staff/perfil` |
+| Visitante | No existe | — |
+
+- Regla única: `lib/auth/two-factor-policy.ts` (`TWO_FACTOR_REQUIRED_ROLES`, `needsTwoFactorSetup`).
+  Para hacerlo obligatorio también para staff basta agregar `"staff"` a esa lista.
+- Si un staff pasa a administrador, en su siguiente paso por el panel se le pide activarlo.
+- `/segundo-paso` está en `MAINTENANCE_ALLOWED` (`layout-shell.tsx`): con el sitio en
+  mantenimiento el administrador tiene que poder activarlo para llegar a `/admin`.
+- `/admin/usuarios` muestra "Segundo paso activo / Sin segundo paso" para staff y
+  administradores.
+
+### 33.3 Si se pierde el celular
+
+| Quién | Qué hacer |
+|---|---|
+| Cualquiera con sus códigos de respaldo | En el ingreso, "No tengo el celular: usar un código de respaldo". Luego, en Mi perfil, crear códigos nuevos o (staff) desactivarlo y volver a activarlo con el celular nuevo |
+| Staff sin códigos | Un administrador usa "Quitar segundo paso" en `/admin/usuarios` (`removeUserTwoFactorAction`): borra la clave, cierra sus sesiones y le avisa por correo |
+| Administrador sin códigos | Nadie puede hacerlo desde el panel (a propósito). En este equipo: `pnpm auth:quitar-segundo-paso correo@ejemplo.com` (`scripts/two-factor-reset.ts`, usa `DATABASE_URL` de `.env.local`). Al entrar, `/segundo-paso` le pide activarlo con el celular nuevo |
+
+Mi perfil avisa en rojo cuando quedan 3 códigos de respaldo o menos.
+
+### 33.4 Archivos
+
+| Archivo | Para qué |
+|---|---|
+| `lib/auth/two-factor-policy.ts` | Reglas puras: roles, formato de códigos, URI y clave manual |
+| `lib/auth/two-factor.ts` | `startSetup`, `confirmSetup`, `disableWithPassword`, `renewBackupCodes`, `getTwoFactorStatus`, `removeTwoFactor`. Sin permisos: los revisan las acciones |
+| `lib/auth/two-factor-actions.ts` | Server Actions de la propia cuenta (`getTeamSession`) |
+| `lib/auth/user-actions.ts` | `removeUserTwoFactorAction` (administrador → staff) |
+| `components/auth/two-factor-setup.tsx`, `backup-codes-list.tsx`, `required-two-factor-setup.tsx`, `two-factor-step.tsx` | Pantallas de activar, códigos de respaldo e ingreso |
+| `components/panel/two-factor-section.tsx` | Sección "Segundo paso de ingreso" de Mi perfil |
+| `app/[locale]/segundo-paso/page.tsx` | Página obligatoria para administradores (`requireTwoFactorSetup`) |
+| `scripts/two-factor-reset.ts` | Quitarlo desde este equipo |
+| `tests/auth/two-factor.test.ts` | 17 pruebas con la configuración real y códigos calculados como la app |
+
+Textos: `TwoFactor.*`, `Panel.users.twoFactor.*` y `Meta.twoFactorTitle`. Avisos por correo
+nuevos en `security-template.ts`: `two_factor_enabled`, `two_factor_disabled` (ofrece poner una
+contraseña nueva: quien lo desactivó conocía la contraseña), `two_factor_removed` y
+`backup_codes_renewed`. `/segundo-paso` está en `PRIVATE_PATHS`, `NOT_IN_SITEMAP` y en las rutas
+que `proxy.ts` exige con sesión.
+
+### 33.5 Datos
+
+- Migración `0044_segundo_paso`: tabla `two_factor` (con `.enableRLS()`) y
+  `user.two_factor_enabled` (false por defecto).
+- **Orden al publicar: primero la migración, después el código.** Better Auth lee todas las
+  columnas de `user`: con el código nuevo y sin la columna, **nadie puede iniciar sesión** (igual
+  que la 0039). El código anterior funciona con la columna ya creada.
+- Dependencia nueva: `uqr` (dibuja el QR en el servidor, sin dependencias propias). El QR llega
+  como `<img src="data:image/svg+xml…">`: no se inserta HTML del servidor en la página.
+
+### 33.6 Cuidado con `BETTER_AUTH_SECRET`
+
+La clave de la app y los códigos de respaldo se guardan cifrados con `BETTER_AUTH_SECRET`. Si se
+cambia ese valor, **ningún segundo paso sirve** y el administrador queda por fuera hasta correr
+`pnpm auth:quitar-segundo-paso`. Antes de cambiarlo (por ejemplo, por una filtración), quitar el
+segundo paso de las cuentas y volver a activarlo después.
+
+### 33.7 Para publicar (en este orden)
+
+La `0044_segundo_paso` ya está en Neon (2026-12-07, 32.2).
+
+1. Publicar el código en Vercel.
+2. Entrar como administrador: el sitio lleva a `/segundo-paso`. Activar con Google Authenticator,
+   guardar los códigos de respaldo **fuera del celular** (gestor de contraseñas o impresos).
+3. Cerrar sesión y volver a entrar para ver que pide el código.
+
+### 33.8 Comprobado
+
+- `pnpm lint`, `tsc --noEmit`, `pnpm check:i18n`, `pnpm test` (289 pruebas, 17 nuevas) y
+  `pnpm build`.
+- La migración en Neon (2026-12-07): tabla `two_factor` y columna `user.two_factor_enabled`.
+- **No comprobado:** las pantallas en el navegador y la app real escaneando el QR.
+
+### 33.9 PENDIENTE: cambiar de teléfono sin el comando (pedido por el usuario el 2026-12-07)
+
+**No empezar sin que el usuario lo pida.**
+
+**El hueco.** Un administrador no puede desactivar el segundo paso (33.2), y no hay otra forma de
+ligar un teléfono nuevo desde el sitio. Si cambia o pierde el teléfono y Google Authenticator no
+tenía la sincronización con la cuenta de Google activa, **tiene que usar
+`pnpm auth:quitar-segundo-paso` en el equipo de desarrollo**, aunque todavía tenga sus códigos de
+respaldo. Si ese equipo no está a mano, solo puede entrar gastando un código de respaldo en cada
+ingreso hasta que alguien corra el comando. El staff no tiene el problema: puede desactivarlo y
+volver a activarlo en Mi perfil.
+
+**Mientras tanto (decirlo al administrador):** activar la sincronización de Google Authenticator
+(el ícono de la nube arriba en la app) y proteger esa cuenta de Google con su propia verificación
+en dos pasos; al cambiar de teléfono sin perder el viejo, usar "Transferir cuentas" de la app.
+
+**Qué construir.** Un botón "Cambiar de teléfono" en la sección "Segundo paso de ingreso" de Mi
+perfil (`components/panel/two-factor-section.tsx`), para administradores y staff:
+
+1. Pide la **contraseña** y **un código actual**: el de la app vieja o uno de respaldo. Sin el
+   código, una sesión robada podría cambiar el teléfono y quedarse con la cuenta.
+2. Muestra un QR y una clave nuevos y pide el primer código del teléfono nuevo.
+3. Solo con ese código correcto se cambia la clave; la vieja deja de servir en ese momento. Si se
+   abandona a mitad de camino, la clave vieja sigue funcionando.
+4. Crea 10 códigos de respaldo nuevos (los viejos dejan de servir), cierra las otras sesiones y
+   envía un aviso por correo (`two_factor_phone_changed`, en los dos idiomas).
+
+**Cómo hacerlo sin romper el plugin.** `auth.api.enableTwoFactor` responde
+`TOTP_ALREADY_ENABLED` si la fila de `two_factor` está verificada, así que no sirve tal cual.
+Opciones, de mejor a peor:
+- Guardar la clave nueva aparte (columna `pending_secret` cifrada con `symmetricEncrypt` de
+  `better-auth/crypto` y la misma clave que usa el plugin) y, al confirmar, copiarla a `secret`.
+  Hay que comprobar el código del teléfono nuevo con la misma función del plugin (TOTP SHA-1, 6
+  números, 30 s, ventana ±1) y revisar que `getTwoFactorStatus` y el ingreso no lean
+  `pending_secret`.
+- Hacer `removeTwoFactor` + `enableTwoFactor` + `verifyTOTP` seguidos: más simple, pero si se
+  abandona a mitad de camino la cuenta queda sin segundo paso. Para un administrador eso lo
+  manda a `/segundo-paso` en el siguiente paso por el panel, así que no queda desprotegido, pero
+  sí pierde la clave vieja antes de tener la nueva.
+- Comprobar el código actual con `auth.api.verifyTOTP`/`verifyBackupCode` **con la sesión
+  abierta**: con sesión, el plugin no cuenta los intentos (33.1), así que la Server Action debe
+  limitarlos (`isRateLimited("verificacion", …, { includeTeam: true })`).
+
+**Pruebas que debe traer** (en `tests/auth/two-factor.test.ts`): sin código actual no cambia;
+con un código de respaldo sí, y ese código queda gastado; abandonar en el paso 2 deja la clave
+vieja funcionando; después del cambio la clave vieja no abre sesión y la nueva sí; las otras
+sesiones se cierran.

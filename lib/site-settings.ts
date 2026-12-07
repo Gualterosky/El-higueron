@@ -75,11 +75,15 @@ const DEFAULT_PARKING_PRICES: ParkingPrices = {
   parkingMotorcycle: DEFAULT_SITE_PRICES.parkingMotorcycle,
 }
 
+/** Booking rules (migrations 0029 and 0041): read by lib/reservas/rules.ts, never here. */
+const BOOKING_RULE_COLUMNS = ["pendingReservationHours", "maxOnlineNights", "groupSize", "groupPendingHours"] as const
+
 type OptionalColumn =
   | (typeof SECTION_COLUMN)[OptionalSection]
   | (typeof HOURS_COLUMNS)[number]
   | (typeof PARKING_COLUMNS)[number]
-type SettingsRow = Omit<typeof siteSettings.$inferSelect, "pendingReservationHours" | OptionalColumn>
+  | (typeof BOOKING_RULE_COLUMNS)[number]
+type SettingsRow = Omit<typeof siteSettings.$inferSelect, OptionalColumn>
 
 function rowToSettings(
   row: SettingsRow | undefined,
@@ -195,12 +199,11 @@ async function readSiteSettings(): Promise<AppSiteSettings> {
     ...OPTIONAL_SECTION_GROUPS.flatMap((group) => group.sections.map((section) => SECTION_COLUMN[section])),
     ...HOURS_COLUMNS,
     ...PARKING_COLUMNS,
+    ...BOOKING_RULE_COLUMNS,
   ])
   const columns = Object.fromEntries(
-    Object.entries(getTableColumns(siteSettings)).filter(
-      ([key]) => key !== "pendingReservationHours" && !optionalColumns.has(key),
-    ),
-  ) as Omit<ReturnType<typeof getTableColumns<typeof siteSettings>>, "pendingReservationHours" | OptionalColumn>
+    Object.entries(getTableColumns(siteSettings)).filter(([key]) => !optionalColumns.has(key)),
+  ) as Omit<ReturnType<typeof getTableColumns<typeof siteSettings>>, OptionalColumn>
 
   const [[row], openingHours, parking, ...groups] = await Promise.all([
     db.select(columns).from(siteSettings).where(eq(siteSettings.id, SITE_SETTINGS_ID)).limit(1),
@@ -295,6 +298,19 @@ export async function setPendingReservationHours(hours: number | null): Promise<
       target: siteSettings.id,
       set: { pendingReservationHours: hours, updatedAt: new Date() },
     })
+}
+
+/** Most nights on the web and the group rule (migration 0041). Validated by the action. */
+export async function setGroupBookingRules(rules: {
+  maxOnlineNights: number
+  groupSize: number | null
+  groupPendingHours: number | null
+}): Promise<void> {
+  await db
+    .insert(siteSettings)
+    .values({ id: SITE_SETTINGS_ID, ...rules })
+    .onConflictDoUpdate({ target: siteSettings.id, set: { ...rules, updatedAt: new Date() } })
+  revalidatePath("/", "layout")
 }
 
 /** Saves the park opening hours without touching other settings. */

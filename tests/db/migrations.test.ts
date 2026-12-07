@@ -34,6 +34,7 @@ test("the migrations build the whole database from zero", async () => {
         "claim_camping_nights",
         "delete_closed_account",
         "expire_camping_reservation",
+        "rent_equipment_combo",
         "set_camping_capacity",
       ],
     )

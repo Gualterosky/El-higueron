@@ -4,7 +4,12 @@ import { Backpack, Compass, MessageCircle, Mountain, Receipt } from "lucide-reac
 import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
 import { formatTime } from "@/lib/site-settings/types"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
-import { formatCop } from "@/lib/reservas/pricing"
+import { getReservableCombos } from "@/lib/equipos/combo-queries"
+import { comboPartLabel } from "@/lib/equipos/combos"
+import { isEquipmentItemCategory } from "@/lib/equipos/types"
+import { MAX_PEOPLE, formatCop } from "@/lib/reservas/pricing"
+import { getBookingRules } from "@/lib/reservas/rules"
+import { db } from "@/lib/db"
 import { ReservationForm } from "@/components/reservation-form"
 import { MountainSilhouette } from "@/components/mountain-silhouette"
 import { LinkList, type LinkListItem } from "@/components/link-list"
@@ -17,6 +22,16 @@ export const dynamic = "force-dynamic"
 
 type Props = {
   params: Promise<{ locale: string }>
+}
+
+/** Combos for the form; a failure only hides them (the booking still works without). */
+async function loadCombos() {
+  try {
+    return await getReservableCombos()
+  } catch (error) {
+    console.error("[reservas] combos could not be loaded:", error)
+    return []
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -32,13 +47,35 @@ export default async function ReservasPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await assertSectionVisible("reservas", locale)
-  const [t, tent, settings] = await Promise.all([
+  const [t, tCategories, tent, settings, rules, reservableCombos] = await Promise.all([
     getTranslations("Reservas"),
+    getTranslations("Panel.equipment.categories"),
     getCampingTentInfo(),
     getSiteSettings(),
+    getBookingRules({ db }),
+    loadCombos(),
   ])
+  // Only combos switched on for bookings in the panel reach this list (section 6.b.3).
+  const combos = reservableCombos.map((combo) => ({
+    id: combo.id,
+    name: combo.name,
+    price: combo.price,
+    listPrice: combo.listPrice,
+    maxUnits: combo.maxUnits,
+    tentsPerUnit: combo.tentsPerUnit,
+    imageUrl: combo.imageUrl,
+    details: combo.details,
+    contents: combo.parts
+      .map((part) => {
+        const category = isEquipmentItemCategory(part.category) ? part.category : "otros"
+        return `${part.quantity} × ${comboPartLabel(tCategories(category), part.category, part.modelName)}`
+      })
+      .join(" + "),
+  }))
   const hidden = settings.hiddenSections
   const priceLocale = locale === "en" ? "en" : "es"
+  // The form's limit is the capacity set in the panel (section 32.4); more people go by WhatsApp.
+  const maxPeople = Math.min(settings.campingCapacityPerNight ?? MAX_PEOPLE, MAX_PEOPLE)
 
   // Park hours from the panel (Contenido > Horario del parque).
   const { weekdays, weekends } = settings.openingHours
@@ -154,7 +191,13 @@ export default async function ReservasPage({ params }: Props) {
             <h2 className="text-3xl text-forest">{t("form.heading")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t("form.subheading")}</p>
             <div className="mt-8">
-              <ReservationForm tent={tent} campingPricePerNight={settings.prices.camping} />
+              <ReservationForm
+                tent={tent}
+                combos={combos}
+                campingPricePerNight={settings.prices.camping}
+                maxPeople={maxPeople}
+                rules={rules}
+              />
             </div>
           </div>
 

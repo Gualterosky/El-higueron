@@ -9,6 +9,10 @@ export type SecurityEvent =
   | "account_closed"
   | "account_reopened"
   | "account_deleted"
+  | "two_factor_enabled"
+  | "two_factor_disabled"
+  | "two_factor_removed"
+  | "backup_codes_renewed"
 
 /** Pure. Says what changed, never the new value: the inbox may belong to someone else by now. */
 export function buildSecurityEmail(input: {
@@ -29,6 +33,10 @@ export function buildSecurityEmail(input: {
     account_closed: es ? "Tu cuenta se borrará en 30 días" : "Your account will be deleted in 30 days",
     account_reopened: es ? "Recuperaste tu cuenta" : "You recovered your account",
     account_deleted: es ? "Tu cuenta se borró" : "Your account was deleted",
+    two_factor_enabled: es ? "Activaste el segundo paso de ingreso" : "You turned on the second sign-in step",
+    two_factor_disabled: es ? "Desactivaste el segundo paso de ingreso" : "You turned off the second sign-in step",
+    two_factor_removed: es ? "Se quitó tu segundo paso de ingreso" : "Your second sign-in step was removed",
+    backup_codes_renewed: es ? "Tienes códigos de respaldo nuevos" : "You have new backup codes",
   }[event]
   const body = {
     password_changed: es
@@ -49,10 +57,23 @@ export function buildSecurityEmail(input: {
     account_deleted: es
       ? "Pasaron los 30 días sin que iniciaras sesión y tu cuenta de El Higuerón se borró para siempre."
       : "The 30 days passed without you signing in and your El Higuerón account was deleted for good.",
+    two_factor_enabled: es
+      ? "Desde ahora, al iniciar sesión en El Higuerón se te pide también el código de tu app de autenticación. Se cerraron las sesiones de otros dispositivos."
+      : "From now on, signing in to El Higuerón also asks for the code of your authenticator app. The sessions on other devices were closed.",
+    two_factor_disabled: es
+      ? "Tu cuenta de El Higuerón ya no pide el código de la app de autenticación al iniciar sesión."
+      : "Your El Higuerón account no longer asks for the code of the authenticator app when you sign in.",
+    two_factor_removed: es
+      ? "El equipo de El Higuerón quitó el segundo paso de tu cuenta y cerró sus sesiones. Puedes volver a activarlo en Mi perfil."
+      : "The El Higuerón team removed the second step of your account and closed its sessions. You can turn it on again in My profile.",
+    backup_codes_renewed: es
+      ? "Se crearon 10 códigos de respaldo nuevos para tu cuenta de El Higuerón. Los anteriores ya no sirven."
+      : "10 new backup codes were created for your El Higuerón account. The old ones no longer work.",
   }[event]
   const when = `${es ? "Fecha" : "Date"}: ${formatDateTime(at, locale)} (${es ? "hora de Colombia" : "Colombia time"})`
   // With another email or without an account, recovering the password is not possible.
-  const canRecover = event === "password_changed" || event === "password_reset"
+  // Turning the second step off needs the password: if it was not them, someone knows it.
+  const canRecover = event === "password_changed" || event === "password_reset" || event === "two_factor_disabled"
   // Signing in is what recovers an account that is being closed.
   const canSignIn = event === "account_closed" || event === "account_reopened"
   const stepEs = canRecover ? "pon una contraseña nueva y " : canSignIn ? "inicia sesión, cambia tu contraseña y " : ""

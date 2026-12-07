@@ -4,6 +4,9 @@ import { toBogotaDate } from "@/lib/date"
 
 export type RentalStatusFilter = "all" | "active" | "returned"
 
+/** Rented alone, inside a combo, or both. */
+export type RentalKindFilter = "all" | "single" | "combo"
+
 export type EquipmentRentalFilters = {
   dateFrom?: string
   dateTo?: string
@@ -11,6 +14,30 @@ export type EquipmentRentalFilters = {
   categories?: string[]
   itemId?: "all" | string
   status?: RentalStatusFilter
+  kind?: RentalKindFilter
+}
+
+export type ComboRentalStat = {
+  /** Combo id, or its name when the combo was deleted. */
+  key: string
+  name: string
+  /** Times the combo was rented (not items). */
+  rentals: number
+  revenue: number
+  /** What the same items cost rented one by one, minus what was charged. */
+  discount: number
+}
+
+export type ComboAnalytics = {
+  /** Combo rentals with at least one item in the filters. */
+  comboRentals: number
+  /** Item rentals that went inside a combo. */
+  itemRentals: number
+  /** Share of the filtered item rentals that went inside a combo. */
+  itemSharePct: number
+  revenue: number
+  discount: number
+  byCombo: ComboRentalStat[]
 }
 
 export type MonthlyRentalStat = {
@@ -75,6 +102,7 @@ export type EquipmentRentalAnalytics = {
   itemStats: ItemRentalStat[]
   mostRentedItems: ItemRentalStat[]
   leastRentedItems: ItemRentalStat[]
+  combos: ComboAnalytics
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -138,7 +166,7 @@ export function filterEquipmentRentals(
   rentals: EquipmentItemRentalRow[],
   filters: EquipmentRentalFilters,
 ): EquipmentItemRentalRow[] {
-  const { dateFrom, dateTo, categories, itemId = "all", status = "all" } = filters
+  const { dateFrom, dateTo, categories, itemId = "all", status = "all", kind = "all" } = filters
   const categorySet = categories && categories.length > 0 ? new Set(categories) : null
 
   return rentals.filter((rental) => {
@@ -148,8 +176,49 @@ export function filterEquipmentRentals(
     if (itemId !== "all" && rental.itemId !== itemId) return false
     if (status === "active" && rental.returnedAt !== null) return false
     if (status === "returned" && rental.returnedAt === null) return false
+    if (kind === "single" && rental.comboRentalId !== null) return false
+    if (kind === "combo" && rental.comboRentalId === null) return false
     return true
   })
+}
+
+/** Combo figures of the filtered rentals. Each item keeps its share of the combo price. */
+export function computeComboAnalytics(filteredRentals: EquipmentItemRentalRow[]): ComboAnalytics {
+  const comboRentalIds = new Set<string>()
+  const byCombo = new Map<string, ComboRentalStat & { ids: Set<string> }>()
+  let itemRentals = 0
+  let revenue = 0
+  let discount = 0
+
+  for (const rental of filteredRentals) {
+    if (rental.comboRentalId === null) continue
+    itemRentals += 1
+    comboRentalIds.add(rental.comboRentalId)
+    const share = rental.itemPrice ?? 0
+    const saved = rental.listPrice != null && rental.itemPrice != null ? rental.listPrice - rental.itemPrice : 0
+    revenue += share
+    discount += saved
+
+    const name = rental.comboName ?? "—"
+    const key = rental.comboId ?? `name:${name}`
+    const entry = byCombo.get(key) ?? { key, name, rentals: 0, revenue: 0, discount: 0, ids: new Set<string>() }
+    entry.ids.add(rental.comboRentalId)
+    entry.rentals = entry.ids.size
+    entry.revenue += share
+    entry.discount += saved
+    byCombo.set(key, entry)
+  }
+
+  return {
+    comboRentals: comboRentalIds.size,
+    itemRentals,
+    itemSharePct: filteredRentals.length > 0 ? (itemRentals / filteredRentals.length) * 100 : 0,
+    revenue,
+    discount,
+    byCombo: [...byCombo.values()]
+      .map(({ ids: _ids, ...stat }) => stat)
+      .sort((a, b) => b.rentals - a.rentals || b.revenue - a.revenue || a.name.localeCompare(b.name)),
+  }
 }
 
 export function computeEquipmentRentalAnalytics(
@@ -427,5 +496,6 @@ export function computeEquipmentRentalAnalytics(
     itemStats: mostRentedItems,
     mostRentedItems,
     leastRentedItems,
+    combos: computeComboAnalytics(filteredRentals),
   }
 }

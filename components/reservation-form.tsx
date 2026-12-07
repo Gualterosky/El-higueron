@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { AlertTriangle, CalendarDays, CalendarCheck, CheckCircle2, Info, Mail, Phone, Tent, Users } from "lucide-react"
+import { AlertTriangle, CalendarDays, CalendarCheck, CheckCircle2, Info, Layers, Mail, Phone, Tent, Users } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
 import { Link } from "@/i18n/navigation"
@@ -16,20 +16,42 @@ import { cn } from "@/lib/utils"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { submitReservationAction } from "@/lib/reservas/actions"
 import { RENTAL_TENT, tentsNeededFor } from "@/lib/equipos/types"
+import { isGroupRequest, type BookingRules } from "@/lib/reservas/types"
+import { whatsappUrl } from "@/lib/legal-info"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import { bogotaToday } from "@/lib/date"
 import {
-  MAX_NIGHTS,
-  MAX_PEOPLE,
   calcDepartureDate,
   calcReservationTotals,
   formatCop,
 } from "@/lib/reservas/pricing"
 
+/** A combo the panel offers in bookings (section 6.b.3), already described by the page. */
+export type ReservationFormCombo = {
+  id: string
+  name: string
+  /** Per night (COP). */
+  price: number
+  /** The same objects one by one, per night; null if one has no price. */
+  listPrice: number | null
+  maxUnits: number
+  tentsPerUnit: number
+  imageUrl: string | null
+  details: string | null
+  /** "1 × Carpa de acampar Simond MT500 + 1 × Colchón inflable" */
+  contents: string
+}
+
 type Props = {
   /** null = no tents in inventory, so the rental option is hidden. */
   tent: { pricePerNight: number | null; maxTents: number; names: string[] } | null
+  /** Combos switched on for bookings in the panel; empty = the section is hidden. */
+  combos: ReservationFormCombo[]
   campingPricePerNight: number
+  /** Camping capacity per night from the panel: bigger groups go by WhatsApp. */
+  maxPeople: number
+  /** Web limits from the panel (section 32.4 of system_architecture.md). */
+  rules: Pick<BookingRules, "maxOnlineNights" | "groupSize" | "groupPendingHours">
 }
 
 /** Fields drawn as a line, like the rest of the page (system_architecture.md, section 26.9). */
@@ -68,7 +90,17 @@ function ForestRules() {
   )
 }
 
-export function ReservationForm({ tent, campingPricePerNight }: Props) {
+/** WhatsApp link that says what the person wants, for what the web form does not take. */
+function WhatsappLink({ message, children }: { message: string; children: React.ReactNode }) {
+  return (
+    <a href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer" className="font-medium text-forest underline underline-offset-2">
+      {children}
+    </a>
+  )
+}
+
+export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople, rules }: Props) {
+  const maxNights = rules.maxOnlineNights
   const t = useTranslations("Reservas.form")
   const tConsent = useTranslations("PrivacyConsent")
   const tRateLimit = useTranslations("RateLimit")
@@ -77,6 +109,8 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
   const [submitted, setSubmitted] = useState<{ emailSent: boolean; hadEmail: boolean } | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
   const [requestId] = useState(() => crypto.randomUUID())
+  // How many of each combo (text while typing); missing = 0.
+  const [comboInput, setComboInput] = useState<Record<string, string>>({})
 
   // The campsite's calendar operates in America/Bogota, not the visitor's timezone.
   const minDate = useMemo(() => {
@@ -96,8 +130,11 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
           contactEmail: z.string().trim().max(200).optional(),
           contactPhone: z.string().trim().max(50).optional(),
           arrivalDate: z.string().min(1, t("errorRequired")),
-          nights: z.coerce.number({ error: t("errorNights") }).int(t("errorNights")).min(1, t("errorNights")).max(MAX_NIGHTS, t("errorNights")),
-          numberOfPeople: z.coerce.number().int().min(1, t("errorMin1")).max(MAX_PEOPLE, t("errorMaxPeople")),
+          nights: z.coerce.number({ error: t("errorNights", { max: maxNights }) })
+            .int(t("errorNights", { max: maxNights }))
+            .min(1, t("errorNights", { max: maxNights }))
+            .max(maxNights, t("errorNights", { max: maxNights })),
+          numberOfPeople: z.coerce.number().int().min(1, t("errorMin1")).max(maxPeople, t("errorMaxPeople", { max: maxPeople })),
           needTent: z.boolean().optional(),
           tentCount: z.coerce.number().int().min(0).optional(),
           notes: z.string().max(500).optional(),
@@ -124,7 +161,7 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
           }
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, tConsent, minDate, tent?.maxTents],
+    [t, tConsent, minDate, tent?.maxTents, maxNights, maxPeople],
   )
 
   // zod 4: number fields arrive as text (input) and leave as numbers (output).
@@ -143,9 +180,19 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
   const tentCountValue = useWatch({ control: form.control, name: "tentCount" })
   const privacyConsent = useWatch({ control: form.control, name: "privacyConsent" })
   const tentCount = needTent ? Number(tentCountValue) || 0 : 0
+  const comboQuantities = combos.map((combo) => {
+    const raw = (comboInput[combo.id] ?? "").trim()
+    const quantity = raw === "" ? 0 : Number(raw)
+    return { combo, quantity, valid: Number.isInteger(quantity) && quantity >= 0 && quantity <= combo.maxUnits }
+  })
+  const chosenCombos = comboQuantities.filter((entry) => entry.valid && entry.quantity > 0)
+  const comboTents = chosenCombos.reduce((sum, entry) => sum + entry.quantity * entry.combo.tentsPerUnit, 0)
+  const maxTentsTotal = tent?.maxTents ?? 0
+  const comboTentsError = comboTents > 0 && tentCount + comboTents > maxTentsTotal
 
-  const nightsValid = Number.isInteger(nights) && nights >= 1 && nights <= MAX_NIGHTS
-  const peopleValid = Number.isInteger(people) && people >= 1 && people <= MAX_PEOPLE
+  const nightsValid = Number.isInteger(nights) && nights >= 1 && nights <= maxNights
+  const peopleValid = Number.isInteger(people) && people >= 1 && people <= maxPeople
+  const isGroup = peopleValid && isGroupRequest(people, rules)
   const departureDate = arrivalDate && nightsValid ? calcDepartureDate(arrivalDate, nights) : null
   const totals = calcReservationTotals({
     people: peopleValid ? people : 0,
@@ -153,11 +200,14 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
     tents: tentCount,
     entryPricePerPersonNight: campingPricePerNight,
     tentPricePerNight: tent?.pricePerNight ?? null,
+    combos: chosenCombos.map((entry) => ({ quantity: entry.quantity, pricePerNight: entry.combo.price })),
   })
   const showSummary = Boolean(arrivalDate && nightsValid && peopleValid)
 
   async function onSubmit(data: FormValues) {
     setServerError(null)
+    // The combo fields live outside the form schema: check them here.
+    if (comboQuantities.some((entry) => !entry.valid) || comboTentsError) return
     try {
       const result = await submitReservationAction({
         name: data.name,
@@ -167,6 +217,11 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
         arrivalDate: data.arrivalDate,
         nights: data.nights,
         tentCount: data.needTent ? (data.tentCount ?? 0) : 0,
+        combos: chosenCombos.map((entry) => ({
+          comboId: entry.combo.id,
+          quantity: entry.quantity,
+          quotedPricePerNight: entry.combo.price,
+        })),
         quotedCampingPricePerNight: campingPricePerNight,
         notes: data.notes || undefined,
         locale,
@@ -184,6 +239,20 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
       else if (result.error === "tents_unavailable") {
         setServerError(t("errorTentsUnavailable", { dates: result.fullNights?.map(isoToDmy).join(", ") || t("selectedNights") }))
       }
+      else if (result.error === "combos_changed") {
+        setServerError(t("errorCombosChanged"))
+        router.refresh()
+      }
+      // The panel may have changed a limit after this page was opened.
+      else if (result.error === "too_many_nights") {
+        setServerError(t("errorNights", { max: result.limit ?? maxNights }))
+        router.refresh()
+      }
+      else if (result.error === "too_many_people") {
+        setServerError(t("errorMaxPeople", { max: result.limit ?? maxPeople }))
+        router.refresh()
+      }
+      else if (result.error === "pending_exists") setServerError(t("errorPendingExists"))
       else if (result.error === "cancelled") setServerError(t("errorPreviouslyCancelled"))
       else if (result.error === "rate_limited") setServerError(tRateLimit("form"))
       else setServerError(t("errorGeneral"))
@@ -248,8 +317,12 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
                 {t("nights")} <span className="text-destructive">*</span>
               </span>
             </Label>
-            <Input className={FIELD} id="nights" type="number" min={1} max={MAX_NIGHTS} suppressHydrationWarning {...form.register("nights")} />
+            <Input className={FIELD} id="nights" type="number" min={1} max={maxNights} suppressHydrationWarning {...form.register("nights")} />
             <FieldError message={errors.nights?.message} />
+            <p className="text-xs text-muted-foreground">
+              {t("nightsLimitHint", { max: maxNights })}{" "}
+              <WhatsappLink message={t("whatsappLongStay")}>{t("whatsappCta")}</WhatsappLink>
+            </p>
           </div>
         </div>
 
@@ -281,11 +354,20 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
             id="numberOfPeople"
             type="number"
             min={1}
-            max={MAX_PEOPLE}
+            max={maxPeople}
             suppressHydrationWarning
             {...form.register("numberOfPeople")}
           />
           <FieldError message={errors.numberOfPeople?.message} />
+          <p className="text-xs text-muted-foreground">
+            {t("peopleLimitHint", { max: maxPeople })}{" "}
+            <WhatsappLink message={t("whatsappBigGroup")}>{t("whatsappCta")}</WhatsappLink>
+          </p>
+          {isGroup && rules.groupPendingHours !== null ? (
+            <p className="rounded-lg border border-orange/30 bg-orange/10 px-3 py-2 text-sm text-foreground" role="status">
+              {t("groupNotice", { size: rules.groupSize ?? people, hours: rules.groupPendingHours })}
+            </p>
+          ) : null}
         </div>
 
         {tent ? (
@@ -336,6 +418,62 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
                 <FieldError message={errors.tentCount?.message} />
               </div>
             ) : null}
+          </div>
+        ) : null}
+
+        {combos.length > 0 ? (
+          <div className="space-y-3 rounded-xl border border-border p-4">
+            <div>
+              <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <Layers className="h-3.5 w-3.5 text-forest" aria-hidden />
+                {t("combosTitle")}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("combosHint")}</p>
+            </div>
+            {comboQuantities.map(({ combo, valid }) => (
+              <div key={combo.id} className="flex flex-wrap items-end justify-between gap-3 border-t border-border/60 pt-3">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {combo.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={combo.imageUrl} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                  ) : null}
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground">{combo.name}</p>
+                    <p className="text-xs text-muted-foreground">{combo.contents}</p>
+                    {combo.details ? <p className="mt-0.5 whitespace-pre-line text-xs text-muted-foreground">{combo.details}</p> : null}
+                    <p className="mt-1 text-sm">
+                      <span className="font-semibold text-forest">{t("comboPrice", { price: formatCop(combo.price, locale) })}</span>
+                      {combo.listPrice != null && combo.listPrice > combo.price ? (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          <s>{formatCop(combo.listPrice, locale)}</s>{" "}
+                          {t("comboSavings", { amount: formatCop(combo.listPrice - combo.price, locale) })}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                </div>
+                <div className="w-28 space-y-1.5">
+                  <Label htmlFor={`combo-${combo.id}`}>{t("comboQuantity")}</Label>
+                  <Input
+                    className={FIELD}
+                    id={`combo-${combo.id}`}
+                    type="number"
+                    min={0}
+                    max={combo.maxUnits}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={comboInput[combo.id] ?? ""}
+                    aria-invalid={!valid || undefined}
+                    onChange={(e) => setComboInput((current) => ({ ...current, [combo.id]: e.target.value }))}
+                  />
+                  <FieldError message={valid ? undefined : t("errorComboCount", { max: combo.maxUnits })} />
+                </div>
+              </div>
+            ))}
+            <FieldError
+              message={comboTentsError ? t("errorComboTents", { asked: tentCount + comboTents, max: maxTentsTotal }) : undefined}
+            />
           </div>
         ) : null}
       </fieldset>
@@ -432,6 +570,16 @@ export function ReservationForm({ tent, campingPricePerNight }: Props) {
                 </dd>
               </div>
             ) : null}
+            {chosenCombos.map(({ combo, quantity }) => (
+              <div key={combo.id} className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">
+                  {t("summaryCombo", { name: combo.name, count: quantity, nights, price: formatCop(combo.price, locale) })}
+                </dt>
+                <dd className="shrink-0 font-medium text-foreground">
+                  {formatCop(quantity * nights * combo.price, locale)}
+                </dd>
+              </div>
+            ))}
             <div className="flex justify-between gap-4 border-t border-forest/20 pt-2">
               <dt className="font-semibold text-foreground">{t("summaryTotal")}</dt>
               <dd className="text-xl font-bold text-forest">{formatCop(totals.total, locale)}</dd>

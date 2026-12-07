@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
-import { boolean, check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { boolean, check, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 import { DEFAULT_OPENING_HOURS, DEFAULT_SEASON, DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
+import type { ReservationComboLine } from "@/lib/reservas/types"
 
 /**
  * Better Auth core tables + app roles.
@@ -23,6 +24,25 @@ export const user = pgTable("user", {
   // Required by the admin plugin of Better Auth 1.7 (migration 0039): without them nobody can sign in.
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // Second sign-in step (twoFactor plugin, migration 0043). Required for administrators.
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+}).enableRLS()
+
+/** Authenticator app of an account (section 33). Written only by the Better Auth twoFactor
+ *  plugin. `secret` and `backupCodes` are encrypted with BETTER_AUTH_SECRET: changing that
+ *  secret makes every second step stop working. */
+export const twoFactor = pgTable("two_factor", {
+  id: text("id").primaryKey(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: "cascade" }),
+  // false while the person has scanned the code but not typed one yet.
+  verified: boolean("verified").notNull().default(true),
+  failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+  lockedUntil: timestamp("locked_until"),
 }).enableRLS()
 
 /** Unified contact/lead identity. One row per canonical email or phone;
@@ -43,6 +63,8 @@ export const contact = pgTable("contact", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   index("contact_user_id_idx").on(table.userId),
+  // Order of the paginated /admin/contactos list.
+  index("contact_last_seen_at_idx").on(table.lastSeenAt),
 ]).enableRLS()
 
 /** One-time codes that prove who owns an email (or, later, a phone).
@@ -153,6 +175,13 @@ export const siteSettings = pgTable("site_settings", {
   campingCapacityPerNight: integer("camping_capacity_per_night"),
   // Pending camping requests older than this are released. null = never.
   pendingReservationHours: integer("pending_reservation_hours"),
+  // Booking rules of the web form (migration 0041), read apart by lib/reservas/rules.ts.
+  // Longer stays are arranged by WhatsApp.
+  maxOnlineNights: integer("max_online_nights").notNull().default(7),
+  // A pending request of this many people or more is a group. null = no group rule.
+  groupSize: integer("group_size").default(15),
+  // Hours a group request waits before its places are released. null = like any other.
+  groupPendingHours: integer("group_pending_hours").default(24),
   hideEscalada: boolean("hide_escalada").notNull().default(false),
   hideMuro: boolean("hide_muro").notNull().default(false),
   hideBoulder: boolean("hide_boulder").notNull().default(false),
@@ -242,7 +271,10 @@ export const chatSession = pgTable("chat_session", {
   userAgent: text("user_agent"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-}).enableRLS()
+}, (table) => [
+  // Order of the paginated /admin/chatbot list.
+  index("chat_session_updated_at_idx").on(table.updatedAt),
+]).enableRLS()
 
 /** Individual message pairs saved from chatbot conversations. */
 export const chatMessage = pgTable("chat_message", {
@@ -279,6 +311,11 @@ export const reservation = pgTable("reservation", {
   entryPricePerPersonNight: integer("entry_price_per_person_night"),
   // Snapshot of the tent price per night at booking time; null = to be confirmed.
   tentPricePerNight: integer("tent_price_per_night"),
+  // Combos asked for (migration 0042): a copy of each one when the request was sent.
+  combos: jsonb("combos").$type<ReservationComboLine[]>().notNull().default([]),
+  // Tents inside those combos. claim_camping_nights holds tent_count + combo_tent_count
+  // on every night, so a combo can never take a tent another booking already has.
+  comboTentCount: integer("combo_tent_count").notNull().default(0),
   estimatedTotal: integer("estimated_total"),
   locale: text("locale").notNull().default("es"),
   occupancyAllocatedAt: timestamp("occupancy_allocated_at"),
@@ -444,6 +481,9 @@ export const equipmentItem = pgTable("equipment_item", {
   // Rental price per day in COP; nullable = price not defined yet.
   price: integer("price"),
   imageUrl: text("image_url"),
+  // Free notes to keep in mind about the item (e.g. a tent's measurements for the
+  // mattress). Only shown in the admin/staff panel; null = no notes.
+  details: text("details"),
   // "disponible" | "rentado" | "mantenimiento" — kept in sync by the rental actions.
   status: text("status").notNull().default("disponible"),
   // Set when an item with rental history is deleted: it leaves the inventory and
@@ -467,12 +507,78 @@ export const equipmentItemRental = pgTable("equipment_item_rental", {
   // null = still active; set when the item is returned.
   returnedAt: timestamp("returned_at"),
   // Daily price (COP) when the item was rented, so later price changes do not
-  // rewrite past revenue. null = the item had no price yet.
+  // rewrite past revenue. null = the item had no price yet. In a combo it is the part
+  // of the combo price assigned to this item.
   price: integer("price"),
+  // The item's own price that day, only for rentals inside a combo: the difference
+  // with `price` is the discount the combo gave. null = rented alone or no price.
+  listPrice: integer("list_price"),
+  // null = rented alone; otherwise the combo rental it belongs to (migration 0042).
+  comboRentalId: text("combo_rental_id").references(() => equipmentComboRental.id, { onDelete: "cascade" }),
   registeredByUserId: text("registered_by_user_id").references(() => user.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("equipment_item_rental_item_id_idx").on(table.itemId),
+  index("equipment_item_rental_combo_rental_id_idx").on(table.comboRentalId),
+]).enableRLS()
+
+/**
+ * A combo (added 2026-12): two or more models of the inventory rented together for
+ * a lower price. Not a physical item: renting it rents one physical item per unit of
+ * each part. See lib/equipos/combos.ts and system_architecture.md section 6.b.3.
+ */
+export const equipmentCombo = pgTable("equipment_combo", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  // Price of the whole combo per day (COP). Always equal to the sum of its parts.
+  price: integer("price").notNull(),
+  imageUrl: text("image_url"),
+  details: text("details"),
+  // false = kept, but cannot be rented from the panel nor asked for in a booking.
+  active: boolean("active").notNull().default(true),
+  // Offered in the camping booking form (only while it is also active).
+  showInReservations: boolean("show_in_reservations").notNull().default(false),
+  // A combo with rentals is hidden instead of erased, like the items.
+  deletedAt: timestamp("deleted_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  check("equipment_combo_price_nonnegative", sql`${table.price} >= 0`),
+]).enableRLS()
+
+/** One line of a combo: a model (category + item name), how many units, and the part
+ *  of the combo price that goes to each unit. */
+export const equipmentComboPart = pgTable("equipment_combo_part", {
+  id: text("id").primaryKey(),
+  comboId: text("combo_id")
+    .notNull()
+    .references(() => equipmentCombo.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(0),
+  category: text("category").notNull(),
+  // The item name as written in the inventory, e.g. "Simond MT500".
+  modelName: text("model_name").notNull(),
+  quantity: integer("quantity").notNull().default(1),
+  unitPrice: integer("unit_price").notNull(),
+}, (table) => [
+  index("equipment_combo_part_combo_id_idx").on(table.comboId),
+  check("equipment_combo_part_quantity_positive", sql`${table.quantity} >= 1`),
+  check("equipment_combo_part_unit_price_nonnegative", sql`${table.unitPrice} >= 0`),
+]).enableRLS()
+
+/** One rental of a combo. Its items are the `equipment_item_rental` rows that point
+ *  here; name and price are copies of that day. */
+export const equipmentComboRental = pgTable("equipment_combo_rental", {
+  id: text("id").primaryKey(),
+  comboId: text("combo_id").references(() => equipmentCombo.id, { onDelete: "set null" }),
+  comboName: text("combo_name").notNull(),
+  // What was charged for the whole combo (sum of its item rentals).
+  price: integer("price").notNull(),
+  // ISO date (YYYY-MM-DD), same as its item rentals.
+  rentedAt: text("rented_at").notNull(),
+  registeredByUserId: text("registered_by_user_id").references(() => user.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  index("equipment_combo_rental_combo_id_idx").on(table.comboId),
 ]).enableRLS()
 
 /** One group of visitors that arrived at the park ("Ingresos"), registered by
@@ -651,6 +757,9 @@ export type ChatMessage = typeof chatMessage.$inferSelect
 export type Reservation = typeof reservation.$inferSelect
 export type EquipmentItem = typeof equipmentItem.$inferSelect
 export type EquipmentItemRental = typeof equipmentItemRental.$inferSelect
+export type EquipmentCombo = typeof equipmentCombo.$inferSelect
+export type EquipmentComboPart = typeof equipmentComboPart.$inferSelect
+export type EquipmentComboRental = typeof equipmentComboRental.$inferSelect
 export type VisitorEntry = typeof visitorEntry.$inferSelect
 export type Guide = typeof guide.$inferSelect
 export type GuideLink = typeof guideLink.$inferSelect

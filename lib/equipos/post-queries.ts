@@ -12,7 +12,3 @@ export async function getApprovedEquipmentPosts() {
     .where(ne(equipmentPost.status, "hidden"))
     .orderBy(desc(equipmentPost.createdAt))
 }
-
-export async function getAllEquipmentPosts() {
-  return db.select().from(equipmentPost).orderBy(desc(equipmentPost.createdAt))
-}

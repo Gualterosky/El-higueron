@@ -1,7 +1,8 @@
 import "server-only"
-import { desc, eq } from "drizzle-orm"
+import { count, desc, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { contact, user } from "@/lib/db/schema"
+import { loadPage, type Page } from "@/lib/pagination"
 
 export type AdminContact = {
   id: string
@@ -14,19 +15,27 @@ export type AdminContact = {
   submissionCount: number
 }
 
-export async function getContactsForAdmin(): Promise<AdminContact[]> {
-  return db
-    .select({
-      id: contact.id,
-      name: contact.name,
-      email: contact.email,
-      phone: contact.phone,
-      userId: contact.userId,
-      userName: user.name,
-      lastSeenAt: contact.lastSeenAt,
-      submissionCount: contact.submissionCount,
-    })
-    .from(contact)
-    .leftJoin(user, eq(contact.userId, user.id))
-    .orderBy(desc(contact.lastSeenAt))
+/** One page of the contact directory, most recently seen first (`contact_last_seen_at_idx`). */
+export async function getContactsPage(page: number): Promise<Page<AdminContact>> {
+  return loadPage(
+    page,
+    async () => (await db.select({ total: count() }).from(contact))[0]?.total ?? 0,
+    (limit, offset) =>
+      db
+        .select({
+          id: contact.id,
+          name: contact.name,
+          email: contact.email,
+          phone: contact.phone,
+          userId: contact.userId,
+          userName: user.name,
+          lastSeenAt: contact.lastSeenAt,
+          submissionCount: contact.submissionCount,
+        })
+        .from(contact)
+        .leftJoin(user, eq(contact.userId, user.id))
+        .orderBy(desc(contact.lastSeenAt), desc(contact.id))
+        .limit(limit)
+        .offset(offset),
+  )
 }

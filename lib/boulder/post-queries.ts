@@ -36,7 +36,3 @@ export async function getApprovedBoulderPostsByBoulderId(boulderId: string) {
     .where(and(taggedWithBoulder(boulderId), ne(boulderPost.status, "hidden")))
     .orderBy(desc(boulderPost.createdAt))
 }
-
-export async function getAllBoulderPosts() {
-  return db.select().from(boulderPost).orderBy(desc(boulderPost.createdAt))
-}

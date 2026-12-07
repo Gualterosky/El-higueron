@@ -20,7 +20,11 @@ import {
   tallaOptions,
   type EquipmentItemFilters as Filters,
 } from "@/lib/equipos/search"
-import { EQUIPMENT_ITEM_CATEGORIES, EQUIPMENT_ITEM_STATUSES } from "@/lib/equipos/types"
+import {
+  EQUIPMENT_ITEM_CATEGORIES,
+  EQUIPMENT_ITEM_STATUSES,
+  EQUIPMENT_PANEL_CATEGORIES,
+} from "@/lib/equipos/types"
 
 /** State + result of the search box and filters of an equipment list. */
 export function useEquipmentItemFilters(items: EquipmentItemRow[]) {
@@ -37,13 +41,16 @@ export function useEquipmentItemFilters(items: EquipmentItemRow[]) {
   return { filters: effective, setFilters, sizes, filtered, total: items.length }
 }
 
-/** Search box + filters. `showStatus` is off where every item has the same status. */
+/** Search box + filters. `showStatus` is off where every item has the same status.
+ *  `includeCombo` adds "Combo" to the categories (the inventory list shows combos too). */
 export function EquipmentItemFilters({
   state,
   showStatus = true,
+  includeCombo = false,
 }: {
   state: ReturnType<typeof useEquipmentItemFilters>
   showStatus?: boolean
+  includeCombo?: boolean
 }) {
   const t = useTranslations("Panel.equipment")
   const searchId = useId()
@@ -85,7 +92,7 @@ export function EquipmentItemFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("search.allCategories")}</SelectItem>
-            {EQUIPMENT_ITEM_CATEGORIES.map((category) => (
+            {(includeCombo ? EQUIPMENT_PANEL_CATEGORIES : EQUIPMENT_ITEM_CATEGORIES).map((category) => (
               <SelectItem key={category} value={category}>
                 {t(`categories.${category}`)}
               </SelectItem>

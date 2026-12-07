@@ -22,7 +22,23 @@ export function isEquipmentItemCategory(value: string): value is EquipmentItemCa
   return (EQUIPMENT_ITEM_CATEGORIES as readonly string[]).includes(value)
 }
 
-export const EQUIPMENT_ITEM_STATUSES = ["disponible", "rentado", "mantenimiento"] as const
+/**
+ * "Combo" is shown in the panel as one more category (filters and the "Agregar objeto"
+ * selector), but it is not a physical item: combos live in `equipment_combo` and group
+ * models of the categories above. Never stored in `equipment_item.category`.
+ */
+export const COMBO_CATEGORY = "combo" as const
+
+/** Categories offered by the panel's selectors: the physical ones plus "combo". */
+export const EQUIPMENT_PANEL_CATEGORIES = [
+  ...EQUIPMENT_ITEM_CATEGORIES.filter((category) => category !== "otros"),
+  COMBO_CATEGORY,
+  "otros",
+] as const
+
+export type EquipmentPanelCategory = (typeof EQUIPMENT_PANEL_CATEGORIES)[number]
+
+export const EQUIPMENT_ITEM_STATUSES =["disponible", "rentado", "mantenimiento"] as const
 
 export type EquipmentItemStatus = (typeof EQUIPMENT_ITEM_STATUSES)[number]
 
@@ -41,6 +57,9 @@ export const RENTAL_TENT = { people: 2, seasons: 3 } as const
 export function tentsNeededFor(people: number): number {
   return Math.max(1, Math.ceil(people / RENTAL_TENT.people))
 }
+
+/** Longest text accepted in an item's "details" notes (form textarea and server action). */
+export const ITEM_DETAILS_MAX_LENGTH = 5000
 
 /** User-facing sequential code: 1 → "001", 12 → "012", 1000 → "1000". */
 export function formatEquipmentItemCode(seq: number): string {

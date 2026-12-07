@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
-import { Copy, KeyRound, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { Copy, KeyRound, Loader2, Pencil, Plus, ShieldOff, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/format-date"
@@ -55,6 +55,7 @@ import {
   updateUserAction,
   deleteUserAction,
   resetUserPasswordAction,
+  removeUserTwoFactorAction,
   type UserRow,
   type CreateUserInput,
 } from "@/lib/auth/user-actions"
@@ -76,6 +77,7 @@ export function AdminUsersPanel({ initialUsers }: Props) {
   const [editUser, setEditUser] = useState<UserRow | null>(null)
   const [deleteUser, setDeleteUser] = useState<UserRow | null>(null)
   const [resetUser, setResetUser] = useState<UserRow | null>(null)
+  const [removeTwoFactorUser, setRemoveTwoFactorUser] = useState<UserRow | null>(null)
 
   function handleCreated(newUser: UserRow) {
     setUsers((prev) => [...prev, newUser])
@@ -149,9 +151,32 @@ export function AdminUsersPanel({ initialUsers }: Props) {
                           {t("status.closing", { date: formatDate(u.deleteAt, locale) })}
                         </p>
                       ) : null}
+                      {u.role === "visitante" ? null : (
+                        <p className={`mt-1 text-xs ${u.twoFactorEnabled ? "text-forest" : "text-muted-foreground"}`}>
+                          {t(u.twoFactorEnabled ? "twoFactor.on" : "twoFactor.off")}
+                        </p>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        {/* Remove the second step: staff who lost the phone */}
+                        {u.role === "staff" && u.twoFactorEnabled ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setRemoveTwoFactorUser(u)}
+                                aria-label={t("twoFactor.remove")}
+                              >
+                                <ShieldOff className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>{t("twoFactor.remove")}</TooltipContent>
+                          </Tooltip>
+                        ) : null}
+
                         {/* Reset password */}
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -239,6 +264,20 @@ export function AdminUsersPanel({ initialUsers }: Props) {
           open={!!resetUser}
           onOpenChange={(open) => { if (!open) setResetUser(null) }}
           onReset={() => setResetUser(null)}
+        />
+      )}
+
+      {/* Remove the second step confirmation */}
+      {removeTwoFactorUser && (
+        <RemoveTwoFactorDialog
+          user={removeTwoFactorUser}
+          onOpenChange={(open) => { if (!open) setRemoveTwoFactorUser(null) }}
+          onRemoved={(id) => {
+            setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, twoFactorEnabled: false } : u)))
+            setRemoveTwoFactorUser(null)
+            toast.success(t("twoFactor.removed"))
+            router.refresh()
+          }}
         />
       )}
 
@@ -636,6 +675,67 @@ function ResetPasswordDialog({
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {t("resetDialog.confirm")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+// ── Remove the second step dialog ─────────────────────────────────────────────
+
+function RemoveTwoFactorDialog({
+  user: targetUser,
+  onOpenChange,
+  onRemoved,
+}: {
+  user: UserRow
+  onOpenChange: (open: boolean) => void
+  onRemoved: (id: string) => void
+}) {
+  const t = useTranslations("Panel.users.twoFactor")
+  const tPage = useTranslations("ErrorPage")
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  function handleRemove() {
+    setError(null)
+    startTransition(async () => {
+      const result = await runAction(() => removeUserTwoFactorAction(targetUser.id))
+      if (!result.ok) {
+        setError(result.error === "connection" ? tPage("connection") : t("failed"))
+        return
+      }
+      onRemoved(targetUser.id)
+    })
+  }
+
+  return (
+    <AlertDialog open onOpenChange={(open) => { if (!isPending) { setError(null); onOpenChange(open) } }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("confirmBody", { name: targetUser.name })}</AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>{t("cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => {
+              e.preventDefault()
+              handleRemove()
+            }}
+            disabled={isPending}
+            className="bg-destructive text-white hover:bg-destructive/90"
+          >
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {t("confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

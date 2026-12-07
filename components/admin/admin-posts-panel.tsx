@@ -1,8 +1,8 @@
 "use client"
 
-import { useMemo, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "next-intl"
-import { useRouter } from "@/i18n/navigation"
+import { usePathname, useRouter } from "@/i18n/navigation"
 import {
   AlertTriangle,
   Check,
@@ -22,11 +22,19 @@ import { formatDate } from "@/lib/format-date"
 import type { ClimbPost, CampingPost, BoulderPost, EquipmentPost, PostReply } from "@/lib/db/schema"
 import {
   POST_CATEGORIES,
-  URGENCY_RANK,
   normalizePostCategory,
   type PostCategory,
   type UrgencyLevel,
 } from "@/lib/posts/shared"
+import type { AdminPostsPage } from "@/lib/posts/admin-queries"
+import {
+  adminPostsQuery,
+  parseAdminPostTab,
+  type AdminPostTab,
+  type AdminPostTabCounts,
+  type CategoryFilter,
+} from "@/lib/posts/admin-tabs"
+import { PanelPagination } from "@/components/panel/panel-pagination"
 import { deletePostAction, updatePostStatusAction } from "@/lib/muro/post-actions"
 import {
   deleteCampingPostAction,
@@ -51,25 +59,41 @@ type TFunc = ReturnType<typeof useTranslations>
 type AppRouter = ReturnType<typeof useRouter>
 
 type Props = {
-  initialPosts: ClimbPost[]
-  initialCampingPosts: CampingPost[]
-  initialBoulderPosts: BoulderPost[]
-  initialEquipmentPosts: EquipmentPost[]
-  initialReplies: PostReply[]
+  tabCounts: AdminPostTabCounts
+  /** Only the open tab, one page of it, with the replies of those posts (section 32.8). */
+  data: AdminPostsPage
 }
 
-export function AdminPostsPanel({
-  initialPosts,
-  initialCampingPosts,
-  initialBoulderPosts,
-  initialEquipmentPosts,
-  initialReplies,
-}: Props) {
+export function AdminPostsPanel({ tabCounts, data }: Props) {
   const t = useTranslations("Panel.posts")
   const router = useRouter()
+  const pathname = usePathname()
+  const [isNavigating, startNavigation] = useTransition()
+  const { tab, category, categoryCounts, replies, total, page, pageSize } = data
 
-  // Group all replies by postId so each list can access them per post
-  const repliesByPostId = Object.groupBy(initialReplies, (r) => r.postId)
+  const repliesByPostId = Object.groupBy(replies, (r) => r.postId)
+  const tabTotal = tabCounts[tab].total
+
+  // A new tab or filter starts again on page 1.
+  function go(nextTab: AdminPostTab, nextCategory: CategoryFilter) {
+    startNavigation(() => {
+      router.push({ pathname, query: adminPostsQuery(nextTab, nextCategory) })
+    })
+  }
+
+  const list = (() => {
+    const shared = { repliesByPostId, t, router }
+    switch (data.tab) {
+      case "muro":
+        return <MuroPostsList posts={data.rows} {...shared} />
+      case "camping":
+        return <CampingPostsList posts={data.rows} {...shared} />
+      case "boulder":
+        return <BoulderPostsList posts={data.rows} {...shared} />
+      case "equipos":
+        return <EquipmentPostsList posts={data.rows} {...shared} />
+    }
+  })()
 
   return (
     <div className="space-y-6">
@@ -78,59 +102,51 @@ export function AdminPostsPanel({
         <p className="max-w-2xl text-muted-foreground">{t("description")}</p>
       </div>
 
-      <Tabs defaultValue="muro">
+      <Tabs value={tab} onValueChange={(value) => go(parseAdminPostTab(value), "all")}>
         <TabsList>
           <TabsTrigger value="muro">
-            {t("tabs.muro")} ({initialPosts.length})
-            <IncidentCountBadge count={countIncidents(initialPosts)} />
+            {t("tabs.muro")} ({tabCounts.muro.total})
+            <IncidentCountBadge count={tabCounts.muro.incidents} />
           </TabsTrigger>
           <TabsTrigger value="camping">
-            {t("tabs.camping")} ({initialCampingPosts.length})
-            <IncidentCountBadge count={countIncidents(initialCampingPosts)} />
+            {t("tabs.camping")} ({tabCounts.camping.total})
+            <IncidentCountBadge count={tabCounts.camping.incidents} />
           </TabsTrigger>
           <TabsTrigger value="boulder">
-            {t("tabs.boulder")} ({initialBoulderPosts.length})
-            <IncidentCountBadge count={countIncidents(initialBoulderPosts)} />
+            {t("tabs.boulder")} ({tabCounts.boulder.total})
+            <IncidentCountBadge count={tabCounts.boulder.incidents} />
           </TabsTrigger>
           <TabsTrigger value="equipos">
-            {t("tabs.equipos")} ({initialEquipmentPosts.length})
+            {t("tabs.equipos")} ({tabCounts.equipos.total})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="muro" className="mt-4">
-          <MuroPostsList
-            initialPosts={initialPosts}
-            repliesByPostId={repliesByPostId}
-            t={t}
-            router={router}
-          />
-        </TabsContent>
-
-        <TabsContent value="camping" className="mt-4">
-          <CampingPostsList
-            initialPosts={initialCampingPosts}
-            repliesByPostId={repliesByPostId}
-            t={t}
-            router={router}
-          />
-        </TabsContent>
-
-        <TabsContent value="boulder" className="mt-4">
-          <BoulderPostsList
-            initialPosts={initialBoulderPosts}
-            repliesByPostId={repliesByPostId}
-            t={t}
-            router={router}
-          />
-        </TabsContent>
-
-        <TabsContent value="equipos" className="mt-4">
-          <EquipmentPostsList
-            initialPosts={initialEquipmentPosts}
-            repliesByPostId={repliesByPostId}
-            t={t}
-            router={router}
-          />
+        <TabsContent
+          value={tab}
+          className={cn("mt-4 space-y-4 transition-opacity", isNavigating && "opacity-60")}
+          aria-busy={isNavigating}
+        >
+          {tabTotal === 0 ? (
+            <EmptyList text={t("noResults")} />
+          ) : (
+            <>
+              {tab !== "equipos" && (
+                <CategoryFilterBar
+                  activeFilter={category}
+                  onChange={(next) => go(tab, next)}
+                  counts={categoryCounts}
+                  total={tabTotal}
+                />
+              )}
+              {list}
+              <PanelPagination
+                total={total}
+                page={page}
+                pageSize={pageSize}
+                query={adminPostsQuery(tab, category)}
+              />
+            </>
+          )}
         </TabsContent>
       </Tabs>
     </div>
@@ -160,10 +176,6 @@ function formatPostProblems(
 
 // ── Incident count badge (shown next to each tab trigger) ────────────────────
 
-function countIncidents(posts: { category?: string | null }[]): number {
-  return posts.filter((post) => normalizePostCategory(post.category ?? "review") === "incident").length
-}
-
 function IncidentCountBadge({ count }: { count: number }) {
   if (count === 0) return null
   return (
@@ -174,54 +186,9 @@ function IncidentCountBadge({ count }: { count: number }) {
   )
 }
 
-// ── Priority sort (incidents first, most urgent first) ───────────────────────
-
-function sortPostsByPriority<T extends { category?: string | null; urgencyLevel?: string | null }>(
-  posts: T[]
-): T[] {
-  return posts
-    .map((post, index) => ({ post, index }))
-    .sort((a, b) => {
-      const priorityA =
-        a.post.category === "incident"
-          ? 100 + (URGENCY_RANK[(a.post.urgencyLevel as UrgencyLevel) ?? "low"] ?? 0)
-          : 0
-      const priorityB =
-        b.post.category === "incident"
-          ? 100 + (URGENCY_RANK[(b.post.urgencyLevel as UrgencyLevel) ?? "low"] ?? 0)
-          : 0
-      if (priorityA !== priorityB) return priorityB - priorityA
-      return a.index - b.index
-    })
-    .map(({ post }) => post)
-}
-
 // ── Category filter (all / incident / review / tip / question) ──────────────
-
-function useCategoryFilter<T extends { category?: string | null; urgencyLevel?: string | null }>(
-  posts: T[]
-) {
-  const [activeFilter, setActiveFilter] = useState<"all" | PostCategory>("all")
-
-  const counts = useMemo(() => {
-    const map = new Map<PostCategory, number>()
-    for (const post of posts) {
-      const category = normalizePostCategory(post.category ?? "review")
-      map.set(category, (map.get(category) ?? 0) + 1)
-    }
-    return map
-  }, [posts])
-
-  const filteredPosts = useMemo(() => {
-    const base =
-      activeFilter === "all"
-        ? posts
-        : posts.filter((post) => normalizePostCategory(post.category ?? "review") === activeFilter)
-    return sortPostsByPriority(base)
-  }, [posts, activeFilter])
-
-  return { activeFilter, setActiveFilter, counts, filteredPosts }
-}
+// Sorting (incidents first, most urgent first) and filtering run in SQL:
+// lib/posts/admin-queries.ts.
 
 function CategoryFilterBar({
   activeFilter,
@@ -229,9 +196,9 @@ function CategoryFilterBar({
   counts,
   total,
 }: {
-  activeFilter: "all" | PostCategory
-  onChange: (filter: "all" | PostCategory) => void
-  counts: Map<PostCategory, number>
+  activeFilter: CategoryFilter
+  onChange: (filter: CategoryFilter) => void
+  counts: Partial<Record<PostCategory, number>>
   total: number
 }) {
   const t = useTranslations("PostCategories")
@@ -244,7 +211,7 @@ function CategoryFilterBar({
         label={`${t("filterAll")} (${total})`}
       />
       {POST_CATEGORIES.map((category) => {
-        const count = counts.get(category) ?? 0
+        const count = counts[category] ?? 0
         if (count === 0) return null
         return (
           <CategoryFilterButton
@@ -293,55 +260,51 @@ function CategoryFilterButton({
 
 type RepliesMap = Partial<Record<string, PostReply[]>>
 
-function MuroPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: ClimbPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
-  const locale = useLocale()
-  const [posts, setPosts] = useState(initialPosts)
+type ListProps<Post> = { posts: Post[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }
+
+type ModerationStatus = "approved" | "hidden" | "pending"
+
+/** Approve, hide or delete, then reload the page from the server: a deleted post's place is
+ *  taken by the next one, and counts and order stay right. */
+function useModeration(
+  updateStatus: (id: string, status: ModerationStatus) => Promise<{ ok: boolean }>,
+  remove: (id: string) => Promise<{ ok: boolean }>,
+  router: AppRouter,
+) {
   const [, startTransition] = useTransition()
   const run = usePanelAction()
-  const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
 
-  function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
+  function after(action: () => Promise<{ ok: boolean }>) {
     startTransition(async () => {
-      const result = await run(() => updatePostStatusAction(id, status))
-      if (result.ok) {
-        setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
-        router.refresh()
-      }
+      const result = await run(action)
+      if (result.ok) router.refresh()
     })
   }
 
-  function handleDelete(id: string) {
-    startTransition(async () => {
-      const result = await run(() => deletePostAction(id))
-      if (result.ok) {
-        setPosts((prev) => prev.filter((p) => p.id !== id))
-        router.refresh()
-      }
-    })
+  return {
+    handleStatus: (id: string, status: ModerationStatus) => after(() => updateStatus(id, status)),
+    handleDelete: (id: string) => after(() => remove(id)),
   }
+}
 
-  if (posts.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-        {t("noResults")}
-      </p>
-    )
-  }
+function EmptyList({ text }: { text: string }) {
+  return (
+    <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
+      {text}
+    </p>
+  )
+}
+
+function MuroPostsList({ posts, repliesByPostId, t, router }: ListProps<ClimbPost>) {
+  const locale = useLocale()
+  const { handleStatus, handleDelete } = useModeration(updatePostStatusAction, deletePostAction, router)
 
   return (
     <div className="space-y-4">
-      <CategoryFilterBar
-        activeFilter={activeFilter}
-        onChange={setActiveFilter}
-        counts={counts}
-        total={posts.length}
-      />
-      {filteredPosts.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-          {t("noResults")}
-        </p>
+      {posts.length === 0 ? (
+        <EmptyList text={t("noResults")} />
       ) : (
-        filteredPosts.map((post) => (
+        posts.map((post) => (
           <article
             key={post.id}
             className={cn(
@@ -401,55 +364,20 @@ function MuroPostsList({ initialPosts, repliesByPostId, t, router }: { initialPo
 
 // ── Camping posts list ───────────────────────────────────────────────────────
 
-function CampingPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: CampingPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
+function CampingPostsList({ posts, repliesByPostId, t, router }: ListProps<CampingPost>) {
   const locale = useLocale()
-  const [posts, setPosts] = useState(initialPosts)
-  const [, startTransition] = useTransition()
-  const run = usePanelAction()
-  const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
-
-  function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
-    startTransition(async () => {
-      const result = await run(() => updateCampingPostStatusAction(id, status))
-      if (result.ok) {
-        setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
-        router.refresh()
-      }
-    })
-  }
-
-  function handleDelete(id: string) {
-    startTransition(async () => {
-      const result = await run(() => deleteCampingPostAction(id))
-      if (result.ok) {
-        setPosts((prev) => prev.filter((p) => p.id !== id))
-        router.refresh()
-      }
-    })
-  }
-
-  if (posts.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-        {t("noResults")}
-      </p>
-    )
-  }
+  const { handleStatus, handleDelete } = useModeration(
+    updateCampingPostStatusAction,
+    deleteCampingPostAction,
+    router,
+  )
 
   return (
     <div className="space-y-4">
-      <CategoryFilterBar
-        activeFilter={activeFilter}
-        onChange={setActiveFilter}
-        counts={counts}
-        total={posts.length}
-      />
-      {filteredPosts.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-          {t("noResults")}
-        </p>
+      {posts.length === 0 ? (
+        <EmptyList text={t("noResults")} />
       ) : (
-        filteredPosts.map((post) => (
+        posts.map((post) => (
           <article
             key={post.id}
             className={cn(
@@ -509,55 +437,20 @@ function CampingPostsList({ initialPosts, repliesByPostId, t, router }: { initia
 
 // ── Boulder posts list ───────────────────────────────────────────────────────
 
-function BoulderPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: BoulderPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
+function BoulderPostsList({ posts, repliesByPostId, t, router }: ListProps<BoulderPost>) {
   const locale = useLocale()
-  const [posts, setPosts] = useState(initialPosts)
-  const [, startTransition] = useTransition()
-  const run = usePanelAction()
-  const { activeFilter, setActiveFilter, counts, filteredPosts } = useCategoryFilter(posts)
-
-  function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
-    startTransition(async () => {
-      const result = await run(() => updateBoulderPostStatusAction(id, status))
-      if (result.ok) {
-        setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
-        router.refresh()
-      }
-    })
-  }
-
-  function handleDelete(id: string) {
-    startTransition(async () => {
-      const result = await run(() => deleteBoulderPostAction(id))
-      if (result.ok) {
-        setPosts((prev) => prev.filter((p) => p.id !== id))
-        router.refresh()
-      }
-    })
-  }
-
-  if (posts.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-        {t("noResults")}
-      </p>
-    )
-  }
+  const { handleStatus, handleDelete } = useModeration(
+    updateBoulderPostStatusAction,
+    deleteBoulderPostAction,
+    router,
+  )
 
   return (
     <div className="space-y-4">
-      <CategoryFilterBar
-        activeFilter={activeFilter}
-        onChange={setActiveFilter}
-        counts={counts}
-        total={posts.length}
-      />
-      {filteredPosts.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-          {t("noResults")}
-        </p>
+      {posts.length === 0 ? (
+        <EmptyList text={t("noResults")} />
       ) : (
-        filteredPosts.map((post) => (
+        posts.map((post) => (
           <article
             key={post.id}
             className={cn(
@@ -617,39 +510,15 @@ function BoulderPostsList({ initialPosts, repliesByPostId, t, router }: { initia
 
 // ── Equipment posts list (simplified: no category/urgency, always a review) ──
 
-function EquipmentPostsList({ initialPosts, repliesByPostId, t, router }: { initialPosts: EquipmentPost[]; repliesByPostId: RepliesMap; t: TFunc; router: AppRouter }) {
+function EquipmentPostsList({ posts, repliesByPostId, t, router }: ListProps<EquipmentPost>) {
   const locale = useLocale()
-  const [posts, setPosts] = useState(initialPosts)
-  const [, startTransition] = useTransition()
-  const run = usePanelAction()
+  const { handleStatus, handleDelete } = useModeration(
+    updateEquipmentPostStatusAction,
+    deleteEquipmentPostAction,
+    router,
+  )
 
-  function handleStatus(id: string, status: "approved" | "hidden" | "pending") {
-    startTransition(async () => {
-      const result = await run(() => updateEquipmentPostStatusAction(id, status))
-      if (result.ok) {
-        setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)))
-        router.refresh()
-      }
-    })
-  }
-
-  function handleDelete(id: string) {
-    startTransition(async () => {
-      const result = await run(() => deleteEquipmentPostAction(id))
-      if (result.ok) {
-        setPosts((prev) => prev.filter((p) => p.id !== id))
-        router.refresh()
-      }
-    })
-  }
-
-  if (posts.length === 0) {
-    return (
-      <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
-        {t("noResults")}
-      </p>
-    )
-  }
+  if (posts.length === 0) return <EmptyList text={t("noResults")} />
 
   return (
     <div className="space-y-4">

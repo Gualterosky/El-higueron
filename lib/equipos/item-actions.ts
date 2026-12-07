@@ -3,14 +3,15 @@
 import { randomUUID } from "crypto"
 import { revalidatePath } from "next/cache"
 import { after } from "next/server"
-import { and, eq, isNull, max, ne, sql } from "drizzle-orm"
+import { and, eq, isNotNull, isNull, max, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { equipmentItem, equipmentItemRental } from "@/lib/db/schema"
 import { bogotaToday, isoDateSchema } from "@/lib/date"
 import { getModeratorSession } from "@/lib/auth/guards"
 import { deleteImageIfUnused } from "@/lib/storage/unused-images"
-import { EQUIPMENT_ITEM_CATEGORIES } from "@/lib/equipos/types"
+import { EQUIPMENT_ITEM_CATEGORIES, ITEM_DETAILS_MAX_LENGTH } from "@/lib/equipos/types"
+import { normalizeModelName } from "@/lib/equipos/combos"
 
 /**
  * Server actions for the new item-level equipment inventory (added 2026-11).
@@ -28,6 +29,7 @@ export type ItemActionError =
   | "not_available"
   | "rented"
   | "future_date"
+  | "in_combo"
   | "failed"
 
 export type EquipmentItemActionResult =
@@ -47,6 +49,8 @@ const itemSchema = z.object({
   talla: z.string().trim().max(40).optional().nullable(),
   price: z.number().int().min(0).max(100_000_000).optional().nullable(),
   imageUrl: z.string().trim().max(500).optional().nullable(),
+  // Free notes (e.g. a tent's measurements). The panel's textarea uses the same limit.
+  details: z.string().trim().max(ITEM_DETAILS_MAX_LENGTH).optional().nullable(),
 })
 
 export type EquipmentItemInput = z.infer<typeof itemSchema>
@@ -104,6 +108,7 @@ export async function createEquipmentItemAction(
       talla: normalizeTalla(data.category, data.talla),
       price: data.price ?? null,
       imageUrl: data.imageUrl || null,
+      details: data.details || null,
       status: "disponible",
     })
 
@@ -127,7 +132,12 @@ export async function updateEquipmentItemAction(
 
   try {
     const [current] = await db
-      .select({ seq: equipmentItem.seq, imageUrl: equipmentItem.imageUrl })
+      .select({
+        seq: equipmentItem.seq,
+        imageUrl: equipmentItem.imageUrl,
+        name: equipmentItem.name,
+        category: equipmentItem.category,
+      })
       .from(equipmentItem)
       .where(and(eq(equipmentItem.id, id), isNull(equipmentItem.deletedAt)))
 
@@ -138,6 +148,26 @@ export async function updateEquipmentItemAction(
       const conflict = await seqConflict(seq)
       if (conflict) return { ok: false, error: conflict }
     }
+
+    // Combos name their parts by model (category + item name). When the last item of a
+    // model is renamed, its combo parts follow the new name instead of being left empty.
+    const modelChanged =
+      current.category !== data.category ||
+      normalizeModelName(current.name) !== normalizeModelName(data.name)
+    const followRename = modelChanged
+      ? [
+          db.execute(sql`
+            UPDATE equipment_combo_part SET category = ${data.category}, model_name = ${data.name}
+            WHERE category = ${current.category}
+              AND regexp_replace(lower(btrim(model_name)), '[[:space:]]+', ' ', 'g') = ${normalizeModelName(current.name)}
+              AND NOT EXISTS (
+                SELECT 1 FROM equipment_item i
+                WHERE i.id <> ${id} AND i.deleted_at IS NULL AND i.category = ${current.category}
+                  AND regexp_replace(lower(btrim(i.name)), '[[:space:]]+', ' ', 'g') = ${normalizeModelName(current.name)}
+              )
+          `),
+        ]
+      : []
 
     // Before the price changes, rentals saved without one keep the price the item
     // had until now (no effect when it had none). batch() runs as one transaction.
@@ -155,9 +185,11 @@ export async function updateEquipmentItemAction(
           talla: normalizeTalla(data.category, data.talla),
           price: data.price ?? null,
           imageUrl: data.imageUrl || null,
+          details: data.details || null,
           updatedAt: new Date(),
         })
         .where(and(eq(equipmentItem.id, id), isNull(equipmentItem.deletedAt))),
+      ...followRename,
     ])
 
     revalidateEquipmentPaths()
@@ -329,10 +361,11 @@ export async function cancelEquipmentItemRentalAction(
 
   try {
     // Deleting an already returned rental must not free the item: it may be
-    // rented again or in maintenance.
+    // rented again or in maintenance. An item rented in a combo is cancelled with
+    // the whole combo (cancelComboRentalAction): the price was split among them.
     const result = await db.execute(sql`
       WITH removed AS (
-        DELETE FROM ${equipmentItemRental} WHERE id = ${rentalId}
+        DELETE FROM ${equipmentItemRental} WHERE id = ${rentalId} AND combo_rental_id IS NULL
         RETURNING item_id, returned_at
       ), freed AS (
         UPDATE ${equipmentItem} SET status = 'disponible', updated_at = now()
@@ -341,7 +374,14 @@ export async function cancelEquipmentItemRentalAction(
       SELECT item_id FROM removed
     `)
 
-    if (result.rows.length === 0) return { ok: false, error: "not_found" }
+    if (result.rows.length === 0) {
+      const [inCombo] = await db
+        .select({ id: equipmentItemRental.id })
+        .from(equipmentItemRental)
+        .where(and(eq(equipmentItemRental.id, rentalId), isNotNull(equipmentItemRental.comboRentalId)))
+        .limit(1)
+      return { ok: false, error: inCombo ? "in_combo" : "not_found" }
+    }
 
     revalidateEquipmentPaths()
     return { ok: true }

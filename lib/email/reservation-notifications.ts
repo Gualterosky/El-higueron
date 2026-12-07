@@ -45,10 +45,12 @@ export async function sendReservationNotification(
     tents: booking.tentCount,
     entryPricePerPersonNight,
     tentPricePerNight: booking.tentPricePerNight,
+    combos: booking.combos ?? [],
     notes: booking.notes,
     totals: calcReservationTotals({
       people: booking.numberOfPeople, nights: booking.nights, tents: booking.tentCount,
       entryPricePerPersonNight, tentPricePerNight: booking.tentPricePerNight,
+      combos: booking.combos ?? [],
     }),
     occupancy,
   }

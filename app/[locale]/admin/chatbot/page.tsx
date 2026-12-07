@@ -1,17 +1,20 @@
 import { setRequestLocale } from "next-intl/server"
 import { requireRole } from "@/lib/auth/session"
 import { AdminChatPanel } from "@/components/admin/admin-chat-panel"
-import { getAllChatSessions } from "@/lib/chat/chat-queries"
+import { getChatSessionsPage } from "@/lib/chat/chat-queries"
+import { parsePage } from "@/lib/pagination"
 
 type Props = {
   params: Promise<{ locale: string }>
+  searchParams: Promise<{ page?: string }>
 }
 
-export default async function AdminChatbotPage({ params }: Props) {
+export default async function AdminChatbotPage({ params, searchParams }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await requireRole(locale, ["administrador"])
-  const sessions = await getAllChatSessions()
+  const { page } = await searchParams
+  const data = await getChatSessionsPage(parsePage(page))
 
-  return <AdminChatPanel initialSessions={sessions} />
+  return <AdminChatPanel data={data} />
 }

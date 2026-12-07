@@ -47,6 +47,30 @@ test("emails quote the rate captured at booking, even when tents have no price",
   assert.doesNotMatch(emails.customer!.html, /16\.000/)
 })
 
+test("combos add quantity × nights × their price, and the emails list them", () => {
+  const combos = [{
+    comboId: "c1", name: "Combo descanso", quantity: 2, pricePerNight: 49000, listPricePerNight: 52000,
+    tentsPerUnit: 1,
+    parts: [{ category: "carpa", name: "Simond MT500", quantity: 1 }, { category: "otros", name: "Colchón inflable", quantity: 1 }],
+  }]
+  const totals = calcReservationTotals({
+    people: 4, nights: 2, tents: 0, entryPricePerPersonNight: 16000, tentPricePerNight: null, combos,
+  })
+  assert.equal(totals.comboTotal, 196000)
+  assert.equal(totals.total, 128000 + 196000)
+  assert.equal(totals.tentPriceKnown, true)
+
+  const html = buildReservationEmails({
+    locale: "es", siteUrl: "https://elhigueron.xyz", name: "Ana", email: "ana@example.com", phone: null,
+    arrivalDate: "2026-12-10", departureDate: "2026-12-12", people: 4, nights: 2, tents: 0,
+    entryPricePerPersonNight: 16000, tentPricePerNight: null, combos, notes: null, totals,
+  }).customer!.html
+  assert.match(html, /Combo descanso/)
+  assert.match(html, /Colchón inflable/)
+  assert.doesNotMatch(html, /Otros Colchón/)
+  assert.match(html, /196\.000/)
+})
+
 test("every night is counted, including leap day but excluding departure", () => {
   assert.deepEqual(listCampingNights("2028-02-28", 3), [
     "2028-02-28", "2028-02-29", "2028-03-01",

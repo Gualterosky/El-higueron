@@ -33,6 +33,7 @@
     "loginTitle": "Acceso | El Higuerón",
     "registerTitle": "Crear cuenta | El Higuerón",
     "changePasswordTitle": "Cambiar contraseña | El Higuerón",
+    "twoFactorTitle": "Segundo paso de ingreso | El Higuerón",
     "formTitle": "Formulario",
     "formDescription": "Ayúdanos a crear un mejor servicio.",
     "eventoTitleFallback": "Eventos | El Higuerón",
@@ -1648,7 +1649,108 @@
       "tooLong": "La nueva contraseña puede tener máximo {max} caracteres."
     }
   },
+  "TwoFactor": {
+    "page": {
+      "brand": "El Higuerón",
+      "title": "Activa el segundo paso",
+      "why": "Las cuentas de administrador ven los datos de todos los visitantes. Por eso, además de la contraseña, piden un código de una app en tu celular. Actívalo para entrar al panel.",
+      "signOut": "Cerrar sesión"
+    },
+    "setup": {
+      "passwordIntro": "Escribe tu contraseña para empezar.",
+      "password": "Contraseña",
+      "continue": "Continuar",
+      "cancel": "Cancelar",
+      "step1": "En tu celular abre Google Authenticator (o Microsoft Authenticator) y toca el botón +.",
+      "step2": "Elige \"Escanear un código QR\" y apunta a este código.",
+      "step3": "La app muestra \"El Higuerón\" con 6 números que cambian cada 30 segundos. Escríbelos abajo.",
+      "qrAlt": "Código QR para agregar tu cuenta de El Higuerón a la app de autenticación",
+      "manual": "¿No puedes escanearlo? En la app elige \"Ingresar una clave de configuración\" y escribe esta clave:",
+      "copyKey": "Copiar la clave",
+      "keyCopied": "Clave copiada.",
+      "keyCopyFailed": "No se pudo copiar. Selecciónala y cópiala a mano.",
+      "codeLabel": "Código de la app",
+      "activate": "Activar",
+      "enabled": "Listo: el segundo paso está activo.",
+      "finish": "Terminar",
+      "errors": {
+        "format": "Escribe los 6 números que muestra la app.",
+        "invalid_password": "La contraseña no es correcta.",
+        "already_enabled": "El segundo paso ya está activo en tu cuenta. Recarga la página.",
+        "invalid_code": "El código no es correcto. Revisa que sea el de \"El Higuerón\" y escribe el que se ve ahora.",
+        "not_started": "Se perdió el paso anterior. Vuelve a empezar.",
+        "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+        "failed": "No se pudo activar. Intenta de nuevo."
+      }
+    },
+    "codes": {
+      "title": "Tus códigos de respaldo",
+      "description": "Si pierdes el celular, cada uno de estos códigos te deja entrar una vez en lugar del código de la app. Guárdalos en un lugar seguro, fuera del celular: en tu gestor de contraseñas o impresos.",
+      "once": "No se volverán a mostrar.",
+      "copy": "Copiar",
+      "download": "Descargar",
+      "copied": "Códigos copiados.",
+      "copyFailed": "No se pudieron copiar. Selecciónalos y cópialos a mano.",
+      "fileTitle": "El Higuerón: códigos de respaldo. Cada uno sirve una sola vez.",
+      "savedCheck": "Ya guardé mis códigos en un lugar seguro."
+    },
+    "login": {
+      "title": "Segundo paso",
+      "intro": "Abre tu app de autenticación y escribe el código de 6 números de \"El Higuerón\".",
+      "backupIntro": "Escribe uno de tus códigos de respaldo. Cada uno sirve una sola vez.",
+      "label": "Código de la app",
+      "backupLabel": "Código de respaldo",
+      "submit": "Entrar",
+      "useBackup": "No tengo el celular: usar un código de respaldo",
+      "useApp": "Usar el código de la app",
+      "back": "Volver",
+      "lost": "¿Perdiste el celular y los códigos? Pídele al administrador que quite tu segundo paso.",
+      "errors": {
+        "format": "Escribe los 6 números que muestra la app.",
+        "backupFormat": "Escribe el código de respaldo completo (10 letras y números).",
+        "wrong": "El código no es correcto. Escribe el que se ve ahora en la app.",
+        "wrongBackup": "Ese código de respaldo no sirve o ya se usó.",
+        "locked": "Demasiados códigos equivocados. Espera 15 minutos e intenta de nuevo.",
+        "restart": "Pasó mucho tiempo o hubo muchos intentos. Escribe otra vez tu contraseña."
+      }
+    },
+    "profile": {
+      "title": "Segundo paso de ingreso",
+      "on": "Activo",
+      "off": "Inactivo",
+      "description": "Además de la contraseña, al iniciar sesión se pide un código de una app en tu celular (Google Authenticator u otra). Así, aunque alguien conozca tu contraseña, no puede entrar.",
+      "required": "Es obligatorio para las cuentas de administrador.",
+      "codesLeft": "{count, plural, =0 {No te quedan códigos de respaldo. Crea códigos nuevos.} one {Te queda # código de respaldo.} other {Te quedan # códigos de respaldo.}}",
+      "enable": "Activar",
+      "renew": "Crear códigos de respaldo nuevos",
+      "disable": "Desactivar",
+      "renewIntro": "Se crearán 10 códigos nuevos y los anteriores dejarán de servir. Escribe tu contraseña.",
+      "disableIntro": "Tu cuenta solo pedirá la contraseña. Escribe tu contraseña para confirmar.",
+      "password": "Contraseña",
+      "renewConfirm": "Crear códigos",
+      "disableConfirm": "Desactivar",
+      "cancel": "Cancelar",
+      "done": "Listo",
+      "enabledNow": "El segundo paso está activo. Se cerraron tus otras sesiones.",
+      "renewed": "Tienes códigos de respaldo nuevos.",
+      "disabled": "El segundo paso está desactivado.",
+      "errors": {
+        "invalid_password": "La contraseña no es correcta.",
+        "not_allowed": "Las cuentas de administrador no pueden desactivarlo.",
+        "not_enabled": "El segundo paso no está activo.",
+        "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+        "failed": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
+  },
   "Panel": {
+    "pagination": {
+      "label": "Páginas",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "goTo": "Ir a la página {page}",
+      "showing": "{from}–{to} de {total}"
+    },
     "adminTitle": "Administración",
     "staffTitle": "Panel staff",
     "adminWelcome": "Centro de administración",
@@ -1833,7 +1935,18 @@
           "reset_failed": "No se pudo restablecer la contraseña. Intenta de nuevo."
         }
       },
-      "resetButton": "Restablecer contraseña"
+      "resetButton": "Restablecer contraseña",
+      "twoFactor": {
+        "on": "Segundo paso activo",
+        "off": "Sin segundo paso",
+        "remove": "Quitar segundo paso",
+        "confirmTitle": "Quitar el segundo paso",
+        "confirmBody": "Úsalo solo si {name} perdió el celular y sus códigos de respaldo. Se cerrarán sus sesiones y podrá entrar solo con la contraseña. Luego puede volver a activarlo en Mi perfil.",
+        "cancel": "Cancelar",
+        "confirm": "Quitar",
+        "removed": "Se quitó el segundo paso.",
+        "failed": "No se pudo quitar. Intenta de nuevo."
+      }
     },
     "reservations": {
       "title": "Gestión de reservas",
@@ -1935,7 +2048,9 @@
       "systemReasons": {
         "cancelled_by_visitor": "La canceló el cliente desde su cuenta",
         "expired": "Nadie la confirmó a tiempo"
-      }
+      },
+      "combos": "Combos",
+      "comboLine": "{count} × {name} ({price} por noche)"
     },
     "posts": {
       "title": "Gestión de publicaciones",
@@ -2037,7 +2152,6 @@
       "description": "Gestiona los objetos del inventario, registra rentas y consulta el historial.",
       "tabs": {
         "inventory": "Inventario",
-        "rentals": "Rentas",
         "history": "Historial",
         "data": "Datos"
       },
@@ -2100,7 +2214,8 @@
         "casco": "Casco",
         "botas": "Botas",
         "carpa": "Carpa de acampar",
-        "otros": "Otros"
+        "otros": "Otros",
+        "combo": "Combo"
       },
       "columns": {
         "equipment": "Objeto",
@@ -2123,6 +2238,8 @@
         "image": "Foto",
         "imageHint": "Sube una foto del objeto. Si no subes una, se muestra un ícono de referencia.",
         "removeImage": "Quitar foto",
+        "details": "Detalles",
+        "detailsHint": "Información que se debe tener siempre en cuenta, por ejemplo las medidas de una carpa para el colchón.",
         "equipment": "Objeto",
         "rentedAt": "Fecha de renta"
       },
@@ -2136,7 +2253,8 @@
         "rented": "Este objeto está rentado. Márcalo como devuelto antes de eliminarlo.",
         "future_date": "La fecha de renta no puede ser futura.",
         "connection": "No se pudo conectar con el servidor. Revisa tu internet y recarga la página para ver si el cambio se guardó.",
-        "failed": "Ocurrió un error. Intenta de nuevo."
+        "failed": "Ocurrió un error. Intenta de nuevo.",
+        "in_combo": "Este objeto se rentó en un combo: cancela el combo completo."
       },
       "uploadErrors": {
         "unauthorized": "No tienes permisos para subir imágenes.",
@@ -2172,7 +2290,11 @@
           "status": "Estado de renta",
           "statusAll": "Todas",
           "statusActive": "Activas",
-          "statusReturned": "Devueltas"
+          "statusReturned": "Devueltas",
+          "kind": "Tipo de renta",
+          "kindAll": "Sueltas y en combo",
+          "kindSingle": "Solo sueltas",
+          "kindCombo": "Solo en combo"
         },
         "kpis": {
           "totalRentals": "Total de rentas",
@@ -2252,6 +2374,101 @@
           "sharePct": "Porcentaje",
           "estimatedRevenue": "IngresosEstimados",
           "lastRentedAt": "UltimaRenta"
+        },
+        "combos": {
+          "title": "Combos",
+          "desc": "Rentas hechas en combo dentro de los filtros. Cada objeto suma la parte del precio del combo que le tocó.",
+          "rentals": "Combos rentados",
+          "itemsDetail": "{items} objetos · {pct}% de las rentas",
+          "revenue": "Ingresos por combos",
+          "discount": "Descuento dado",
+          "discountDetail": "Frente a rentar los mismos objetos por separado.",
+          "name": "Combo"
+        }
+      },
+      "combos": {
+        "badge": "Combo",
+        "addCombo": "Agregar combo",
+        "editCombo": "Editar combo",
+        "deleteCombo": "Eliminar combo",
+        "formDescription": "Agrupa dos o más modelos del inventario y reparte el precio del combo entre ellos. Los cambios valen para las rentas y reservas nuevas; las anteriores conservan sus valores.",
+        "noModels": "Primero agrega objetos al inventario: un combo se arma con sus modelos.",
+        "name": "Nombre del combo",
+        "namePlaceholder": "Ej. Combo descanso",
+        "price": "Precio del combo (COP por día)",
+        "normalPrice": "Precio normal por separado: {price}",
+        "normalPriceUnknown": "Precio normal: falta el precio de algún modelo.",
+        "normalUnitPrice": "Precio normal: {price} c/u",
+        "noSavings": "Ojo: el combo no sale más barato que rentar los objetos por separado.",
+        "savings": "El cliente ahorra {amount}",
+        "parts": "Objetos del combo",
+        "partsHint": "Elige el modelo de cada objeto, cuántas unidades lleva y cuánto del precio le corresponde a cada unidad.",
+        "model": "Modelo",
+        "modelPlaceholder": "Elige un modelo",
+        "quantity": "Cantidad",
+        "unitPrice": "Valor por unidad en el combo",
+        "addPart": "Agregar objeto al combo",
+        "removePart": "Quitar",
+        "split": "Repartir según el precio normal",
+        "assigned": "Repartido: {assigned} de {price}",
+        "balanced": "El reparto cuadra con el precio del combo.",
+        "missing": "Faltan {amount} por repartir.",
+        "over": "Sobran {amount}: baja algún valor.",
+        "active": "Activo",
+        "activeHint": "Se puede rentar desde el panel.",
+        "showInReservations": "Mostrar en reservas de camping",
+        "showInReservationsHint": "Aparece en el formulario de reserva mientras esté activo.",
+        "inactive": "Inactivo",
+        "inReservations": "En reservas de camping",
+        "perUnit": "{price} c/u",
+        "partLine": "{quantity} × {name}",
+        "noModelItems": "No hay objetos de este modelo en el inventario",
+        "availableNow": "{count, plural, =0 {Ninguno disponible ahora} one {# disponible ahora} other {# disponibles ahora}}",
+        "rentalCount": "{count, plural, =0 {Sin rentas} one {# renta} other {# rentas}}",
+        "createSuccess": "Combo creado.",
+        "updateSuccess": "Combo actualizado.",
+        "deleteSuccess": "Combo eliminado.",
+        "flagsSuccess": "Combo actualizado.",
+        "deleteConfirm": "¿Eliminar el combo «{name}»? Los objetos del inventario no cambian.",
+        "deleteKeepsHistory": "Este combo tiene {count, plural, one {# renta} other {# rentas}}: sale de la lista, pero sus rentas se conservan en Historial y Datos.",
+        "emptyHint": "Aún no hay combos. Para crear uno usa «Agregar objeto» y elige la categoría Combo.",
+        "modeLabel": "Qué se renta",
+        "modeItem": "Objeto suelto",
+        "modeCombo": "Combo",
+        "registerComboDescription": "Elige el combo, qué objeto sale en cada parte y la fecha. Puedes ajustar el valor de cada objeto solo para esta renta.",
+        "noActiveCombos": "No hay combos activos.",
+        "chooseCombo": "Combo",
+        "chooseItems": "Objetos que salen",
+        "chooseItem": "Elige el objeto",
+        "slotLabel": "{name} · unidad {index}",
+        "slotPrice": "Valor en esta renta",
+        "charged": "Total a cobrar: {price}",
+        "chargedNormal": "Por separado: {price}",
+        "chargedDiffers": "El precio del combo es {price}; esta renta queda con el valor que escribiste.",
+        "pickAllItems": "Elige un objeto para cada parte del combo y revisa que los valores sean números enteros desde 0.",
+        "registerSuccess": "Combo rentado.",
+        "inCombo": "En combo: {name}",
+        "shareInCombo": "{price} en el combo",
+        "ownPrice": "precio normal {price}",
+        "returnCombo": "Devolver combo completo",
+        "returnComboSuccess": "Combo marcado como devuelto.",
+        "cancelComboTitle": "¿Cancelar el combo completo?",
+        "cancelComboBody": "El objeto #{code} se rentó en el combo «{name}» del {date}. Se borrará la renta de todos los objetos del combo y no se puede deshacer. Si el cliente ya devolvió los objetos, usa «Marcar devuelto».",
+        "cancelComboConfirm": "Sí, cancelar combo",
+        "cancelComboSuccess": "Combo cancelado.",
+        "errors": {
+          "unauthorized": "No tienes permisos para realizar esta acción.",
+          "validation": "Revisa los datos ingresados.",
+          "not_found": "No se encontró el combo.",
+          "not_available": "Algún objeto o el combo ya no está disponible. Actualiza la página y vuelve a elegir.",
+          "model_not_found": "Algún modelo ya no está en el inventario. Elige otro.",
+          "future_date": "La fecha de renta no puede ser futura.",
+          "failed": "Ocurrió un error. Intenta de nuevo.",
+          "connection": "No se pudo conectar con el servidor. Revisa tu internet y recarga la página para ver si el cambio se guardó.",
+          "combo_no_parts": "Agrega al menos un objeto al combo.",
+          "combo_too_few_units": "Un combo lleva dos o más objetos.",
+          "combo_duplicate_part": "Ese modelo ya está en el combo: sube su cantidad en lugar de repetirlo.",
+          "combo_price_mismatch": "La suma de los valores debe ser igual al precio del combo."
         }
       }
     },
@@ -2435,6 +2652,24 @@
         "saved": "Guardado.",
         "unauthorized": "Solo administración puede cambiar esto.",
         "failed": "No se pudo guardar. Intenta de nuevo."
+      },
+      "bookingRules": {
+        "title": "Límites de la reserva por la web",
+        "description": "Lo que el formulario de camping acepta. El máximo de personas es el cupo por noche de arriba. Para más noches o un grupo más grande, el formulario invita a escribir por WhatsApp.",
+        "nights": "Noches máximas por la web",
+        "nightsHint": "Entre 1 y 30. Si quieren quedarse más, lo cuentan en las notas y por WhatsApp.",
+        "groupSize": "Grupo desde (personas)",
+        "groupSizeHint": "Una solicitud de este tamaño o más es un grupo. Vacío: sin regla de grupos.",
+        "groupHours": "Liberar un grupo sin confirmar a las",
+        "groupHoursHint": "Si no lo confirmas en ese tiempo, la solicitud se cancela y el cupo queda libre. Funciona aunque arriba esté en \"Nunca\".",
+        "likeOthers": "Como las demás solicitudes",
+        "hours": "{hours} horas",
+        "off": "Sin regla",
+        "save": "Guardar",
+        "saved": "Guardado.",
+        "invalid": "Revisa los valores: noches entre 1 y 30 y grupo desde 2 personas.",
+        "unauthorized": "Solo administración puede cambiar esto.",
+        "failed": "No se pudo guardar. Si es la primera vez, puede faltar aplicar la migración 0041."
       },
       "hours": {
         "title": "Horario del parque",
@@ -3136,8 +3371,15 @@
       "errorRequired": "Campo obligatorio",
       "errorMin2": "Mínimo 2 caracteres",
       "errorMin1": "Debe ser al menos 1 persona",
-      "errorMaxPeople": "Máximo 50 personas por reserva",
-      "errorNights": "Indica entre 1 y 30 noches",
+      "errorMaxPeople": "Por la web el máximo es {max} personas. Para un grupo más grande, escríbenos por WhatsApp.",
+      "errorNights": "Por la web puedes reservar entre 1 y {max} noches. Para más, escríbenos por WhatsApp.",
+      "nightsLimitHint": "Por la web, hasta {max} noches. Si quieres quedarte más, reserva {max} noches, cuéntalo en las notas y",
+      "peopleLimitHint": "Por la web, hasta {max} personas. Para un grupo más grande,",
+      "whatsappCta": "escríbenos por WhatsApp.",
+      "whatsappLongStay": "Hola, quiero reservar camping en El Higuerón por más noches de las que permite la web.",
+      "whatsappBigGroup": "Hola, quiero reservar camping en El Higuerón para un grupo grande.",
+      "groupNotice": "Para grupos de {size} o más personas apartamos el cupo por {hours} horas: si en ese tiempo no confirmamos la reserva, el cupo se libera. Te contactaremos pronto.",
+      "errorPendingExists": "Ya tienes una solicitud de camping esperando confirmación con este correo o teléfono. Espera nuestra respuesta o escríbenos por WhatsApp para cambiarla.",
       "errorContactRequired": "Indica al menos un correo o un teléfono",
       "errorInvalidEmail": "Correo electrónico no válido",
       "errorInvalidPhone": "Teléfono no válido. Usa 10 dígitos (celular colombiano) o incluye el código de país con +",
@@ -3147,7 +3389,16 @@
         "dates": "Fechas",
         "people": "Personas y carpa",
         "contact": "Tus datos"
-      }
+      },
+      "combosTitle": "Combos (opcional)",
+      "combosHint": "Varios objetos juntos por menos de lo que cuestan por separado. Se cobran por noche.",
+      "comboPrice": "{price} por noche",
+      "comboSavings": "Ahorras {amount}",
+      "comboQuantity": "Cantidad",
+      "errorComboCount": "Indica entre 0 y {max}",
+      "errorComboTents": "Entre carpas sueltas y combos pides {asked} carpas, y solo hay {max}. Pide menos.",
+      "errorCombosChanged": "Los combos cambiaron mientras completabas el formulario. Revisa la información nueva y vuelve a enviarlo.",
+      "summaryCombo": "{name}: {count} × {nights} noche(s) × {price}"
     },
     "facts": {
       "camping": {

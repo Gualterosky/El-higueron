@@ -10,7 +10,7 @@ import { SEASON_LOGOS } from "@/lib/site-settings/season-logo"
  * Structured data (schema.org JSON-LD) about the business, for Google and AI tools.
  * It lives on the home page only, the one page that stands for the whole place.
  * Prices and hours come from the panel, so they never fall behind the site.
- * Section 32.7 of system_architecture.md explains each field.
+ * Section 32.5 of system_architecture.md explains each field.
  */
 
 /** Center of the Google Maps embed of the profile (components/content/site-map.tsx). */

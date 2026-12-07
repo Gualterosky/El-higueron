@@ -9,6 +9,7 @@ import {
   isRole,
   type Role,
 } from "@/lib/auth/roles"
+import { needsTwoFactorSetup } from "@/lib/auth/two-factor-policy"
 
 export type AppUser = {
   id: string
@@ -17,6 +18,8 @@ export type AppUser = {
   image?: string | null
   role: Role
   mustChangePassword: boolean
+  /** Second sign-in step (section 33). Administrators cannot use the panel without it. */
+  twoFactorEnabled: boolean
 }
 
 export type AppSession = {
@@ -47,6 +50,7 @@ function toAppSession(
       image: raw.user.image,
       role,
       mustChangePassword: Boolean(raw.user.mustChangePassword),
+      twoFactorEnabled: Boolean(raw.user.twoFactorEnabled),
     },
   }
 }
@@ -113,6 +117,11 @@ export async function requireRole(
     redirect(`/${locale}/cambiar-contrasena`)
   }
 
+  // Before the role check: an administrator without it may not see any panel.
+  if (needsTwoFactorSetup(session.user)) {
+    redirect(`/${locale}/segundo-paso`)
+  }
+
   if (!allowed.includes(session.user.role)) {
     redirect(`/${locale}${homePathForRole(session.user.role)}`)
   }
@@ -123,6 +132,18 @@ export async function requireRole(
 export async function requirePasswordChange(locale: string): Promise<AppSession> {
   const session = await requireSession(locale)
   if (!session.user.mustChangePassword) {
+    redirect(`/${locale}${homePathForRole(session.user.role)}`)
+  }
+  return session
+}
+
+/** Only for /segundo-paso: an account that must turn on the second step and has not yet. */
+export async function requireTwoFactorSetup(locale: string): Promise<AppSession> {
+  const session = await requireSession(locale)
+  if (session.user.mustChangePassword) {
+    redirect(`/${locale}/cambiar-contrasena`)
+  }
+  if (!needsTwoFactorSetup(session.user)) {
     redirect(`/${locale}${homePathForRole(session.user.role)}`)
   }
   return session

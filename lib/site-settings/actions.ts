@@ -10,6 +10,7 @@ import {
   setSitePrices,
   setCampingCapacity,
   setPendingReservationHours,
+  setGroupBookingRules,
   setOpeningHours,
   type ContentSection,
 } from "@/lib/site-settings"
@@ -21,7 +22,35 @@ import {
   type SitePrices,
 } from "@/lib/site-settings/types"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
-import { PENDING_HOURS_OPTIONS } from "@/lib/reservas/types"
+import { GROUP_PENDING_HOURS_OPTIONS, PENDING_HOURS_OPTIONS } from "@/lib/reservas/types"
+import { MAX_NIGHTS } from "@/lib/reservas/pricing"
+
+const groupBookingRulesSchema = z.object({
+  maxOnlineNights: z.number().int().min(1).max(MAX_NIGHTS),
+  groupSize: z.number().int().min(2).max(500).nullable(),
+  groupPendingHours: z
+    .number()
+    .refine((hours) => (GROUP_PENDING_HOURS_OPTIONS as readonly number[]).includes(hours))
+    .nullable(),
+})
+
+export type SetGroupBookingRulesResult =
+  | { ok: true }
+  | { ok: false; error: "unauthorized" | "invalid" | "failed" }
+
+/** Most nights on the web and the group rule (Panel > Contenido, migration 0041). */
+export async function setGroupBookingRulesAction(input: unknown): Promise<SetGroupBookingRulesResult> {
+  if (!(await getAdminSession())) return { ok: false, error: "unauthorized" }
+  const parsed = groupBookingRulesSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "invalid" }
+  try {
+    await setGroupBookingRules(parsed.data)
+    return { ok: true }
+  } catch (error) {
+    console.error("[reservas] setGroupBookingRulesAction failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
 
 const priceSchema = z.number().int().min(0).max(1_000_000)
 

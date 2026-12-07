@@ -1,7 +1,7 @@
 "use server"
 
 import { randomUUID } from "crypto"
-import { and, eq, inArray, sql } from "drizzle-orm"
+import { and, eq, gt, inArray, or, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { db } from "@/lib/db"
@@ -10,12 +10,15 @@ import { getAuthorizedSession, getModeratorSession } from "@/lib/auth/guards"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
+import { getReservableCombos } from "@/lib/equipos/combo-queries"
+import { MAX_COMBO_LINES, type ReservationComboLine } from "@/lib/reservas/types"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 import { isCalendarSyncEnabled } from "@/lib/calendar/google-calendar"
 import { processReservationJobs } from "@/lib/reservas/jobs"
 import { bogotaToday, isoDateSchema } from "@/lib/date"
-import { getNightOccupancy } from "@/lib/reservas/occupancy"
+import { getCampingCapacity, getNightOccupancy } from "@/lib/reservas/occupancy"
+import { getBookingRules } from "@/lib/reservas/rules"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import { cancelOwnReservation } from "@/lib/reservas/release"
 import {
@@ -40,6 +43,15 @@ const reservationSchema = z
     arrivalDate: isoDateSchema,
     nights: z.number().int().min(1).max(MAX_NIGHTS),
     tentCount: z.number().int().min(0).max(MAX_PEOPLE).default(0),
+    // Combos shown by the form (section 6.b.3) with the price the person saw.
+    combos: z
+      .array(z.object({
+        comboId: z.string().min(1).max(100),
+        quantity: z.number().int().min(1).max(MAX_PEOPLE),
+        quotedPricePerNight: z.number().int().min(0).max(100_000_000),
+      }))
+      .max(MAX_COMBO_LINES)
+      .default([]),
     quotedCampingPricePerNight: z.number().int().min(0).max(1_000_000),
     notes: z.string().trim().max(500).optional().nullable(),
     locale: z.string().max(10).optional(),
@@ -53,6 +65,9 @@ const reservationSchema = z
     if (data.contactPhone && !phone) ctx.addIssue({ code: "custom", path: ["contactPhone"], message: "invalid_phone" })
     if (!data.contactEmail && !data.contactPhone) {
       ctx.addIssue({ code: "custom", path: ["contactEmail"], message: "contact_required" })
+    }
+    if (new Set(data.combos.map((combo) => combo.comboId)).size !== data.combos.length) {
+      ctx.addIssue({ code: "custom", path: ["combos"], message: "repeated_combo" })
     }
     const minimum = calcDepartureDate(bogotaToday(), 1)
     if (minimum && data.arrivalDate < minimum) {
@@ -68,6 +83,7 @@ export type ReservationInput = {
   arrivalDate: string
   nights: number
   tentCount?: number
+  combos?: { comboId: string; quantity: number; quotedPricePerNight: number }[]
   quotedCampingPricePerNight: number
   notes?: string
   locale?: string
@@ -79,8 +95,15 @@ export type SubmitReservationResult =
   | { ok: true; id: string; emailSent: boolean }
   | {
     ok: false
-    error: "validation" | "price_changed" | "unavailable" | "tents_unavailable" | "cancelled" | "rate_limited" | "failed"
+    error:
+      | "validation" | "price_changed" | "unavailable" | "tents_unavailable" | "cancelled" | "rate_limited" | "failed"
+      // A combo was turned off, changed its price or has fewer items than asked for.
+      | "combos_changed"
+      // Web limits (section 32.4): longer stays, bigger groups and a second request go by WhatsApp.
+      | "too_many_nights" | "too_many_people" | "pending_exists"
     fullNights?: string[]
+    /** The limit that was passed, for too_many_nights and too_many_people. */
+    limit?: number
   }
 
 export async function submitReservationAction(
@@ -96,6 +119,8 @@ export async function submitReservationAction(
   if (!departureDate || (!email && !phone)) return { ok: false, error: "validation" }
   const bookingNights = listCampingNights(data.arrivalDate, data.nights)
   if (bookingNights.length !== data.nights) return { ok: false, error: "validation" }
+  const comboKey = (lines: { comboId: string; quantity: number }[]) =>
+    lines.map((line) => `${line.comboId}:${line.quantity}`).sort().join(",")
 
   async function existingSubmission(): Promise<SubmitReservationResult | null> {
     if (!data.requestId) return null
@@ -106,6 +131,7 @@ export async function submitReservationAction(
       saved.numberOfPeople !== data.numberOfPeople ||
       saved.arrivalDate !== data.arrivalDate || saved.departureDate !== departureDate ||
       saved.tentCount !== data.tentCount ||
+      comboKey(saved.combos ?? []) !== comboKey(data.combos) ||
       saved.entryPricePerPersonNight !== data.quotedCampingPricePerNight ||
       saved.notes !== (data.notes || null)) {
       return { ok: false, error: "validation" }
@@ -128,9 +154,74 @@ export async function submitReservationAction(
   // After the lookup above: retrying a booking that was already saved is not a new one.
   if (await isRateLimited("reserva", [email, phone])) return { ok: false, error: "rate_limited" }
 
-  const tentInfo = data.tentCount > 0 ? await getCampingTentInfo() : null
+  try {
+    const [rules, capacity] = await Promise.all([getBookingRules({ db }), getCampingCapacity()])
+    if (data.nights > rules.maxOnlineNights) {
+      return { ok: false, error: "too_many_nights", limit: rules.maxOnlineNights }
+    }
+    if (capacity !== null && data.numberOfPeople > capacity) {
+      return { ok: false, error: "too_many_people", limit: capacity }
+    }
+    // One request waiting for confirmation per email or phone: the rest go by WhatsApp.
+    const sameContact = [
+      ...(email ? [eq(reservation.contactEmail, email)] : []),
+      ...(phone ? [eq(reservation.contactPhone, phone)] : []),
+    ]
+    const [waiting] = await db
+      .select({ id: reservation.id })
+      .from(reservation)
+      .where(and(
+        eq(reservation.type, "camping"),
+        eq(reservation.status, "pending"),
+        gt(reservation.departureDate, bogotaToday()),
+        or(...sameContact),
+      ))
+      .limit(1)
+    if (waiting) return { ok: false, error: "pending_exists" }
+  } catch (error) {
+    console.error("[reservas] booking rules check failed:", error)
+    return { ok: false, error: "failed" }
+  }
+
+  // Combos: only the ones the form may show (active + "show in reservations"), at the
+  // price the person saw and no more than the inventory can give. Copied into the booking.
+  let comboLines: ReservationComboLine[] = []
+  if (data.combos.length > 0) {
+    try {
+      const reservable = await getReservableCombos()
+      for (const asked of data.combos) {
+        const combo = reservable.find((entry) => entry.id === asked.comboId)
+        if (!combo || combo.price !== asked.quotedPricePerNight || asked.quantity > combo.maxUnits) {
+          return { ok: false, error: "combos_changed" }
+        }
+      }
+      comboLines = data.combos.map((asked) => {
+        const combo = reservable.find((entry) => entry.id === asked.comboId)!
+        return {
+          comboId: combo.id,
+          name: combo.name,
+          quantity: asked.quantity,
+          pricePerNight: combo.price,
+          listPricePerNight: combo.listPrice,
+          tentsPerUnit: combo.tentsPerUnit,
+          parts: combo.parts.map((part) => ({ category: part.category, name: part.modelName, quantity: part.quantity })),
+        }
+      })
+    } catch (error) {
+      console.error("[reservas] combos lookup failed:", error)
+      return { ok: false, error: "failed" }
+    }
+  }
+  const comboTentCount = comboLines.reduce((sum, line) => sum + line.quantity * line.tentsPerUnit, 0)
+  const tentsAsked = data.tentCount + comboTentCount
+
+  const tentInfo = tentsAsked > 0 ? await getCampingTentInfo() : null
   if (data.tentCount > 0 && (!tentInfo || data.tentCount > Math.min(tentInfo.maxTents, data.numberOfPeople))) {
     return { ok: false, error: "validation" }
+  }
+  // Tents alone plus tents inside combos can never pass the tents in the inventory.
+  if (tentsAsked > 0 && (!tentInfo || tentsAsked > tentInfo.maxTents)) {
+    return { ok: false, error: "tents_unavailable" }
   }
   const tentPricePerNight = tentInfo?.pricePerNight ?? null
   const totals = calcReservationTotals({
@@ -139,6 +230,7 @@ export async function submitReservationAction(
     tents: data.tentCount,
     entryPricePerPersonNight: data.quotedCampingPricePerNight,
     tentPricePerNight,
+    combos: comboLines,
   })
   if (totals.total > 2_147_483_647) return { ok: false, error: "validation" }
 
@@ -165,6 +257,8 @@ export async function submitReservationAction(
       tentCount: data.tentCount,
       entryPricePerPersonNight: data.quotedCampingPricePerNight,
       tentPricePerNight: data.tentCount > 0 ? tentPricePerNight : null,
+      combos: comboLines,
+      comboTentCount,
       estimatedTotal: totals.total,
       notes: data.notes || null,
       status: "pending",
@@ -218,7 +312,7 @@ export async function submitReservationAction(
         const tents = tentInfo?.maxTents ?? 0
         return {
           ok: false, error: "tents_unavailable",
-          fullNights: nights.filter((night) => tents - night.bookedTents < data.tentCount).map((night) => night.date),
+          fullNights: nights.filter((night) => tents - night.bookedTents < tentsAsked).map((night) => night.date),
         }
       } catch {
         return { ok: false, error: "tents_unavailable" }

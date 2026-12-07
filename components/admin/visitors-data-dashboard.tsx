@@ -51,6 +51,7 @@ type DateSelection = DatePreset | "custom"
 type MonthlyMetric = "visitors" | "revenue"
 
 const CLIMBING_COLOR = "#2f4a3c"
+const BOULDER_COLOR = KIND_COLORS.boulder
 const CAMPING_COLOR = "#e07a3e"
 
 function daysBefore(isoDate: string, days: number): string {
@@ -137,6 +138,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
       analytics.monthlySeries.map((month) => ({
         label: formatMonthLabel(month.month, locale),
         climbing: monthlyMetric === "visitors" ? month.climbingVisitors : month.climbingRevenue,
+        boulder: monthlyMetric === "visitors" ? month.boulderVisitors : month.boulderRevenue,
         camping: monthlyMetric === "visitors" ? month.campingVisitors : month.campingRevenue,
         campersClimbPct:
           month.campingVisitors > 0 ? Math.round((month.campersWhoClimbed / month.campingVisitors) * 100) : null,
@@ -147,6 +149,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
   const weekdayData = analytics.byWeekday.map((day) => ({
     day: weekdayLabels[day.dayIndex] ?? String(day.dayIndex),
     climbing: day.climbingVisitors,
+    boulder: day.boulderVisitors,
     camping: day.campingVisitors,
   }))
 
@@ -167,6 +170,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
 
   const activityConfig: ChartConfig = {
     climbing: { label: t("activity.escalada"), color: CLIMBING_COLOR },
+    boulder: { label: t("activity.boulder"), color: BOULDER_COLOR },
     camping: { label: t("activity.camping"), color: CAMPING_COLOR },
   }
   const pctConfig: ChartConfig = {
@@ -292,6 +296,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
                 <SelectContent>
                   <SelectItem value="all">{td("filters.allActivities")}</SelectItem>
                   <SelectItem value="escalada">{t("kind.soloClimbing")}</SelectItem>
+                  <SelectItem value="boulder">{t("activity.boulder")}</SelectItem>
                   <SelectItem value="camping">{t("activity.camping")}</SelectItem>
                 </SelectContent>
               </Select>
@@ -376,7 +381,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
                     />
                   ))}
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {analytics.mix.map((part) => (
                   <div key={part.key} className="flex items-start gap-2">
                     <span
@@ -392,7 +397,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
                   </div>
                 ))}
               </div>
-              <div className="grid gap-3 border-t border-border/60 pt-4 text-sm sm:grid-cols-3">
+              <div className="grid gap-3 border-t border-border/60 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <p>
                   <span className="text-muted-foreground">{td("mix.totalClimbers")} </span>
                   <span className="font-semibold text-forest">{summary.totalClimbers}</span>
@@ -400,6 +405,10 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
                 <p>
                   <span className="text-muted-foreground">{td("mix.climbingRevenue")} </span>
                   <span className="font-semibold text-forest">{formatCop(summary.climbingRevenue)}</span>
+                </p>
+                <p>
+                  <span className="text-muted-foreground">{td("mix.boulderRevenue")} </span>
+                  <span className="font-semibold text-forest">{formatCop(summary.boulderRevenue)}</span>
                 </p>
                 <p>
                   <span className="text-muted-foreground">{td("mix.campingRevenue")} </span>
@@ -545,6 +554,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <Legend />
                   <Bar dataKey="climbing" stackId="a" fill={CLIMBING_COLOR} />
+                  <Bar dataKey="boulder" stackId="a" fill={BOULDER_COLOR} />
                   <Bar dataKey="camping" stackId="a" fill={CAMPING_COLOR} radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ChartContainer>
@@ -596,6 +606,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
                 <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="climbing" stackId="a" fill={CLIMBING_COLOR} />
+                <Bar dataKey="boulder" stackId="a" fill={BOULDER_COLOR} />
                 <Bar dataKey="camping" stackId="a" fill={CAMPING_COLOR} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ChartContainer>
@@ -610,7 +621,7 @@ export function VisitorsDataDashboard({ entries }: { entries: VisitorEntryRow[] 
               : td("charts.hourDescEmpty")
           }
         >
-          {isEmpty ? (
+          {!peakHour || peakHour.visitors === 0 ? (
             <EmptyChart />
           ) : (
             <ChartContainer config={visitorsConfig} className="h-64 w-full">

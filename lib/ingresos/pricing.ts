@@ -17,7 +17,7 @@ export function addNights(entryDate: string, nights: number): string {
 
 /**
  * Price the group should pay at `unitPrice`:
- * climbing = people × price per day (one day); camping = people × nights × price
+ * climbing and boulder = people × price per day (one day); camping = people × nights × price
  * per night (climbing included, it does not add anything).
  */
 export function calcVisitorTotal(input: {
@@ -28,11 +28,12 @@ export function calcVisitorTotal(input: {
 }): number {
   const { activity, people, nights, unitPrice } = input
   if (people <= 0 || unitPrice <= 0) return 0
-  if (activity === "escalada") return people * unitPrice
+  if (activity !== "camping") return people * unitPrice
   return people * Math.max(0, nights) * unitPrice
 }
 
 /** Tariff of each activity in the current site settings. */
 export function unitPriceFor(activity: VisitorActivity, prices: { climbing: number; camping: number }): number {
-  return activity === "escalada" ? prices.climbing : prices.camping
+  // Boulder has no tariff of its own: it is charged like climbing.
+  return activity === "camping" ? prices.camping : prices.climbing
 }

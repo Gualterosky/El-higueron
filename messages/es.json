@@ -1585,6 +1585,19 @@
     "backToLogin": "Volver",
     "forgot": "¿Olvidaste tu contraseña?"
   },
+  "GoogleSignIn": {
+    "button": "Continuar con Google",
+    "or": "o",
+    "errors": {
+      "noAccount": "No hay una cuenta con ese correo de Google. Regístrate primero: en el registro también puedes usar Google.",
+      "notLinked": "Ya hay una cuenta con ese correo que todavía no confirmó el correo. Entra con tu contraseña o usa «¿Olvidaste tu contraseña?».",
+      "team": "Las cuentas del equipo entran con su correo, su contraseña y el segundo paso, no con Google.",
+      "consent": "Para crear la cuenta con Google, marca la autorización del tratamiento de datos y vuelve a intentarlo.",
+      "emailNotVerified": "Google no confirmó ese correo. Usa otra cuenta de Google o regístrate con tu correo.",
+      "cancelled": "Cancelaste el ingreso con Google.",
+      "failed": "No se pudo entrar con Google. Intenta de nuevo."
+    }
+  },
   "Maintenance": {
     "title": "Este sitio está en mantenimiento",
     "body": "Estamos trabajando para mejorar tu experiencia. Vuelve pronto a El Higuerón.",
@@ -2393,6 +2406,7 @@
         "deleteCombo": "Eliminar combo",
         "formDescription": "Agrupa dos o más modelos del inventario y reparte el precio del combo entre ellos. Los cambios valen para las rentas y reservas nuevas; las anteriores conservan sus valores.",
         "noModels": "Primero agrega objetos al inventario: un combo se arma con sus modelos.",
+        "autoImageHint": "Sin foto propia, el combo muestra una mezcla de las fotos de los objetos que incluye.",
         "name": "Nombre del combo",
         "namePlaceholder": "Ej. Combo descanso",
         "price": "Precio del combo (COP por día)",
@@ -2850,9 +2864,11 @@
       },
       "activity": {
         "escalada": "Escalada",
+        "boulder": "Boulder",
         "camping": "Camping"
       },
       "kind": {
+        "boulder": "Boulder",
         "soloClimbing": "Solo escalada",
         "campingAndClimbing": "Camping + escalada",
         "campingOnly": "Solo camping"
@@ -2923,6 +2939,7 @@
       "delete": {
         "title": "Eliminar ingreso",
         "confirm": "Se eliminará el ingreso de {people, plural, one {# persona} other {# personas}} del {date} a las {time} ({amount}). No se puede deshacer.",
+        "confirmNoTime": "Se eliminará el ingreso de {people, plural, one {# persona} other {# personas}} del {date} ({amount}). No se puede deshacer.",
         "button": "Eliminar"
       },
       "errors": {
@@ -2973,10 +2990,11 @@
         },
         "mix": {
           "title": "¿A qué vienen?",
-          "description": "Personas que vinieron solo a escalar, que acamparon y escalaron, o que solo acamparon.",
+          "description": "Personas que vinieron solo a escalar, a hacer boulder, que acamparon y escalaron, o que solo acamparon.",
           "people": "{count, plural, one {# persona} other {# personas}} · {pct}%",
           "totalClimbers": "Escalaron en total:",
           "climbingRevenue": "Cobrado por escalada:",
+          "boulderRevenue": "Cobrado por boulder:",
           "campingRevenue": "Cobrado por camping:"
         },
         "comparison": {
@@ -3001,7 +3019,7 @@
         },
         "charts": {
           "monthlyTitle": "Evolución mensual",
-          "monthlyDesc": "Escalada y camping por mes.",
+          "monthlyDesc": "Escalada, boulder y camping por mes.",
           "visitorsLabel": "Visitantes",
           "revenueLabel": "Ingresos",
           "campersClimbTitle": "Campistas que escalan, por mes",
@@ -3260,7 +3278,9 @@
         "save": "Guardar contraseña",
         "cancel": "Cancelar",
         "saved": "Tu contraseña cambió.",
-        "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión."
+        "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+        "noPassword": "Entras con Google y todavía no tienes contraseña. Puedes crear una con un código que llega a tu correo; al guardarla se cierran tus sesiones y vuelves a entrar.",
+        "create": "Crear contraseña"
       },
       "sessions": {
         "title": "Sesiones abiertas",
@@ -3287,6 +3307,7 @@
         "posts": "También se borran tus publicaciones, tus respuestas y las reservas canceladas o sin confirmar, si las hiciste con un correo que confirmaste.",
         "kept": "Las reservas confirmadas de visitas que ya pasaron se conservan.",
         "activeBooking": "Tienes una reserva activa. Podrás cerrar tu cuenta cuando pase la fecha o cuando la <link>canceles</link>.",
+        "noPassword": "Para cerrar la cuenta se pide tu contraseña, y entras con Google. Primero <link>crea una contraseña</link> con el código que llega a tu correo.",
         "privacy": "Para saber más, mira la <link>Política de privacidad</link>.",
         "open": "Cerrar mi cuenta",
         "confirmTitle": "¿Cerrar tu cuenta?",
@@ -3841,7 +3862,7 @@
     "privacy": {
       "title": "Política de privacidad",
       "description": "Cómo tratamos tus datos al crear una cuenta, solicitar camping, publicar, conversar o participar en nuestras encuestas.",
-      "updated": "Última actualización: 3 de diciembre de 2026",
+      "updated": "Última actualización: 7 de diciembre de 2026",
       "sections": [
         {
           "heading": "Responsable y alcance",
@@ -3853,7 +3874,7 @@
         {
           "heading": "Datos y finalidades",
           "items": [
-            "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto. Si usas correo, te enviamos un código de un solo uso para confirmar que es tuyo; guardamos el correo y una versión cifrada del código, que se borran automáticamente poco después de vencer. También te avisamos por correo cuando cambia tu contraseña o tus datos de ingreso, y en Mi perfil puedes ver en qué dispositivos está abierta tu cuenta (navegador, sistema y fecha).",
+            "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto. Si usas correo, te enviamos un código de un solo uso para confirmar que es tuyo; guardamos el correo y una versión cifrada del código, que se borran automáticamente poco después de vencer. También te avisamos por correo cuando cambia tu contraseña o tus datos de ingreso, y en Mi perfil puedes ver en qué dispositivos está abierta tu cuenta (navegador, sistema y fecha). Si eliges entrar con Google, Google nos entrega tu nombre, tu correo, si confirmó ese correo y un identificador de tu cuenta de Google; no guardamos tu foto ni permisos para entrar a tu cuenta de Google.",
             "Reservas de camping: nombre, correo y/o teléfono, fechas, número de personas, necesidades de carpa, tarifa mostrada y notas para tramitar tu solicitud, comunicarnos contigo y enviarte el resumen si diste correo.",
             "Publicaciones, reseñas, planes y respuestas: nombre de autor, contacto, contenidos, fechas y medios que decidas subir; los usamos para gestión, moderación y respuesta. En Comunidad el contacto se puede mostrar a otros visitantes solo con autorización específica; los contactos históricos sin constancia de esa autorización no se muestran.",
             "Chatbot: enviamos el texto de tu consulta y el historial de conversación incluido en la solicitud a OpenAI para generar la respuesta. Guardamos la conversación para seguimiento interno, solución de problemas y revisión de preguntas frecuentes. El identificador de sesión y el agente de usuario del navegador se usan para ese registro cuando es posible; no se incluyen expresamente en el contenido enviado al modelo.",
@@ -3876,6 +3897,7 @@
           "items": [
             "Neon: almacenamiento y gestión de los datos necesarios para el funcionamiento de la aplicación, según las finalidades descritas arriba.",
             "Vercel: alojamiento del sitio, procesamiento de datos técnicos para servirlo y métricas agregadas de uso.",
+            "Google (inicio de sesión): solo si eliges «Continuar con Google». Confirma tu identidad y nos envía tu nombre, tu correo y un identificador de tu cuenta. Google trata tus datos en su propio servicio según su política de privacidad.",
             "Resend: envío de códigos de verificación, avisos de seguridad y de correos de notificación sobre solicitudes, publicaciones y respuestas; recibe el destinatario y el contenido necesario para cada mensaje.",
             "OpenAI: procesamiento del texto de tus consultas y del historial enviado al asistente para generar respuestas y sugerir contenido relacionado.",
             "Cloudinary: almacenamiento y entrega de los archivos que subes voluntariamente para publicar contenido.",

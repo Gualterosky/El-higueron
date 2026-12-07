@@ -1,7 +1,7 @@
 "use server"
 
 import { eq } from "drizzle-orm"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
@@ -18,6 +18,11 @@ import {
   isEmailTaken,
   verifyAccountEmail,
 } from "@/lib/auth/email-verification"
+import {
+  GOOGLE_CONSENT_COOKIE,
+  GOOGLE_CONSENT_MAX_AGE,
+  isGoogleSignInEnabled,
+} from "@/lib/auth/google-sign-in"
 import { isPhoneAccountEmail, phoneAccountEmail } from "@/lib/auth/phone-account"
 import { sendEmailCode } from "@/lib/auth/send-email-code"
 import { homePathForRole } from "@/lib/auth/roles"
@@ -152,6 +157,40 @@ export async function registerWithEmailOrPhone(input: RegisterInput): Promise<Re
   } catch (error) {
     if (isTakenError(error)) return { ok: false, error: "taken" }
     console.error("[auth] registerWithEmailOrPhone failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export type StartGoogleSignUpResult =
+  | { ok: true }
+  | { ok: false; error: "validation" | "unavailable" | "rate_limited" | "failed" }
+
+/**
+ * Registration with Google, before going to Google (section 34). Records the
+ * privacy consent and leaves its id in an httpOnly cookie: Better Auth creates the
+ * account only if it finds that consent (lib/auth/create-auth.ts, user.create).
+ */
+export async function startGoogleSignUp(input: {
+  privacyConsent: boolean
+}): Promise<StartGoogleSignUpResult> {
+  if (input?.privacyConsent !== true) return { ok: false, error: "validation" }
+  if (!isGoogleSignInEnabled()) return { ok: false, error: "unavailable" }
+  if (await isRateLimited("registro")) return { ok: false, error: "rate_limited" }
+
+  try {
+    const consentId = crypto.randomUUID()
+    await consentInsert("registro", consentId)
+    ;(await cookies()).set(GOOGLE_CONSENT_COOKIE, consentId, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      // Lax: Google sends the person back with a normal link, and the cookie must go.
+      sameSite: "lax",
+      path: "/api/auth",
+      maxAge: GOOGLE_CONSENT_MAX_AGE,
+    })
+    return { ok: true }
+  } catch (error) {
+    console.error("[auth] startGoogleSignUp failed:", error)
     return { ok: false, error: "failed" }
   }
 }

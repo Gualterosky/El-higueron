@@ -24,7 +24,14 @@ import { formatDateTime } from "@/lib/format-date"
 import { runAction } from "@/lib/client/run-action"
 
 /** Only for visitors: the team accounts are closed by an administrator. */
-export function CloseAccountSection({ activeBooking }: { activeBooking: boolean }) {
+export function CloseAccountSection({
+  activeBooking,
+  hasPassword = true,
+}: {
+  activeBooking: boolean
+  /** False for an account opened with Google: closing it asks for the password. */
+  hasPassword?: boolean
+}) {
   const t = useTranslations("Cuenta.seguridad.closeAccount")
   const tPage = useTranslations("ErrorPage")
   const tRateLimit = useTranslations("RateLimit")
@@ -95,6 +102,18 @@ export function CloseAccountSection({ activeBooking }: { activeBooking: boolean 
         </p>
       ) : null}
 
+      {hasPassword ? null : (
+        <p className="rounded-lg border border-destructive/30 bg-white px-4 py-3 text-sm font-medium text-foreground">
+          {t.rich("noPassword", {
+            link: (chunks) => (
+              <Link href="/recuperar-contrasena" className="text-forest underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
+
       <AlertDialog
         onOpenChange={(open) => {
           if (closed) navigateWithFullReload(locale, "/")
@@ -108,7 +127,7 @@ export function CloseAccountSection({ activeBooking }: { activeBooking: boolean 
           <Button
             type="button"
             variant="outline"
-            disabled={activeBooking}
+            disabled={activeBooking || !hasPassword}
             className="border-destructive/40 text-destructive"
           >
             {t("open")}

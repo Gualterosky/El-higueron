@@ -144,7 +144,28 @@ export function comboListPrice(
   return total
 }
 
-/** Visible name of a part: "Carpa de acampar Simond MT500"; "otros" shows only the name. */
+/** Most pictures in the mosaic a combo shows when it has no picture of its own. */
+export const COMBO_MOSAIC_MAX = 4
+
+/**
+ * Pictures of what a combo includes, for the mosaic shown when the combo has no
+ * picture of its own: one per part, in the combo's order, taken from the first
+ * item of that model that has a picture. Repeated pictures count once.
+ */
+export function comboPartImages(
+  parts: Pick<ComboPartInput, "category" | "modelName">[],
+  items: { category: string; name: string; imageUrl: string | null }[],
+): string[] {
+  const images: string[] = []
+  for (const part of parts) {
+    const url = items.find((item) => item.imageUrl && itemMatchesPart(item, part))?.imageUrl
+    if (url && !images.includes(url)) images.push(url)
+    if (images.length === COMBO_MOSAIC_MAX) break
+  }
+  return images
+}
+
+/** Visible name of a part:"Carpa de acampar Simond MT500"; "otros" shows only the name. */
 export function comboPartLabel(categoryLabel: string, category: string, name: string): string {
   const trimmed = name.trim()
   if (!trimmed) return categoryLabel

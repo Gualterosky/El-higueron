@@ -13,7 +13,7 @@ export type VisitorFilters = {
   dateFrom?: string
   dateTo?: string
   activity?: "all" | VisitorActivity
-  /** yes = groups where someone climbed (climbing groups always), no = camping only. */
+  /** yes = groups where someone climbed (climbing and boulder groups always), no = camping only. */
   climbed?: ClimbedFilter
 }
 
@@ -22,10 +22,12 @@ export type MonthlyVisitorStat = {
   entries: number
   visitors: number
   climbingVisitors: number
+  boulderVisitors: number
   campingVisitors: number
   campersWhoClimbed: number
   revenue: number
   climbingRevenue: number
+  boulderRevenue: number
   campingRevenue: number
   personNights: number
 }
@@ -44,6 +46,7 @@ export type WeekdayVisitorStat = {
   dayIndex: number
   visitors: number
   climbingVisitors: number
+  boulderVisitors: number
   campingVisitors: number
   /** Distinct dates with visits on that weekday. */
   days: number
@@ -56,7 +59,7 @@ export type HourStat = { hour: number; visitors: number; entries: number }
 
 export type BucketStat = { bucket: string; groups: number; people: number }
 
-export type MixKey = "soloClimbing" | "campingAndClimbing" | "campingOnly"
+export type MixKey = "soloClimbing" | "boulder" | "campingAndClimbing" | "campingOnly"
 
 export type MixStat = { key: MixKey; people: number; pct: number }
 
@@ -66,15 +69,17 @@ export type VisitorAnalytics = {
     entries: number
     visitors: number
     climbingVisitors: number
+    boulderVisitors: number
     campingVisitors: number
     campersWhoClimbed: number
     campersOnly: number
     /** % of campers who also climbed; null without campers. */
     campersClimbPct: number | null
-    /** Everyone who climbed: climbing-only visitors + campers who climbed. */
+    /** Everyone who climbed: climbing and boulder visitors + campers who climbed. */
     totalClimbers: number
     revenue: number
     climbingRevenue: number
+    boulderRevenue: number
     campingRevenue: number
     expectedRevenue: number
     /** Sum of what was paid under the tariff. */
@@ -138,10 +143,12 @@ function emptyMonth(month: string): MonthlyVisitorStat {
     entries: 0,
     visitors: 0,
     climbingVisitors: 0,
+    boulderVisitors: 0,
     campingVisitors: 0,
     campersWhoClimbed: 0,
     revenue: 0,
     climbingRevenue: 0,
+    boulderRevenue: 0,
     campingRevenue: 0,
     personNights: 0,
   }
@@ -154,6 +161,9 @@ function addToMonth(stat: MonthlyVisitorStat, entry: VisitorEntryRow) {
   if (entry.activity === "escalada") {
     stat.climbingVisitors += entry.people
     stat.climbingRevenue += entry.amountPaid
+  } else if (entry.activity === "boulder") {
+    stat.boulderVisitors += entry.people
+    stat.boulderRevenue += entry.amountPaid
   } else {
     stat.campingVisitors += entry.people
     stat.campersWhoClimbed += entry.climbers
@@ -213,10 +223,12 @@ export function computeVisitorAnalytics(
 
   let visitors = 0
   let climbingVisitors = 0
+  let boulderVisitors = 0
   let campingVisitors = 0
   let campersWhoClimbed = 0
   let revenue = 0
   let climbingRevenue = 0
+  let boulderRevenue = 0
   let campingRevenue = 0
   let expectedRevenue = 0
   let discountTotal = 0
@@ -233,6 +245,7 @@ export function computeVisitorAnalytics(
     dayIndex,
     visitors: 0,
     climbingVisitors: 0,
+    boulderVisitors: 0,
     campingVisitors: 0,
     dates: new Set<string>(),
   }))
@@ -260,6 +273,10 @@ export function computeVisitorAnalytics(
       climbingVisitors += entry.people
       climbingRevenue += entry.amountPaid
       weekday.climbingVisitors += entry.people
+    } else if (entry.activity === "boulder") {
+      boulderVisitors += entry.people
+      boulderRevenue += entry.amountPaid
+      weekday.boulderVisitors += entry.people
     } else {
       campingVisitors += entry.people
       campersWhoClimbed += entry.climbers
@@ -283,7 +300,8 @@ export function computeVisitorAnalytics(
     days.set(entry.entryDate, (days.get(entry.entryDate) ?? 0) + entry.people)
     dayRevenue.set(entry.entryDate, (dayRevenue.get(entry.entryDate) ?? 0) + entry.amountPaid)
 
-    const hour = Number(entry.entryTime.slice(0, 2))
+    // Unknown time ("") stays out: Number("") would count it at midnight.
+    const hour = entry.entryTime ? Number(entry.entryTime.slice(0, 2)) : Number.NaN
     if (Number.isInteger(hour) && hour >= 0 && hour < 24) {
       const hourStat = hours.get(hour) ?? { hour, visitors: 0, entries: 0 }
       hourStat.visitors += entry.people
@@ -370,6 +388,7 @@ export function computeVisitorAnalytics(
   const mix: MixStat[] = (
     [
       ["soloClimbing", climbingVisitors],
+      ["boulder", boulderVisitors],
       ["campingAndClimbing", campersWhoClimbed],
       ["campingOnly", campersOnly],
     ] as const
@@ -383,13 +402,15 @@ export function computeVisitorAnalytics(
       entries: filtered.length,
       visitors,
       climbingVisitors,
+      boulderVisitors,
       campingVisitors,
       campersWhoClimbed,
       campersOnly,
       campersClimbPct: campersClimbRatio == null ? null : campersClimbRatio * 100,
-      totalClimbers: climbingVisitors + campersWhoClimbed,
+      totalClimbers: climbingVisitors + boulderVisitors + campersWhoClimbed,
       revenue,
       climbingRevenue,
+      boulderRevenue,
       campingRevenue,
       expectedRevenue,
       discountTotal,

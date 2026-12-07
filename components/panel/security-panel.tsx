@@ -7,13 +7,34 @@ import { PasswordFields, usePasswordErrors } from "@/components/auth/password-fi
 import { TwoFactorSection, type TwoFactorPanelState } from "@/components/panel/two-factor-section"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { useRouter } from "@/i18n/navigation"
+import { Link, useRouter } from "@/i18n/navigation"
 import { changeMyPassword, closeMySessions } from "@/lib/auth/security-actions"
 import type { OpenSession } from "@/lib/auth/sessions"
 import { runAction } from "@/lib/client/run-action"
 import { formatDateTime } from "@/lib/format-date"
 
 const MOBILE = ["iPhone", "iPad", "Android"]
+
+/** Accounts opened with Google: the password is created with the code by email. */
+function NoPasswordSection() {
+  const t = useTranslations("Cuenta.seguridad.password")
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h3 className="text-lg font-semibold text-forest">{t("title")}</h3>
+          <p className="max-w-2xl text-sm text-muted-foreground">{t("noPassword")}</p>
+        </div>
+        <Button asChild variant="outline" className="shrink-0">
+          <Link href="/recuperar-contrasena">
+            <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />
+            {t("create")}
+          </Link>
+        </Button>
+      </div>
+    </section>
+  )
+}
 
 function PasswordSection() {
   const t = useTranslations("Cuenta.seguridad.password")
@@ -209,14 +230,17 @@ function SessionsSection({ sessions }: { sessions: OpenSession[] }) {
 export function SecurityPanel({
   sessions,
   twoFactor,
+  hasPassword = true,
 }: {
   sessions: OpenSession[]
   /** null for visitors: they do not have a second step. */
   twoFactor?: TwoFactorPanelState | null
+  /** False for an account opened with Google that never created a password. */
+  hasPassword?: boolean
 }) {
   return (
     <div className="mt-10 space-y-10 border-t border-border/60 pt-8">
-      <PasswordSection />
+      {hasPassword ? <PasswordSection /> : <NoPasswordSection />}
       {twoFactor ? <TwoFactorSection state={twoFactor} /> : null}
       <SessionsSection sessions={sessions} />
     </div>

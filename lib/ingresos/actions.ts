@@ -37,7 +37,8 @@ const entrySchema = z.object({
   people: z.number().int().min(1).max(VISITOR_LIMITS.maxPeople),
   climbers: z.number().int().min(0).max(VISITOR_LIMITS.maxPeople),
   entryDate: isoDateSchema,
-  entryTime: z.string().refine(isTime),
+  /** "" only keeps the unknown time of an imported entry (see update). */
+  entryTime: z.string().refine((value) => value === "" || isTime(value)),
   departureDate: isoDateSchema.nullable().optional(),
   /** null = paid exactly what the tariff says. */
   amountPaid: z.number().int().min(0).max(VISITOR_LIMITS.maxAmount).nullable().optional(),
@@ -74,8 +75,8 @@ function normalize(input: VisitorEntryInput): NormalizedEntry | VisitorActionErr
     notes: data.notes ?? "",
   }
 
-  // Climbing is one day and everyone in the group climbs.
-  if (data.activity === "escalada") {
+  // Climbing and boulder are one day and everyone in the group climbs.
+  if (data.activity !== "camping") {
     return { ...base, climbers: data.people, departureDate: null, nights: 0 }
   }
 
@@ -103,6 +104,7 @@ export async function createVisitorEntryAction(input: VisitorEntryInput): Promis
 
   const entry = normalize(input)
   if (typeof entry === "string") return { ok: false, error: entry }
+  if (!entry.entryTime) return { ok: false, error: "validation" }
 
   try {
     const { prices } = await getSiteSettings()
@@ -139,10 +141,15 @@ export async function updateVisitorEntryAction(
 
   try {
     const [current] = await db
-      .select({ activity: visitorEntry.activity, unitPrice: visitorEntry.unitPrice })
+      .select({
+        activity: visitorEntry.activity,
+        entryTime: visitorEntry.entryTime,
+        unitPrice: visitorEntry.unitPrice,
+      })
       .from(visitorEntry)
       .where(eq(visitorEntry.id, id))
     if (!current) return { ok: false, error: "not_found" }
+    if (!entry.entryTime && current.entryTime) return { ok: false, error: "validation" }
 
     // The tariff stays the one of the day it was registered; only a change of
     // activity takes the tariff in force for the new one.

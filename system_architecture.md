@@ -178,7 +178,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `errorEvent` | Errores inesperados, sin datos privados (sección 24.5) | `fingerprint` identifica el tipo de error; `hits` cuenta cuántas veces pasó |
 | `rateLimit` | Contador de envíos (sección 23) | `key` es un hash: nunca guarda IP, correo ni teléfono; las filas vencidas se borran solas |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
-| `visitorEntry` | Un grupo que llegó al parque ("Ingresos", sección 6.c): actividad, personas, cuántos escalaron, día y hora de entrada, salida y noches (camping), tarifa del momento, total según tarifa y precio pagado | `activity` (`escalada`\|`camping`, validado en la app); `registeredByUserId → user.id` (set null); CHECK `people > 0` y `climbers` entre 0 y `people`; índice por `entry_date` |
+| `visitorEntry` | Un grupo que llegó al parque ("Ingresos", sección 6.c): actividad, personas, cuántos escalaron, día y hora de entrada, salida y noches (camping), tarifa del momento, total según tarifa y precio pagado | `activity` (`escalada`\|`boulder`\|`camping`, validado en la app); `registeredByUserId → user.id` (set null); CHECK `people > 0` y `climbers` entre 0 y `people`; índice por `entry_date` |
 | `equipmentCombo` | Combo de equipos (sección 6.b.3): nombre, precio del combo por día, foto, detalles, `active`, `showInReservations`, `deletedAt` | CHECK `price >= 0`. Con rentas se oculta (`deletedAt`); sin rentas se borra |
 | `equipmentComboPart` | Una parte del combo: un **modelo** (categoría + nombre) × cantidad, con el precio por unidad que le toca | FK `comboId → equipment_combo.id` (cascade); CHECK `quantity` 1–10 y `unit_price >= 0`. No apunta a un objeto: el modelo se compara normalizado (6.b.3) |
 | `equipmentComboRental` | Una renta de combo: agrupa las rentas de sus objetos | FK `comboId → equipment_combo.id` (set null); `price` = suma de las partes; `registeredByUserId → user.id` (set null). Las filas de `equipment_item_rental` lo apuntan con `combo_rental_id` (cascade) |
@@ -345,6 +345,8 @@ Neon Postgres: tabla `user` (+ `session`/`account`/`two_factor` en cascade)
   Server Actions propias, excepto el registro, los códigos por correo (sección 25)
   y el cambio de contraseña forzado
   (`lib/auth/actions.ts::completeForcedPasswordChange`).
+- **Ingreso con Google (solo visitantes):** `signIn.social` desde el login y el registro; el
+  registro primero guarda el consentimiento con `startGoogleSignUp`. Reglas en la sección 34.
 - `proxy.ts` (middleware) es la primera línea de defensa: si la cookie de
   sesión de Better Auth no existe y la ruta empieza por `/admin`, `/staff`,
   `/cuenta` o `/cambiar-contrasena`, redirige a `/login` **antes** de que se
@@ -1068,12 +1070,25 @@ en proporción al precio normal, en pesos enteros; botón "Repartir según el pr
 normal"), `comboAvailableUnits` (cuántos combos completos se pueden armar con los
 objetos dados), `comboListPrice` (precio por separado: el menor precio de cada
 modelo; null si algún modelo no tiene precio), `comboTentsPerUnit` (partes de
-categoría `carpa`), `comboPartLabel` ("otros" muestra solo el nombre).
+categoría `carpa`), `comboPartLabel` ("otros" muestra solo el nombre),
+`comboPartImages` (fotos de lo que incluye: una por parte, la del primer objeto de
+ese modelo que tenga foto, sin repetir, máximo `COMBO_MOSAIC_MAX` = 4).
+
+**Foto del combo** (añadido 2026-12-07). `components/equipos/combo-image.tsx`
+(`ComboImage`): si el combo tiene foto propia (`imageUrl`) muestra esa; si no,
+un **mosaico** con las fotos de `comboPartImages` (1 foto entera, 2 lado a lado,
+3 = una alta a la izquierda y dos a la derecha, 4 en cuadrícula); sin ninguna,
+el ícono de capas. Se usa en la tarjeta del combo del panel, en la vista previa
+del formulario (con la ayuda `combos.autoImageHint`), en el selector de "Agregar
+renta" y en el formulario de reservas. El panel calcula las fotos con los objetos
+que ya carga; `getReservableCombos()` las manda en `partImages` (vacío si el combo
+tiene foto propia). El mosaico no se guarda: cambia solo si cambian las fotos de
+los objetos.
 
 **Lecturas** (`lib/equipos/combo-queries.ts`): `getAllEquipmentCombos()` (panel,
 sin borrados, con partes y número de rentas) y `getReservableCombos()` (reservas:
 activos, visibles en reservas, sin borrar, con `maxUnits` > 0 contando objetos sin
-borrar y fuera de mantenimiento, `listPrice` y `tentsPerUnit`).
+borrar y fuera de mantenimiento, `listPrice`, `tentsPerUnit` y `partImages`).
 
 **Acciones** (`lib/equipos/combo-actions.ts`, todas con `getModeratorSession()`):
 - `createEquipmentComboAction` / `updateEquipmentComboAction` (borra y vuelve a
@@ -1190,6 +1205,19 @@ lib/ingresos/actions.ts ("use server")
 Neon: tabla `visitor_entry` (migración drizzle/0037_ingresos_visitantes.sql)
 ```
 
+**Boulder aparte e historial del Excel (2026-12-07):**
+- Nueva actividad `boulder`: mismas reglas y tarifa que `escalada` (no tiene tarifa
+  propia), `climbers = people`. Se cuenta aparte en la mezcla, las gráficas, los
+  filtros y lo cobrado. No necesitó migración (`activity` es texto).
+- `entry_time = ""` significa hora desconocida: solo en filas importadas. Crear un
+  ingreso exige hora; al editar uno importado puede seguir vacía. La gráfica de
+  hora de llegada no las cuenta.
+- Se importaron 80 ingresos (29/11/2025 a 29/11/2026) de la Hoja1 de
+  «Ingreso finca.xlsx»: 68 escalada, 10 camping, 2 boulder. Ids
+  `excel-ingreso-finca-fila-N`, sin `registeredByUserId`. `amountPaid` es lo que
+  dice el Excel. Camping quedó con `climbers = 0` porque el Excel no lo registra
+  (afecta el % de campistas que escalan). No se importaron parqueadero, gastos
+  ni rentas de equipos.
 - **Migración 0037:** aditiva (solo `CREATE TABLE`, RLS, FK e índice). Se
   escribió a mano junto con `drizzle/meta/0037_snapshot.json` (copia de 0036
   más la tabla nueva) porque en el equipo donde se hizo no había Node para
@@ -1495,6 +1523,7 @@ actualiza la documentación, no la lógica de negocio:
 | Subir imágenes desde un panel | `lib/storage/upload-image.ts` |
 | Ver o cambiar el registro de errores | `lib/monitoring/*` + `instrumentation.ts` + `/admin/errores` — sección 24.5 |
 | Cambiar los códigos por correo (duración, intentos, envío) | `lib/auth/email-codes.ts`, `lib/auth/email-verification.ts`, `lib/auth/send-email-code.ts` — sección 25 |
+| Cambiar el ingreso con Google (quién puede, consentimiento, errores) | `lib/auth/google-sign-in.ts`, hooks de `lib/auth/create-auth.ts`, `components/auth/google-sign-in-button.tsx` — sección 34 |
 | Cambiar cómo se recupera o cambia una contraseña | `lib/auth/password-recovery.ts` + `lib/auth/security-actions.ts` + `lib/auth/password-policy.ts` — sección 27.1 |
 | Cambiar los avisos de seguridad | `lib/auth/security-notice.ts` + `lib/email/security-template.ts` — sección 27.2 |
 | Cambiar las sesiones abiertas o el cierre de cuenta | `lib/auth/sessions.ts`, `lib/auth/close-account.ts` — secciones 27.3 y 27.5 |
@@ -2643,6 +2672,8 @@ Formularios públicos (registro, reserva, posts, replies, chat)
      -> app/api/auth/[...all]/route.ts bloquea POST directo a
         /api/auth/sign-up/email: el alta pública solo ocurre a través de
         registerWithEmailOrPhone, que valida y registra la autorización
+  -> registro con Google: startGoogleSignUp registra la autorización antes de ir
+     a Google; la cuenta solo se crea si el hook la encuentra (sección 34)
   -> chat: evidencia antes de transmitir el mensaje a OpenAI; log del chat
      posterior en modo best-effort como ya ocurría.
 ```
@@ -2685,8 +2716,9 @@ Formularios públicos (registro, reserva, posts, replies, chat)
 ### Política de privacidad (auditoría 2026-11-30)
 
 - `LegalPages.privacy` en `messages/{es,en}.json` declara su propia fecha de
-  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` es `2026-12-03.6` desde
-  que se agregaron los sistemas de la sección 27 (la `.1` fue por los códigos, sección 25).
+  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` es `2026-12-07.1` desde
+  que se agregó el ingreso con Google (sección 34); antes `2026-12-03.6` por los sistemas de la
+  sección 27 (la `.1` fue por los códigos, sección 25).
   Los términos y los reembolsos también tienen fecha 2026-12-03. Antes quedó en `2026-11-30.1` para las constancias **futuras** de autorización: la revisión
   del chat explicitó seguimiento interno, solución de problemas y revisión de
   preguntas frecuentes. No modifica las constancias existentes; evaluar si el
@@ -3073,13 +3105,46 @@ no se enviaron correos reales a clientes.
   idempotency key nueva, esperar y revisar el panel; no reintentar en bucle.
 - La verificación del dominio `elhigueron.xyz` autoriza remitentes de ese
   dominio, incluidos `notificaciones@elhigueron.xyz` y
-  `reservas@elhigueron.xyz`, pero no crea buzones de recepción. Las respuestas
-  a cualquiera de esas direcciones requieren buzón o reenvío configurado aparte;
-  de lo contrario deben dirigirse a un `replyTo` institucional. La prueba
+  `reservas@elhigueron.xyz`, pero no crea buzones de recepción. Para recibir
+  correo se usa el reenvío de ImprovMX (ver el punto siguiente). La prueba
   controlada entregada usaba `notificaciones@`; si se activa
   `RESERVAS_EMAIL_FROM="El Higuerón Reservas <reservas@elhigueron.xyz>"`, hacer
   una única prueba controlada con ese remitente antes de operar correos reales
   de reservas.
+- **Logo del remitente y reenvío de entrada (2026-12-07).** Lo hizo el dueño
+  en paneles externos. En este repositorio no cambió nada.
+  - *Problema:* en Gmail, los correos del sitio no tenían foto del remitente.
+    Esa foto la decide el programa de correo de quien recibe, no el correo:
+    Gmail muestra la foto de la cuenta de Google que corresponde a la dirección
+    que envía. Con Resend no hay buzón, así que esas direcciones no podían
+    recibir el código de verificación de Google.
+  - *Reenvío:* ImprovMX (plan gratis, cuenta registrada con el Gmail personal
+    del dueño) reenvía al Gmail del dueño el correo que llega a
+    `@elhigueron.xyz`. Los alias (`notificaciones`, `reservas` o `*`) se ven en
+    el panel de ImprovMX.
+  - *DNS (Vercel, en la raíz del dominio):* `MX mx1.improvmx.com` (prioridad
+    10) y `MX mx2.improvmx.com` (prioridad 20), los dos con TTL 60. Antes la
+    raíz no tenía MX. No hay TXT SPF en la raíz: ImprovMX lo marca como
+    advertencia, pero solo hace falta para enviar desde ImprovMX. Si se
+    agrega: `v=spf1 include:spf.improvmx.com ~all`. No afecta el envío de
+    Resend, que tiene su SPF/MX en `send.elhigueron.xyz` y su DKIM en
+    `resend._domainkey`.
+  - *Cuentas de Google:* una con `notificaciones@elhigueron.xyz` y otra con
+    `reservas@elhigueron.xyz` ("Usar mi dirección de correo electrónico
+    actual"), cada una con el logo como foto de perfil. Google pidió
+    verificar con el teléfono (código QR). El logo puede tardar días en
+    aparecer y solo se ve en Gmail. Para otros programas de correo, se puede
+    registrar la misma dirección en Gravatar.
+  - **No quitar ImprovMX ni los dos MX.** Google envía a esas direcciones los
+    avisos de seguridad y los códigos para recuperar las cuentas. Sin el
+    reenvío, esos correos se pierden y las cuentas no se pueden recuperar.
+    Además, las respuestas de los clientes a una notificación o a una reserva
+    llegan al Gmail del dueño. Si se cambia de servicio de reenvío o se crean
+    buzones reales, primero hay que configurar el servicio nuevo y después
+    cambiar los MX.
+  - Si se agrega otro remitente (otra dirección en `lib/email/resend.ts` o en
+    variables como `RESERVAS_EMAIL_FROM`), repetir el proceso: revisar el
+    alias en ImprovMX, crear la cuenta de Google y subir el logo.
 - La prueba `delivered@resend.dev` valida la cadena técnica de Resend, pero
   no garantiza posición en bandeja ni ausencia de spam en proveedores reales.
   Revisar DMARC/entregabilidad antes de operar campañas o alto volumen.
@@ -5163,3 +5228,104 @@ Opciones, de mejor a peor:
 con un código de respaldo sí, y ese código queda gastado; abandonar en el paso 2 deja la clave
 vieja funcionando; después del cambio la clave vieja no abre sesión y la nueva sí; las otras
 sesiones se cierran.
+
+---
+
+## 34. Ingreso con Google (2026-12-07)
+
+Pedido por el usuario el 2026-12-07: la opción gratis, sencilla y segura. Se eligió **Google sobre
+el Better Auth que ya existía**, no Neon Auth (Managed Better Auth): ese servicio no admite hooks
+ni plugins propios (cierre de cuenta, límite de intentos en Neon, rutas cerradas, segundo paso) y
+habría que migrar los usuarios a otro esquema. Google no cobra por los permisos básicos y en Neon
+solo suma unas filas por usuario.
+
+### 34.1 Cómo funciona
+
+```
+Registro (register-form.tsx), con la casilla de datos marcada
+   startGoogleSignUp (lib/auth/actions.ts)   consentInsert("registro", <uuid>) + cookie httpOnly
+                                             elh_google_consent (10 min, path /api/auth)
+   signIn.social({ provider: "google", requestSignUp: true })
+      → Google → /api/auth/callback/google
+         user.create.before   exige correo confirmado por Google y el consentimiento
+                              reciente y sin usar; no guarda la foto
+         user.create.after    el consentimiento pasa al user.id; claimVerifiedEmail
+Ingreso (login-form.tsx)
+   signIn.social({ provider: "google" })     sin requestSignUp: NUNCA crea cuentas
+      → error signup_disabled si no hay cuenta con ese correo
+Errores → la página vuelve con ?error=<código> (login o registro) y GoogleSignInButton lo explica
+```
+
+- `socialProviders.google` en `lib/auth/create-auth.ts` con `disableImplicitSignUp`,
+  `disableIdTokenSignIn` (sin One Tap: solo el viaje a Google) y `prompt: "select_account"`.
+- Los hooks solo actúan en `/callback/:id` (`isOAuthCallback`); los formularios y
+  `/admin/usuarios` crean cuentas por otras rutas y no cambian.
+- `/sign-in/social` salió de `DISABLED_AUTH_PATHS`. Vincular y desvincular desde una sesión
+  (`link-social`, `unlink-account`) siguen cerradas.
+- `onAPIError.errorURL` es `/login` (sin idioma: `proxy.ts` lo agrega y conserva `?error=`), para
+  los errores que llegan antes de saber de qué formulario venía.
+
+### 34.2 Reglas de seguridad
+
+| Caso | Resultado | Dónde |
+|---|---|---|
+| Administrador o staff | `GOOGLE_TEAM_ACCOUNT`: Google se saltaría el segundo paso (sección 33) | `account.create.before` y `session.create.before` (`rejectTeamAccount`) |
+| Visitante que luego pasa a staff | Igual: se revisa en cada ingreso | `session.create.before` |
+| Cuenta con correo **sin verificar** | `account_not_linked`: Better Auth no la une (`requireLocalEmailVerified`, por defecto). Su dueño entra con la contraseña o la recupera con el código | Better Auth |
+| Correo que Google no confirmó | `GOOGLE_EMAIL_NOT_VERIFIED` | `user.create.before` |
+| Cuenta nueva sin consentimiento, vencido, inventado o ya usado | `GOOGLE_CONSENT_REQUIRED` | `user.create.before` |
+| Cuenta bloqueada (`banned`) | `BANNED_USER` (plugin `admin`) | Better Auth |
+| Cuenta cerrada hace más de 30 días | Igual que con contraseña | `session.create.before` |
+
+- **No se guardan tokens de Google** (`NO_PROVIDER_TOKENS` en `account.create/update`): el sitio no
+  llama a las APIs de Google. Tampoco la foto (`user.image` queda vacío).
+- Límite de intentos: `/sign-in/*` (20 cada 10 min por IP) y `registro` en `startGoogleSignUp`.
+
+### 34.3 Cuentas sin contraseña
+
+Quien se registra con Google no tiene contraseña (`hasPassword`, `lib/auth/password-status.ts`).
+
+- Mi perfil muestra "Crear contraseña" en lugar de "Cambiar contraseña" (`NoPasswordSection` en
+  `security-panel.tsx`).
+- `/recuperar-contrasena` deja entrar con sesión **solo** a esas cuentas, con el correo ya
+  escrito. El código de la sección 27.1 crea la contraseña (`setPassword` crea la fila
+  `credential`) y cierra todas las sesiones.
+- Cerrar la cuenta pide la contraseña: la sección explica que primero hay que crearla y el botón
+  queda desactivado.
+
+### 34.4 Configuración (Google Cloud, proyecto `web-el-higueron`)
+
+- Pantalla de consentimiento publicada, público externo, permisos `openid`, `userinfo.email` y
+  `userinfo.profile` (sin revisión de Google). Sin logo: subirlo exige verificar la marca.
+- **Dos clientes OAuth:** "producción" (solo `https://elhigueron.xyz` y
+  `https://www.elhigueron.xyz`, redirección `https://elhigueron.xyz/api/auth/callback/google`)
+  y "desarrollo" (solo `http://localhost:3000`).
+- Variables `GOOGLE_LOGIN_CLIENT_ID` y `GOOGLE_LOGIN_CLIENT_SECRET` (`googleCredentialsFrom`):
+  las de desarrollo en `.env.local`, las de producción en Vercel (Production, secreto
+  *Sensitive*). Sin las dos no aparece el botón. **No** confundir con `GOOGLE_OAUTH_*` (Calendar).
+- Las vistas previas de Vercel (`*.vercel.app`) no pueden usar Google: su dirección cambia.
+- La redirección usa `BETTER_AUTH_URL`. Si `www.elhigueron.xyz` no redirige al dominio sin
+  `www`, quien empiece en `www` vuelve a otro dominio y el ingreso falla: revisarlo en Vercel.
+
+### 34.5 Privacidad
+
+`LegalPages.privacy` (ES/EN) dice qué entrega Google y qué no se guarda, y Google aparece en
+proveedores. `PRIVACY_POLICY_VERSION` pasó a `2026-12-07.1`.
+
+### 34.6 Archivos
+
+| Archivo | Para qué |
+|---|---|
+| `lib/auth/google-sign-in.ts` | Reglas: credenciales, cookie, consentimiento, rol, `hasPassword`, códigos de error |
+| `lib/auth/create-auth.ts` | Proveedor y hooks (`user`, `account`, `session`) |
+| `lib/auth/actions.ts` | `startGoogleSignUp` |
+| `lib/auth/password-status.ts` | `accountHasPassword` para las páginas |
+| `components/auth/google-sign-in-button.tsx` | Botón, línea "o" y textos de error (`GoogleSignIn.*`) |
+| `tests/auth/google.test.ts` | 15 pruebas del viaje completo con Google simulado |
+
+### 34.7 Comprobado
+
+- `pnpm lint`, `tsc --noEmit`, `pnpm check:i18n`, `pnpm test` (305 pruebas, 15 nuevas) y
+  `pnpm build`.
+- **No comprobado:** el ingreso real con Google (local y en `elhigueron.xyz`) ni las pantallas en
+  el navegador.

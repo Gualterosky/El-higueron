@@ -62,7 +62,9 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <html lang={locale} className={siteFontVariables} data-scroll-behavior="smooth">
-      <body className="min-h-screen font-sans antialiased">
+      {/* Browser extensions add classes to <body> before React loads (e.g. "kapture-loaded").
+          This only ignores the attributes of <body> itself, not its children. */}
+      <body className="min-h-screen font-sans antialiased" suppressHydrationWarning>
         {r2Origin ? <link rel="preconnect" href={r2Origin} crossOrigin="anonymous" /> : null}
         <NextIntlClientProvider messages={publicClientMessages(messages)}>
           <SeasonProvider season={settings.season}>

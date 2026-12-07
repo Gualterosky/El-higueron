@@ -4,6 +4,7 @@ import {
   comboAssignedTotal,
   comboAvailableUnits,
   comboListPrice,
+  comboPartImages,
   comboPartLabel,
   comboTentsPerUnit,
   itemMatchesPart,
@@ -18,6 +19,22 @@ test("the parts must add up to the combo price", () => {
   assert.equal(validateComboDefinition({ price: 49000, parts: [tent, mattress] }), null)
   assert.equal(validateComboDefinition({ price: 50000, parts: [tent, mattress] }), "combo_price_mismatch")
   assert.equal(comboAssignedTotal([{ quantity: 2, unitPrice: 37000 }, { quantity: 2, unitPrice: 12000 }]), 98000)
+})
+
+test("the combo mosaic takes one picture per part, from items of that model", () => {
+  const items = [
+    { category: "carpa", name: "Simond MT500", imageUrl: null },
+    { category: "carpa", name: "simond  mt500 ", imageUrl: "/tent.jpg" },
+    { category: "otros", name: "Colchón inflable", imageUrl: "/mat.jpg" },
+    { category: "otros", name: "Linterna", imageUrl: "/light.jpg" },
+  ]
+  assert.deepEqual(comboPartImages([tent, mattress], items), ["/tent.jpg", "/mat.jpg"])
+  // A model without pictures is skipped; the same picture counts once.
+  assert.deepEqual(
+    comboPartImages([{ category: "otros", modelName: "Saco" }, mattress, { ...mattress, category: "otros" }], items),
+    ["/mat.jpg"],
+  )
+  assert.deepEqual(comboPartImages([], items), [])
 })
 
 test("a combo has two or more objects and no repeated model", () => {

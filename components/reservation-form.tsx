@@ -19,6 +19,7 @@ import { RENTAL_TENT, tentsNeededFor } from "@/lib/equipos/types"
 import { isGroupRequest, type BookingRules } from "@/lib/reservas/types"
 import { whatsappUrl } from "@/lib/legal-info"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
+import { ComboImage } from "@/components/equipos/combo-image"
 import { bogotaToday } from "@/lib/date"
 import {
   calcDepartureDate,
@@ -37,8 +38,10 @@ export type ReservationFormCombo = {
   maxUnits: number
   tentsPerUnit: number
   imageUrl: string | null
+  /** Pictures of the objects it includes, shown as a mosaic when imageUrl is null. */
+  partImages: string[]
   details: string | null
-  /** "1 × Carpa de acampar Simond MT500 + 1 × Colchón inflable" */
+  /** "1 ×Carpa de acampar Simond MT500 + 1 × Colchón inflable" */
   contents: string
 }
 
@@ -433,10 +436,11 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
             {comboQuantities.map(({ combo, valid }) => (
               <div key={combo.id} className="flex flex-wrap items-end justify-between gap-3 border-t border-border/60 pt-3">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                  {combo.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={combo.imageUrl} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
-                  ) : null}
+                  <ComboImage
+                    imageUrl={combo.imageUrl}
+                    partImages={combo.partImages}
+                    className="h-14 w-14 rounded-lg"
+                  />
                   <div className="min-w-0">
                     <p className="font-medium text-foreground">{combo.name}</p>
                     <p className="text-xs text-muted-foreground">{combo.contents}</p>

@@ -2,7 +2,8 @@
 
 import { useId, useMemo, useRef, useState, useTransition } from "react"
 import { useTranslations } from "next-intl"
-import { AlertTriangle, Layers, Loader2, Package, Pencil, Plus, Trash2, Wand2 } from "lucide-react"
+import { AlertTriangle, Loader2, Pencil, Plus, Trash2, Wand2 } from "lucide-react"
+import { ComboImage } from "@/components/equipos/combo-image"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -53,6 +54,7 @@ import {
   comboAssignedTotal,
   comboAvailableUnits,
   comboListPrice,
+  comboPartImages,
   comboPartLabel,
   comboUnits,
   itemMatchesPart,
@@ -207,14 +209,13 @@ function ComboCard({
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-beige/40">
-          {combo.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img loading="lazy" decoding="async" src={combo.imageUrl} alt={combo.name} className="h-full w-full object-cover" />
-          ) : (
-            <Layers className="h-10 w-10 text-forest/50" />
-          )}
-        </div>
+        <ComboImage
+          imageUrl={combo.imageUrl}
+          partImages={comboPartImages(combo.parts, items)}
+          alt={combo.name}
+          className="h-24 w-24 rounded-lg"
+          iconClassName="h-10 w-10"
+        />
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge className="border-transparent bg-forest text-white">{t("combos.badge")}</Badge>
@@ -386,6 +387,8 @@ export function ComboFormDialog({
     ? parsedParts.reduce((sum, part) => sum + part.quantity * (part.model?.minPrice ?? 0), 0)
     : null
   const difference = priceValue == null ? null : priceValue - assigned
+  // Preview of the mosaic the combo shows while it has no picture of its own.
+  const mosaicImages = comboPartImages(parsedParts.filter((part) => part.category && part.modelName), items)
 
   function updatePart(key: string, patch: Partial<DraftPart>) {
     setParts((current) => current.map((part) => (part.key === key ? { ...part, ...patch } : part)))
@@ -664,14 +667,11 @@ export function ComboFormDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="cb-image">{t("form.image")}</Label>
               <div className="flex items-center gap-3">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-beige/40">
-                  {imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={imageUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <Package className="h-6 w-6 text-forest/40" />
-                  )}
-                </div>
+                <ComboImage
+                  imageUrl={imageUrl || null}
+                  partImages={mosaicImages}
+                  className="h-16 w-16 rounded-lg border border-border/60"
+                />
                 <Input
                   id="cb-image"
                   ref={fileInputRef}
@@ -686,6 +686,9 @@ export function ComboFormDialog({
                 />
                 {isUploading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
               </div>
+              {!imageUrl && (
+                <p className="text-xs text-muted-foreground">{t("combos.autoImageHint")}</p>
+              )}
               {imageUrl && (
                 <Button
                   type="button"
@@ -878,14 +881,11 @@ export function ComboRentalPicker({
                   onChange={() => onChange(emptyComboDraft(entry))}
                   className="h-4 w-4 shrink-0 accent-forest"
                 />
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-beige">
-                  {entry.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img loading="lazy" decoding="async" src={entry.imageUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <Layers className="h-6 w-6 text-forest/50" />
-                  )}
-                </span>
+                <ComboImage
+                  imageUrl={entry.imageUrl}
+                  partImages={comboPartImages(entry.parts, items)}
+                  className="h-12 w-12 rounded-lg bg-beige"
+                />
                 <span className="min-w-0 space-y-0.5 text-sm">
                   <span className="block font-medium text-foreground">
                     {entry.name} · {COP.format(entry.price)}

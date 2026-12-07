@@ -2,12 +2,15 @@ import type { Metadata } from "next"
 import { TreePine } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { LoginForm } from "@/components/auth/login-form"
+import { isGoogleSignInEnabled } from "@/lib/auth/google-sign-in"
 import { getSession } from "@/lib/auth/session"
 import { homePathForRole } from "@/lib/auth/roles"
 import { redirect } from "next/navigation"
 
 type Props = {
   params: Promise<{ locale: string }>
+  /** `error`: Google sent the person back with a problem (section 34). */
+  searchParams: Promise<{ error?: string | string[] }>
 }
 
 export const dynamic = "force-dynamic"
@@ -22,8 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function LoginPage({ params }: Props) {
+export default async function LoginPage({ params, searchParams }: Props) {
   const { locale } = await params
+  const { error } = await searchParams
   setRequestLocale(locale)
   const t = await getTranslations("Login")
 
@@ -56,7 +60,10 @@ export default async function LoginPage({ params }: Props) {
         </div>
 
         <div className="px-8 py-8">
-          <LoginForm />
+          <LoginForm
+            googleEnabled={isGoogleSignInEnabled()}
+            googleError={typeof error === "string" ? error : undefined}
+          />
         </div>
       </div>
     </div>

@@ -16,7 +16,7 @@ function entry(overrides: Partial<VisitorEntryRow>): VisitorEntryRow {
     id: `v${next++}`,
     activity,
     people,
-    climbers: overrides.climbers ?? (activity === "escalada" ? people : 0),
+    climbers: overrides.climbers ?? (activity === "camping" ? 0 : people),
     entryDate,
     entryTime: overrides.entryTime ?? "09:00",
     departureDate: overrides.departureDate ?? (activity === "camping" ? addNights(entryDate, nights) : null),
@@ -58,6 +58,7 @@ test("the mix separates climbing only, camping that climbed and camping only, by
     mix.map(({ key, people }) => [key, people]),
     [
       ["soloClimbing", 5],
+      ["boulder", 0],
       ["campingAndClimbing", 3],
       ["campingOnly", 4],
     ],
@@ -145,4 +146,17 @@ test("camping now: arrived on or before today and leaving after today", () => {
     entry({ activity: "escalada", entryDate: "2026-12-06" }),
   ]
   assert.equal(campingNow(rows, "2026-12-06").length, 1)
+})
+
+test("boulder is charged like climbing, counted apart; an unknown arrival time stays out of the hours", () => {
+  assert.equal(calcVisitorTotal({ activity: "boulder", people: 3, nights: 0, unitPrice: 8000 }), 24000)
+  const rows = [entry({ activity: "boulder", people: 3, entryTime: "" }), entry({ people: 2, entryTime: "" })]
+  const { summary, mix, byHour, monthlySeries } = computeVisitorAnalytics(rows, {}, "2026-12-06")
+  assert.equal(summary.boulderVisitors, 3)
+  assert.equal(summary.climbingVisitors, 2)
+  assert.equal(summary.boulderRevenue, 24000)
+  assert.equal(summary.totalClimbers, 5)
+  assert.equal(mix.find((part) => part.key === "boulder")?.people, 3)
+  assert.equal(monthlySeries[0].boulderVisitors, 3)
+  assert.equal(byHour.reduce((sum, hour) => sum + hour.visitors, 0), 0)
 })

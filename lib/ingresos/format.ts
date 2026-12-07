@@ -56,16 +56,18 @@ export function bogotaNowTime(): string {
   return BOGOTA_TIME.format(new Date())
 }
 
-/** How the panel labels a group: climbing only, camping that climbed, camping only. */
-export type VisitorKind = "soloClimbing" | "campingAndClimbing" | "campingOnly"
+/** How the panel labels a group: climbing only, boulder, camping that climbed, camping only. */
+export type VisitorKind = "soloClimbing" | "boulder" | "campingAndClimbing" | "campingOnly"
 
 export function visitorKind(entry: Pick<VisitorEntryRow, "activity" | "climbers">): VisitorKind {
   if (entry.activity === "escalada") return "soloClimbing"
+  if (entry.activity === "boulder") return "boulder"
   return entry.climbers > 0 ? "campingAndClimbing" : "campingOnly"
 }
 
 export const KIND_COLORS: Record<VisitorKind, string> = {
   soloClimbing: "#2f4a3c",
+  boulder: "#5b7fa6",
   campingAndClimbing: "#e07a3e",
   campingOnly: "#d4a373",
 }

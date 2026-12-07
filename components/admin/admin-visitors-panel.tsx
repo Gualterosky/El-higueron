@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { useLocale, useTranslations } from "next-intl"
-import { CalendarDays, Loader2, Mountain, Pencil, Plus, RotateCcw, Tent, Trash2 } from "lucide-react"
+import { CalendarDays, Loader2, Mountain, MountainSnow, Pencil, Plus, RotateCcw, Tent, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useRouter } from "@/i18n/navigation"
 import { runAction } from "@/lib/client/run-action"
@@ -56,7 +56,7 @@ import {
   type VisitorKind,
 } from "@/lib/ingresos/format"
 import { addNights, calcVisitorTotal, countNights, unitPriceFor } from "@/lib/ingresos/pricing"
-import { VISITOR_LIMITS, type VisitorActivity, type VisitorEntryRow } from "@/lib/ingresos/types"
+import { VISITOR_ACTIVITIES, VISITOR_LIMITS, type VisitorActivity, type VisitorEntryRow } from "@/lib/ingresos/types"
 
 type Prices = { climbing: number; camping: number }
 
@@ -105,6 +105,7 @@ export function AdminVisitorsPanel({ entries, prices, canDelete }: Props) {
 
 const KIND_BADGE: Record<VisitorKind, string> = {
   soloClimbing: "border-transparent bg-forest text-white",
+  boulder: "border-transparent bg-[#5b7fa6] text-white",
   campingAndClimbing: "border-transparent bg-orange text-white",
   campingOnly: "border-transparent bg-beige text-forest",
 }
@@ -195,7 +196,7 @@ function EntryRow({
     <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border/60 p-4">
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm text-muted-foreground">{entry.entryTime}</span>
+          {entry.entryTime && <span className="font-mono text-sm text-muted-foreground">{entry.entryTime}</span>}
           <KindBadge entry={entry} />
           <span className="font-medium text-foreground">{t("row.people", { count: entry.people })}</span>
         </div>
@@ -425,6 +426,7 @@ function HistoryTab({ entries, prices, canDelete }: Props) {
             <SelectContent>
               <SelectItem value="all">{t("history.allActivities")}</SelectItem>
               <SelectItem value="escalada">{t("activity.escalada")}</SelectItem>
+              <SelectItem value="boulder">{t("activity.boulder")}</SelectItem>
               <SelectItem value="camping">{t("activity.camping")}</SelectItem>
             </SelectContent>
           </Select>
@@ -532,6 +534,8 @@ function EntryFormDialog({
   const [amountPaid, setAmountPaid] = useState(entry ? String(entry.amountPaid) : "")
   const [notes, setNotes] = useState(entry?.notes ?? "")
 
+  // Imported entries have no arrival time: editing them does not require one.
+  const timeUnknown = entry?.entryTime === ""
   const peopleCount = Number.parseInt(people, 10) || 0
   const climbersCount = Number.parseInt(climbers, 10) || 0
   const nights = activity === "camping" ? countNights(entryDate, departureDate) : 0
@@ -557,7 +561,7 @@ function EntryFormDialog({
   function validate(): string | null {
     if (peopleCount < 1 || peopleCount > VISITOR_LIMITS.maxPeople) return t("errors.validation")
     if (!entryDate || entryDate > today) return t("errors.future_date")
-    if (!/^\d{2}:\d{2}$/.test(entryTime)) return t("errors.validation")
+    if (!/^\d{2}:\d{2}$/.test(entryTime) && !(timeUnknown && !entryTime)) return t("errors.validation")
     if (activity === "camping") {
       if (nights < 1) return t("errors.departure_before_entry")
       if (nights > VISITOR_LIMITS.maxNights) return t("errors.too_many_nights")
@@ -578,7 +582,7 @@ function EntryFormDialog({
     const input = {
       activity,
       people: peopleCount,
-      climbers: activity === "camping" && climbed ? climbersCount : activity === "escalada" ? peopleCount : 0,
+      climbers: activity !== "camping" ? peopleCount : climbed ? climbersCount : 0,
       entryDate,
       entryTime,
       departureDate: activity === "camping" ? departureDate : null,
@@ -608,10 +612,10 @@ function EntryFormDialog({
         </DialogHeader>
 
         <form id="visitor-entry-form" onSubmit={onSubmit} className="flex flex-col gap-4 py-2">
-          <fieldset className="grid grid-cols-2 gap-2">
+          <fieldset className="grid grid-cols-3 gap-2">
             <legend className="mb-2 text-sm font-medium">{t("form.activity")}</legend>
-            {(["escalada", "camping"] as const).map((value) => {
-              const Icon = value === "escalada" ? Mountain : Tent
+            {VISITOR_ACTIVITIES.map((value) => {
+              const Icon = value === "escalada" ? Mountain : value === "boulder" ? MountainSnow : Tent
               const selected = activity === value
               return (
                 <label
@@ -630,7 +634,7 @@ function EntryFormDialog({
                     className="sr-only"
                   />
                   <Icon className="h-4 w-4" />
-                  {value === "escalada" ? t("form.onlyClimbing") : t("activity.camping")}
+                  {value === "escalada" ? t("form.onlyClimbing") : t(`activity.${value}`)}
                 </label>
               )
             })}
@@ -668,7 +672,7 @@ function EntryFormDialog({
               <Input
                 id="ve-time"
                 type="time"
-                required
+                required={!timeUnknown}
                 value={entryTime}
                 onChange={(e) => setEntryTime(e.target.value)}
                 className="h-10"
@@ -733,7 +737,7 @@ function EntryFormDialog({
 
           <div className="space-y-2 rounded-lg border border-border/60 p-3">
             <p className="text-sm text-muted-foreground">
-              {activity === "escalada"
+              {activity !== "camping"
                 ? t("form.calcClimbing", {
                   people: peopleCount,
                   price: formatCop(unitPrice),
@@ -865,7 +869,7 @@ function DeleteEntryDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t("delete.confirm", {
+            {t(entry.entryTime ? "delete.confirm" : "delete.confirmNoTime", {
               people: entry.people,
               date: formatIsoDate(entry.entryDate),
               time: entry.entryTime,

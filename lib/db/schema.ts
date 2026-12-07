@@ -586,12 +586,12 @@ export const equipmentComboRental = pgTable("equipment_combo_rental", {
  *  climbing included; `climbers` says how many also climbed. See lib/ingresos. */
 export const visitorEntry = pgTable("visitor_entry", {
   id: text("id").primaryKey(),
-  // "escalada" | "camping" (app-level validation, lib/ingresos/types.ts).
+  // "escalada" | "boulder" | "camping" (app-level validation, lib/ingresos/types.ts).
   activity: text("activity").notNull(),
   people: integer("people").notNull(),
-  // How many of the group climbed; equal to `people` for "escalada".
+  // How many of the group climbed; equal to `people` for "escalada" and "boulder".
   climbers: integer("climbers").notNull(),
-  // ISO date (YYYY-MM-DD) and "HH:MM" (Colombia time) of arrival.
+  // ISO date (YYYY-MM-DD) and "HH:MM" (Colombia time) of arrival; "" = unknown time (imported).
   entryDate: text("entry_date").notNull(),
   entryTime: text("entry_time").notNull(),
   // ISO date; only for camping. Nights = departure - entry (0 for climbing).

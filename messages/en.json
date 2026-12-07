@@ -1585,6 +1585,19 @@
     "backToLogin": "Back",
     "forgot": "Forgot your password?"
   },
+  "GoogleSignIn": {
+    "button": "Continue with Google",
+    "or": "or",
+    "errors": {
+      "noAccount": "There is no account with that Google email. Sign up first: you can also use Google there.",
+      "notLinked": "There is already an account with that email that has not confirmed it yet. Sign in with your password or use “Forgot your password?”.",
+      "team": "Team accounts sign in with their email, their password and the second step, not with Google.",
+      "consent": "To create the account with Google, check the data processing authorization and try again.",
+      "emailNotVerified": "Google did not confirm that email. Use another Google account or sign up with your email.",
+      "cancelled": "You cancelled the sign-in with Google.",
+      "failed": "Signing in with Google did not work. Try again."
+    }
+  },
   "Maintenance": {
     "title": "This site is under maintenance",
     "body": "We are working to improve your experience. Please check back soon at El Higuerón.",
@@ -2393,6 +2406,7 @@
         "deleteCombo": "Delete combo",
         "formDescription": "Group two or more models of the inventory and split the combo price among them. Changes apply to new rentals and bookings; earlier ones keep their amounts.",
         "noModels": "Add items to the inventory first: a combo is built from their models.",
+        "autoImageHint": "Without its own picture, the combo shows a mix of the pictures of the items it includes.",
         "name": "Combo name",
         "namePlaceholder": "E.g. Rest combo",
         "price": "Combo price (COP per day)",
@@ -2850,9 +2864,11 @@
       },
       "activity": {
         "escalada": "Climbing",
+        "boulder": "Boulder",
         "camping": "Camping"
       },
       "kind": {
+        "boulder": "Boulder",
         "soloClimbing": "Climbing only",
         "campingAndClimbing": "Camping + climbing",
         "campingOnly": "Camping only"
@@ -2923,6 +2939,7 @@
       "delete": {
         "title": "Delete entry",
         "confirm": "The entry of {people, plural, one {# person} other {# people}} on {date} at {time} ({amount}) will be deleted. This can't be undone.",
+        "confirmNoTime": "The entry of {people, plural, one {# person} other {# people}} on {date} ({amount}) will be deleted. This can't be undone.",
         "button": "Delete"
       },
       "errors": {
@@ -2973,10 +2990,11 @@
         },
         "mix": {
           "title": "What do they come for?",
-          "description": "People who came only to climb, who camped and climbed, or who only camped.",
+          "description": "People who came only to climb, to boulder, who camped and climbed, or who only camped.",
           "people": "{count, plural, one {# person} other {# people}} · {pct}%",
           "totalClimbers": "Climbed in total:",
           "climbingRevenue": "Charged for climbing:",
+          "boulderRevenue": "Charged for boulder:",
           "campingRevenue": "Charged for camping:"
         },
         "comparison": {
@@ -3001,7 +3019,7 @@
         },
         "charts": {
           "monthlyTitle": "Monthly trend",
-          "monthlyDesc": "Climbing and camping per month.",
+          "monthlyDesc": "Climbing, boulder and camping per month.",
           "visitorsLabel": "Visitors",
           "revenueLabel": "Revenue",
           "campersClimbTitle": "Campers who climb, per month",
@@ -3260,7 +3278,9 @@
         "save": "Save password",
         "cancel": "Cancel",
         "saved": "Your password changed.",
-        "unauthorized": "Your session ended. Sign in again."
+        "unauthorized": "Your session ended. Sign in again.",
+        "noPassword": "You sign in with Google and do not have a password yet. You can create one with a code sent to your email; saving it closes your sessions and you sign in again.",
+        "create": "Create password"
       },
       "sessions": {
         "title": "Open sessions",
@@ -3287,6 +3307,7 @@
         "posts": "Your posts, your replies and the cancelled or unconfirmed bookings are deleted too, if you made them with an email you confirmed.",
         "kept": "Confirmed bookings of past visits are kept.",
         "activeBooking": "You have an active booking. You can close your account when its date has passed or when you <link>cancel it</link>.",
+        "noPassword": "Closing the account asks for your password, and you sign in with Google. First <link>create a password</link> with the code sent to your email.",
         "privacy": "To learn more, see the <link>Privacy policy</link>.",
         "open": "Close my account",
         "confirmTitle": "Close your account?",
@@ -3841,7 +3862,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "description": "How we handle your data when you create an account, request camping, post content, chat, or take part in our surveys.",
-      "updated": "Last updated: December 3, 2026",
+      "updated": "Last updated: December 7, 2026",
       "sections": [
         {
           "heading": "Controller and scope",
@@ -3853,7 +3874,7 @@
         {
           "heading": "Data and purposes",
           "items": [
-            "Accounts: name, email or phone, protected credentials, and technical session data to identify you, maintain access, and link previous interactions matching your contact information. If you use an email, we send you a one-time code to confirm it is yours; we keep the email and an encrypted version of the code, which are deleted automatically shortly after they expire. We also email you when your password or sign-in details change, and in My profile you can see on which devices your account is open (browser, system and date).",
+            "Accounts: name, email or phone, protected credentials, and technical session data to identify you, maintain access, and link previous interactions matching your contact information. If you use an email, we send you a one-time code to confirm it is yours; we keep the email and an encrypted version of the code, which are deleted automatically shortly after they expire. We also email you when your password or sign-in details change, and in My profile you can see on which devices your account is open (browser, system and date). If you choose to sign in with Google, Google tells us your name, your email, whether it confirmed that email, and an identifier of your Google account; we do not keep your photo or permissions to access your Google account.",
             "Camping requests: name, email and/or phone, dates, number of guests, tent needs, displayed price, and notes to process your request, contact you, and email a summary if you provided an address.",
             "Posts, reviews, plans, and replies: author name, contact details, content, dates, and any media you choose to upload for administration, moderation, and replies. On Community plans, contact details may be shown to other visitors only with separate authorization; historical contacts with no such authorization on record remain hidden.",
             "Chatbot: we send the text of your inquiry and the conversation history included in the request to OpenAI to generate a response. We store the conversation for internal follow-up, troubleshooting, and review of frequent questions. The session identifier and browser user agent are used for that record when possible; they are not explicitly included in the content sent to the model.",
@@ -3876,6 +3897,7 @@
           "items": [
             "Neon: storage and management of data needed to operate the application for the purposes described above.",
             "Vercel: site hosting, technical data processing to serve pages, and aggregated usage metrics.",
+            "Google (sign-in): only if you choose “Continue with Google”. It confirms your identity and sends us your name, email and an identifier of your account. Google treats your data in its own service under its privacy policy.",
             "Resend: delivery of verification codes, security notices and of notification emails about requests, posts, and replies; it receives the recipient address and content needed for each message.",
             "OpenAI: processing of your inquiries and the history sent to the assistant to generate replies and suggest related site content.",
             "Cloudinary: storage and delivery of files you voluntarily upload when posting content.",

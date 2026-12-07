@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { TreePine } from "lucide-react"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { RecoverPasswordForm } from "@/components/auth/recover-password-form"
+import { accountHasPassword } from "@/lib/auth/password-status"
 import { getSession } from "@/lib/auth/session"
 import { homePathForRole } from "@/lib/auth/roles"
 import { redirect } from "next/navigation"
@@ -32,7 +33,11 @@ export default async function RecoverPasswordPage({ params }: Props) {
     if (session.user.mustChangePassword) {
       redirect(`/${locale}/cambiar-contrasena`)
     }
-    redirect(`/${locale}${homePathForRole(session.user.role)}`)
+    // An account opened with Google creates its first password here, with the code
+    // by email (section 34). The others change it in My profile.
+    if (await accountHasPassword(session.user.id)) {
+      redirect(`/${locale}${homePathForRole(session.user.role)}`)
+    }
   }
 
   return (
@@ -56,7 +61,7 @@ export default async function RecoverPasswordPage({ params }: Props) {
         </div>
 
         <div className="px-8 py-8">
-          <RecoverPasswordForm />
+          <RecoverPasswordForm defaultEmail={session?.user.email} />
         </div>
       </div>
     </div>

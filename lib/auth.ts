@@ -1,4 +1,5 @@
 import { createAuth } from "@/lib/auth/create-auth"
+import { googleCredentialsFrom } from "@/lib/auth/google-sign-in"
 import { db } from "@/lib/db"
 import { consumeRateLimit } from "@/lib/rate-limit/store"
 
@@ -23,6 +24,8 @@ export const auth = createAuth({
     ...(process.env.VERCEL ? [] : ["http://localhost:3000"]),
   ],
   consumeRateLimit,
+  // Sign-in with Google (section 34). Without both variables there is no button.
+  google: googleCredentialsFrom(process.env),
   onAccountReopened: async (userId, locale) => {
     // Loaded here: scripts also use this file and cannot load "server-only".
     const { getNoticeEmail, sendSecurityNotice } = await import("@/lib/auth/security-notice")

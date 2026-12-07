@@ -4,6 +4,7 @@ import { equipmentCombo, equipmentComboPart, equipmentComboRental, equipmentItem
 import {
   comboAvailableUnits,
   comboListPrice,
+  comboPartImages,
   comboTentsPerUnit,
 } from "@/lib/equipos/combos"
 
@@ -93,6 +94,8 @@ export type ReservableCombo = {
   /** The same objects one by one, per night; null if a model has no price. */
   listPrice: number | null
   imageUrl: string | null
+  /** Pictures of the objects it includes, for the mosaic shown without imageUrl. */
+  partImages: string[]
   details: string | null
   parts: EquipmentComboPartRow[]
   /** Most combos one booking can ask for: usable items of each model / units it needs. */
@@ -120,7 +123,12 @@ export async function getReservableCombos(): Promise<ReservableCombo[]> {
   const [parts, items] = await Promise.all([
     loadParts(combos.map((combo) => combo.id)),
     db
-      .select({ category: equipmentItem.category, name: equipmentItem.name, price: equipmentItem.price })
+      .select({
+        category: equipmentItem.category,
+        name: equipmentItem.name,
+        price: equipmentItem.price,
+        imageUrl: equipmentItem.imageUrl,
+      })
       .from(equipmentItem)
       .where(and(isNull(equipmentItem.deletedAt), ne(equipmentItem.status, "mantenimiento"))),
   ])
@@ -134,6 +142,7 @@ export async function getReservableCombos(): Promise<ReservableCombo[]> {
         price: combo.price,
         listPrice: comboListPrice(comboParts, items),
         imageUrl: combo.imageUrl,
+        partImages: combo.imageUrl ? [] : comboPartImages(comboParts, items),
         details: combo.details,
         parts: comboParts,
         maxUnits: comboAvailableUnits(comboParts, items),

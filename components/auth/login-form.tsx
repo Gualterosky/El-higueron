@@ -6,6 +6,7 @@ import { Lock, Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { EmailCodeStep } from "@/components/auth/email-code-step"
+import { GoogleSignInButton, SignInDivider, useGoogleError } from "@/components/auth/google-sign-in-button"
 import { TwoFactorStep } from "@/components/auth/two-factor-step"
 import { useEmailCodeErrors } from "@/components/auth/use-email-code-errors"
 import { Button } from "@/components/ui/button"
@@ -17,13 +18,22 @@ import { normalizeContact } from "@/lib/contacts/normalize"
 import { runAction } from "@/lib/client/run-action"
 import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 
-export function LoginForm() {
+export function LoginForm({
+  googleEnabled = false,
+  googleError,
+}: {
+  /** Shows "Continue with Google" (section 34). */
+  googleEnabled?: boolean
+  /** `?error=` of the page: Google sent the person back with a problem. */
+  googleError?: string
+}) {
   const t = useTranslations("Login")
   const locale = useLocale()
   const tRateLimit = useTranslations("RateLimit")
   const tPage = useTranslations("ErrorPage")
   const codeError = useEmailCodeErrors()
-  const [error, setError] = useState<string | null>(null)
+  const googleMessage = useGoogleError(googleError)
+  const [error, setError] = useState<string | null>(googleMessage)
   /** Accounts that never proved their email. Only in memory, until the code is right. */
   const [pendingLogin, setPendingLogin] = useState<{ email: string; password: string } | null>(null)
   /** Right password, second step on: the authenticator app code comes next (section 33). */
@@ -196,6 +206,13 @@ export function LoginForm() {
         )}
         {t("submit")}
       </Button>
+
+      {googleEnabled ? (
+        <>
+          <SignInDivider />
+          <GoogleSignInButton mode="login" onError={setError} />
+        </>
+      ) : null}
 
       <p className="text-center text-sm">
         <Link href="/recuperar-contrasena" className="font-medium text-forest hover:underline">

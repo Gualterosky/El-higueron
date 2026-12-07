@@ -6,6 +6,7 @@ import { Loader2, UserPlus } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { EmailCodeStep } from "@/components/auth/email-code-step"
+import { GoogleSignInButton, SignInDivider, useGoogleError } from "@/components/auth/google-sign-in-button"
 import { useEmailCodeErrors } from "@/components/auth/use-email-code-errors"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
@@ -17,12 +18,21 @@ import { homePathForRole, isRole } from "@/lib/auth/roles"
 import { navigateWithFullReload } from "@/lib/auth/full-reload-navigation"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
 
-export function RegisterForm() {
+export function RegisterForm({
+  googleEnabled = false,
+  googleError,
+}: {
+  /** Shows "Continue with Google" (section 34). */
+  googleEnabled?: boolean
+  /** `?error=` of the page: Google sent the person back with a problem. */
+  googleError?: string
+}) {
   const t = useTranslations("Register")
   const tConsent = useTranslations("PrivacyConsent")
   const codeError = useEmailCodeErrors()
   const locale = useLocale()
-  const [error, setError] = useState<string | null>(null)
+  const googleMessage = useGoogleError(googleError)
+  const [error, setError] = useState<string | null>(googleMessage)
   /** What was typed, only in memory: it also comes back when the email must be fixed. */
   const [draft, setDraft] = useState<RegisterInput | null>(null)
   const [codeSent, setCodeSent] = useState(false)
@@ -222,6 +232,21 @@ export function RegisterForm() {
         )}
         {t("submit")}
       </Button>
+
+      {googleEnabled ? (
+        <>
+          <SignInDivider />
+          <GoogleSignInButton
+            mode="register"
+            canStart={() => {
+              // The same box as the form: without it nobody goes to Google.
+              setConsentError(privacyConsent ? null : tConsent("required"))
+              return privacyConsent
+            }}
+            onError={setError}
+          />
+        </>
+      ) : null}
 
       <p className="text-center text-sm text-muted-foreground">
         {t("hasAccount")}{" "}

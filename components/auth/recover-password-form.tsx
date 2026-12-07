@@ -14,12 +14,15 @@ import { confirmPasswordRecovery, requestPasswordRecovery } from "@/lib/auth/sec
 import { runAction } from "@/lib/client/run-action"
 import { LEGAL_INFO } from "@/lib/legal-info"
 
-export function RecoverPasswordForm() {
+export function RecoverPasswordForm({ defaultEmail }: {
+  /** An account opened with Google creating its first password (section 34). */
+  defaultEmail?: string
+} = {}) {
   const t = useTranslations("RecoverPassword")
   const locale = useLocale()
   const codeError = useEmailCodeErrors()
   const passwords = usePasswordErrors()
-  const [email, setEmail] = useState("")
+  const [email, setEmail] = useState(defaultEmail ?? "")
   const [step, setStep] = useState<"email" | "code" | "done">("email")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()

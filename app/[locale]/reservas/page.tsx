@@ -64,6 +64,7 @@ export default async function ReservasPage({ params }: Props) {
     maxUnits: combo.maxUnits,
     tentsPerUnit: combo.tentsPerUnit,
     imageUrl: combo.imageUrl,
+    partImages: combo.partImages,
     details: combo.details,
     contents: combo.parts
       .map((part) => {

@@ -4,7 +4,17 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
 import { admin, phoneNumber, twoFactor } from "better-auth/plugins"
 import { isClosureExpired, reopenAccount } from "@/lib/auth/close-account"
+import {
+  GOOGLE_CONSENT_COOKIE,
+  GOOGLE_ERRORS,
+  attachGoogleConsent,
+  findRole,
+  hasPendingGoogleConsent,
+  isOAuthCallback,
+  type GoogleCredentials,
+} from "@/lib/auth/google-sign-in"
 import { TWO_FACTOR_ISSUER } from "@/lib/auth/two-factor-policy"
+import { claimVerifiedEmail } from "@/lib/contacts/claim"
 import type { db as appDb } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
@@ -16,6 +26,8 @@ import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
  * - Phone codes: nothing sends them yet, and a correct code would open a session
  *   without the password.
  * - Sign-up: only the registration form, which records the privacy consent.
+ *   /sign-in/social stays open for Google (section 34): the hooks below ask for
+ *   that consent before creating an account. Linking from a session is closed.
  * - Password and sessions: only lib/auth/security-actions.ts, which limits the
  *   tries, sends the notice and never shows the session tokens.
  * - Admin: user management goes through lib/auth/user-actions.ts.
@@ -26,7 +38,6 @@ import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
  */
 export const DISABLED_AUTH_PATHS = [
   "/sign-up/email",
-  "/sign-in/social",
   "/link-social",
   "/unlink-account",
   "/phone-number/send-otp",
@@ -80,17 +91,67 @@ type AuthDeps = {
   ) => Promise<{ allowed: boolean; retryAfter: number | null }>
   /** Someone recovered an account that was being closed. */
   onAccountReopened?: (userId: string, locale: string) => void | Promise<void>
+  /** Sign-in with Google (section 34). Null: the provider does not exist. */
+  google?: GoogleCredentials | null
+}
+
+/** Rejects a sign-in with Google. Better Auth sends the person to the error page
+ *  of the form with `?error=<code>`. */
+function googleError(code: string): APIError {
+  return new APIError("FORBIDDEN", { code, message: code })
+}
+
+/** Google gives tokens to call its APIs. The site never calls them: they are not kept. */
+const NO_PROVIDER_TOKENS = {
+  accessToken: null,
+  refreshToken: null,
+  idToken: null,
+  accessTokenExpiresAt: null,
+  refreshTokenExpiresAt: null,
 }
 
 /** Builds the auth instance. Separate from lib/auth.ts so tests can use a database in memory. */
-export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLimit, onAccountReopened }: AuthDeps) {
+export function createAuth({
+  db,
+  baseURL,
+  secret,
+  trustedOrigins,
+  consumeRateLimit,
+  onAccountReopened,
+  google,
+}: AuthDeps) {
   const closureDeps = { db: db as unknown as typeof appDb }
+
+  /** Google is only for visitors: the team signs in with password and second step. */
+  async function rejectTeamAccount(userId: string) {
+    const role = await findRole(closureDeps, userId)
+    if (role && role !== "visitante") throw googleError(GOOGLE_ERRORS.team)
+  }
+
   return betterAuth({
     baseURL,
     secret,
     trustedOrigins,
     disabledPaths: DISABLED_AUTH_PATHS,
     database: drizzleAdapter(db, { provider: "pg", schema }),
+    // Errors that happen before Better Auth knows the form (an expired Google answer):
+    // the login page explains them instead of the default page of Better Auth. Without
+    // a language: proxy.ts adds the one of the visitor and keeps `?error=`.
+    onAPIError: { errorURL: new URL("/login", baseURL).toString() },
+    socialProviders: google
+      ? {
+          google: {
+            clientId: google.clientId,
+            clientSecret: google.clientSecret,
+            // A new account only from the registration form (requestSignUp), which
+            // records the privacy consent first. The hooks check it again.
+            disableImplicitSignUp: true,
+            // Only the redirect to Google: no tokens sent by the browser (One Tap).
+            disableIdTokenSignIn: true,
+            prompt: "select_account",
+          },
+        }
+      : undefined,
     emailAndPassword: {
       enabled: true,
       // No email is sent by Better Auth: the login form asks for a code of ours
@@ -124,9 +185,57 @@ export function createAuth({ db, baseURL, secret, trustedOrigins, consumeRateLim
       },
     },
     databaseHooks: {
+      // Only the answer of Google (`/callback/:id`) is checked here: the forms and
+      // /admin/usuarios create accounts through other routes.
+      user: {
+        create: {
+          before: async (newUser, ctx) => {
+            if (!isOAuthCallback(ctx)) return
+            if (!newUser.emailVerified) throw googleError(GOOGLE_ERRORS.emailNotVerified)
+            const consentId = ctx?.getCookie(GOOGLE_CONSENT_COOKIE)
+            if (!(await hasPendingGoogleConsent(closureDeps, consentId))) {
+              throw googleError(GOOGLE_ERRORS.consent)
+            }
+            // The photo of Google is not used by the site: it is not kept.
+            return { data: { ...newUser, image: null } }
+          },
+          after: async (createdUser, ctx) => {
+            if (!isOAuthCallback(ctx)) return
+            try {
+              const consentId = ctx?.getCookie(GOOGLE_CONSENT_COOKIE)
+              if (consentId) await attachGoogleConsent(closureDeps, consentId, createdUser.id)
+              // Same as a correct code: earlier bookings with that email appear in the account.
+              await claimVerifiedEmail(closureDeps, {
+                userId: createdUser.id,
+                email: createdUser.email,
+                name: createdUser.name,
+              })
+            } catch (error) {
+              console.error("[auth] a Google account could not be completed:", error)
+            }
+          },
+        },
+      },
+      account: {
+        create: {
+          before: async (newAccount, ctx) => {
+            if (!isOAuthCallback(ctx)) return
+            await rejectTeamAccount(newAccount.userId)
+            return { data: { ...newAccount, ...NO_PROVIDER_TOKENS } }
+          },
+        },
+        update: {
+          before: async (changes, ctx) => {
+            if (!isOAuthCallback(ctx)) return
+            return { data: { ...changes, ...NO_PROVIDER_TOKENS } }
+          },
+        },
+      },
       session: {
         create: {
-          before: async (newSession) => {
+          before: async (newSession, ctx) => {
+            // Also for a visitor who joined the team after linking Google.
+            if (isOAuthCallback(ctx)) await rejectTeamAccount(newSession.userId)
             let expired = false
             try {
               expired = await isClosureExpired(closureDeps, newSession.userId)

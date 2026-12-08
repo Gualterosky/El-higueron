@@ -20,6 +20,8 @@ const PATHS = {
   bromeliad: "Naturaleza-paisajes/IMG_20250127_121755579_MFNR.jpg",
   meadowDog: "Naturaleza-paisajes/IMG_20250225_140005398_MFNR.jpg",
   meadowArrow: "Naturaleza-paisajes/IMG_20250225_135937239_HDR.jpg",
+  // The leaf of the logo (Oreopanax bogotensis), given by the owner on 2026-12-08
+  higueronLeaf: "Naturaleza-paisajes/hoja-higueron.webp",
   // Climbing
   wallTwoClimbers: "Muro bendito sea/IMG_20240914_102802.jpg",
   wallGroup: "Muro bendito sea/IMG_20240914_102757.jpg",

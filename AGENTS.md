@@ -6,7 +6,7 @@
 
 ## Project Structure & Module Organization
 
-This is a Next.js App Router project. Route pages live in `app/`, with feature routes such as `app/muro/`, `app/camping/`, `app/evento/`, and auth under `app/login/` (and future `app/auth/` callbacks). Shared UI lives in `components/`; reusable shadcn/Radix primitives are in `components/ui/`. Shared logic belongs in `lib/`, including the Neon + Drizzle database layer in `lib/db/` and event configuration in `lib/eventos/`. Static images, videos, logos, and route-guide text files are stored under `public/`, especially `public/media/`.
+This is a Next.js App Router project. Route pages live in `app/`, with feature routes such as `app/muro/`, `app/camping/`, `app/evento/`, and auth pages under `app/[locale]/login/` and `app/[locale]/registro/`. Better Auth answers every auth request, Google's callback included (`/api/auth/callback/google`), in `app/api/auth/[...all]/route.ts`; there is no `app/auth/` folder. Shared UI lives in `components/`; reusable shadcn/Radix primitives are in `components/ui/`. Shared logic belongs in `lib/`, including the Neon + Drizzle database layer in `lib/db/` and event configuration in `lib/eventos/`. Static images, videos, logos, and route-guide text files are stored under `public/`, especially `public/media/`.
 
 ## Build, Test, and Development Commands
 

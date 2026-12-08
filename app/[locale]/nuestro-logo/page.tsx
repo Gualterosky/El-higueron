@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { SiteLogo } from "@/components/site-logo"
+import { SitePhoto } from "@/components/media/site-photo"
 import { SEASON_BACKGROUND } from "@/components/content/season-notice"
 import { LogoExplorer, type LogoExplorerStep } from "@/components/content/logo-explorer"
 import { MountainSilhouette } from "@/components/mountain-silhouette"
@@ -60,7 +61,7 @@ export default async function NuestroLogoPage({ params }: Props) {
         value: t.rich(`explorer.steps.leaf.facts.${fact}Value`, italic),
       })),
     },
-    ...(["paw", "climber", "tent"] as const).map((key) => ({
+    ...(["paw", "climber", "mountain", "tent"] as const).map((key) => ({
       key,
       label: t(`explorer.steps.${key}.label`),
       title: t(`explorer.steps.${key}.title`),
@@ -134,17 +135,28 @@ export default async function NuestroLogoPage({ params }: Props) {
             <p className="text-sm font-semibold uppercase tracking-widest text-orange-light">{t("tree.eyebrow")}</p>
             <h3 className="font-title mt-2 text-3xl text-white md:text-4xl">{t("tree.title")}</h3>
             <p className="mt-3 max-w-3xl text-pretty text-white/85">{t("tree.intro")}</p>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {treeCards.map(({ key, icon: Icon }) => (
-                <li key={key} className="rounded-2xl bg-white/10 p-5">
-                  <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-orange text-white">
-                    <Icon className="size-5" />
-                  </span>
-                  <h4 className="font-title mt-4 text-xl text-white">{t(`tree.cards.${key}.title`)}</h4>
-                  <p className="mt-2 text-pretty text-sm leading-relaxed text-white/85">{t(`tree.cards.${key}.body`)}</p>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+              {/* A real leaf from the park, next to what is said about it */}
+              <figure className="reveal">
+                <div className="relative mx-auto aspect-[3/4] max-w-sm overflow-clip rounded-2xl shadow-2xl shadow-black/30 lg:max-w-none">
+                  <SitePhoto name="higueronLeaf" sizes="(min-width: 1024px) 36vw, (min-width: 640px) 384px, 90vw" />
+                </div>
+                <figcaption className="mx-auto mt-3 max-w-sm text-pretty text-sm text-white/75 lg:max-w-none">
+                  {t("tree.leafCaption")}
+                </figcaption>
+              </figure>
+              <ul className="grid gap-4 sm:grid-cols-2">
+                {treeCards.map(({ key, icon: Icon }) => (
+                  <li key={key} className="rounded-2xl bg-white/10 p-5">
+                    <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-orange text-white">
+                      <Icon className="size-5" />
+                    </span>
+                    <h4 className="font-title mt-4 text-xl text-white">{t(`tree.cards.${key}.title`)}</h4>
+                    <p className="mt-2 text-pretty text-sm leading-relaxed text-white/85">{t(`tree.cards.${key}.body`)}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
           <a href="#temporadas" className="mt-12 inline-flex items-center gap-2 text-white/85 underline underline-offset-4 hover:text-white">

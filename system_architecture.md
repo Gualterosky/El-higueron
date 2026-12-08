@@ -63,7 +63,8 @@ app/
     reservas/               Formulario público de reservas
     login/, registro/, cambiar-contrasena/, recuperar-contrasena/  Flujo de autenticación
   api/
-    auth/[...all]/route.ts  Handler de Better Auth (todas las rutas /api/auth/*)
+    auth/[...all]/route.ts  Handler de Better Auth (todas las rutas /api/auth/*, incluida la
+                            vuelta de Google /api/auth/callback/google; no hay app/auth/)
     chat/route.ts           Endpoint del chatbot (OpenAI) con persistencia opcional
     cron/                   Tareas programadas: reservation-sync (cada hora) y db-backup (semanal)
 components/
@@ -3799,8 +3800,6 @@ probar con claves de prueba.
 
 ### 24.10 Funciones en desarrollo encontradas (no estaban documentadas)
 
-- Carpeta vacía `app/[locale]/auth/callback`: resto sin código. (`talleres` ya tiene
-  página, oculta con interruptor: 26.10.)
 - **Festival de Escalada:** evento con `esBorrador: true` en `lib/eventos/config.ts`,
   dentro de la página oculta de la sección 9.
 - **Ingreso con código por teléfono:** sin proveedor; rutas cerradas (24.2).
@@ -4004,7 +4003,7 @@ empezar las que faltan sin que el usuario lo pida.
 | 4 | Cifras del lugar | **Descartada** el 2026-12-04: el muro ya las muestra (26.9) |
 | 5 | Página de talleres | Página oculta con 3 tarjetas vacías. Falta: qué talleres hay, precio, duración, cupo y una foto |
 | 6 | Línea de tiempo de la historia | Movimiento hecho; falta el contenido (sección 29) |
-| 7 | Explicar el logo y la temporada | Publicada (26.10, 26.11). Faltan las preguntas 4–6 de 7.6 y el significado de la montaña |
+| 7 | Explicar el logo y la temporada | Publicada (26.10, 26.11). Faltan las preguntas 4–6 de 7.6 |
 
 **5. Página de talleres.** Oculta (interruptor "Talleres (borrador)"). El inicio los anuncia
 como "próximamente" y `/visita` ya no tiene fila de talleres (26.13). No inventar datos.
@@ -4049,12 +4048,13 @@ Tabla de actividades de `/nuestro-logo` (solo se muestran las filas confirmadas)
 
 | # | Pregunta | Respuesta |
 |---|---|---|
-| 1 | ¿Qué significa cada dibujo: hoja, escalador, montaña y carpa? | Hoja, pata, escalador y carpa respondidos el 2026-12-04 (26.11). **Falta la montaña** |
-| 2 | ¿Por qué la hoja parece una huella? | Respondida el 2026-12-04: "mano de oso" (26.14) |
-| 3 | ¿De qué planta es la hoja? | Respondida el 2026-12-04: *Oreopanax bogotensis*, nombre local higuerón (26.11, 26.14) |
 | 4 | ¿Qué caminatas se recomiendan en verano y cuáles no? | Pendiente |
 | 5 | ¿En invierno se pueden ver estrellas algunas noches? | Pendiente |
 | 6 | ¿En qué meses suele caer cada temporada? Si varía mucho, no se ponen meses | Pendiente |
+
+Ya respondidas y publicadas en `/nuestro-logo`: 1, qué significa cada dibujo (hoja, pata,
+escalador, montaña y carpa; 26.11); 2, por qué la hoja parece una huella (mano de oso; 26.14);
+3, de qué planta es (*Oreopanax bogotensis*; 26.11, 26.14).
 
 Para completarla: la temporada se lee con `getSiteSettings().season` (la decide el
 administrador, nunca la fecha); el logo con `SiteLogo`; textos en `Season.*` (es y en).
@@ -4392,7 +4392,7 @@ Reglas:
    (6.1).
 3. **Nuestro logo** solo muestra las filas de la tabla confirmadas en 7.2 (agua, acampar,
    escalar). Faltan "otras caminatas en verano" y "estrellas en invierno" (preguntas 4 y 5 de
-   7.6) y el significado de la montaña. La temporada la elige el panel, nunca la fecha.
+   7.6). La temporada la elige el panel, nunca la fecha.
 4. **Páginas en borrador ocultas con interruptor.** `historia`, `talleres` y `evento` están en
    `CONTENT_SECTIONS` con columna propia (`hide_*`, migración `0033`, por defecto `true`). Esas
    tres columnas se leen en una consulta aparte (`lib/site-settings.ts`): si la migración aún no
@@ -4426,16 +4426,24 @@ Reglas:
    interruptor: Inicio, Contacto, cuenta, panel e inicio de sesión.
 4. **El logo explicado** (`/nuestro-logo#que-hay-en-el-logo`): sección de pantalla completa
    (`min-h-svh`, fondo `bg-forest`) con `LogoExplorer` (`components/content/logo-explorer.tsx`,
-   cliente). Cuatro partes como pestañas y como números sobre el logo: la hoja
+   cliente). Cinco partes como pestañas y como números sobre el logo: la hoja
    (*Oreopanax bogotensis* Cuatrec.; nombre local higuerón, solo andino; más conocido como mano
-   de oso; abundante en el lugar), la forma de pata (puntos en las puntas), el escalador y la
-   carpa (la cámara se acerca con `scale` + `translate` y un foco radial del color de la
-   tarjeta). Los puntos de cada parte están en `PARTS`, en % del ícono, por temporada (el
+   de oso; abundante en el lugar), la forma de pata (puntos en las puntas), el escalador, la
+   montaña y la carpa (la cámara se acerca con `scale` + `translate` y un foco radial del color
+   de la tarjeta). Los puntos de cada parte están en `PARTS`, en % del ícono, por temporada (el
    escalador no está en el mismo lugar en los dos logos): si cambia el dibujo, revisarlos.
-   Textos en `Season.explorer.*`, dados por el dueño. La montaña del logo no se explica porque
-   el dueño no la describió.
+   Textos en `Season.explorer.*`, dados por el dueño.
+   **La montaña** (dato del dueño, 2026-12-08): es el pico oscuro a la derecha del escalador
+   (punto en 58 %, 58 %, igual en los dos logos). Representa el lugar: un bosque altoandino
+   rodeado de inmensos **farallones**, donde las personas acostumbran escalar. El dueño pidió
+   decir "farallones" y no "montañas"; en inglés va "cliffs (farallones)".
 5. Sin movimiento (`prefers-reduced-motion`), la cámara cambia sin transición y los puntos de la
    pata se ven sin animación.
+6. **Foto de la hoja** (2026-12-08): en "Conoce el higuerón", una foto real de una hoja caída en
+   el parque (`higueronLeaf`, `Naturaleza-paisajes/hoja-higueron.webp`) junto a las tarjetas del
+   árbol, con el pie `Season.tree.leafCaption`. La tarjeta "Sus hojas" dice, según el dueño, que
+   la hoja se parte en 3 a 7 dedos al crecer y que en el parque abunda la de 3. La misma foto
+   cierra la historia (29). Hay que subirla a R2 con `pnpm media:sync` (15.5); sin eso no carga.
 
 ### 26.12 Parqueadero, pago, mascotas y lluvia (2026-12-04)
 
@@ -4690,48 +4698,83 @@ sitio, verificar el dominio `elhigueron.xyz` y enviar `https://elhigueron.xyz/si
 gratis. Mientras el sitio esté en mantenimiento, el sitemap solo lista los documentos legales: es
 mejor enviarlo cuando se abra. Pasos completos, con Bing y las búsquedas con IA: sección 24.13, tareas 11 y 12.
 
-## 29. Historia: línea de tiempo que avanza al bajar (2026-12-04, EN CONSTRUCCIÓN)
+## 29. Historia: la montaña contada por capítulos (2026-12-04; contenido 2026-12-08, FALTAN FOTOS)
 
 **Estado:** la página `/historia` sigue **oculta** (interruptor "Historia", sección 26.10). El
-movimiento ya está hecho; falta el contenido.
+texto está completo, dado por el dueño el 2026-12-08. Faltan 5 fotos (ver abajo).
 
-**Qué hace.** Mientras la persona baja por la página:
-- la línea del centro se llena de verde, de arriba abajo (`.timeline::after`, animación
-  `timelineGrow`, ligada al paso de la lista por la pantalla: `--timeline`). La punta sigue la
-  mitad de la pantalla (`animation-range: cover 50vh cover calc(100% - 50vh)`), donde se
-  encienden los puntos;
-- el punto de cada momento crece y se pinta de naranja al llegar a la mitad de la pantalla
-  (`.timeline-dot`, `timelineDot`);
-- cada momento aparece con la clase `reveal` (sección 26.2).
+### 29.1 La historia (fuente: el dueño; no inventar ni agregar hechos)
 
-Todo es CSS, en `app/globals.css`, dentro del bloque `@supports (animation-timeline: view())`.
-Sin soporte, o si la persona pidió menos movimiento, la línea queda verde claro, los puntos
-naranjas y todo se ve quieto. Los momentos llevan `z-10` para quedar encima de la línea verde.
+| Capítulo | Ancla | Fecha | Qué cuenta |
+| --- | --- | --- | --- |
+| 1. La vía | `#la-via` | 1950–1955 | Construcción de la vía Bogotá–Choachí con dinamita: túnel de la Casa de los Gatos al Mirador de la Virgen; las rocas que cayeron son hoy el boulder |
+| 2. Guayara | `#guayara` | Década de 1950 | Muere el obrero Guayara (sobre Bendito Sea): de ahí "Muro de Guayara" y la ruta "Los Gnomos de Guayara"; meses después muere otro cerca de la Virgen |
+| 3. Años oscuros | `#anos-oscuros` | 1980–2018 | Disparos y cuerpos (relato de los vecinos), botadero de basura, carros que caían hasta la renovación de 2018 con muros de concreto |
+| 4. La apertura | `#la-apertura` | 2024 | Néstor Caro (Pizza y Roca) y Juan Hernández abren el muro con voluntarios; origen de 4 nombres de rutas; Choachí Flash Festival (14-09-2024); nace el camping |
+| 5. Bendito Sea | `#bendito-sea` | 2024–2025 | Las "energías oscuras", la basura que deja de caer, el lugar se purifica: de ahí el nombre |
+| 6. El boulder | `#el-boulder` | 2025 | Néstor Caro y Karol Pulido (Conserva con Ciencia) abren 12 rocas de 2–4 m; Choachí Boulder Festival (20-09-2025) con guía de biodiversidad |
+| 7. Quedarse | `#quedarse` | 2025 | Escalar, acampar, caminar, yoga y talleres |
+| 8. El parque | `#el-parque` | 2026 | Casa de Don José + Bendito Sea + boulder + camping = un parque; por qué "El Higuerón" (la hoja de *Oreopanax bogotensis*) |
 
-**Qué falta para terminarla (todo lo da el dueño; no inventar):**
+Decisiones del dueño (2026-12-08):
+- **No nombrar a Pablo Escobar** ni a ninguna persona en el capítulo 3: son rumores. El texto
+  dice "según contaban los vecinos" y habla de "grupos guerrilleros y del narcotráfico".
+- Se nombra con permiso a Néstor Caro, Juan Hernández y Karol Pulido. El nombre se escribe
+  **Karol** (así aparece en la guía impresa), no "Carol".
+- La fecha del Boulder Festival es el **20 de septiembre de 2025** (paquete de patrocinadores y
+  fotos del 20-09-2025). La versión anterior decía "20 de junio": estaba mal.
+- Cifras del Flash Festival tomadas del paquete de patrocinadores: 82 escaladores, 23
+  patrocinadores, 12 rutas nuevas, más de 150 chapas.
+- La mitad del parque de boulder está en el predio de unos vecinos. La guía lo llama "Sector
+  Elvira", pero el dueño no lo confirmó: la página no lo nombra.
 
-| N.º | Falta | Dónde se pone |
-| --- | --- | --- |
-| 1 | Texto de "Los orígenes" (década de 1950): quién llegó, qué había, cómo nació el nombre | `Historia.timeline.origins.description` (es y en) y `hasText: true` en `MOMENTS` |
-| 2 | Foto antigua del lugar o de su gente (lista de fotos, 26.5, n.º 26) | Catálogo de fotos (26.1) y `photo` en `MOMENTS` |
-| 3 | Foto del Choachí Boulder Festival | Igual que la anterior |
-| 4 | Momentos entre 1950 y 2024 (por ejemplo, cuándo abrió el camping), con fecha | Ver "Cómo agregar un momento" |
-| 5 | Confirmar las cifras de los festivales (82 escaladores, 23 patrocinadores, 12 rutas, 150 chapas, 12 bloques) | `Historia.timeline.*.description` |
+### 29.2 Diseño: de la sombra a la luz
 
-**Cómo agregar un momento:**
-1. Una línea en `MOMENTS` (`app/[locale]/historia/page.tsx`), en orden de fecha, con una clave
-   nueva; agregar la clave al tipo de `key`.
-2. Sus textos en `Historia.timeline.<clave>` (`date`, `title`, `description`) en los dos idiomas.
-3. La foto, en el catálogo (26.1), con descripción en los dos idiomas.
-4. `pnpm check:i18n` y `pnpm test`.
+- **El fondo cuenta la historia:** los capítulos 1 a 4 son oscuros (`--history-dusk` y
+  `--history-night`, definidos en el `div` raíz de la página) y en el capítulo 5 un degradado
+  pasa a claro, justo cuando el lugar "se purifica". Del 6 al 8 son claros (beige y fondo).
+- **Índice de capítulos** (`components/historia/chapter-nav.tsx`, cliente): queda fijo bajo el
+  navbar mientras se lee la historia, marca el capítulo que cruza la mitad de la pantalla
+  (`IntersectionObserver`) y en celular se desliza de lado para mostrarlo. Debajo, una barra
+  naranja muestra cuánto se ha leído (`.historia-progress`, ligada a `--historia`; sin soporte
+  no aparece).
+- **Línea de la izquierda:** la `ol.timeline` ocupa todo el ancho (cada capítulo tiene su fondo)
+  y la línea se dibuja en `--rail-x`, el borde de la columna `max-w-5xl` (`ChapterBody`). Si se
+  cambia ese ancho o el `px-4 / lg:px-8`, hay que cambiar `--rail-x` en `globals.css`. La línea
+  pálida (`::before`) siempre se ve; la naranja (`::after`) se llena al bajar y los puntos
+  (`.timeline-dot`) se encienden en la mitad de la pantalla. Orden de capas: fondos de los
+  capítulos < línea (`z-index: 1`) < contenido (`z-10`); `isolate` en la lista las mantiene
+  debajo del índice.
+- **Dibujo de la montaña** (`components/historia/mountain-diagram.tsx`): SVG de frente con la
+  vía, los extremos del túnel, Bendito Sea y las rocas, con números y una leyenda en texto debajo
+  (en el celular el dibujo mide ~300 px y no se leerían etiquetas dentro). Es aproximado y lo dice.
+- **Antes y ahora** (`components/historia/before-after.tsx`): dos fotos superpuestas y un `input
+  range` que descubre la de "antes" (funciona con teclado y lector de pantalla). Solo aparece
+  cuando las dos fotos existen; mientras tanto se ven dos espacios vacíos.
+- Las tarjetas de rutas toman el nombre de `MuroRoute.<id>.routeName` (no se repite el texto) y
+  enlazan a `/muro/<id>`. Los enlaces a muro, boulder, logo y visita se ocultan si su sección
+  está apagada.
 
-No hace falta tocar el CSS: la línea y los puntos se ajustan solos a cuántos momentos haya.
+### 29.3 Fotos que faltan (las pone el dueño)
 
-**Antes de encenderla:** que no quede ningún espacio vacío (texto o foto), revisarla en celular y
-en computador, y encender el interruptor en Panel > Contenido. El sitemap la agrega solo (28).
+Cada espacio vacío dice qué foto va. Están en `PENDING_PHOTOS` (`app/[locale]/historia/page.tsx`):
 
-**Ideas para después (no hechas):** que el año de cada momento quede fijo arriba mientras se lee;
-una foto de "antes y ahora" que cambie al bajar; un cierre con lo que viene (talleres, festivales).
+| Clave | Foto |
+| --- | --- |
+| `mountain` | La montaña completa, con la vía por el borde |
+| `cats` | La Casa de los Gatos |
+| `virgin` | El Mirador de la Virgen |
+| `before` | La basura que había antes de limpiar |
+| `after` | El mismo lugar, limpio (mismo encuadre que `before`) |
+
+**Para poner una:** subir la foto a `public/media/` y `pnpm media:sync` (15.5); agregarla al
+catálogo `lib/media/photos.ts` con su descripción en `Photos` (es y en, sección 26.1); y cambiar
+`null` por su nombre en `PENDING_PHOTOS`. Con `before` y `after` puestos aparece el comparador.
+
+**Antes de encenderla:** que no quede ningún espacio vacío, revisarla en celular y en
+computador, y encender el interruptor en Panel > Contenido. El sitemap la agrega solo (28).
+
+**Ideas para después (no hechas):** un cierre con lo que viene (talleres, festivales).
 
 ## 30. Mapa ilustrado del lugar (PLAN, NO implementado — 2026-12-04)
 

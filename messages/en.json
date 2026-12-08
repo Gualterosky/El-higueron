@@ -801,25 +801,159 @@
     }
   },
   "Historia": {
+    "meta": {
+      "title": "Our history",
+      "description": "From dynamite to bouldering: the story of the Choachí mountain that is now home to the Bendito Sea wall, the boulder park and the El Higuerón campsite."
+    },
     "hero": {
       "title": "Our history",
-      "subtitle": "From the beginnings to the climbing festivals."
+      "subtitle": "From dynamite to bouldering: how a wounded mountain became a blessed place."
     },
-    "timeline": {
-      "photoPending": "Space for the photo",
-      "origins": {
-        "date": "The 1950s",
-        "title": "The beginnings"
+    "nav": {
+      "label": "Chapters of the story"
+    },
+    "photoPending": "Space for the photo: {what}",
+    "chapters": {
+      "via": {
+        "nav": "The road",
+        "date": "1950 – 1955",
+        "title": "A mountain opened with dynamite",
+        "p1": "Between 1950 and 1955 the Bogotá–Choachí road was built. There was no road and the land was all mountain, so it was opened with dynamite.",
+        "p2": "First they dug a small tunnel, barely wide enough for one person, that crossed the edge of the mountain from the Casa de los Gatos to the Mirador de la Virgen. Inside the tunnel they set the dynamite to push the rock outwards.",
+        "p3": "Three months after the blast the way was opened. The area had become dangerous, with rockfalls and loose rocks, but studies said it was apparently safe to pass by then.",
+        "rocks": "The rocks pushed out by the dynamite rolled down the mountain and are still there. Today people go bouldering on some of them.",
+        "rocksLink": "Discover the boulder park",
+        "photos": {
+          "mountain": "the whole mountain, with the road along its edge",
+          "cats": "the Casa de los Gatos",
+          "virgin": "the Mirador de la Virgen"
+        },
+        "diagram": {
+          "title": "The mountain seen from the front",
+          "description": "Drawing of the mountain: the Bogotá–Choachí road crosses it along the edge, from the Casa de los Gatos to the Mirador de la Virgen. Below the road is the Bendito Sea wall and, at the foot of the mountain, the rocks that fell with the dynamite.",
+          "note": "Approximate drawing, not to scale.",
+          "road": "The Bogotá–Choachí road, along the edge of the mountain",
+          "cats": "Casa de los Gatos: the tunnel started here",
+          "virgin": "Mirador de la Virgen: the tunnel ended here",
+          "wall": "Bendito Sea: the climbing wall, between the road and the ground",
+          "rocks": "The rocks from the blast: today, the boulder area"
+        }
       },
-      "flash": {
-        "date": "September 14, 2024",
-        "title": "Choachí Flash Festival",
-        "description": "The Bendito Sea climbing wall opened. 82 climbers and 23 sponsors took part, and 12 new routes were opened with more than 150 bolts."
+      "guayara": {
+        "nav": "Guayara",
+        "date": "The 1950s",
+        "title": "The Guayara Wall",
+        "p1": "The mountain was not completely safe. While work went on, a rock fell on one of the workers and killed him. It happened up high, on the road that runs above Bendito Sea.",
+        "p2": "People knew him by his surname: Guayara. From then on the area became known as “the Guayara Wall” and, years later, one of the climbing routes was named “Los Gnomos de Guayara” (Guayara's Gnomes).",
+        "p3": "Months later the tragedy happened again, closer to the Mirador de la Virgen, and another worker died.",
+        "memorial": "In memory of the workers who opened the road.",
+        "routeLink": "See the Los Gnomos de Guayara route"
+      },
+      "dark": {
+        "nav": "Dark years",
+        "date": "1980 – 2018",
+        "title": "Dark years",
+        "violence": {
+          "title": "Gunshots on the road",
+          "body": "Between 1980 and 1990, neighbours said that on the upper part of the road, right above these walls, gunshots were heard often, sometimes every two or three days. They said people were murdered up there, that the victims were victims of guerrilla groups and drug traffickers, and that the army came often to recover the bodies."
+        },
+        "trash": {
+          "title": "A hidden dump",
+          "body": "Since it was a little-known place that hardly anyone visited, it became the easy spot to get rid of rubbish. People from Choachí and Bogotá threw it from the road and it disappeared into the vegetation."
+        },
+        "road": {
+          "title": "Cars over the edge",
+          "body": "Over the years Choachí became safe, tourism started to arrive and, with it, more cars. The road had no guardrails and poor signage: some drivers ran off the road, sometimes because they were driving drunk, and fell down the mountain. In some cases the vegetation broke the fall and they survived; in others, they did not.",
+          "fix": "Around 2018 the road was renovated: better signage, speed bumps and, above all, concrete walls along the edge. No car has fallen since."
+        }
+      },
+      "opening": {
+        "nav": "The opening",
+        "date": "2024",
+        "title": "Opening a climbing wall",
+        "p1": "In May 2024 two climbers arrived, Néstor Caro, known for his brand Pizza y Roca, and Juan Hernández, with a proposal: to open a climbing wall. They gathered a team of volunteers and got to work.",
+        "workTitle": "What had to be done",
+        "work": {
+          "inspect": "Check the whole area and find the dampest spots, which can damage the bolts.",
+          "loose": "Remove the loose rocks to make the place safer.",
+          "bolts": "Properly install the bolts that hold the climbers.",
+          "trails": "Open trails, because the place was hard to reach.",
+          "trash": "Take out the rubbish, the most costly job: sacks of nappies, household waste, traffic cones, helmets and other orange road-signalling gear."
+        },
+        "routesTitle": "Every route holds a story",
+        "routesIntro": "Whoever opens a route names it, and the name almost always recalls something that happened.",
+        "routes": {
+          "bendito": "The name of the wall. We tell you where it comes from further down.",
+          "perdidos": "“Lost in the Forest”: on their first day here, they got lost in the forest.",
+          "destructor": "“Destroyer”: for a rock about 2 metres wide that they knocked down from above to make the place safer.",
+          "gnomos": "“Guayara's Gnomes”: for Guayara, the worker who died building the road."
+        },
+        "routeLink": "See the {name} route",
+        "routeLinkShort": "See the route",
+        "festival": {
+          "date": "September 14, 2024",
+          "title": "Choachí Flash Festival",
+          "body": "The wall opened with a festival. Climbers came from several parts of the world, the sponsoring companies gave prizes to the participants and the event boosted the income of the farmers and people who live in the area."
+        },
+        "stats": {
+          "climbers": "climbers",
+          "sponsors": "sponsors",
+          "routes": "new routes",
+          "bolts": "bolts"
+        },
+        "camping": {
+          "title": "How the campsite began",
+          "body": "During those days, some climbers asked if they could camp in the area. That is how the campsite started."
+        }
+      },
+      "blessed": {
+        "nav": "Bendito Sea",
+        "date": "2024 – 2025",
+        "title": "Bendito Sea",
+        "quote": "Some of those who opened the routes say that, in the first days, there was a strange energy in the air: dark and heavy.",
+        "p1": "After the festival, that began to change. A place once known for violence, deaths and rubbish became a place for recreation and calm.",
+        "p2": "Even after the area was clean, people passing on the road, sometimes cyclists, kept throwing rubbish. But over time less and less fell, the surroundings recovered and the place was gradually purified.",
+        "p3": "That is where its name comes from: Bendito Sea, “blessed be”.",
+        "before": "Before",
+        "after": "Now",
+        "photos": {
+          "before": "the rubbish that was there before the clean-up",
+          "after": "the same place, clean"
+        },
+        "compare": "Slide to compare before and now"
       },
       "boulder": {
-        "date": "June 20, 2025",
-        "title": "Choachí Boulder Festival",
-        "description": "The boulder park opened with 12 blocks of different levels. This event gave rise to the printed boulder guide, which includes local biodiversity fact sheets."
+        "nav": "Bouldering",
+        "date": "2025",
+        "title": "The dynamite rocks, now for climbing",
+        "p1": "In 2025, Néstor Caro, from Pizza y Roca, and Karol Pulido, a biologist, guide and first responder from Conserva con Ciencia, looked at the rocks at the bottom of the wall, the same ones that fell with the road's dynamite, and saw they could be used for bouldering.",
+        "p2": "They did the same as with the wall: they checked the area, cleaned it and chose 12 rocks between 2 and 4 metres high. That is how the first boulder park in Choachí was born. Half of it is at El Higuerón, in the Bendito Sea area, and the other half on a neighbour's land.",
+        "p3": "The area is very biodiverse, so the festival was about climbing and also about learning from nature: they marked plants, trees and other key spots, which led to a printed guide with biodiversity facts for each rock. Once again, the sponsors gave prizes to the participants.",
+        "festival": "September 20, 2025 · Choachí Boulder Festival",
+        "stats": {
+          "blocks": "boulders",
+          "height": "high",
+          "first": "boulder park in Choachí",
+          "firstValue": "1st"
+        },
+        "link": "Discover the boulders"
+      },
+      "stay": {
+        "nav": "Staying",
+        "date": "2025",
+        "title": "A place to stay",
+        "p1": "Tourism kept growing. People came to climb on the wall or the boulders and to camp, which ended up mixing everything: some climbed, spent the night in a tent and the next day went hiking, did yoga or joined workshops in nature."
+      },
+      "park": {
+        "nav": "The park",
+        "date": "2026",
+        "title": "El Higuerón, one single park",
+        "p1": "The place was known as Don José's house and, more recently, as Bendito Sea. But Bendito Sea was only one part, and there were many activities in the same place.",
+        "p2": "In 2026 it was decided to bring everything together in one park: the Bendito Sea wall, the boulder area and the campsite.",
+        "nameTitle": "Why El Higuerón?",
+        "name1": "It is the little-known name of the property. And the higuerón is a tree native to the high Andean forest, <i>Oreopanax bogotensis</i> Cuatrec., better known as mano de oso (bear's paw).",
+        "name2": "As it grows, its leaf splits into fingers, like a claw. It can have 4, 5 and up to 7, but here the 3-finger kind is the most common, and you will find it on the ground in many parts of the park. Our logo comes from that leaf.",
+        "logoLink": "What is in our logo?"
       }
     },
     "cta": {
@@ -4171,6 +4305,7 @@
     "bromeliad": "Bromeliad with purple leaves and a red flower",
     "meadowDog": "Dog running across the meadow next to a pink wooden arrow and a large rock",
     "meadowArrow": "Pink wooden arrow pointing to a trail in the meadow",
+    "higueronLeaf": "Hand holding a dry higuerón leaf over the grass, brown and yellow, split into three fingers",
     "wallTwoClimbers": "Two climbers in yellow shirts under the roof of the rock wall",
     "wallGroup": "Group of climbers with helmets and ropes at the foot of the rock wall",
     "wallSun": "Pale rock wall lit by the sun among the vegetation",
@@ -4403,7 +4538,7 @@
     "explorer": {
       "eyebrow": "Behind the logo",
       "title": "What is in our logo?",
-      "intro": "A leaf, a climber and a tent. Tap each part to find out why it is there.",
+      "intro": "A leaf, a climber, a mountain and a tent. Tap each part to find out why it is there.",
       "hint": "Tap the numbers on the logo or the tabs.",
       "jump": "What is in the logo?",
       "previous": "Previous",
@@ -4437,6 +4572,11 @@
           "title": "A climber",
           "body": "Inside the leaf there is a climber. It stands for climbing, one of the activities you can do here."
         },
+        "mountain": {
+          "label": "The mountain",
+          "title": "Surrounded by cliffs",
+          "body": "Next to the climber rises a mountain. It stands for where we are: a high Andean forest surrounded by huge cliffs (farallones), where people often come to climb."
+        },
         "tent": {
           "label": "The tent",
           "title": "A camping tent",
@@ -4459,13 +4599,14 @@
         },
         "leaves": {
           "title": "Its leaves",
-          "body": "Thick and alternate. Young leaves are usually whole; adult ones open into marked lobes, the fingers of the paw, with a yellowish, ochre or rust-coloured underside."
+          "body": "Thick and alternate. Young leaves are usually whole; as they grow they split into fingers, like a claw: they can have 3, 4, 5 and up to 7. At El Higuerón the 3-finger kind is the most common. The underside is yellowish, ochre or rust-coloured."
         },
         "fruits": {
           "title": "Flowers and fruits",
           "body": "Small white flowers in clusters, and fruits that turn from green to purple or almost black as they ripen."
         }
-      }
+      },
+      "leafCaption": "A higuerón leaf picked up in the park. If you walk around here, you will find many of them on the ground."
     }
   },
   "Talleres": {

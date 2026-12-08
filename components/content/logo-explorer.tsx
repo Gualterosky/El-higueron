@@ -6,7 +6,7 @@ import { SEASON_LOGOS } from "@/lib/site-settings/season-logo"
 import type { Season } from "@/lib/site-settings/types"
 import { cn } from "@/lib/utils"
 
-export type LogoPart = "leaf" | "paw" | "climber" | "tent"
+export type LogoPart = "leaf" | "paw" | "climber" | "mountain" | "tent"
 
 /** A point of the logo, in % of the square icon (viewBox of public/logos/icono-*.svg). */
 type Point = { x: number; y: number }
@@ -22,6 +22,12 @@ const PARTS: Record<LogoPart, { pin: Record<Season, Point>; focus?: Record<Seaso
     pin: { invierno: { x: 31, y: 61 }, verano: { x: 34, y: 59 } },
     focus: { invierno: { x: 31, y: 61 }, verano: { x: 34, y: 59 } },
     zoom: 2.3,
+  },
+  // The dark peak in the middle of the leaf, right of the climber (same place in both logos)
+  mountain: {
+    pin: { invierno: { x: 58, y: 58 }, verano: { x: 58, y: 58 } },
+    focus: { invierno: { x: 57, y: 58 }, verano: { x: 57, y: 58 } },
+    zoom: 1.8,
   },
   tent: {
     pin: { invierno: { x: 55, y: 78 }, verano: { x: 55, y: 78 } },

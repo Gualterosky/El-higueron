@@ -801,25 +801,159 @@
     }
   },
   "Historia": {
+    "meta": {
+      "title": "Nuestra historia",
+      "description": "De la dinamita al boulder: la historia de la montaña de Choachí donde hoy están el muro Bendito Sea, el parque de boulder y el camping de El Higuerón."
+    },
     "hero": {
       "title": "Nuestra historia",
-      "subtitle": "De los orígenes a los festivales de escalada."
+      "subtitle": "De la dinamita al boulder: cómo una montaña herida se volvió un lugar bendito."
     },
-    "timeline": {
-      "photoPending": "Espacio para la foto",
-      "origins": {
-        "date": "Década de 1950",
-        "title": "Los orígenes"
+    "nav": {
+      "label": "Capítulos de la historia"
+    },
+    "photoPending": "Espacio para la foto: {what}",
+    "chapters": {
+      "via": {
+        "nav": "La vía",
+        "date": "1950 – 1955",
+        "title": "Una montaña abierta con dinamita",
+        "p1": "Entre 1950 y 1955 se construyó la vía Bogotá–Choachí. No había carretera y el terreno era pura montaña, así que la abrieron con dinamita.",
+        "p2": "Primero hicieron un túnel pequeño, por donde apenas cabía una persona, que atravesaba el borde de la montaña desde la Casa de los Gatos hasta el Mirador de la Virgen. Dentro del túnel pusieron la dinamita para empujar la roca hacia afuera.",
+        "p3": "Tres meses después de la explosión habilitaron el paso. La zona había quedado peligrosa, con desprendimientos y rocas sueltas, pero los estudios dijeron que, al parecer, ya era seguro pasar.",
+        "rocks": "Las rocas que empujó la dinamita rodaron montaña abajo y todavía están ahí. En algunas de ellas hoy se escala boulder.",
+        "rocksLink": "Conoce el parque de boulder",
+        "photos": {
+          "mountain": "la montaña completa, con la vía por el borde",
+          "cats": "la Casa de los Gatos",
+          "virgin": "el Mirador de la Virgen"
+        },
+        "diagram": {
+          "title": "La montaña vista de frente",
+          "description": "Dibujo de la montaña: la vía Bogotá–Choachí la cruza por el borde, desde la Casa de los Gatos hasta el Mirador de la Virgen. Debajo de la vía está el muro Bendito Sea y, al pie de la montaña, las rocas que cayeron con la dinamita.",
+          "note": "Dibujo aproximado, no está a escala.",
+          "road": "La vía Bogotá–Choachí, por el borde de la montaña",
+          "cats": "Casa de los Gatos: aquí empezaba el túnel",
+          "virgin": "Mirador de la Virgen: aquí terminaba el túnel",
+          "wall": "Bendito Sea: el muro de escalada, entre la vía y el piso",
+          "rocks": "Las rocas de la explosión: hoy, zona de boulder"
+        }
       },
-      "flash": {
-        "date": "14 de septiembre de 2024",
-        "title": "Choachí Flash Festival",
-        "description": "Se inauguró el muro de escalada Bendito Sea. Participaron 82 escaladores y 23 patrocinadores, y se abrieron 12 rutas nuevas con más de 150 chapas."
+      "guayara": {
+        "nav": "Guayara",
+        "date": "Década de 1950",
+        "title": "El Muro de Guayara",
+        "p1": "La montaña no era del todo segura. Mientras seguían trabajando, una roca cayó sobre uno de los obreros y lo mató. Fue en la parte alta, en la carretera que pasa sobre Bendito Sea.",
+        "p2": "A él lo conocían por su apellido: Guayara. Desde entonces la gente empezó a llamar al sector «el Muro de Guayara» y, años después, una de las rutas de escalada recibió el nombre de «Los Gnomos de Guayara».",
+        "p3": "Meses más tarde se repitió la tragedia, más cerca del Mirador de la Virgen, y murió otro obrero.",
+        "memorial": "En memoria de los obreros que abrieron la vía.",
+        "routeLink": "Ver la ruta Los Gnomos de Guayara"
+      },
+      "dark": {
+        "nav": "Años oscuros",
+        "date": "1980 – 2018",
+        "title": "Años oscuros",
+        "violence": {
+          "title": "Disparos en la carretera",
+          "body": "Entre 1980 y 1990, los vecinos contaban que en la parte alta de la carretera, justo encima de estos muros, se oían disparos con frecuencia, a veces cada dos o tres días. Decían que allí arriba se cometían asesinatos, que las víctimas lo eran de grupos guerrilleros y del narcotráfico, y que el Ejército venía seguido a recuperar los cuerpos."
+        },
+        "trash": {
+          "title": "Un botadero escondido",
+          "body": "Como era un lugar poco conocido y casi nadie lo visitaba, se volvió el sitio fácil para deshacerse de la basura. Gente de Choachí y de Bogotá la arrojaba desde la carretera y desaparecía entre la vegetación."
+        },
+        "road": {
+          "title": "Carros al vacío",
+          "body": "Con los años, Choachí se volvió un lugar seguro, empezó a llegar el turismo y con él más carros. La vía no tenía barandas y la señalización era mala: algunos conductores se salían de la carretera, a veces por manejar borrachos, y caían montaña abajo. En algunos casos la vegetación amortiguó la caída y sobrevivieron; en otros, no.",
+          "fix": "Hacia 2018 renovaron la vía: mejor señalización, reductores de velocidad y, sobre todo, muros de concreto en el borde. Desde entonces no ha vuelto a caer un carro."
+        }
+      },
+      "opening": {
+        "nav": "La apertura",
+        "date": "2024",
+        "title": "Abrir un muro de escalada",
+        "p1": "En mayo de 2024 llegaron dos escaladores, Néstor Caro, conocido por su marca Pizza y Roca, y Juan Hernández, con una propuesta: abrir un muro de escalada. Reunieron un equipo de voluntarios y se pusieron a trabajar.",
+        "workTitle": "Lo que hubo que hacer",
+        "work": {
+          "inspect": "Revisar toda la zona y encontrar los puntos más húmedos, que pueden dañar las chapas.",
+          "loose": "Sacar las rocas sueltas para que el lugar fuera más seguro.",
+          "bolts": "Equipar bien las chapas que sostienen a los escaladores.",
+          "trails": "Abrir senderos, porque era un lugar de difícil acceso.",
+          "trash": "Sacar la basura, el trabajo más costoso: bultos de pañales, basura de las casas, conos, cascos y otros elementos naranjas de señalización vial."
+        },
+        "routesTitle": "Cada ruta guarda una historia",
+        "routesIntro": "Quien abre una ruta le pone el nombre, y casi siempre recuerda algo que pasó.",
+        "routes": {
+          "bendito": "El nombre del muro. Más abajo te contamos de dónde viene.",
+          "perdidos": "El primer día que llegaron, se perdieron en el bosque.",
+          "destructor": "Por una roca de unos 2 metros de ancho que derribaron desde arriba para hacer el lugar más seguro.",
+          "gnomos": "Por Guayara, el obrero que murió en la construcción de la vía."
+        },
+        "routeLink": "Ver la ruta {name}",
+        "routeLinkShort": "Ver la ruta",
+        "festival": {
+          "date": "14 de septiembre de 2024",
+          "title": "Choachí Flash Festival",
+          "body": "El muro se inauguró con un festival. Llegaron escaladores de varias partes del mundo, las empresas que patrocinaron dieron premios a los participantes y el evento movió la economía de los campesinos y habitantes de la zona."
+        },
+        "stats": {
+          "climbers": "escaladores",
+          "sponsors": "patrocinadores",
+          "routes": "rutas nuevas",
+          "bolts": "chapas"
+        },
+        "camping": {
+          "title": "Así nació el camping",
+          "body": "Durante esos días, algunos escaladores preguntaron si podían acampar en el sector. Así empezó el camping."
+        }
+      },
+      "blessed": {
+        "nav": "Bendito Sea",
+        "date": "2024 – 2025",
+        "title": "Bendito Sea",
+        "quote": "Algunos de los que abrieron las rutas cuentan que, los primeros días, se sentía una energía extraña: oscura, pesada.",
+        "p1": "Después del festival, eso empezó a cambiar. El lugar que antes se conocía por la violencia, las muertes y la basura se volvió un lugar para la recreación y la tranquilidad.",
+        "p2": "Aun con la zona limpia, quienes pasaban por la carretera, a veces ciclistas, seguían arrojando basura. Pero con el tiempo cayó cada vez menos, el entorno se fue recuperando y el lugar se fue purificando.",
+        "p3": "De ahí viene su nombre: Bendito Sea.",
+        "before": "Antes",
+        "after": "Ahora",
+        "photos": {
+          "before": "la basura que había antes de limpiar",
+          "after": "el mismo lugar, limpio"
+        },
+        "compare": "Desliza para comparar el antes y el ahora"
       },
       "boulder": {
-        "date": "20 de junio de 2025",
-        "title": "Choachí Boulder Festival",
-        "description": "Se inauguró el parque de boulders con 12 bloques de distintos niveles. De este evento nació la guía física de boulders, que incluye fichas de biodiversidad local."
+        "nav": "El boulder",
+        "date": "2025",
+        "title": "Las rocas de la dinamita, ahora para escalar",
+        "p1": "En 2025, Néstor Caro, de Pizza y Roca, y Karol Pulido, bióloga, guía y socorrista de Conserva con Ciencia, miraron las rocas de la parte baja del muro, las mismas que cayeron con la dinamita de la vía, y vieron que se podía hacer boulder en ellas.",
+        "p2": "Hicieron lo mismo que con el muro: revisaron la zona, la limpiaron y escogieron 12 rocas de entre 2 y 4 metros de altura. Así nació el primer parque de boulder de Choachí. La mitad está en El Higuerón, en la parte de Bendito Sea, y la otra mitad en el predio de unos vecinos.",
+        "p3": "La zona tiene una gran biodiversidad, así que el festival fue de escalada y también de aprendizaje de la naturaleza: señalaron plantas, árboles y otros puntos clave, y de ahí salió una guía impresa con datos de biodiversidad de cada roca. Otra vez, los patrocinadores dieron premios a los participantes.",
+        "festival": "20 de septiembre de 2025 · Choachí Boulder Festival",
+        "stats": {
+          "blocks": "bloques",
+          "height": "de altura",
+          "first": "parque de boulder de Choachí",
+          "firstValue": "1.º"
+        },
+        "link": "Conoce los bloques"
+      },
+      "stay": {
+        "nav": "Quedarse",
+        "date": "2025",
+        "title": "Un lugar para quedarse",
+        "p1": "El turismo siguió creciendo. La gente llegaba a escalar en el muro o en el boulder y a acampar, que terminó siendo la mezcla de todo: algunos escalaban, pasaban la noche en carpa y al día siguiente salían a caminar, hacían yoga o tomaban talleres en la naturaleza."
+      },
+      "park": {
+        "nav": "El parque",
+        "date": "2026",
+        "title": "El Higuerón, un solo parque",
+        "p1": "El lugar era conocido como la casa de Don José y, más recientemente, como Bendito Sea. Pero Bendito Sea era solo una parte, y en un mismo lugar había muchas actividades.",
+        "p2": "En 2026 se decidió unirlo todo en un parque: el muro Bendito Sea, la zona de boulder y el camping.",
+        "nameTitle": "¿Por qué El Higuerón?",
+        "name1": "Es el nombre, poco conocido, del predio. Y el higuerón es un árbol nativo del bosque altoandino, <i>Oreopanax bogotensis</i> Cuatrec., más conocido como mano de oso.",
+        "name2": "A medida que crece, su hoja se va partiendo en dedos, como una garra. Puede tener 4, 5 y hasta 7, pero aquí abunda la de 3, y en el piso del parque la vas a encontrar en muchos lugares. De esa hoja nace nuestro logo.",
+        "logoLink": "¿Qué hay en nuestro logo?"
       }
     },
     "cta": {
@@ -4171,6 +4305,7 @@
     "bromeliad": "Bromelia de hojas moradas con una flor roja",
     "meadowDog": "Perro corriendo por la pradera junto a una flecha de madera rosada y una roca grande",
     "meadowArrow": "Flecha de madera rosada que señala un sendero en la pradera",
+    "higueronLeaf": "Mano que sostiene sobre el pasto una hoja seca de higuerón, café y amarilla, partida en tres dedos",
     "wallTwoClimbers": "Dos escaladores de camiseta amarilla bajo el techo del muro de roca",
     "wallGroup": "Grupo de escaladores con cascos y cuerdas al pie del muro de roca",
     "wallSun": "Muro de roca clara iluminado por el sol entre la vegetación",
@@ -4403,7 +4538,7 @@
     "explorer": {
       "eyebrow": "Detrás del logo",
       "title": "¿Qué hay en nuestro logo?",
-      "intro": "Una hoja, un escalador y una carpa. Toca cada parte para descubrir por qué está ahí.",
+      "intro": "Una hoja, un escalador, una montaña y una carpa. Toca cada parte para descubrir por qué está ahí.",
       "hint": "Toca los números del logo o las pestañas.",
       "jump": "¿Qué hay en el logo?",
       "previous": "Anterior",
@@ -4437,6 +4572,11 @@
           "title": "Un escalador",
           "body": "Dentro de la hoja hay un escalador. Habla de la escalada, una de las actividades que se hacen aquí."
         },
+        "mountain": {
+          "label": "La montaña",
+          "title": "Rodeados de farallones",
+          "body": "Junto al escalador se levanta una montaña. Representa el lugar donde estamos: un bosque altoandino rodeado de inmensos farallones, donde las personas acostumbran escalar."
+        },
         "tent": {
           "label": "La carpa",
           "title": "Una carpa de camping",
@@ -4459,13 +4599,14 @@
         },
         "leaves": {
           "title": "Sus hojas",
-          "body": "Gruesas y alternas. Las jóvenes suelen ser enteras; las adultas se abren en lóbulos marcados, los dedos de la mano, con el envés amarillento, ocre o color óxido."
+          "body": "Gruesas y alternas. Las jóvenes suelen ser enteras; al crecer se van partiendo en dedos, como una garra: pueden tener 3, 4, 5 y hasta 7. En El Higuerón abunda la de 3. El envés es amarillento, ocre o color óxido."
         },
         "fruits": {
           "title": "Flores y frutos",
           "body": "Flores blancas y pequeñas, agrupadas, y frutos que pasan de verde a morado o casi negro al madurar."
         }
-      }
+      },
+      "leafCaption": "Una hoja de higuerón recogida en el parque. Si caminas por aquí, vas a encontrar muchas en el piso."
     }
   },
   "Talleres": {

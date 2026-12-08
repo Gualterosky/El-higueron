@@ -314,22 +314,23 @@
       }
     }
 
-    /* History timeline (app/[locale]/historia/page.tsx, section 29). The green line (::after) fills
-       while the page scrolls past the list, and each dot lights up when it reaches the middle of the
-       screen. Without support, or with less motion, the line stays pale and the dots orange. */
+    /* History line (app/[locale]/historia/page.tsx, section 29). The orange line (::after) fills
+       while the page scrolls past the chapters, and each dot lights up when it reaches the middle of
+       the screen. Without support, or with less motion, only the pale line and orange dots remain. */
     .timeline {
       view-timeline-name: --timeline;
     }
 
-    /* Same place as the pale line (the ::before of the list in the page). */
+    /* Same place as the pale line (.timeline::before, below). */
     .timeline::after {
       content: "";
       position: absolute;
+      z-index: 1;
       top: 0;
       bottom: 0;
-      left: 9px;
+      left: var(--rail-x);
       width: 3px;
-      background-color: var(--forest);
+      background-color: var(--orange);
       transform-origin: top;
       animation: timelineGrow linear both;
       animation-timeline: --timeline;
@@ -337,18 +338,64 @@
       animation-range: cover 50vh cover calc(100% - 50vh);
     }
 
-    @media (min-width: 768px) {
-      .timeline::after {
-        left: 50%;
-        translate: -50% 0;
-      }
-    }
-
     .timeline-dot {
       animation: timelineDot linear both;
       animation-timeline: view();
       animation-range: cover 35% cover 50%;
     }
+  }
+}
+
+/* History page (section 29). The chapters have full-width backgrounds; the line runs on the left of
+   their column (max-w-5xl = 64rem, padding px-4 / lg:px-8, see ChapterBody), under the text and
+   above the backgrounds. 9px centres the 3px line on the 20px dots. */
+.timeline {
+  position: relative;
+  --rail-x: calc(max(0px, (100% - 64rem) / 2) + 1rem + 9px);
+}
+
+@media (min-width: 1024px) {
+  .timeline {
+    --rail-x: calc(max(0px, (100% - 64rem) / 2) + 2rem + 9px);
+  }
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: var(--rail-x);
+  width: 3px;
+  /* Visible on the dark chapters and on the light ones */
+  background-color: oklch(0.62 0.03 150 / 0.4);
+}
+
+/* Bar under the chapter index: how much of the story has been read. Hidden without support. */
+.historia-progress {
+  display: none;
+}
+
+@supports (animation-timeline: view()) {
+  .historia-story {
+    view-timeline-name: --historia;
+  }
+
+  .historia-progress {
+    display: block;
+    animation: historiaProgress linear both;
+    animation-timeline: --historia;
+    animation-range: contain 0% contain 100%;
+  }
+}
+
+@keyframes historiaProgress {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
   }
 }
 

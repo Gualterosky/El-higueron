@@ -20,7 +20,9 @@ before(async () => {
     { id: "verified", email: "ana@prueba.test", emailVerified: true, userId: "ana" },
     // Same person, but the email was never proved: it must not count.
     { id: "unverified", email: "ana@otro.test", emailVerified: false, userId: "ana" },
-    { id: "phone", phone: "+573001112233", userId: "ana" },
+    { id: "phone", phone: "+573001112233", phoneVerified: true, userId: "ana" },
+    // A phone typed but never proved by WhatsApp: it must not count either (section 35).
+    { id: "phone-unproved", phone: "+573009998877", phoneVerified: false, userId: "ana" },
     { id: "other", email: "beto@prueba.test", emailVerified: true, userId: "beto" },
   ])
   const booking = { type: "camping", name: "X", contactInfo: "x", numberOfPeople: 2, arrivalDate: "2027-01-01" }
@@ -30,6 +32,7 @@ before(async () => {
     { id: "r3", contactId: "unverified", ...booking },
     { id: "r4", contactId: "other", ...booking },
     { id: "r5", ...booking },
+    { id: "r6", contactId: "phone-unproved", ...booking },
   ])
   const post = { authorName: "X", comment: "hola", contactInfo: "x", rating: 5 }
   await db.insert(climbPost).values([

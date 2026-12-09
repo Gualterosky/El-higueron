@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl"
 import { CalendarDays, Newspaper } from "lucide-react"
 import { Link } from "@/i18n/navigation"
+import { PhoneVerificationNotice } from "@/components/cuenta/phone-verification-notice"
+import type { PhoneNotice } from "@/lib/auth/phone-notice"
 import type { MyActivityCounts } from "@/lib/cuenta/activity"
 
 const CATEGORIES = [
@@ -24,9 +26,11 @@ type Props = {
   recovered: boolean
   /** null: they could not be read. */
   counts: MyActivityCounts | null
+  /** The phone waiting for the team, rejected or never verified (section 35). */
+  phoneNotice?: PhoneNotice | null
 }
 
-export function CuentaHomePanel({ userName, recovered, counts }: Props) {
+export function CuentaHomePanel({ userName, recovered, counts, phoneNotice = null }: Props) {
   const t = useTranslations("Cuenta")
   const stats = [
     { key: "posts", icon: Newspaper, value: counts?.publications, label: t("home.postsLabel") },
@@ -40,6 +44,8 @@ export function CuentaHomePanel({ userName, recovered, counts }: Props) {
           {t("home.recovered")}
         </p>
       ) : null}
+
+      {phoneNotice ? <PhoneVerificationNotice notice={phoneNotice} /> : null}
 
       {/* Welcome */}
       <div className="space-y-1">

@@ -14,9 +14,16 @@ import { createEmailCode } from "@/lib/auth/email-codes"
 import { createVisitorAccount } from "@/lib/auth/email-verification"
 import { findRecoverableAccount, recoverPassword } from "@/lib/auth/password-recovery"
 import { phoneAccountEmail } from "@/lib/auth/phone-account"
-import { closeSessions, describeDevice, listOpenSessions } from "@/lib/auth/sessions"
+import {
+  closeSessions,
+  describeDevice,
+  listOpenSessions,
+  MAX_SESSION_LABEL_LENGTH,
+  normalizeSessionLabel,
+  renameSession,
+} from "@/lib/auth/sessions"
 import type { db as appDb } from "@/lib/db"
-import { account, accountClosure, campingPost, climbPost, mediaDeletion, postReply, reservationStatusHistory, contact, contactVerification, reservation, session, user } from "@/lib/db/schema"
+import { account, accountClosure, campingPost, climbPost, mediaDeletion, postReply, reservationStatusHistory, contact, contactVerification, reservation, session, sessionLabel, user } from "@/lib/db/schema"
 import { buildCodeEmail } from "@/lib/email/code-template"
 import { buildSecurityEmail, type SecurityEvent } from "@/lib/email/security-template"
 import { createTestDb, type TestDb } from "../helpers/test-db"
@@ -206,6 +213,57 @@ test("closing sessions never touches this one nor another person", async () => {
   assert.ok(!(await left()).includes(mine[1].id))
   await closeSessions(deps(), scope)
   assert.deepEqual(await left(), [mine[0].id, theirs.id].sort())
+})
+
+test("a session name is cleaned and has a limit", () => {
+  assert.equal(normalizeSessionLabel("  Motorola   24 "), "Motorola 24")
+  assert.equal(normalizeSessionLabel("Portátil\nLenovo​"), "Portátil Lenovo")
+  assert.equal(normalizeSessionLabel("   "), "")
+  assert.equal(normalizeSessionLabel("a".repeat(MAX_SESSION_LABEL_LENGTH)), "a".repeat(MAX_SESSION_LABEL_LENGTH))
+  assert.equal(normalizeSessionLabel("a".repeat(MAX_SESSION_LABEL_LENGTH + 1)), null)
+  assert.equal(normalizeSessionLabel(42), null)
+})
+
+test("a session gets a name that shows before the browser, and it can be removed", async () => {
+  await signIn(PASSWORD, EMAIL, CHROME)
+  await signIn(PASSWORD, EMAIL, IPHONE)
+  const [current, phone] = await db.select().from(session).where(eq(session.userId, userId))
+  const list = () => listOpenSessions(deps(), { userId, currentId: current.id })
+
+  assert.equal(await renameSession(deps(), { userId, id: phone.id, label: "Motorola 24" }), true)
+  assert.equal(await renameSession(deps(), { userId, id: current.id, label: "Portátil Lenovo" }), true)
+  assert.equal(await renameSession(deps(), { userId, id: phone.id, label: "Mi celular" }), true)
+  const named = await list()
+  assert.equal(named.find((item) => item.id === current.id)?.label, "Portátil Lenovo")
+  const renamed = named.find((item) => item.id === phone.id)
+  assert.equal(renamed?.label, "Mi celular")
+  // The browser and system do not change.
+  assert.deepEqual([renamed?.browser, renamed?.system], ["Safari", "iPhone"])
+
+  assert.equal(await renameSession(deps(), { userId, id: phone.id, label: "" }), true)
+  assert.equal((await list()).find((item) => item.id === phone.id)?.label, null)
+})
+
+test("nobody names a session of another person or one that ended, and closing it removes the name", async () => {
+  await signIn(PASSWORD)
+  await signIn(PASSWORD)
+  const other = await createVisitorAccount(auth, {
+    name: "Otra", email: "otra@prueba.test", password: PASSWORD, emailVerified: true,
+  })
+  await signIn(PASSWORD, "otra@prueba.test")
+  const [current, second] = await db.select().from(session).where(eq(session.userId, userId))
+  const [theirs] = await db.select().from(session).where(eq(session.userId, other))
+
+  assert.equal(await renameSession(deps(), { userId, id: theirs.id, label: "Robado" }), false)
+  assert.equal(await renameSession(deps(), { userId, id: "no-existe", label: "Nada" }), false)
+  await db.update(session).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(session.id, second.id))
+  assert.equal(await renameSession(deps(), { userId, id: second.id, label: "Vieja" }), false)
+  assert.equal((await db.select().from(sessionLabel)).length, 0)
+
+  await db.update(session).set({ expiresAt: new Date(Date.now() + 60_000) }).where(eq(session.id, second.id))
+  assert.equal(await renameSession(deps(), { userId, id: second.id, label: "Tablet" }), true)
+  await closeSessions(deps(), { userId, currentId: current.id, id: second.id })
+  assert.equal((await db.select().from(sessionLabel)).length, 0)
 })
 
 // ── Closing the account ──────────────────────────────────────────────────────

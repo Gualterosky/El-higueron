@@ -7,7 +7,7 @@
 
 **Por dónde empezar**
 - **Todos los pendientes, en una sola lista:** sección 24.13. Ideas de contenido: 24.14.
-- **Cambios más recientes y lo que falta para publicarlos:** sección 32 (2026-12-06).
+- **Cambios de diciembre (ya publicados):** sección 32.
 - Reglas de seguridad, errores, copias y accesibilidad: sección 24 (auditoría 2026-12-02).
 - **Variables de Vercel:** ya están configuradas (confirmado el 2026-12-04). Solo avisar al
   usuario si una función nueva necesita una variable nueva o si hay que cambiar una existente.
@@ -17,7 +17,7 @@
 - Límite de envíos: 23. Verificación del correo: 25. Contraseña, sesiones y cierre de cuenta: 27.
 - Fotos y diseño de las páginas públicas: 26. Letras del sitio: "Tipografías del sitio".
 - Sitemap, robots y la regla para cada página nueva: 28.
-- Borradores: estado en la sección 9; historia en 29; mapa ilustrado (plan) en 30; theCrag (ideas) en 17.
+- Borradores y páginas con interruptor (historia, talleres, evento): sección 9; historia en 29; mapa ilustrado (plan) en 30; theCrag (ideas) en 17.
 - Auditorías anteriores (historial): 2.1 (2026-09-06), 13 (2026-09-15), 14 (2026-09-18), 22 (2026-12-02).
 
 ---
@@ -163,6 +163,7 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `user` | Cuenta de usuario (Better Auth + campos propios) | `role` (`administrador`\|`staff`\|`visitante`), `banned`, `mustChangePassword`, `twoFactorEnabled` (segundo paso, sección 33) |
 | `twoFactor` | Clave de la app de autenticación y códigos de respaldo (sección 33). Solo la escribe el plugin `twoFactor` de Better Auth | FK única `userId → user.id` (cascade); `secret` y `backupCodes` cifrados con `BETTER_AUTH_SECRET`; `verified` = false mientras no se escribe el primer código; `failedVerificationCount`/`lockedUntil` bloquean 15 min tras 10 códigos malos |
 | `session` | Sesión activa (Better Auth) | FK `userId → user.id` (cascade) |
+| `sessionLabel` | Nombre que la persona le pone a una de sus sesiones ("Motorola 24"), sección 27.3. Tabla aparte porque Better Auth lee todas las columnas de `session` | PK y FK `sessionId → session.id` (cascade: se borra al cerrar la sesión); CHECK de 1 a 40 caracteres (migración 0049) |
 | `account` | Credenciales por proveedor (Better Auth) | FK `userId → user.id` (cascade) |
 | `verification` | Tokens de verificación (Better Auth) | — |
 | `contactVerification` | Códigos de un solo uso enviados por correo (sección 25) | `target` (correo), `purpose` (`registro`\|`ingreso`\|`perfil`), `tokenHash`, `attempts`; FK `userId → user.id` (cascade). `contactId` sin uso todavía |
@@ -1350,8 +1351,8 @@ resuelve en el servidor contra el catálogo curado
   imágenes compartidas con la página vía `lib/equipos/category-images.ts`).
 - `sec-*` → secciones públicas (escalada, muro, boulder, camping, equipos,
   reservas, visita, galeria, comunidad, guías `/escalada#guias-profesionales`,
-  contacto, el-lugar). /historia y /evento están ocultas (404): no
-  tienen tarjeta. Contacto/comunidad van sin imagen.
+  contacto, el-lugar). /historia, /talleres y /evento no tienen tarjeta.
+  Contacto/comunidad van sin imagen.
 
 Otras reglas: deduplicación por `href` (una tarjeta de categoría y la sección
 genérica no duplican `/equipos`), filtro por `hiddenSections` (las secciones
@@ -1469,32 +1470,21 @@ actualiza la documentación, no la lógica de negocio:
   2011, art. 50 (razón social, NIT, dirección, teléfono y correo) se muestra en el pie y en
   `/contacto` desde `lib/legal-info.ts`, junto con el RNT, y las condiciones están en
   los cuatro documentos legales (sección 19). RNT, razón social y NIT quedan a la vista.
-- Página de **historia** (`app/[locale]/historia/page.tsx`, namespace
-  `Historia` en `messages/*.json`): **borrador/en construcción a propósito**.
-  El Higuerón tiene más de 70 años de historia que todavía no está
-  documentada/verificada; por eso la página solo muestra: un aviso
-  "página en construcción", un placeholder de imagen para la futura historia
-  de origen, los dos festivales recientes que sí están confirmados (Choachí
-  Flash Festival 2024, Choachí Boulder Festival 2025 — mismos datos que
-  `public/Memoria_Camping_El_Higueron.md`) y un grid de placeholders para
-  fotos de archivo. **No tiene entrada en el navbar ni en el footer a
-  propósito**.
-  **OCULTA:** desde 2026-12-04 se muestra u oculta con el interruptor "Historia (borrador)"
-  del panel (Contenido > Secciones del sitio; columna `hide_historia`, migración `0033`).
-  Oculta, la ruta lleva al inicio. Rediseñada como línea de tiempo (sección 26.10): "Década de
-  1950 — Los orígenes" queda con el texto y la foto vacíos a propósito, para completarlos.
-  Para publicarla: encender el interruptor y, si se quiere, restaurar el botón "Conoce nuestra
-  historia" en `el-lugar`.
+- **Historia, Talleres y Evento: páginas públicas** (decisión del dueño, 2026-12-08: ya no se
+  tratan como borradores). El dueño decide si se ven con su interruptor en Panel > Contenido >
+  Secciones del sitio (columnas `hide_historia`, `hide_talleres` y `hide_evento`, migración
+  `0033`). Apagada, la ruta lleva al inicio y los metadatos no dicen nada de la página.
+  - `/historia` (`app/[locale]/historia/page.tsx`, `Historia.*`): línea de tiempo (secciones
+    26.10 y 29). No tiene entrada en el menú; el botón "Conoce nuestra historia" de `el-lugar`
+    sale solo si la página está visible.
+  - `/talleres` (`app/[locale]/talleres/page.tsx`, `Talleres.*`): todavía muestra la franja
+    `DraftBanner` con `Talleres.draft` y tarjetas con "por definir".
+  - `/evento` (`lib/eventos/*`): cada evento puede llevar `esBorrador`, que muestra la franja
+    `DraftBanner`; el Festival de Escalada (`lib/eventos/config.ts`) aún lo tiene en `true`.
+    Antes la página dependía de la constante `PAGINA_EVENTO_VISIBLE`, ya eliminada. No eliminar
+    `lib/eventos/*` como código muerto.
 - **Integración con theCrag:** solo ideas documentadas (2026-11-11), ningún
   código implementado. Ver sección 17.
-- `app/[locale]/evento`: el sistema de eventos (`lib/eventos/*`) soporta un
-  flag `esBorrador` por evento (franja `DraftBanner`) — es una funcionalidad
-  completa, no un borrador de código, pero vale la pena saber que un evento
-  puede marcarse como borrador desde `lib/eventos/config.ts`.
-  **Página oculta:** desde 2026-12-04 la controla el interruptor "Evento (borrador)" del
-  panel (columna `hide_evento`, migración `0033`; antes era la constante
-  `PAGINA_EVENTO_VISIBLE`, ya eliminada). Oculta, `/evento` lleva al inicio y los metadatos no
-  dicen nada del evento. No eliminar como código muerto.
 
 ---
 
@@ -1565,7 +1555,7 @@ pnpm db:backup:download # Lista o baja las copias automáticas (sección 27.6)
 pnpm check:i18n       # Textos: claves faltantes es/en y namespaces excluidos del navegador
 pnpm build            # Next build — comprueba tipos y compilación/páginas
 pnpm db:generate      # Genera migración SQL desde lib/db/schema.ts
-pnpm db:migrate       # Aplica migraciones en Neon
+pnpm db:migrate       # Aplica migraciones en Neon (como dueño: OWNER_DATABASE_URL, 24.3)
 pnpm db:push          # Sincroniza schema directamente (uso limitado en prototipos)
 pnpm db:backfill-contacts # Vincula contactos históricos (idempotente)
 pnpm migrate:media-to-r2 # Migración histórica de una sola vez (ya ejecutada), sección 15
@@ -1645,7 +1635,8 @@ Notas:
   `reservation` conservan su campo de contacto original (`contactInfo`) y ahora
   tienen una FK nullable `contactId` que apunta a `contact`.
 - `contact.userId` une los datos anónimos previos con una cuenta: por correo, solo
-  después de un código correcto (sección 25); por teléfono, al crear la cuenta.
+  después de un código correcto (sección 25); por teléfono, solo después de que el equipo
+  verifique el número por WhatsApp (sección 35).
 
 ### 12.2 Normalización y autodetección
 
@@ -1670,23 +1661,26 @@ Notas:
   placeholder (`phone-<digitos>@phone.elhigueron.xyz`) porque Better Auth aún
   requiere un email en el registro base; el `phoneNumber` del usuario se
   escribe después en la fila `user`.
-- Con correo, la cuenta se crea **después** del código (sección 25) y
-  `lib/contacts/claim.ts` le entrega su contacto. Con teléfono, la cuenta se crea al
-  enviar el formulario y `lib/contacts/link.ts` la une al contacto de ese teléfono.
+- Con correo la cuenta se crea **después** del código (sección 25, `claimVerifiedEmail`). Con
+  teléfono se crea **en el momento**, con el teléfono sin verificar, y `lib/contacts/claim.ts`
+  (`claimVerifiedPhone`) le entrega su contacto cuando el equipo verifica el número en el panel
+  (sección 35). Mientras tanto `/cuenta` no muestra lo hecho con ese teléfono. `lib/contacts/link.ts` se borró el 2026-12-08: unía el teléfono sin
+  comprobarlo.
 
 ### 12.4 Verificación
 
 - **Correo:** con códigos (sección 25).
-- **Teléfono: PENDIENTE.** No hay proveedor de SMS o WhatsApp. El usuario decidió el
-  2026-12-03 dejarlo igual y **pidió que se le recuerde** (sección 24.13, tarea 1).
+- **Teléfono:** por WhatsApp, al revés que el correo: la página muestra el código, la persona lo
+  envía al número del negocio y alguien del equipo lo compara a mano en el panel (sección 35).
 - El plugin `phoneNumber` de Better Auth está habilitado solo para entrar con teléfono
-  y contraseña. Sus rutas de código están cerradas (sección 24.2).
+  y contraseña. Sus rutas de código siguen cerradas (sección 24.2).
 
 ### 12.5 Paneles y backfill
 
 - `/cuenta/publicaciones` y `/cuenta/reservas` consultan a través de
   `contact.userId` y muestran datos reales del visitante autenticado
-  (`lib/cuenta/queries.ts`), solo para contactos vinculados; no ofrecen
+  (`lib/cuenta/queries.ts`), solo para contactos vinculados **y comprobados** (correo con
+  `emailVerified`, teléfono con `phoneVerified`; `userContactIdsQuery`); no ofrecen
   edición. La portada `/cuenta` cuenta con la misma regla de contactos
   (`lib/cuenta/activity.ts`, sección 31.2).
 - `/admin/contactos` es un directorio de contactos con conteo de
@@ -1859,9 +1853,9 @@ ya estaba, y sigue estando, en buen estado tras las auditorías de las secciones
 2.1, 4 y 13. **Nota de vigencia:** las referencias a borradores de aquella
 auditoría no describen ya los paneles actuales: reservas de admin/staff y los
 listados de cuenta usan datos reales (sección 9). Siguen en borrador las vistas
-`/staff/publicaciones`, `/staff/contenido` y `/historia` (el aviso legal se cerró
-el 2026-12-06 sin página aparte, sección 9). No completar esos borradores sin
-confirmación.
+`/staff/publicaciones` y `/staff/contenido` (el aviso legal se cerró el 2026-12-06 sin
+página aparte, y `/historia` es pública desde el 2026-12-08; sección 9). No completar esos
+borradores sin confirmación.
 
 ---
 
@@ -3336,12 +3330,12 @@ válidos y el mismo número de filas en las tablas afectadas.
 
 ### 22.7 Observaciones abiertas
 
-1. **Verificación por teléfono:** pendiente (24.13, tarea 1). La del correo está en la
+1. **Verificación por teléfono:** hecha por WhatsApp, revisada a mano por el equipo (sección 35). La del correo está en la
    sección 25.
 2. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
    Borrarlas también es una decisión de negocio. Al 2026-12-02 hay 1 así (muro).
-3. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`, `/historia`,
-   Google Calendar y theCrag.
+3. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`, Google Calendar y
+   theCrag.
 
 ### 22.8 Verificación
 
@@ -3548,8 +3542,9 @@ Neon: rate_limit (key = hash, hits, reset_at)
 | Reservas | 10 por hora | 10 por día |
 | Publicaciones (muro, camping, boulder, equipos y comunidad, sumadas) | 10 por hora | 10 por día |
 | Respuestas | 10 por hora | 15 por día |
-| Registro con teléfono | 10 por hora | 5 por hora |
+| Registro con Google (`registro`) | 10 por hora | — |
 | Pedir un código por correo (sección 25) | 10 por hora | 5 por hora |
+| Pedir una verificación del teléfono (`codigo_telefono`, sección 35: registro, perfil, cuenta y recuperar) | 10 por hora | 5 por hora |
 | Escribir un código | 30 por hora | 25 por hora |
 | Editar Mi perfil (no aplica a admin ni staff) | 30 por hora | 10 por hora |
 | Cambiar la contraseña o cerrar la cuenta (`clave`; sí aplica a admin y staff) | 30 por hora | 10 por hora |
@@ -3637,7 +3632,7 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
 | Claves en el navegador | Ninguna. Revisados 53 archivos del sitio publicado y 86 del build |
 | Base de datos y RLS | No había RLS. Escrita, probada y aplicada (0026). Falta un usuario con menos permisos (24.13, tarea 3) |
 | Ingreso | Corregidas las contraseñas conocidas y las rutas sin uso (24.2) |
-| Datos de otra persona | Consultas correctas. Correo verificado desde 2026-12-03 (25); falta el teléfono (24.13, tarea 1) |
+| Datos de otra persona | Consultas correctas. Correo verificado desde 2026-12-03 (25); teléfono por WhatsApp desde 2026-12-08 (35) |
 | Inyección SQL y XSS | No se encontró ninguna. Reforzado (24.3) |
 | Dependencias | De 78 avisos a 10; ninguno se puede usar contra el sitio (24.4) |
 | Rutas de la API | Todas responden lo esperado |
@@ -3678,11 +3673,36 @@ también la del administrador principal (sección 27.1).
   (`lib/validation.ts`), que mira el tamaño antes que el contenido.
 - Nuevo encabezado `Content-Security-Policy` con reglas que no rompen nada. Una
   política completa para scripts es un trabajo aparte.
-- **RLS.** `.enableRLS()` en las 28 tablas (migración 0026). Sin políticas, cualquier
-  rol distinto del dueño no lee ni escribe nada. El sitio entra como dueño, así que
-  no cambia. **Toda tabla nueva debe llevar `.enableRLS()`**; una prueba lo revisa.
-- **Pendiente (24.13, tarea 3):** el sitio usa el rol dueño (`neondb_owner`), que puede borrar tablas
-  y se salta RLS. Lo mejor es un rol con menos permisos.
+- **RLS.** `.enableRLS()` en todas las tablas (migración 0026 y las siguientes). Una tabla con
+  RLS y sin política está vacía para cualquier usuario de la base que no sea el dueño.
+- **Dos usuarios de la base (código del 2026-12-08, migraciones 0045 y 0046).** Activación:
+  24.13, tarea 3.
+
+  | Usuario | Variable | Dónde | Puede |
+  |---|---|---|---|
+  | `app_user` | `DATABASE_URL` | Vercel y `.env.local` | Leer y escribir filas, llamar las 8 funciones, leer `drizzle.__drizzle_migrations` (la copia anota la migración) |
+  | `neondb_owner` (dueño) | `OWNER_DATABASE_URL` | **Solo** `.env.local` y el gestor | Todo: `pnpm db:migrate`, `db:push`, `db:studio` (`drizzle.config.ts`), el SQL Editor de Neon |
+
+  - `0045_usuario_del_sitio.sql` (escrita a mano) crea `app_user` **sin contraseña**
+    (`NOLOGIN`) si no existe, le da `USAGE` en el esquema, `SELECT/INSERT/UPDATE/DELETE` en las
+    tablas, uso de secuencias, `EXECUTE` en las funciones y `ALTER DEFAULT PRIVILEGES` para lo
+    que creen migraciones futuras. No puede crear, cambiar, vaciar ni borrar tablas, ni crear
+    usuarios. La contraseña la pone el dueño a mano en Neon (`ALTER ROLE app_user WITH LOGIN
+    PASSWORD '...'`); nunca va en el código.
+  - `0046_politicas_app_user.sql` (generada): la política `app_user_todo` (`FOR ALL ... USING
+    (true) WITH CHECK (true)`) en cada tabla. Sale de `appUserAccess()` en `lib/db/schema.ts`.
+    Deja ver todas las filas a propósito: el sitio usa un solo usuario para todas las personas,
+    así que **quién ve qué sigue decidido en el código** (sección 4). RLS solo impide que otro
+    usuario de la base vea algo.
+  - **Toda tabla nueva lleva `appUserAccess()` en su lista y `.enableRLS()`.** Sin la política el
+    sitio la ve vacía. `tests/db/security.test.ts` falla si falta una de las dos.
+  - Las pruebas corren **como `app_user`** (`tests/helpers/test-db.ts`: las migraciones como
+    dueño y luego `set role app_user`), así que un permiso que falte aparece como prueba fallida.
+    `createTestDb({ asOwner: true })` es solo para pruebas que necesitan al dueño.
+  - Las funciones SQL corren con los permisos de quien llama (no son `SECURITY DEFINER`): una
+    función nueva que toque una tabla funciona con los permisos de `app_user` sobre esa tabla.
+  - `drizzle.config.ts` se niega a conectar (`migrate`, `push`, `studio`) sin
+    `OWNER_DATABASE_URL`; `pnpm db:generate` no necesita base.
 
 ### 24.4 Dependencias
 
@@ -3800,13 +3820,15 @@ probar con claves de prueba.
 
 ### 24.10 Funciones en desarrollo encontradas (no estaban documentadas)
 
-- **Festival de Escalada:** evento con `esBorrador: true` en `lib/eventos/config.ts`,
-  dentro de la página oculta de la sección 9.
-- **Ingreso con código por teléfono:** sin proveedor; rutas cerradas (24.2).
+- **Festival de Escalada:** evento con `esBorrador: true` en `lib/eventos/config.ts`
+  (muestra la franja de borrador). La página `/evento` es pública con interruptor (sección 9).
+- **Ingreso con código por teléfono:** las rutas de Better Auth siguen cerradas (24.2). El
+  teléfono se comprueba con el flujo propio de WhatsApp (35), que nunca abre una sesión solo.
 
 ### 24.11 Cuidado al publicar
 
-Lo que falta publicar y qué revisar después está en 32.2 (y 33.7 para el segundo paso).
+Antes de publicar una migración: `pnpm db:backup`, `pnpm db:migrate` y después el código (orden
+usado en 32.2).
 
 **Cambiar ajustes desde el panel local no actualiza el sitio publicado.** Los dos usan
 la misma base, pero Vercel guarda su propia copia de `site_settings` (`unstable_cache`
@@ -3826,6 +3848,7 @@ Configuradas en Vercel Production (el dueño, 2026-12-07): `BACKUP_PASSPHRASE`, 
 | `BACKUP_PASSPHRASE` | Sí | Sí, la **misma** (copia semanal, 27.6) | No se pueden hacer ni abrir copias |
 | `R2_BACKUP_*` (tres) | Para bajar copias | Sí | No hay copia semanal |
 | `RESTORE_DATABASE_URL` | Solo mientras se restaura | **No** | No pasa nada |
+| `OWNER_DATABASE_URL` (dueño, 24.3) | Sí | **Nunca** | `pnpm db:migrate`, `db:push` y `db:studio` se niegan a trabajar |
 | `ERROR_ALERT_EMAIL` | No | Sí (una sola dirección) | No llegan correos; los errores se ven en `/admin/errores` |
 
 No confundir `RESTORE_DATABASE_URL` (base nueva, solo para restaurar) con
@@ -3853,18 +3876,23 @@ carpeta del proyecto):
 2. Copiar su dirección (`postgresql://…`) en `RESTORE_DATABASE_URL` de `.env.local`.
    **No cambiar `DATABASE_URL`.**
 3. Crear las tablas en la base nueva, solo en esa ventana:
-   `$env:DATABASE_URL = "dirección nueva"`, luego `pnpm db:migrate`.
-4. **Borrar esa variable de la ventana:** `Remove-Item Env:DATABASE_URL`. Si se olvida,
-   el paso 6 se niega a trabajar, porque cree que es la base del sitio.
+   `$env:OWNER_DATABASE_URL = "dirección nueva"`, luego `pnpm db:migrate`. Desde el
+   2026-12-08 las migraciones usan `OWNER_DATABASE_URL` (24.3), no `DATABASE_URL`.
+4. **Borrar esa variable de la ventana:** `Remove-Item Env:OWNER_DATABASE_URL`. Si se olvida,
+   la próxima migración de esa ventana iría a la base nueva.
 5. Revisar la copia: `pnpm db:restore backups/ARCHIVO.bak`. No cambia nada.
 6. Restaurar: `pnpm db:restore backups/ARCHIVO.bak --apply`. Se guarda todo o nada.
 7. Revisar los datos con Neon (SQL Editor o Tables).
-8. Poner la dirección nueva en `DATABASE_URL` de Vercel y de `.env.local`, y volver a
-   publicar.
+8. En el SQL Editor del proyecto nuevo, darle contraseña al usuario del sitio (las migraciones
+   ya lo crearon): `ALTER ROLE app_user WITH LOGIN PASSWORD '...'`. Poner en `DATABASE_URL` de
+   Vercel y de `.env.local` la dirección nueva **con `app_user`**, y en `OWNER_DATABASE_URL` de
+   `.env.local` la del dueño. Volver a publicar.
 9. Borrar `RESTORE_DATABASE_URL` de `.env.local`.
 
 Se pierde lo guardado después de la copia. No borrar la base vieja hasta confirmar que
-todo funciona. Estos pasos **no se han ensayado** en una base de Neon real.
+todo funciona. El dueño ya ensayó estos pasos en Neon (confirmado el 2026-12-08). Para volver
+a ensayar: hasta el paso 7 con un proyecto nuevo, sin cambiar `DATABASE_URL`, abriendo la copia
+con la `BACKUP_PASSPHRASE` del gestor de contraseñas, y borrar el proyecto al terminar.
 
 ### 24.13 TAREAS PENDIENTES A DESARROLLAR (pedido por el usuario el 2026-12-02)
 
@@ -3876,72 +3904,71 @@ otras secciones los citan.
 |---|---|---|---|
 | 1 | Verificar el **teléfono** | **Alta** | Desarrollo + usuario |
 | 3 | Entrar a la base con un usuario de menos permisos | **Alta** | Usuario + desarrollo |
-| 7 | Ensayar una restauración en Neon | **Alta** | Usuario, con guía |
 | 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
 | 11 | Registrar el sitio en **Google Search Console** (y Bing) | **Alta** | Usuario |
 | 12 | Que las **búsquedas con IA** encuentren el sitio (ChatGPT, Claude, Gemini, Perplexity, Copilot) | Media | Usuario + desarrollo |
+| 13 | Separar el proyecto en **dos ramas: `main` y `preview`** (hoy solo hay `main`) | Media (para más adelante) | Usuario + desarrollo |
 
 **Otros pendientes** (el detalle está en la sección indicada):
 
 | Pendiente | Prioridad | Sección |
 |---|---|---|
 | Fotos rotas de las 15 rutas del muro (`/placeholder.svg` no existe) | **Alta** | 26.5 |
-| Segundo paso de ingreso: código y migración listos; falta publicar y activarlo | **Alta** | 33.7 |
 | Botón "Cambiar de teléfono" del segundo paso (hoy el administrador necesita un comando en el equipo) | Media | 33.9 |
 | Pasos legales operativos: precio final antes de cobrar, Tarjeta de Registro de Alojamiento, revisión con abogado | Media | 19 |
 | Probar el JSON-LD publicado y sus coordenadas | Media | 32.2 |
 | Respuestas que quedan al borrar una publicación | Media (decisión) | 22.7 |
 | Fotos que faltan o no corresponden | Media | 26.5 |
-| Borradores con contenido del dueño: historia, talleres, evento, logo (preguntas 4–6) | Futuro | 29, 24.14 |
+| Lo que da el dueño para las páginas públicas: fotos de la historia y datos de los talleres (no inventar) | Futuro | 29, 24.14 |
 | Mapa ilustrado, theCrag, captcha, Google Calendar, rentas con cliente | Futuro | 30, 17, 23.1, 20, 22.11 |
 | Textos que piden traer colchoneta propia, aunque en el lugar se rentan | Futuro | 6.b.3 |
 | Mostrar en `/equipos` los combos y los objetos nuevos (hoy "Otros" no sale) | Futuro | 6.b.2 |
 
-**1. Verificar el teléfono (la más importante).**
-
-> **Instrucción para agentes de IA:** el usuario pidió el 2026-12-03 que se le
-> **recuerde más adelante**. Recordárselo cuando hable de reservas, usuarios, SMS o
-> WhatsApp, o cuando prepare una publicación del sitio. No empezar sin que lo pida.
-
-- *Correo:* ya se verifica, también en Mi perfil (sección 25).
-- *Riesgo que sigue abierto:* quien se registre con el **teléfono** de otra persona ve
-  sus reservas y publicaciones en `/cuenta`.
-- *Qué falta:* un proveedor de SMS o WhatsApp. Los códigos ya existen
-  (`lib/auth/email-codes.ts`): se agrega el canal `phone` y el envío.
-- *Mientras tanto, opciones:* ocultar esas reservas en `/cuenta` o quitar el registro
-  con teléfono.
+**1. Verificar el teléfono:** hecha el 2026-12-08 (sección 35). Desde el 2026-12-09 el equipo
+compara a mano, en "Verificaciones" del panel, el mensaje de WhatsApp con el código.
 
 **3. Permisos de la base.**
 - *Riesgo:* el sitio entra como `neondb_owner`, que puede borrar tablas y se salta RLS.
   Si se filtra `DATABASE_URL`, se puede borrar todo. Con un usuario limitado, una filtración
   todavía deja leer y cambiar filas, pero no borrar tablas ni cambiar su estructura.
-- *Qué hacer:*
-  1. Probar en una **rama** de Neon.
-  2. Crear el usuario con SQL (`CREATE ROLE app_user LOGIN PASSWORD ...`), no desde el panel
-     de Neon: según su documentación, los usuarios del panel reciben permisos de administrador.
-  3. Darle `USAGE` en el esquema, `SELECT/INSERT/UPDATE/DELETE` en las tablas, uso de las
-     secuencias, `EXECUTE` en las 8 funciones (`claim_camping_nights`,
-     `change_camping_reservation`, `set_camping_capacity`, `cancel_camping_by_visitor`,
-     `expire_camping_reservation`, `account_has_active_booking`, `delete_closed_account`,
-     `rent_equipment_combo`;
-     todas corren con los permisos de quien llama) y `ALTER DEFAULT PRIVILEGES` para
-     tablas futuras.
-  4. Una migración con una política RLS por tabla para `app_user`. Sin ella **no ve ningún
-     dato** (la 0026 activó RLS sin políticas). Una prueba debe fallar si una tabla nueva no
-     trae su política.
-  5. Separar la llave maestra: `drizzle.config.ts`, `scripts/db-backup.ts` y
-     `scripts/db-restore.ts` leen hoy `DATABASE_URL`; pasarían a otra variable (p. ej.
-     `OWNER_DATABASE_URL`) que solo exista en `.env.local`.
-  6. Probar el sitio completo contra la rama y luego cambiar `DATABASE_URL` en Vercel.
-
-**7. Ensayo de restauración.**
-- *Hoy:* la copia se probó en memoria, no en una base de Neon.
-- *Qué hacer:* seguir la sección 24.12 hasta el paso 7 con un proyecto nuevo, anotar
-  cuánto tarda y borrar el proyecto. **No** cambiar `DATABASE_URL` en el ensayo. Abrir la
-  copia con la `BACKUP_PASSPHRASE` guardada en el gestor de contraseñas (no la de
-  `.env.local`): es la que habrá si el equipo se daña. Ensayar con una copia semanal bajada de
-  R2 (`pnpm db:backup:download latest`). Revisar también cuántos
-  días de historial guarda Neon (Settings → History retention).
+- *Lo que no cambia:* el dueño sigue entrando como `neondb_owner` (panel de Neon, migraciones).
+  Las políticas no separan los datos entre personas: el sitio usa un solo usuario para todos y
+  ese control sigue en el código.
+- *Estado:* **código hecho el 2026-12-08** (sección 24.3: migraciones 0045 y 0046,
+  `OWNER_DATABASE_URL`, pruebas como `app_user`). Faltan los pasos del dueño. Se hace **con una
+  sola base** (decisión del dueño del 2026-12-08; las ramas son la tarea 13). Es seguro porque
+  cada paso se deshace: la migración solo agrega y no afecta al sitio mientras entre como dueño.
+- *Avance:* pasos 1 y 2 hechos el 2026-12-08 (copia `higueron-2026-12-09T01-16-49-908Z.bak`; 0045,
+  0046 y 0047 aplicadas). Pasos 3 y 4 hechos el 2026-12-08/09: `app_user` tiene contraseña,
+  `.env.local` usa `app_user` en `DATABASE_URL` y `neondb_owner` en `OWNER_DATABASE_URL`, y
+  `pnpm dev` respondió en todas las páginas públicas sin errores de permisos (la copia de
+  `pnpm db:backup` también funciona como `app_user`). El 2026-12-09 se aplicaron 0048-0050: las
+  tablas nuevas recibieron los permisos solas (`ALTER DEFAULT PRIVILEGES` de la 0045). Faltan
+  los pasos 5 y 6. Comprobado en Neon: `app_user` sin poderes especiales y sin poder
+  entrar todavía, una política por tabla del sitio, permisos en todas y en las 8 funciones, sin
+  permiso de crear en `public`. Neon tiene además `playing_with_neon` (tabla de ejemplo que trae
+  todo proyecto nuevo de Neon: 10 filas, sin RLS ni política, no la usa el sitio). Se puede
+  borrar si el dueño lo decide; mientras exista, `app_user` puede leerla y la copia la incluye.
+- *Pasos del dueño, en este orden:*
+  1. `.env.local`: agregar `OWNER_DATABASE_URL` con **la misma** dirección que tiene hoy
+     `DATABASE_URL` (la del dueño). Hacer `pnpm db:backup` antes de migrar (24.12).
+  2. `pnpm db:migrate`: aplica 0045, 0046 y las demás pendientes. El sitio no nota nada.
+  3. Neon → SQL Editor: `ALTER ROLE app_user WITH LOGIN PASSWORD '...'`, solo letras y números
+     (más de 30), guardada en el gestor. Nunca en el código. No crear el usuario desde el panel de
+     Neon: según su documentación, esos usuarios reciben permisos de administrador
+     (`neon_superuser`). Comprobar con `select rolname, rolcanlogin from pg_roles where rolname =
+     'app_user'` (`true`) y `select count(*) from pg_policies where policyname = 'app_user_todo'`
+     (una por tabla).
+  4. `.env.local`: `DATABASE_URL` con `app_user` y su contraseña (el resto de la dirección igual).
+     `pnpm dev` y probar lo principal. Sin rama, esto escribe en la base real (como hoy): usar
+     una cuenta de prueba y borrar lo creado. Un error "permission denied for …" es un permiso
+     que falta: corregirlo antes del paso 5.
+  5. Vercel: `DATABASE_URL` de Production (y de Preview, si la tiene) con la dirección de
+     `app_user`, y Redeploy. Si algo falla, volver a la dirección anterior y Redeploy. Si Neon se
+     conectó desde la integración de Vercel, revisar que no reescriba la variable.
+  6. Neon → Roles → `neondb_owner` → Reset password (la vieja estuvo en Vercel), y actualizar
+     `OWNER_DATABASE_URL` en `.env.local` y el gestor.
+  7. Al terminar: quitar esta tarea de la lista y dejar en 24.3 que está activo.
 
 **10. Menores de edad.**
 - *Hoy:* el registro no pide la edad y la política no dice si un menor puede crear una
@@ -3990,6 +4017,48 @@ otras secciones los citan.
   y Perplexity por "escalada y camping en Choachí" o "El Higuerón Choachí" y ver si lo nombran y
   con qué datos.
 
+**13. Ramas en GitHub y en Neon** (pedido el 2026-12-08).
+- *Hoy:* GitHub tiene solo `main`, y Vercel publica cada cambio que llega ahí. Neon tiene una
+  sola rama: la usan el sitio publicado y también `pnpm dev`, así que **programar en el
+  computador escribe en los datos reales** (reservas de prueba, cuentas de prueba, migraciones
+  sin ensayar).
+- *Qué es una rama de Neon:* una copia de la base (tablas, datos y usuarios) hecha en segundos
+  desde otra rama, con su propia dirección de conexión. Lo que pase en ella no toca la
+  principal. No se "fusiona" como en Git: los cambios de estructura viajan como migraciones,
+  primero en la rama de prueba y luego en la principal. "Reset from parent" la vuelve a copiar
+  desde la principal (borra lo hecho en ella).
+- *Decisión del dueño (2026-12-08):* **solo dos ramas, `main` y `preview`. No más** (nada de
+  ramas por cada cambio).
+
+| Rama | GitHub | Neon | Vercel | Para qué |
+|---|---|---|---|---|
+| `main` | `main` | rama principal | Production | El sitio real |
+| `preview` | `preview` | `preview` (copia de la principal) | Preview | Probar un cambio publicado antes de pasarlo a `main`; también la usa `pnpm dev` |
+
+- *Pasos:*
+  1. En Neon: **Branches → New branch**, padre la rama principal, nombre `preview`.
+  2. En Vercel: `DATABASE_URL` del entorno **Preview** con la dirección de la rama `preview` de
+     Neon. Hoy Preview probablemente usa la base real: revisarlo antes.
+  3. **Antes** de apuntar `.env.local` a `preview` (desarrollo): los scripts que deben actuar
+     sobre el sitio real leen hoy `DATABASE_URL` de `.env.local` (`pnpm db:backup`,
+     `pnpm auth:quitar-segundo-paso`, la comprobación de `scripts/db-restore.ts`). Deben leer una
+     variable explícita de producción, o actuarían sobre la rama sin avisar.
+  4. `.env.local` apunta a `preview`. Las migraciones se corren ahí primero y, cuando el cambio
+     pasa a `main`, en la principal.
+  5. En GitHub: crear la rama `preview` desde `main`. Se trabaja en `preview`, se revisa en su
+     dirección de Vercel y, si está bien, se pasa a `main` (merge o pull request). Los comandos de
+     Git los hace el dueño (ver `AGENTS.md`).
+  6. En la rama `preview` de Neon, poner la contraseña de `app_user` (la migración ya lo crea).
+- *Cuidado:*
+  - La rama `preview` de Neon tiene **datos personales reales** (es una copia): se protege igual
+    que la principal. Refrescarla con "Reset from parent" cuando se necesiten datos al día (borra
+    lo hecho en ella).
+  - En Preview el ingreso puede fallar: tiene otra dirección, así que hay que revisar
+    `BETTER_AUTH_URL`, los orígenes permitidos (`trustedOrigins` en `lib/auth/create-auth.ts`)
+    y las direcciones autorizadas en Google (sección 34.4).
+  - Los cron de Vercel solo corren en Production: no hay copias automáticas de `preview`, y no
+    hacen falta.
+
 ### 24.14 IDEAS DE CONTENIDO (aprobadas por el usuario el 2026-12-02)
 
 Al terminar una, marcarla aquí con la fecha y actualizar la sección que corresponda. No
@@ -4001,15 +4070,17 @@ empezar las que faltan sin que el usuario lo pida.
 | 2 | Pasos para reservar | **Hecha** el 2026-12-04: `/reservas` (26.10, 26.13) |
 | 3 | Comparación de tarifas | **Hecha** el 2026-12-04: `/tarifas` (26.10, 26.14) |
 | 4 | Cifras del lugar | **Descartada** el 2026-12-04: el muro ya las muestra (26.9) |
-| 5 | Página de talleres | Página oculta con 3 tarjetas vacías. Falta: qué talleres hay, precio, duración, cupo y una foto |
-| 6 | Línea de tiempo de la historia | Movimiento hecho; falta el contenido (sección 29) |
-| 7 | Explicar el logo y la temporada | Publicada (26.10, 26.11). Faltan las preguntas 4–6 de 7.6 |
+| 5 | Página de talleres | **Pública** desde el 2026-12-08, con interruptor (sección 9). Tiene 3 tarjetas por definir: falta qué talleres hay, precio, duración, cupo y una foto |
+| 6 | Línea de tiempo de la historia | **Pública** desde el 2026-12-08, con interruptor (sección 9). Lo que falta de contenido, en la sección 29 |
+| 7 | Explicar el logo y la temporada | **Hecha**: `/nuestro-logo` (26.10, 26.11). Estrellas en las preguntas frecuentes (2026-12-08) |
 
-**5. Página de talleres.** Oculta (interruptor "Talleres (borrador)"). El inicio los anuncia
-como "próximamente" y `/visita` ya no tiene fila de talleres (26.13). No inventar datos.
+**5. Página de talleres.** El dueño la muestra u oculta con el interruptor "Talleres". El inicio
+los anuncia como "próximamente" y `/visita` no tiene fila de talleres (26.13). Todavía muestra la
+franja de borrador (`Talleres.draft`). No inventar datos.
 
-**6. Línea de tiempo de la historia.** Oculta; qué falta, en la sección 29. No inventar
-fechas ni hechos: publicar solo lo verificado.
+**6. Línea de tiempo de la historia.** El dueño la muestra u oculta con el interruptor
+"Historia"; lo que falta, en la sección 29. No inventar fechas ni hechos: publicar solo lo
+verificado.
 
 **7. Explicar el logo y la temporada.** Publicado: aviso de temporada en inicio y `/visita`
 (`SeasonNotice`), página `/nuestro-logo` con el explorador del logo y el árbol (26.10, 26.11,
@@ -4035,28 +4106,22 @@ Tabla de actividades de `/nuestro-logo` (solo se muestran las filas confirmadas)
 | Actividad | Invierno (verde) | Verano (amarillo) |
 |---|---|---|
 | Senderismo, cascadas y lagunas | Ideal | No recomendable si pasa por cuerpos de agua |
-| Otras caminatas | Ideal | Depende del lugar (por confirmar) |
 | Acampar | Poco recomendable | Ideal |
 | Escalar | Poco recomendable | Ideal |
-| Ver estrellas | Por confirmar | Ideal |
 
-**7.6 PREGUNTAS PENDIENTES PARA EL USUARIO**
+**7.6 Preguntas al dueño (cerradas el 2026-12-08)**
 
-> **Instrucción para agentes de IA:** cuando el usuario pida completar esta idea, o pregunte
-> por ella, **recordarle primero estas preguntas** y esperar sus respuestas. No inventar
-> ninguna. Al recibir una, escribirla en la columna "Respuesta" con la fecha.
+- Respondidas y publicadas en `/nuestro-logo`: qué significa cada dibujo (hoja, pata, escalador,
+  montaña y carpa; 26.11), por qué la hoja parece una huella (mano de oso; 26.14) y de qué planta
+  es (*Oreopanax bogotensis*; 26.11, 26.14).
+- **Estrellas:** el dueño decidió responderla como pregunta frecuente, no en la tabla del logo:
+  `Faq.items.stars` ("¿Se pueden ver las estrellas todas las noches?"). No se garantiza: depende
+  del clima; hay más oportunidades en verano; es un regalo de algunas noches, no una promesa.
+  Está también en la memoria del chatbot (`public/Memoria_Camping_El_Higueron*.md`, sección 6).
+- **Descartadas por el dueño:** qué caminatas se recomiendan en verano y en qué meses cae cada
+  temporada. No volver a preguntarlas ni agregar esas filas.
 
-| # | Pregunta | Respuesta |
-|---|---|---|
-| 4 | ¿Qué caminatas se recomiendan en verano y cuáles no? | Pendiente |
-| 5 | ¿En invierno se pueden ver estrellas algunas noches? | Pendiente |
-| 6 | ¿En qué meses suele caer cada temporada? Si varía mucho, no se ponen meses | Pendiente |
-
-Ya respondidas y publicadas en `/nuestro-logo`: 1, qué significa cada dibujo (hoja, pata,
-escalador, montaña y carpa; 26.11); 2, por qué la hoja parece una huella (mano de oso; 26.14);
-3, de qué planta es (*Oreopanax bogotensis*; 26.11, 26.14).
-
-Para completarla: la temporada se lee con `getSiteSettings().season` (la decide el
+Para cambiarla: la temporada se lee con `getSiteSettings().season` (la decide el
 administrador, nunca la fecha); el logo con `SiteLogo`; textos en `Season.*` (es y en).
 Sin decidir (31): que el chatbot conozca la temporada actual.
 
@@ -4107,7 +4172,8 @@ Cambio de correo en Mi perfil
 
 - `claimVerifiedEmail` entrega el contacto del correo a quien lo demostró, aunque otra
   cuenta lo tuviera. Si no existe, lo crea, para que sus próximas reservas aparezcan.
-- `/cuenta` muestra contactos de correo solo si están verificados. Los de teléfono, sí.
+- `/cuenta` muestra contactos de correo solo si están verificados. Los de teléfono, desde el
+  2026-12-08, también solo si el equipo los verificó por WhatsApp (sección 35).
 - Si alguien abrió antes una cuenta con un correo ajeno y sin verificar, el dueño real se
   queda con ella al registrarse: cambia la contraseña, se cierran las sesiones y se
   quitan los contactos de otros correos o teléfonos. Si esa cuenta tiene teléfono, su
@@ -4152,7 +4218,7 @@ cancelar y liberar reservas, cerrar la cuenta, sesiones abiertas y copias autom�
 **Sin aprobar (no empezar sin que el usuario lo pida):**
 - ~~Segundo paso para administradores y staff~~ Aprobado y hecho el 2026-12-07: obligatorio para
   administradores, opcional para staff (sección 33).
-- Verificar el teléfono (24.13, tarea 1). El usuario pidió que se le recuerde.
+- ~~Verificar el teléfono~~ Hecho el 2026-12-08 por WhatsApp (sección 35).
 
 ---
 
@@ -4374,33 +4440,36 @@ muestra, 26.9).
 | Preguntas frecuentes | `/visita#preguntas` (todas) e inicio (4, con enlace a las demás) | `components/content/faq-section.tsx`, `Faq.*` | Pública |
 | Pasos para reservar | `/reservas`, antes del formulario | `app/[locale]/reservas/page.tsx`, `Reservas.steps.*` | Pública |
 | Tarifas | `/tarifas`, página propia; enlaces en el pie y en reservas | `app/[locale]/tarifas/page.tsx`, `Tarifas.*` | Pública |
-| Historia | `/historia`, línea de tiempo | `app/[locale]/historia/page.tsx` | Oculta (interruptor) |
+| Historia | `/historia`, línea de tiempo | `app/[locale]/historia/page.tsx` | Pública con interruptor |
 | Logo y temporada | Aviso en inicio y `/visita`; página `/nuestro-logo`; enlace en el pie | `components/content/season-notice.tsx`, `app/[locale]/nuestro-logo/page.tsx`, `Season.*` | Pública |
-| Talleres | `/talleres`, 3 tarjetas vacías | `app/[locale]/talleres/page.tsx`, `Talleres.*` | Oculta (interruptor) |
-| Evento | `/evento`: franja amarilla de borrador, portada nueva, "Cronograma" y "Categorías" juntos (`EventoDia`) | `components/evento/*` | Oculta (interruptor) |
+| Talleres | `/talleres`, 3 tarjetas vacías | `app/[locale]/talleres/page.tsx`, `Talleres.*` | Pública con interruptor |
+| Evento | `/evento`: franja amarilla de borrador, portada nueva, "Cronograma" y "Categorías" juntos (`EventoDia`) | `components/evento/*` | Pública con interruptor |
 
 Reglas:
 
 1. **Solo respuestas confirmadas.** Las preguntas frecuentes publican 10 respuestas: 6 que ya
    estaban en el sitio (términos, visita, escalada, formulario) y 4 dadas por el dueño el
-   2026-12-04 (mascotas, parqueadero, lluvia y pago al llegar; ver 26.12). Para agregar una: su
-   clave en `FAQ_KEYS` y sus textos en `Faq.items.<clave>`.
+   2026-12-04 (mascotas, parqueadero, lluvia y pago al llegar; ver 26.12). Después se agregaron
+   carpa y cancelación (26.13) y, el 2026-12-08, estrellas (`stars`, 24.14, 7.6): hoy son 11. Para
+   agregar una: su clave en `FAQ_KEYS` (`components/content/faq-section.tsx`) y sus textos en
+   `Faq.items.<clave>`, en los dos idiomas.
 2. **Tarifas** lee los precios del panel (`getSiteSettings().prices`), la carpa y los precios por
    día de los equipos del inventario. **El camping incluye la escalada** (dueño, 2026-12-06): la
    tarjeta lo marca como incluido y los términos lo dicen (`LegalPages.terms`, fecha 6 de
    diciembre de 2026). El equipo y la carpa siguen aparte. El parqueadero también sale del panel
    (6.1).
 3. **Nuestro logo** solo muestra las filas de la tabla confirmadas en 7.2 (agua, acampar,
-   escalar). Faltan "otras caminatas en verano" y "estrellas en invierno" (preguntas 4 y 5 de
-   7.6). La temporada la elige el panel, nunca la fecha.
-4. **Páginas en borrador ocultas con interruptor.** `historia`, `talleres` y `evento` están en
-   `CONTENT_SECTIONS` con columna propia (`hide_*`, migración `0033`, por defecto `true`). Esas
-   tres columnas se leen en una consulta aparte (`lib/site-settings.ts`): si la migración aún no
-   está aplicada, la consulta falla sola y las tres quedan ocultas, sin cambiar el resto de los
-   ajustes. Al encender una, revisar que su contenido esté completo. Desde la `0034` hay más
-   interruptores (26.11, regla 1).
-5. `DraftBanner` (`components/content/draft-banner.tsx`) es la franja amarilla de las páginas en
-   borrador (talleres, evento con `esBorrador`).
+   escalar). Las estrellas van en las preguntas frecuentes (7.6). La temporada la elige el panel,
+   nunca la fecha.
+4. **Historia, talleres y evento con interruptor.** Son páginas públicas (dueño, 2026-12-08) que
+   el dueño enciende o apaga en el panel. Están en `CONTENT_SECTIONS` con columna propia
+   (`hide_*`, migración `0033`, por defecto `true`). Esas tres columnas se leen en una consulta
+   aparte (`lib/site-settings.ts`): si la migración aún no está aplicada, la consulta falla sola
+   y las tres quedan ocultas, sin cambiar el resto de los ajustes. Los nombres del panel son
+   "Historia", "Talleres" y "Evento" (`Panel.content.sections`; antes decían "(borrador)").
+   Desde la `0034` hay más interruptores (26.11, regla 1).
+5. `DraftBanner` (`components/content/draft-banner.tsx`) es la franja amarilla que todavía
+   muestran talleres y el evento con `esBorrador`.
 6. Redes sociales: se quitaron los botones de Instagram y Facebook (pie y contacto), que no
    tenían dirección. WhatsApp usa `bg-whatsapp` (`#0f8040`, 5:1 con texto blanco); el verde de
    la marca `#25D366` da 2:1 y no sirve detrás de texto ni íconos blancos.
@@ -4532,9 +4601,9 @@ datos con los del higuerón.
 dedos y, como el árbol crece en los Andes, donde vive el oso andino, se asoció con la pata de un
 oso. Texto dado por el dueño.
 
-**Borradores (Historia, Talleres, Evento).** Ya se prenden y apagan en Panel > Contenido >
-Secciones del sitio, con los interruptores "(borrador)". La migración `0033` está aplicada en Neon
-y empiezan ocultos. Prender uno publica la página para todos: no hay vista previa solo para
+**Historia, Talleres y Evento.** Se prenden y apagan en Panel > Contenido > Secciones del sitio
+(desde el 2026-12-08 son páginas públicas y sus interruptores ya no dicen "(borrador)"; sección
+9). La migración `0033` está aplicada en Neon y empiezan ocultas. Prender uno publica la página para todos: no hay vista previa solo para
 administradores. La prueba "page switches" de `tests/db/migrations.test.ts` comprueba los valores
 por defecto (borradores ocultos, el resto visible, horario 7:00–17:00 y 7:00–18:00) y que cada
 interruptor cambia solo su página.
@@ -4571,6 +4640,24 @@ Mi perfil                           security-panel.tsx → changeMyPassword → 
 
 - `listOpenSessions` muestra navegador, sistema y fecha. No muestra la IP ni el token.
 - `closeSessions` cierra una o todas menos la actual, y solo las de esa persona.
+- **Nombre de la sesión (2026-12-08, migración `0049_nombre_de_sesion`).** Cada sesión, también
+  la actual, tiene el botón "Editar nombre". La persona escribe algo fácil de recordar
+  ("Motorola 24", "Portátil Lenovo") y se ve **antes** del texto fijo:
+  "Motorola 24 · Chrome en Android". Navegador y sistema salen del `userAgent` y nunca se editan.
+  - Flujo: `RenameSessionForm` (`components/panel/security-panel.tsx`) → `renameMySession`
+    (`lib/auth/security-actions.ts`: sesión obligatoria, límite `perfil`) →
+    `normalizeSessionLabel` (quita caracteres de control e invisibles, junta espacios; máximo
+    `MAX_SESSION_LABEL_LENGTH` = 40) → `renameSession` (`lib/auth/sessions.ts`) → tabla
+    `session_label`.
+  - `renameSession` solo escribe si la sesión es de esa persona y no ha vencido. Un nombre vacío
+    borra la fila.
+  - **El nombre es de la sesión, no del aparato:** al cerrar sesión, o si vence y se vuelve a
+    entrar, el aparato aparece sin nombre y hay que ponérselo otra vez. No hay forma segura de
+    reconocer el mismo aparato entre dos ingresos.
+  - Si falta la migración, la lista sigue saliendo sin nombres (`readLabels` atrapa el error) y
+    guardar responde "No se pudo guardar el nombre".
+  - Pruebas: `tests/auth/security.test.ts` (limpieza, nombrar y quitar, ajenas, vencidas y
+    cerradas).
 - Las rutas de Better Auth que entregan tokens (`/list-sessions`, `/revoke-*`) están cerradas.
 
 ### 27.4 Cancelar y liberar reservas (solo camping)
@@ -4583,8 +4670,9 @@ Mi perfil                           security-panel.tsx → changeMyPassword → 
 | Condición | Vinculada por **correo verificado** | **Apagado por defecto**; se elige en `/admin/contenido` |
 | Avisos | Cliente y equipo | Cliente (si dio correo) y equipo |
 
-- **Por teléfono no se puede cancelar:** no está verificado y bastaría escribir el de otra persona.
-  Se le pide que escriba al equipo.
+- **Por teléfono no se puede cancelar:** se decidió cuando el teléfono no se verificaba. Desde el
+  2026-12-08 sí se verifica (sección 35), pero la regla no cambió: habilitarlo es una propuesta
+  pendiente (35.9). Se le pide que escriba al equipo.
 - La decisión la toma SQL con la fila bloqueada: una reserva recién confirmada no se libera y dos
   cancelaciones juntas devuelven el cupo una sola vez.
 - El plazo está en `site_settings.pending_reservation_hours` y lo lee `getBookingRules`, no
@@ -4614,8 +4702,9 @@ Mi perfil → closeMyAccount       pide la contraseña, cierra sesiones y guarda
   canceladas o sin confirmar y la ficha de contacto si ya no tiene reservas.
 - **Qué se conserva:** reservas confirmadas de visitas que ya pasaron, con sus datos, y las constancias
   de autorización. El usuario decidió el 2026-12-03 **no** registrar si una reserva está pagada.
-- **Solo se borra lo hecho con un correo verificado.** Un teléfono no está verificado: bastaría
-  registrar el de otra persona para borrar lo suyo. Lo hecho con teléfono queda sin vínculo.
+- **Solo se borra lo hecho con un correo verificado.** Se decidió cuando el teléfono no se
+  verificaba: bastaba registrar el de otra persona para borrar lo suyo. Lo hecho con teléfono queda
+  sin vínculo. Incluir los teléfonos verificados (sección 35) es una propuesta pendiente (35.9).
 - **Fotos y videos:** pasan a `media_deletion`, salvo los que use otra publicación. El cron los borra
   de Cloudinary (`lib/media/cloudinary-delete.ts`) si existen `CLOUDINARY_API_KEY` y
   `CLOUDINARY_API_SECRET`; si no, esperan. Se deja de intentar después de 24 fallos.
@@ -4672,7 +4761,7 @@ páginas siguiendo enlaces y tarda más.
 Cómo decide qué páginas salen:
 
 1. **Oculta en el panel → fuera.** Usa los mismos interruptores que `assertSectionVisible`.
-   Los borradores (historia, talleres, evento) salen solo cuando se encienden.
+   Historia, talleres y evento salen solo cuando su interruptor está encendido.
 2. **Mantenimiento → solo los 4 documentos legales**, que son las únicas páginas públicas que
    siguen abiertas (`MAINTENANCE_ALLOWED` en `components/layout-shell.tsx`).
 3. **Cada página va en los dos idiomas** (`/es/...` y `/en/...`), enlazadas entre sí, con
@@ -4700,8 +4789,8 @@ mejor enviarlo cuando se abra. Pasos completos, con Bing y las búsquedas con IA
 
 ## 29. Historia: la montaña contada por capítulos (2026-12-04; contenido 2026-12-08, FALTAN FOTOS)
 
-**Estado:** la página `/historia` sigue **oculta** (interruptor "Historia", sección 26.10). El
-texto está completo, dado por el dueño el 2026-12-08. Faltan 5 fotos (ver abajo).
+**Estado:** `/historia` es una página pública; el dueño la muestra u oculta con el interruptor
+"Historia" (secciones 9 y 26.10). El texto está completo, dado por el dueño el 2026-12-08. Faltan 5 fotos (ver abajo).
 
 ### 29.1 La historia (fuente: el dueño; no inventar ni agregar hechos)
 
@@ -4946,15 +5035,12 @@ después de la copia `backups/higueron-2026-12-07T14-10-54-484Z.bak` (30 tablas,
 revisada). Se comprobaron las tablas, columnas, índices y funciones nuevas, RLS en todas las
 tablas y las mismas filas de antes; el sitio publicado siguió respondiendo (`/api/health` = 200).
 
-**Falta:**
-1. Publicar el código.
-2. En el sitio publicado:
-   - Iniciar sesión (Better Auth 1.7, 32.6).
-   - Guardar Contenido > Tarifas y Contenido > "Límites de la reserva por la web".
-   - Hacer una reserva de prueba con carpa y cancelarla.
-   - Probar el inicio en la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results)
-     y revisar que las coordenadas del JSON-LD caigan en el lugar (32.5).
-   - Activar el segundo paso del administrador y probar que el ingreso lo pide (33.7).
+**Publicado** (confirmado por el dueño el 2026-12-08), con el segundo paso del administrador
+activado (33.7).
+
+**Sigue pendiente:** probar el inicio en la
+[prueba de resultados enriquecidos](https://search.google.com/test/rich-results) y revisar que
+las coordenadas del JSON-LD caigan en el lugar (32.5; 24.13, tarea 12).
 
 ### 32.3 Carpas por noche (migración 0038)
 
@@ -5208,14 +5294,13 @@ cambia ese valor, **ningún segundo paso sirve** y el administrador queda por fu
 `pnpm auth:quitar-segundo-paso`. Antes de cambiarlo (por ejemplo, por una filtración), quitar el
 segundo paso de las cuentas y volver a activarlo después.
 
-### 33.7 Para publicar (en este orden)
+### 33.7 Publicación
 
-La `0044_segundo_paso` ya está en Neon (2026-12-07, 32.2).
-
-1. Publicar el código en Vercel.
-2. Entrar como administrador: el sitio lleva a `/segundo-paso`. Activar con Google Authenticator,
-   guardar los códigos de respaldo **fuera del celular** (gestor de contraseñas o impresos).
-3. Cerrar sesión y volver a entrar para ver que pide el código.
+**Hecho** (confirmado por el dueño el 2026-12-08): la `0044_segundo_paso` está en Neon, el código
+está publicado y el administrador activó el segundo paso. Si se activa en otra cuenta: entrar,
+el sitio lleva a `/segundo-paso`; activar con Google Authenticator, guardar los códigos de
+respaldo **fuera del celular** (gestor de contraseñas o impresos), y cerrar sesión y volver a
+entrar para ver que pide el código.
 
 ### 33.8 Comprobado
 
@@ -5372,3 +5457,163 @@ proveedores. `PRIVACY_POLICY_VERSION` pasó a `2026-12-07.1`.
   `pnpm build`.
 - **No comprobado:** el ingreso real con Google (local y en `elhigueron.xyz`) ni las pantallas en
   el navegador.
+
+---
+
+## 35. Verificación del teléfono por WhatsApp, revisada por el equipo (2026-12-08/09, migraciones 0047, 0048 y 0050)
+
+Cierra el riesgo de 24.13 (tarea 1): quien se registraba con el teléfono de otra persona veía sus
+reservas y publicaciones en `/cuenta`. Un teléfono solo cuenta cuando el equipo lo verifica.
+
+> **Historia.** El 2026-12-08 se hizo con la API de WhatsApp de Meta y el mismo día se quitó: Meta no
+> deja conectar el número que ya está en la app WhatsApp Business sin un intermediario, y pasarlo a
+> la API obligaba a borrar la cuenta del celular. Se borraron el webhook, `lib/whatsapp/*`, las
+> variables `WHATSAPP_*`, `lib/auth/phone-confirm.ts` y `lib/auth/phone-availability.ts`. El
+> 2026-12-09 el usuario eligió la **revisión manual**: la persona envía el código por WhatsApp y
+> alguien del equipo (administrador o staff) lo compara en el panel. No hay que esperar a Meta.
+
+### 35.1 Cómo funciona
+
+```
+Persona (sitio)                    Persona (su WhatsApp)               Equipo (panel)
+pide verificar → código AB23CD
+ve el código + wa.me + QR   ───►   "Verifico mi número en El
+"Estamos verificando tu número"     Higuerón. Código: AB23CD"  ───►   /admin|staff/verificaciones
+(no tiene que esperar en la página)                                    compara número + código
+                                                                       "Verificado" o "Rechazar"
+                                   ◄─── el panel abre wa.me con  ◄───  "Envía este mensaje"
+                                        la respuesta ya escrita
+```
+
+- Lo que prueba el número es **el remitente del mensaje**, y lo comprueba una persona: el panel
+  muestra número y código de cada solicitud y el chat de WhatsApp del negocio muestra quién lo envió.
+- Código: 6 caracteres de `PHONE_CODE_ALPHABET` (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`, sin 0/O ni
+  1/I/L), con `crypto.randomInt`. Se guarda legible (el equipo lo tiene que ver). Al escribirlo no
+  importan mayúsculas, espacios ni guiones (`normalizePhoneCode`).
+- **No vence y no hay límite de intentos** (decisión del usuario, 2026-12-09). En su lugar: **una
+  sola solicitud pendiente por número** (índice único parcial `phone_verification_pending_idx`) y
+  una por cuenta. Mientras está pendiente, la persona no puede pedir otra: `/cuenta` y Mi perfil
+  dicen "Estamos verificando tu número" y vuelven a mostrar el mismo código.
+- Las respuestas del equipo (`lib/auth/phone-review-messages.ts`, es/en según el idioma con que se
+  pidió) nombran a la persona y el número, y dicen "si no fuiste tú, avísanos". La de recuperar
+  contraseña dice además que no la comparta con nadie.
+
+### 35.2 Usos (`PhoneRequestPurpose`)
+
+| Uso | Quién lo pide | Qué pasa al verificar |
+|---|---|---|
+| `registro` | Formulario de registro (`registerWithEmailOrPhone` → `registerPhoneAccount`) | La cuenta ya existía (se creó al registrarse, con el teléfono sin verificar y correo técnico `phone-<dígitos>@…`; la página inicia sesión). Marca `phoneNumberVerified` y `claimVerifiedPhone` |
+| `cuenta` | "Verificar mi número" / "Pedir otra verificación" en `/cuenta` o Mi perfil (`requestAccountPhoneCode`) | Igual que `registro`, para el teléfono que ya tiene la cuenta (rechazado antes, o de antes del 2026-12-08) |
+| `perfil` | Teléfono nuevo en Mi perfil (`updateMyProfileAction` → `phone_review_required`) | Guarda el teléfono nuevo como verificado (la cuenta sigue con el anterior hasta entonces); el correo técnico lo sigue. Guarda en la solicitud el teléfono anterior (`previous_phone`) para poder revertir. Aviso de seguridad `login_changed` al correo comprobado |
+| `recuperar` | "Olvidé mi contraseña" con un celular (`requestPhoneRecovery`) | No cambia nada: habilita el cambio. La persona vuelve con celular + código + contraseña nueva (`confirmPhoneRecovery` → `recoverPasswordByPhone`) **dentro de 48 h** desde la verificación, una sola vez. Cierra sesiones y deja el teléfono verificado |
+
+- `recuperar` responde igual exista o no la cuenta (no revela qué números tienen cuenta): sin cuenta
+  la solicitud se crea con `user_id` nulo y en el panel sale "Sin cuenta", solo se puede rechazar y
+  no propone mensaje.
+- `recuperar` no sirve para una cuenta con correo comprobado y teléfono sin comprobar
+  (`canRecoverByPhone`): probar el teléfono no entrega la cuenta de otra persona.
+
+### 35.3 Lo que hace el equipo (panel "Verificaciones")
+
+- Páginas `app/[locale]/admin/verificaciones` y `app/[locale]/staff/verificaciones`, componente
+  `components/admin/phone-verifications-panel.tsx`. En el menú, "Verificaciones (N)" con las
+  pendientes (`getPendingPhoneReviews`, en los dos layouts).
+- **Pendientes** (las más viejas primero): nombre, uso, número y código grandes, fecha.
+  - **Verificado** → confirma "llegó desde {número} con el código {código}" →
+    `verifyPhoneRequestAction` aplica el uso y cierra la solicitud → el panel abre "Envía este
+    mensaje" con el texto y el botón de WhatsApp al número de la persona.
+  - **Rechazar** → motivo (`code_mismatch`, `other_number`, `no_message`, `other` con nota
+    obligatoria) → `rejectPhoneRequestAction`. La persona ve "No pudimos verificar…" y puede pedir
+    otra. También propone un mensaje (salvo sin cuenta).
+- **Últimas decisiones** (100): quién decidió y cuándo, motivo, "Mensaje" para volver a abrir la
+  respuesta y **Revertir** en las verificadas.
+- **Revertir** ("no fui yo", con motivo obligatorio) → `revertPhoneRequestAction`, primero marca la
+  solicitud `reverted` (atómico) y luego `revertVerifiedRequest`:
+  - `registro`/`cuenta`: la cuenta pierde el teléfono, su correo técnico cambia
+    (`phone-released-<id>`), se cierran **todas** sus sesiones y los contactos de ese teléfono se
+    desvinculan. El número queda libre para su dueño.
+  - `perfil`: lo mismo, y vuelve el teléfono anterior (con su estado de verificación) si nadie lo
+    tomó.
+  - `recuperar` sin usar: el código deja de servir. **Ya usado**: la cuenta queda bloqueada
+    (`banned`, motivo `phone_recovery_reverted`) y sin sesiones, hasta que un administrador hable con
+    su dueño (Usuarios → desbloquear).
+- Reglas: solo administrador y staff (`getModeratorSession`); nadie decide una solicitud de su
+  propia cuenta (`own_request`); dos personas a la vez → la segunda recibe `decided`. Si la cuenta o
+  su número cambiaron desde la solicitud, verificar responde `gone` y hay que rechazarla.
+
+### 35.4 Quién se queda con un número
+
+- Un teléfono que una cuenta de **visitante** escribió sin comprobar pasa a quien lo verifique en
+  Mi perfil (`isPhoneFree`; la otra cuenta lo pierde con `removePhone`).
+- En el **registro**, en cambio, cualquier cuenta con ese número lo bloquea (`taken`): la cuenta se
+  crea antes de verificar, así que no se le puede quitar el número a otra. Si el dueño real no puede
+  registrarse, escribe por WhatsApp y el equipo lo resuelve (Usuarios). Limitación conocida.
+- Un teléfono ya verificado, o de staff/administrador, nunca se quita.
+
+### 35.5 Modelo de datos
+
+- **`phone_verification`** (0050): `id`, `user_id` (nulo en recuperar sin cuenta; cascade),
+  `purpose`, `phone` (E.164), `code`, `locale`, `status` (`pending` | `verified` | `rejected` |
+  `reverted`), `previous_phone`, `previous_phone_verified`, `reviewed_by`/`reviewed_at`,
+  `reject_reason`, `note`, `reverted_by`/`reverted_at`, `revert_reason`, `password_changed_at`
+  (recuperar ya usado), `created_at`. Índices: estado+fecha, cuenta+fecha, teléfono+uso y el único
+  parcial de pendientes. RLS con `appUserAccess()`. No se borra: es el historial de quién verificó
+  qué.
+- **`contact_verification`** vuelve a ser solo de correo: 0050 borra sus filas `channel = 'phone'`
+  y las columnas `confirmed_at` y `payload` (0047) y el índice `contact_verification_token_idx`.
+  0048 ya había borrado `whatsapp_user_id`.
+- `/cuenta` (`userContactIdsQuery`) cuenta un contacto de teléfono solo con `phoneVerified`.
+
+### 35.6 Archivos
+
+| Archivo | Para qué |
+|---|---|
+| `lib/auth/phone-code-format.ts` | Alfabeto, `normalizePhoneCode` y texto del mensaje (puro) |
+| `lib/auth/phone-codes.ts` | Filas de `phone_verification`: crear, cerrar, revertir, gastar recuperación, listar, contar |
+| `lib/auth/phone-verification.ts` | Qué hace cada decisión: `registerPhoneAccount`, `requestAccountPhone`, `requestProfilePhone`, `applyVerifiedRequest`, `revertVerifiedRequest`, `recoverPasswordByPhone` |
+| `lib/auth/phone-review-messages.ts` | Respuestas del equipo y enlace wa.me al número de la persona (puro) |
+| `lib/auth/phone-review-actions.ts` | Server Actions del equipo: verificar, rechazar, revertir |
+| `lib/auth/phone-actions.ts` | Server Actions de la persona: pedir verificación, recuperar contraseña |
+| `lib/auth/phone-notice.ts` | Estado del teléfono para `/cuenta` y Mi perfil (pendiente, rechazado, sin verificar) |
+| `lib/auth/phone-review-count.ts` | Pendientes del menú y lista del panel con el mensaje para reenviar |
+| `lib/auth/phone-code-view.ts` | Código + enlace wa.me al negocio (`whatsappUrl`) + QR |
+| `components/auth/phone-code-card.tsx` | Tarjeta con el código (textos `WhatsAppCode.*`) |
+| `components/cuenta/phone-verification-notice.tsx` | Aviso de `/cuenta` y Mi perfil (textos `Cuenta.phone.*`) |
+| `components/admin/phone-verifications-panel.tsx` | Panel del equipo (textos `Panel.verifications.*`) |
+| `tests/auth/phone-codes.test.ts` | Registro, verificar, rechazar, revertir, perfil, recuperar (48 h, una vez), panel |
+
+### 35.7 Seguridad
+
+- Toda la prueba es la comparación que hace una persona del equipo. El texto de confirmar lo
+  recuerda ("llegó desde {número} con el código {código}").
+- Sin vencimiento ni límite de intentos, adivinar no sirve: el código no se escribe en ninguna parte
+  hasta que el equipo lo verifica, y para recuperar hace falta además el número y la ventana de 48 h.
+  `confirmPhoneRecovery` tiene su límite (`verificacion`) antes de mirar el código.
+- Un código pendiente lo ve solo su cuenta (en `/cuenta`) o quien lo pidió (recuperar), y el equipo.
+- Nunca se registran números ni códigos en los logs.
+- Riesgo que queda: engaño (alguien convence al dueño de enviar el mensaje). Por eso cada respuesta
+  dice "si no fuiste tú, avísanos" y existe Revertir.
+
+### 35.8 Para publicar
+
+1. `pnpm db:backup`. **Hecho el 2026-12-09** (`higueron-2026-12-09T15-17-00-048Z.bak`).
+2. `pnpm db:migrate` (0048, 0049 de la sección 27.3 y 0050). **Hecho el 2026-12-09**: Neon tiene 51
+   migraciones, 37 tablas del sitio con su política `app_user_todo`, y `app_user` lee
+   `phone_verification` y `session_label`. No había filas de teléfono en `contact_verification`, y
+   las columnas quitadas estaban vacías.
+3. Publicar. Las reservas hechas con teléfonos sin verificar dejan de verse en `/cuenta` hasta que
+   su dueño pida la verificación.
+4. Contarle al equipo que revise "Verificaciones" con el chat de WhatsApp del negocio abierto.
+
+### 35.9 Propuestas
+
+- Dejar cancelar reservas (27.4) y borrar lo hecho con teléfono al cerrar la cuenta (27.5) cuando
+  el teléfono está verificado. Hoy siguen siendo solo por correo.
+- Aviso por correo al equipo cuando entra una solicitud, si las pendientes se acumulan.
+- Si algún día se conecta la API de WhatsApp, `applyVerifiedRequest` es el punto donde enchufarla.
+
+### 35.10 Comprobado (2026-12-09)
+
+- `tsc --noEmit`, `pnpm lint`, `pnpm check:i18n`, `pnpm test` (331, 18 de este flujo) y `pnpm build`.
+- Migración 0050 aplicada en Neon el 2026-12-09 (35.8).
+- **No comprobado:** las pantallas en el navegador.

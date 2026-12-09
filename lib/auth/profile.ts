@@ -11,8 +11,10 @@ import { user } from "@/lib/db/schema"
  * purpose.
  *
  * A new email needs a code before it is saved: with a typing mistake the person
- * could not sign in again. A new phone is not verified yet (decided by the owner),
- * so it is NOT linked to existing contacts.
+ * could not sign in again. A new phone does not come through here from the form:
+ * profile-actions.ts saves it only when WhatsApp proves it (phone-verification.ts).
+ * Called directly with a new phone, it is saved as not verified and NOT linked to
+ * existing contacts.
  */
 
 type Deps = { db: Pick<typeof appDb, "select" | "update"> }

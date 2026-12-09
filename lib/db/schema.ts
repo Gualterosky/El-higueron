@@ -1,12 +1,42 @@
 import { sql } from "drizzle-orm"
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgPolicy,
+  pgRole,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core"
 import { DEFAULT_OPENING_HOURS, DEFAULT_SEASON, DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
 import type { ReservationComboLine } from "@/lib/reservas/types"
 
 /**
  * Better Auth core tables + app roles.
  * Flow: edit schema → pnpm db:generate → pnpm db:migrate (or pnpm db:push while prototyping)
+ *
+ * EVERY table ends with `appUserAccess()` and `.enableRLS()`; tests/db/security.test.ts fails
+ * without them. Without the policy the site (app_user) sees the table empty.
  */
+
+/** The role the site connects with (migration 0045, section 24.3 of system_architecture.md).
+ *  It already exists: drizzle-kit does not create it. */
+const appUser = pgRole("app_user").existing()
+
+/** app_user reads and writes every row. Who may see what is decided in the code: the site
+ *  uses one role for every visitor, so the database does not know who is browsing. */
+const appUserAccess = () =>
+  pgPolicy("app_user_todo", {
+    as: "permissive",
+    for: "all",
+    to: appUser,
+    using: sql`true`,
+    withCheck: sql`true`,
+  })
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -26,7 +56,7 @@ export const user = pgTable("user", {
   banExpires: timestamp("ban_expires"),
   // Second sign-in step (twoFactor plugin, migration 0043). Required for administrators.
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
-}).enableRLS()
+}, () => [appUserAccess()]).enableRLS()
 
 /** Authenticator app of an account (section 33). Written only by the Better Auth twoFactor
  *  plugin. `secret` and `backupCodes` are encrypted with BETTER_AUTH_SECRET: changing that
@@ -43,7 +73,7 @@ export const twoFactor = pgTable("two_factor", {
   verified: boolean("verified").notNull().default(true),
   failedVerificationCount: integer("failed_verification_count").notNull().default(0),
   lockedUntil: timestamp("locked_until"),
-}).enableRLS()
+}, () => [appUserAccess()]).enableRLS()
 
 /** Unified contact/lead identity. One row per canonical email or phone;
  *  rows are merged when the same person is identified through both channels. */
@@ -65,16 +95,16 @@ export const contact = pgTable("contact", {
   index("contact_user_id_idx").on(table.userId),
   // Order of the paginated /admin/contactos list.
   index("contact_last_seen_at_idx").on(table.lastSeenAt),
+  appUserAccess(),
 ]).enableRLS()
 
-/** One-time codes that prove who owns an email (or, later, a phone).
- *  `target` is the email the code was sent to. `contactId` is not used yet:
- *  it is kept for phone codes. See lib/auth/email-codes.ts. */
+/** One-time codes sent by email. `target` is the email the code was sent to.
+ *  `contactId` is not used. See lib/auth/email-codes.ts. Phones: `phoneVerification`. */
 export const contactVerification = pgTable("contact_verification", {
   id: text("id").primaryKey(),
   contactId: text("contact_id").references(() => contact.id, { onDelete: "cascade" }),
   userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-  channel: text("channel").notNull(), // "email" | "phone"
+  channel: text("channel").notNull(), // "email"
   purpose: text("purpose").notNull(), // EmailCodePurpose
   target: text("target").notNull(),
   tokenHash: text("token_hash").notNull(),
@@ -84,6 +114,48 @@ export const contactVerification = pgTable("contact_verification", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("contact_verification_target_idx").on(table.target, table.purpose, table.createdAt),
+  appUserAccess(),
+]).enableRLS()
+
+/**
+ * A phone waiting for the team (system_architecture.md 35). The person sends `code` by
+ * WhatsApp to the business number; staff or an administrator checks in the panel that
+ * it came from `phone` and marks it. The code is kept readable: the panel shows it, and
+ * the proof is the sender of the message, which a person checks.
+ *
+ * - purpose: "registro" | "cuenta" | "perfil" | "recuperar" (PhoneRequestPurpose).
+ * - status: "pending" | "verified" | "rejected" | "reverted". No expiry and no attempts.
+ * - userId: null only for a recovery of a phone that no account can recover.
+ * - previousPhone(+Verified): "perfil" only, the phone the account had when verified,
+ *   so "Revert" can give it back.
+ * - passwordChangedAt: "recuperar" only, when the new password was set.
+ */
+export const phoneVerification = pgTable("phone_verification", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  purpose: text("purpose").notNull(),
+  phone: text("phone").notNull(),
+  code: text("code").notNull(),
+  locale: text("locale").notNull().default("es"),
+  status: text("status").notNull().default("pending"),
+  previousPhone: text("previous_phone"),
+  previousPhoneVerified: boolean("previous_phone_verified"),
+  reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+  reviewedAt: timestamp("reviewed_at"),
+  rejectReason: text("reject_reason"),
+  note: text("note"),
+  revertedBy: text("reverted_by").references(() => user.id, { onDelete: "set null" }),
+  revertedAt: timestamp("reverted_at"),
+  revertReason: text("revert_reason"),
+  passwordChangedAt: timestamp("password_changed_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => [
+  index("phone_verification_status_idx").on(table.status, table.createdAt),
+  index("phone_verification_user_idx").on(table.userId, table.createdAt),
+  index("phone_verification_phone_idx").on(table.phone, table.purpose),
+  // One request waits per phone: the team never sees two people asking for the same number.
+  uniqueIndex("phone_verification_pending_idx").on(table.phone).where(sql`${table.status} = 'pending'`),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Versioned proof of an affirmative privacy choice, linked to the submitted row.
@@ -97,6 +169,7 @@ export const privacyConsent = pgTable("privacy_consent", {
   acceptedAt: timestamp("accepted_at").notNull().defaultNow(),
 }, (table) => [
   index("privacy_consent_subject_idx").on(table.subjectType, table.subjectId),
+  appUserAccess(),
 ]).enableRLS()
 
 export const session = pgTable("session", {
@@ -114,6 +187,22 @@ export const session = pgTable("session", {
   impersonatedBy: text("impersonated_by"),
 }, (table) => [
   index("session_user_id_idx").on(table.userId),
+  appUserAccess(),
+]).enableRLS()
+
+/** A name the person gives to one of their open sessions ("Motorola 24"), shown before the
+ *  browser and system in "My profile" (section 27.3 of system_architecture.md). Its own table
+ *  and not a column of `session`: Better Auth reads every column of `session`, so nobody could
+ *  sign in until the migration is applied. It goes away with its session. */
+export const sessionLabel = pgTable("session_label", {
+  sessionId: text("session_id")
+    .primaryKey()
+    .references(() => session.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  check("session_label_length", sql`char_length(${table.label}) between 1 and 40`),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Accounts that their owner closed. A row with `cancelledAt` was recovered in time.
@@ -129,6 +218,7 @@ export const accountClosure = pgTable("account_closure", {
   locale: text("locale").notNull().default("es"),
 }, (table) => [
   index("account_closure_delete_at_idx").on(table.deleteAt),
+  appUserAccess(),
 ]).enableRLS()
 
 export const account = pgTable("account", {
@@ -149,6 +239,7 @@ export const account = pgTable("account", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   index("account_user_id_idx").on(table.userId),
+  appUserAccess(),
 ]).enableRLS()
 
 export const verification = pgTable("verification", {
@@ -160,6 +251,7 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
   index("verification_identifier_idx").on(table.identifier),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Singleton site configuration (id = "default"). */
@@ -206,7 +298,7 @@ export const siteSettings = pgTable("site_settings", {
   weekendOpen: text("weekend_open").notNull().default(DEFAULT_OPENING_HOURS.weekends.open),
   weekendClose: text("weekend_close").notNull().default(DEFAULT_OPENING_HOURS.weekends.close),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-}).enableRLS()
+}, () => [appUserAccess()]).enableRLS()
 
 /** Singleton news/announcement pop-up shown on the public site (id = "default"). */
 export const siteAnnouncement = pgTable("site_announcement", {
@@ -230,7 +322,7 @@ export const siteAnnouncement = pgTable("site_announcement", {
   delaySeconds: integer("delay_seconds").notNull().default(2),
   version: integer("version").notNull().default(1),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-}).enableRLS()
+}, () => [appUserAccess()]).enableRLS()
 
 /** Climb ascent posts submitted from individual route pages (or from the
  *  aggregated /muro form, which can tag zero or several routes at once). */
@@ -262,6 +354,7 @@ export const climbPost = pgTable("climb_post", {
   index("climb_post_route_id_idx").on(table.routeId),
   index("climb_post_status_idx").on(table.status),
   index("climb_post_contact_id_idx").on(table.contactId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Anonymous chatbot conversation sessions (one per browser). */
@@ -274,6 +367,7 @@ export const chatSession = pgTable("chat_session", {
 }, (table) => [
   // Order of the paginated /admin/chatbot list.
   index("chat_session_updated_at_idx").on(table.updatedAt),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Individual message pairs saved from chatbot conversations. */
@@ -287,6 +381,7 @@ export const chatMessage = pgTable("chat_message", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("chat_message_session_id_idx").on(table.sessionId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Reservation requests submitted through the booking form. */
@@ -329,6 +424,7 @@ export const reservation = pgTable("reservation", {
   index("reservation_type_status_arrival_idx").on(table.type, table.status, table.arrivalDate),
   index("reservation_contact_id_idx").on(table.contactId),
   index("reservation_created_at_idx").on(table.createdAt),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Occupied people and rented tents per camping night (departure day is never a night). */
@@ -342,6 +438,7 @@ export const campingNightOccupancy = pgTable("camping_night_occupancy", {
 }, (table) => [
   check("camping_night_occupancy_nonnegative", sql`${table.bookedPeople} >= 0`),
   check("camping_night_occupancy_tents_nonnegative", sql`${table.bookedTents} >= 0`),
+  appUserAccess(),
 ]).enableRLS()
 
 export const reservationStatusHistory = pgTable("reservation_status_history", {
@@ -354,6 +451,7 @@ export const reservationStatusHistory = pgTable("reservation_status_history", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("reservation_status_history_reservation_idx").on(table.reservationId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Durable work items; Resend accepts stable idempotency keys per notification. */
@@ -370,6 +468,7 @@ export const reservationNotification = pgTable("reservation_notification", {
 }, (table) => [
   index("reservation_notification_status_idx").on(table.status),
   index("reservation_notification_reservation_idx").on(table.reservationId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Camping experience posts submitted from the camping page. */
@@ -393,6 +492,7 @@ export const campingPost = pgTable("camping_post", {
 }, (table) => [
   index("camping_post_status_idx").on(table.status),
   index("camping_post_contact_id_idx").on(table.contactId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Boulder ascent posts submitted from the boulder page (or from the
@@ -429,6 +529,7 @@ export const boulderPost = pgTable("boulder_post", {
   index("boulder_post_boulder_name_idx").on(table.boulderName),
   index("boulder_post_status_idx").on(table.status),
   index("boulder_post_contact_id_idx").on(table.contactId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Replies to any post type (muro, camping, boulder, equipos). No star rating. */
@@ -446,6 +547,7 @@ export const postReply = pgTable("post_reply", {
   index("post_reply_post_type_post_id_idx").on(table.postType, table.postId),
   index("post_reply_status_idx").on(table.status),
   index("post_reply_contact_id_idx").on(table.contactId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Comments/reviews about the equipment rental section as a whole (not tied to
@@ -463,6 +565,7 @@ export const equipmentPost = pgTable("equipment_post", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("equipment_post_contact_id_idx").on(table.contactId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** A single physical piece of rentable equipment (new item-level inventory,
@@ -494,6 +597,7 @@ export const equipmentItem = pgTable("equipment_item", {
 }, (table) => [
   index("equipment_item_status_idx").on(table.status),
   index("equipment_item_category_idx").on(table.category),
+  appUserAccess(),
 ]).enableRLS()
 
 /** A rental movement of a single physical equipment item. */
@@ -520,6 +624,7 @@ export const equipmentItemRental = pgTable("equipment_item_rental", {
 }, (table) => [
   index("equipment_item_rental_item_id_idx").on(table.itemId),
   index("equipment_item_rental_combo_rental_id_idx").on(table.comboRentalId),
+  appUserAccess(),
 ]).enableRLS()
 
 /**
@@ -544,6 +649,7 @@ export const equipmentCombo = pgTable("equipment_combo", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   check("equipment_combo_price_nonnegative", sql`${table.price} >= 0`),
+  appUserAccess(),
 ]).enableRLS()
 
 /** One line of a combo: a model (category + item name), how many units, and the part
@@ -563,6 +669,7 @@ export const equipmentComboPart = pgTable("equipment_combo_part", {
   index("equipment_combo_part_combo_id_idx").on(table.comboId),
   check("equipment_combo_part_quantity_positive", sql`${table.quantity} >= 1`),
   check("equipment_combo_part_unit_price_nonnegative", sql`${table.unitPrice} >= 0`),
+  appUserAccess(),
 ]).enableRLS()
 
 /** One rental of a combo. Its items are the `equipment_item_rental` rows that point
@@ -579,6 +686,7 @@ export const equipmentComboRental = pgTable("equipment_combo_rental", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("equipment_combo_rental_combo_id_idx").on(table.comboId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** One group of visitors that arrived at the park ("Ingresos"), registered by
@@ -609,6 +717,7 @@ export const visitorEntry = pgTable("visitor_entry", {
 }, (table) => [
   index("visitor_entry_entry_date_idx").on(table.entryDate),
   check("visitor_entry_people_check", sql`${table.people} > 0 AND ${table.climbers} BETWEEN 0 AND ${table.people}`),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Maintenance log ("Bitácora") of the climbing wall: one entry per change made
@@ -630,6 +739,7 @@ export const wallMaintenanceLog = pgTable("wall_maintenance_log", {
 }, (table) => [
   index("wall_maintenance_log_route_id_idx").on(table.routeId),
   index("wall_maintenance_log_change_date_idx").on(table.changeDate),
+  appUserAccess(),
 ]).enableRLS()
 
 /** A professional guide or agency shown in the "Guías Profesionales" section
@@ -645,6 +755,7 @@ export const guide = pgTable("guide", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (table) => [
   index("guide_position_idx").on(table.position),
+  appUserAccess(),
 ]).enableRLS()
 
 /** One extra/contact link per guide (Instagram, website, Facebook, …).
@@ -661,6 +772,7 @@ export const guideLink = pgTable("guide_link", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("guide_link_guide_id_idx").on(table.guideId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Community matchmaking post: a visitor announces a future plan (climbing,
@@ -700,6 +812,7 @@ export const communityPost = pgTable("community_post", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => [
   index("community_post_contact_id_idx").on(table.contactId),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Photos and videos of deleted accounts that are still in Cloudinary. The cron
@@ -708,7 +821,7 @@ export const mediaDeletion = pgTable("media_deletion", {
   url: text("url").primaryKey(),
   attempts: integer("attempts").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-}).enableRLS()
+}, () => [appUserAccess()]).enableRLS()
 
 /** Public form/chat/login counters (lib/rate-limit). `key` is a hash: no IP,
  *  email or phone is stored. Rows are deleted after their window ends. */
@@ -718,6 +831,7 @@ export const rateLimit = pgTable("rate_limit", {
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 }, (table) => [
   index("rate_limit_reset_at_idx").on(table.resetAt),
+  appUserAccess(),
 ]).enableRLS()
 
 /** Unexpected errors (lib/monitoring), already without private data. One row per
@@ -736,6 +850,7 @@ export const errorEvent = pgTable("error_event", {
   notifiedAt: timestamp("notified_at", { withTimezone: true }),
 }, (table) => [
   index("error_event_last_seen_at_idx").on(table.lastSeenAt),
+  appUserAccess(),
 ]).enableRLS()
 
 export type ErrorEventRow = typeof errorEvent.$inferSelect

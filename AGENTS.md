@@ -18,9 +18,11 @@ Use pnpm because this repo includes `pnpm-lock.yaml`.
 - `pnpm start` serves the production build after `pnpm build`.
 - `pnpm lint` runs `eslint .`.
 - `pnpm db:generate` generates SQL migrations from `lib/db/schema.ts`.
-- `pnpm db:migrate` applies migrations to Neon.
+- `pnpm db:migrate` applies migrations to Neon (as the owner, through `OWNER_DATABASE_URL`).
 - `pnpm db:push` pushes the schema directly (handy while prototyping).
-- `pnpm db:studio` opens Drizzle Studio against `DATABASE_URL`.
+- `pnpm db:studio` opens Drizzle Studio against `OWNER_DATABASE_URL`.
+
+Every new table in `lib/db/schema.ts` ends with `appUserAccess()` in its list and `.enableRLS()`: the site connects as `app_user` and, without that policy, sees the table empty. `pnpm test` fails if one is missing. Details in section 24.3 of `system_architecture.md`.
 
 ## Coding Style & Naming Conventions
 
@@ -46,7 +48,7 @@ Validate changes with `pnpm lint`, `pnpm check:i18n`, `pnpm test` and `pnpm buil
 
 ## Security & Configuration Tips
 
-Do not commit secrets or local environment files. Copy `.env.example` to `.env.local` and set `DATABASE_URL` (Neon Postgres URI) and other keys there. Database access lives in `lib/db/` and is server-only — use it from Server Components, Server Actions, or Route Handlers, never from client components. Store public assets in `public/`, but avoid adding oversized media unless it is required by a page.
+Do not commit secrets or local environment files. Copy `.env.example` to `.env.local` and set `DATABASE_URL` (Neon Postgres URI of `app_user`, the role of the site), `OWNER_DATABASE_URL` (the owner, only for migrations; never in Vercel) and other keys there. Database access lives in `lib/db/` and is server-only — use it from Server Components, Server Actions, or Route Handlers, never from client components. Store public assets in `public/`, but avoid adding oversized media unless it is required by a page.
 
 ## Corrección de bugs reportados por el usuario
 

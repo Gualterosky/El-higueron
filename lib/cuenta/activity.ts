@@ -1,19 +1,28 @@
-import { and, count, eq, inArray, isNull, or } from "drizzle-orm"
+import { and, count, eq, inArray, isNotNull, isNull, or } from "drizzle-orm"
 import type { db as appDb } from "@/lib/db"
 import { boulderPost, campingPost, climbPost, contact, postReply, reservation } from "@/lib/db/schema"
 
 type Db = Pick<typeof appDb, "select">
 
 /**
- * Contacts that belong to a person. An email contact only counts when its owner
- * proved it with a code; phones are not verified yet (system_architecture.md 24.13).
+ * Contacts that belong to a person. Only those its owner proved: an email with a
+ * code (section 25), a phone with a WhatsApp message (section 35). Without that,
+ * anybody who typed another person's phone would see their bookings.
  * The lists of /cuenta and the counters of its home page use this same rule.
  */
 export function userContactIdsQuery({ db }: { db: Db }, userId: string) {
   return db
     .select({ id: contact.id })
     .from(contact)
-    .where(and(eq(contact.userId, userId), or(isNull(contact.email), eq(contact.emailVerified, true))))
+    .where(
+      and(
+        eq(contact.userId, userId),
+        or(
+          and(isNotNull(contact.email), eq(contact.emailVerified, true)),
+          and(isNull(contact.email), isNotNull(contact.phone), eq(contact.phoneVerified, true)),
+        ),
+      ),
+    )
 }
 
 export type MyActivityCounts = { reservations: number; publications: number }

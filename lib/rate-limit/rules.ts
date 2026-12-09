@@ -22,6 +22,9 @@ export const RATE_LIMITS = {
   registro: { ip: [{ max: 10, seconds: HOUR }], contact: [{ max: 5, seconds: HOUR }] },
   // Emailed codes. The contact limit protects the inbox and the Resend quota.
   codigo_correo: { ip: [{ max: 10, seconds: HOUR }], contact: [{ max: 5, seconds: HOUR }] },
+  // Codes to send by WhatsApp (lib/auth/phone-codes.ts). Nothing is sent to the phone,
+  // but each one is a row and, when it arrives, a reply of the business number.
+  codigo_telefono: { ip: [{ max: 10, seconds: HOUR }], contact: [{ max: 5, seconds: HOUR }] },
   // Typing a code. Each code also has its own maximum (lib/auth/email-codes.ts).
   verificacion: { ip: [{ max: 30, seconds: HOUR }], contact: [{ max: 25, seconds: HOUR }] },
   // Profile: "that email is taken" must not be used to find out who has an account.

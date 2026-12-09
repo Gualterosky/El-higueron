@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   BotMessageSquare,
   CalendarDays,
   ClipboardList,
@@ -50,6 +51,7 @@ export const ADMIN_NAV_GROUPS = [
     key: "people",
     items: [
       { href: "/admin/usuarios", labelKey: "users", icon: Users },
+      { href: "/admin/verificaciones", labelKey: "verifications", icon: BadgeCheck },
       { href: "/admin/contactos", labelKey: "contacts", icon: Contact },
     ],
   },

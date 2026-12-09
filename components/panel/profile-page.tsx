@@ -2,6 +2,7 @@ import { ProfilePanel } from "@/components/panel/profile-panel"
 import { SecurityPanel } from "@/components/panel/security-panel"
 import { auth } from "@/lib/auth"
 import { accountHasPassword } from "@/lib/auth/password-status"
+import { getPhoneNotice } from "@/lib/auth/phone-notice"
 import { listOpenSessions } from "@/lib/auth/sessions"
 import type { AppSession } from "@/lib/auth/session"
 import { getTwoFactorStatus, type TwoFactorStatus } from "@/lib/auth/two-factor"
@@ -19,7 +20,7 @@ export async function ProfilePage({
   hasPassword?: boolean
 }) {
   const { role } = session.user
-  const [profile, sessions, twoFactor, hasPassword] = await Promise.all([
+  const [profile, sessions, twoFactor, hasPassword, phoneNotice] = await Promise.all([
     getMyProfile(session.user),
     listOpenSessions({ db }, { userId: session.user.id, currentId: session.session.id }),
     canUseTwoFactor(role)
@@ -29,11 +30,16 @@ export async function ProfilePage({
         })
       : null,
     knownHasPassword ?? accountHasPassword(session.user.id),
+    getPhoneNotice(session.user.id).catch((error: unknown) => {
+      // Only a notice: the page works without it.
+      console.error("[auth] getPhoneNotice failed:", error)
+      return null
+    }),
   ])
 
   return (
     <>
-      <ProfilePanel profile={profile} />
+      <ProfilePanel profile={profile} phoneNotice={phoneNotice} />
       <SecurityPanel
         sessions={sessions}
         hasPassword={hasPassword}

@@ -75,6 +75,7 @@ export function RegisterForm({
     startTransition(async () => {
       const result = await runAction(() => registerWithEmailOrPhone(input))
       if (result.ok && result.method === "phone") {
+        // The account exists with the phone waiting for the team: /cuenta shows the code.
         await signInAndGo("phone", result.identifier, password)
         return
       }
@@ -87,7 +88,10 @@ export function RegisterForm({
     })
   }
 
-  function explain(error: Parameters<typeof codeError>[0] | "taken" | "failed"): string {
+  function explain(
+    error: Parameters<typeof codeError>[0] | "taken" | "failed" | "phone_pending",
+  ): string {
+    if (error === "phone_pending") return t("errors.phonePending")
     return error === "taken" || error === "failed" || error === "validation"
       ? t(error === "taken" ? "errors.taken" : "errors.failed")
       : codeError(error)

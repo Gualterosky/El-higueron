@@ -23,8 +23,8 @@ import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
 /**
  * Better Auth endpoints that this site does not use. They answer 404 over HTTP;
  * `auth.api.*` calls made by the server keep working.
- * - Phone codes: nothing sends them yet, and a correct code would open a session
- *   without the password.
+ * - Phone codes of Better Auth: a correct code would open a session without the
+ *   password. Phones are proved by our own WhatsApp flow instead (section 35).
  * - Sign-up: only the registration form, which records the privacy consent.
  *   /sign-in/social stays open for Google (section 34): the hooks below ask for
  *   that consent before creating an account. Linking from a session is closed.
@@ -283,9 +283,9 @@ export function createAuth({
       // Without this, the plugin stores new sign-ups with its own role "user".
       admin({ defaultRole: "visitante" }),
       phoneNumber({
-        // DRAFT: there is no SMS/WhatsApp provider yet. The plugin is enabled only so
-        // people can sign in with phone + password; the code endpoints are disabled
-        // above. Never log the phone or the code here.
+        // Enabled only so people can sign in with phone + password; its code endpoints
+        // are disabled above. Phones are proved by a WhatsApp message that the team checks
+        // by hand (lib/auth/phone-review-actions.ts, section 35). Never log the phone or the code here.
         sendOTP: async () => {
           throw new Error("Phone codes are not available yet.")
         },

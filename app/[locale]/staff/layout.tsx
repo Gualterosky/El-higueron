@@ -3,6 +3,7 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { PanelShell } from "@/components/panel/panel-shell"
 import { Toaster } from "@/components/ui/sonner"
 import { panelClientMessages } from "@/i18n/client-messages"
+import { getPendingPhoneReviews, withPendingCount } from "@/lib/auth/phone-review-count"
 import { requireRole } from "@/lib/auth/session"
 
 export const dynamic = "force-dynamic"
@@ -15,10 +16,11 @@ type Props = {
 export default async function StaffLayout({ children, params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const [session, t, messages] = await Promise.all([
+  const [session, t, messages, pendingReviews] = await Promise.all([
     requireRole(locale, ["staff", "administrador"]),
     getTranslations("Panel"),
     getMessages(),
+    getPendingPhoneReviews(),
   ])
 
   const role = session.user.role === "administrador" ? "administrador" : "staff"
@@ -30,6 +32,7 @@ export default async function StaffLayout({ children, params }: Props) {
       profile: t("nav.profile"),
       reservations: t("nav.reservations"),
       visitors: t("nav.visitors"),
+      verifications: withPendingCount(t("nav.verifications"), pendingReviews),
       posts: t("nav.posts"),
       equipment: t("nav.equipment"),
       comunidad: t("nav.comunidad"),

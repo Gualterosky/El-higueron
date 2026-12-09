@@ -1,8 +1,10 @@
 import "../helpers/env"
 import assert from "node:assert/strict"
 import { after, before, beforeEach, test } from "node:test"
-import { eq, sql } from "drizzle-orm"
+import { eq, is, sql } from "drizzle-orm"
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core"
 import type { db as appDb } from "@/lib/db"
+import * as schema from "@/lib/db/schema"
 import { climbPost, contact, errorEvent, reservation, user } from "@/lib/db/schema"
 import { buildErrorEvent } from "@/lib/monitoring/event"
 import {
@@ -39,9 +41,54 @@ test("every table has row level security", async () => {
   assert.deepEqual(rows, [])
 })
 
+test("every table has the policy of app_user, in the schema and in the database", async () => {
+  const tables = Object.values(schema).filter((value) => is(value, PgTable))
+  for (const table of tables) {
+    const { name, policies } = getTableConfig(table)
+    assert.ok(
+      policies.some((policy) => policy.name === "app_user_todo"),
+      `${name} has no appUserAccess() in lib/db/schema.ts: the site would see it empty`,
+    )
+  }
+  const { rows } = await client.query<{ relname: string }>(`
+    select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and not exists (
+      select 1 from pg_policies p
+      where p.schemaname = 'public' and p.tablename = c.relname and 'app_user' = any(p.roles))`)
+  assert.deepEqual(rows, [])
+})
+
+test("app_user has no special powers and cannot sign in until the owner gives it a password", async () => {
+  const { rows } = await client.query(`select rolsuper, rolcreaterole, rolcreatedb, rolbypassrls, rolcanlogin
+    from pg_roles where rolname = 'app_user'`)
+  assert.deepEqual(rows, [
+    { rolsuper: false, rolcreaterole: false, rolcreatedb: false, rolbypassrls: false, rolcanlogin: false },
+  ])
+})
+
+test("app_user (the site) cannot drop, empty or change tables", async () => {
+  assert.equal((await client.query<{ u: string }>("select current_user as u")).rows[0].u, "app_user")
+  await assert.rejects(client.query(`drop table "reservation"`), /must be owner/)
+  await assert.rejects(client.query(`alter table "user" add column x int`), /must be owner/)
+  await assert.rejects(client.query(`truncate "reservation"`), /permission denied/)
+  await assert.rejects(client.query("create table intrusa (id int)"), /permission denied/)
+  await assert.rejects(client.query("create role otro"), /permission denied/)
+  await assert.rejects(client.query("delete from drizzle.__drizzle_migrations"), /permission denied/)
+})
+
+test("a table made by a later migration is open to app_user without another grant", async () => {
+  await client.exec("reset role; create table tabla_futura (id int); insert into tabla_futura values (1); set role app_user")
+  try {
+    assert.equal((await client.query("select * from tabla_futura")).rows.length, 1)
+  } finally {
+    await client.exec("reset role; drop table tabla_futura; set role app_user")
+  }
+})
+
 test("another database role reads nothing, even with permission on the table", async () => {
   await db.insert(user).values({ id: "u1", name: "Ana", email: "ana@prueba.test" })
-  await client.exec(`create role visitante_bd; grant usage on schema public to visitante_bd;
+  // Creating a role needs the owner.
+  await client.exec(`reset role; create role visitante_bd; grant usage on schema public to visitante_bd;
     grant select, insert, update, delete on all tables in schema public to visitante_bd; set role visitante_bd;`)
   try {
     assert.equal((await client.query('select * from "user"')).rows.length, 0)
@@ -51,9 +98,9 @@ test("another database role reads nothing, even with permission on the table", a
     )
     assert.equal((await client.query(`delete from "user"`)).affectedRows ?? 0, 0)
   } finally {
-    await client.exec("reset role")
+    await client.exec("reset role; set role app_user")
   }
-  // The site connects as the owner: it keeps working.
+  // The site connects as app_user, which has its policy: it keeps working.
   assert.equal((await db.select().from(user)).length, 1)
   await db.delete(user)
 })

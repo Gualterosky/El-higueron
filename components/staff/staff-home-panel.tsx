@@ -1,7 +1,7 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { CalendarDays, Compass, DoorOpen, Newspaper, Package, PanelsTopLeft } from "lucide-react"
+import { BadgeCheck, CalendarDays, Compass, DoorOpen, Newspaper, Package, PanelsTopLeft } from "lucide-react"
 import { Link } from "@/i18n/navigation"
 
 const CATEGORIES = [
@@ -14,6 +14,11 @@ const CATEGORIES = [
     href: "/staff/ingresos",
     labelKey: "visitors",
     icon: DoorOpen,
+  },
+  {
+    href: "/staff/verificaciones",
+    labelKey: "verifications",
+    icon: BadgeCheck,
   },
   {
     href: "/staff/publicaciones",

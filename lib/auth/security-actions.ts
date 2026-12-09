@@ -18,7 +18,7 @@ import {
 import { ROLES } from "@/lib/auth/roles"
 import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
 import { sendEmailCode } from "@/lib/auth/send-email-code"
-import { closeSessions } from "@/lib/auth/sessions"
+import { closeSessions, normalizeSessionLabel, renameSession } from "@/lib/auth/sessions"
 import { normalizeEmail } from "@/lib/contacts/normalize"
 import { db } from "@/lib/db"
 import { isRateLimited } from "@/lib/rate-limit/guard"
@@ -140,6 +140,30 @@ export async function closeMySessions(id?: string): Promise<CloseSessionsResult>
     return { ok: true }
   } catch (error) {
     console.error("[auth] closeMySessions failed:", error)
+    return { ok: false, error: "failed" }
+  }
+}
+
+export type RenameSessionResult =
+  | { ok: true }
+  | { ok: false; error: "unauthorized" | "too_long" | "not_found" | "rate_limited" | "failed" }
+
+/** Names one of the person's sessions ("Motorola 24"). An empty name removes it. */
+export async function renameMySession(input: { id: string; label: string }): Promise<RenameSessionResult> {
+  const session = await getAuthorizedSession(ROLES)
+  if (!session) return { ok: false, error: "unauthorized" }
+  if (!z.string().min(1).max(100).safeParse(input?.id).success) return { ok: false, error: "not_found" }
+  const label = normalizeSessionLabel(input.label)
+  if (label === null) return { ok: false, error: "too_long" }
+  if (await isRateLimited("perfil", [session.user.email])) return { ok: false, error: "rate_limited" }
+
+  try {
+    const renamed = await renameSession({ db }, { userId: session.user.id, id: input.id, label })
+    if (!renamed) return { ok: false, error: "not_found" }
+    revalidatePath("/", "layout")
+    return { ok: true }
+  } catch (error) {
+    console.error("[auth] renameMySession failed:", error)
     return { ok: false, error: "failed" }
   }
 }

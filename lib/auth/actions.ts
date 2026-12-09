@@ -1,6 +1,5 @@
 "use server"
 
-import { eq } from "drizzle-orm"
 import { cookies, headers } from "next/headers"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
@@ -9,25 +8,23 @@ import { completePasswordChange } from "@/lib/auth/password-recovery"
 import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
 import { getSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
-import { user } from "@/lib/db/schema"
 import { isEmailCode } from "@/lib/auth/email-code-format"
 import {
   completeEmailRegistration,
-  createVisitorAccount,
   findUnverifiedAccount,
   isEmailTaken,
   verifyAccountEmail,
 } from "@/lib/auth/email-verification"
+import { registerPhoneAccount } from "@/lib/auth/phone-verification"
 import {
   GOOGLE_CONSENT_COOKIE,
   GOOGLE_CONSENT_MAX_AGE,
   isGoogleSignInEnabled,
 } from "@/lib/auth/google-sign-in"
-import { isPhoneAccountEmail, phoneAccountEmail } from "@/lib/auth/phone-account"
+import { isPhoneAccountEmail } from "@/lib/auth/phone-account"
 import { sendEmailCode } from "@/lib/auth/send-email-code"
 import { homePathForRole } from "@/lib/auth/roles"
 import { normalizeContact, normalizeEmail } from "@/lib/contacts/normalize"
-import { linkPhoneContactToUser } from "@/lib/contacts/link"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 
@@ -81,13 +78,24 @@ export type RegisterInput = {
   locale?: string
 }
 
-/** The email path only sends a code: the account is created by confirmRegistration. */
+/**
+ * Email: the account is created by confirmRegistration, after the code. Phone: it is
+ * created here with the phone not verified, and the team verifies it by WhatsApp
+ * (system_architecture.md 35); the page signs in and /cuenta shows the code to send.
+ */
 export type RegisterResult =
-  | { ok: true; method: "email"; identifier: string }
-  | { ok: true; method: "phone"; identifier: string }
+  | { ok: true; method: "email" | "phone"; identifier: string }
   | {
       ok: false
-      error: "validation" | "taken" | "rate_limited" | "wait" | "email_failed" | "failed"
+      error:
+        | "validation"
+        | "taken"
+        /** Another request is waiting for this phone. */
+        | "phone_pending"
+        | "rate_limited"
+        | "wait"
+        | "email_failed"
+        | "failed"
     }
 
 function parseRegistration(input: RegisterInput) {
@@ -115,7 +123,7 @@ export async function registerWithEmailOrPhone(input: RegisterInput): Promise<Re
   if (!data) return { ok: false, error: "validation" }
   const { name, password, contact } = data
 
-  const scope = contact.kind === "email" ? "codigo_correo" : "registro"
+  const scope = contact.kind === "email" ? "codigo_correo" : "codigo_telefono"
   if (await isRateLimited(scope, [contact.value])) return { ok: false, error: "rate_limited" }
 
   try {
@@ -131,28 +139,14 @@ export async function registerWithEmailOrPhone(input: RegisterInput): Promise<Re
       return { ok: true, method: "email", identifier: contact.value }
     }
 
-    // Phone: Better Auth needs an email, so the account gets a technical one.
-    // The phone is not verified yet (system_architecture.md 24.13).
-    const [existingPhone] = await db
-      .select({ id: user.id })
-      .from(user)
-      .where(eq(user.phoneNumber, contact.value))
-      .limit(1)
-    if (existingPhone) return { ok: false, error: "taken" }
-
-    const userId = await createVisitorAccount(auth, {
-      name,
-      email: phoneAccountEmail(contact.value.replace(/\D/g, "")),
-      password,
-      emailVerified: false,
-    })
-    await consentInsert("registro", userId)
-    await db
-      .update(user)
-      .set({ phoneNumber: contact.value, updatedAt: new Date() })
-      .where(eq(user.id, userId))
-    await linkPhoneContactToUser(userId, contact.value)
-
+    // Phone: the account opens now, with the phone waiting for the team. Until it is
+    // verified, nothing done with that phone shows in /cuenta.
+    const registered = await registerPhoneAccount(
+      { auth, db },
+      { name, phone: contact.value, password, locale: data.locale },
+    )
+    if (!registered.ok) return { ok: false, error: registered.error === "pending" ? "phone_pending" : "taken" }
+    await consentInsert("registro", registered.userId)
     return { ok: true, method: "phone", identifier: contact.value }
   } catch (error) {
     if (isTakenError(error)) return { ok: false, error: "taken" }

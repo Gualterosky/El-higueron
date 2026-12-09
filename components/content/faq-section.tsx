@@ -20,6 +20,7 @@ const FAQ_KEYS = [
   "beginners",
   "weather",
   "rain",
+  "stars",
 ] as const
 type FaqKey = (typeof FAQ_KEYS)[number]
 

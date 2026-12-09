@@ -52,6 +52,7 @@ Este documento contiene la información oficial y las directrices de control par
 ### 6. Mascotas y lluvia
 * **Mascotas:** se permiten si vienen con su dueño y están bajo control. Deben traer correa y tenerla puesta en la recepción, porque hay perros vecinos. En la recepción les indican en qué lugares pueden soltarlas, siempre que el dueño esté pendiente de que no causen daños.
 * **Si llueve:** venir preparado con impermeable y ropa para la lluvia, para que no se interrumpan las actividades. El clima cambia rápido; recomendar confirmar las condiciones antes de venir.
+* **Ver estrellas:** no se garantiza ninguna noche, porque depende del clima (hace falta una noche despejada). Hay más oportunidades en verano, la época seca. Es un regalo de algunas noches, nunca una promesa.
 * **Pago al llegar:** una persona del lugar sale a atender a quien llega. Se paga en efectivo o por transferencia con Bre-B.
 
 ---

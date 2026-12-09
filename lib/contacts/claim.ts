@@ -46,3 +46,41 @@ export async function claimVerifiedEmail(
     console.error("[contacts] claimVerifiedEmail failed:", error)
   }
 }
+
+/**
+ * Same as claimVerifiedEmail, for a phone that WhatsApp proved
+ * (lib/auth/phone-verification.ts). Never throws.
+ */
+export async function claimVerifiedPhone(
+  { db }: Deps,
+  input: { userId: string; phone: string; name: string },
+): Promise<void> {
+  const now = new Date()
+  try {
+    await db
+      .insert(contact)
+      .values({
+        id: randomUUID(),
+        phone: input.phone,
+        name: input.name,
+        userId: input.userId,
+        phoneVerified: true,
+        source: "registro",
+        firstSeenAt: now,
+        lastSeenAt: now,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: contact.phone,
+        set: {
+          userId: input.userId,
+          phoneVerified: true,
+          name: sql`coalesce(${contact.name}, excluded.name)`,
+          updatedAt: now,
+        },
+      })
+  } catch (error) {
+    console.error("[contacts] claimVerifiedPhone failed:", error)
+  }
+}

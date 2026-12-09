@@ -4,6 +4,8 @@ import { useState, useTransition } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { Loader2, Mail, Pencil, Phone, Save, UserRound } from "lucide-react"
 import { EmailCodeStep } from "@/components/auth/email-code-step"
+import { PhoneVerificationNotice } from "@/components/cuenta/phone-verification-notice"
+import type { PhoneNotice } from "@/lib/auth/phone-notice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,7 +16,14 @@ import { useEmailCodeErrors } from "@/components/auth/use-email-code-errors"
 import type { MyProfile } from "@/lib/cuenta/queries"
 
 /** "My profile" page shared by /admin, /staff and /cuenta. */
-export function ProfilePanel({ profile }: { profile: MyProfile }) {
+export function ProfilePanel({
+  profile,
+  phoneNotice = null,
+}: {
+  profile: MyProfile
+  /** The phone waiting for the team, rejected or never verified (section 35). */
+  phoneNotice?: PhoneNotice | null
+}) {
   const t = useTranslations("Cuenta.perfil")
   const codeError = useEmailCodeErrors()
   const locale = useLocale()
@@ -80,6 +89,9 @@ export function ProfilePanel({ profile }: { profile: MyProfile }) {
         return codeError(result.error)
       case "code_required":
         return codeError("expired_code")
+      case "phone_review_required":
+        // The rest is saved; the notice above the list shows the code to send.
+        return null
       default:
         return t(`errors.${result.error}`)
     }
@@ -115,13 +127,13 @@ export function ProfilePanel({ profile }: { profile: MyProfile }) {
       <p role="status" className="text-sm font-medium text-forest empty:hidden">
         {saved ? t("saved") : null}
       </p>
-
       {pendingChange ? (
         <div className="max-w-sm">
           <EmailCodeStep
             email={pendingChange.email}
             onConfirm={async (code) => {
-              const problem = explain(await save(pendingChange.input, code))
+              const result = await save(pendingChange.input, code)
+              const problem = explain(result)
               if (!problem) finish()
               return problem
             }}
@@ -133,6 +145,10 @@ export function ProfilePanel({ profile }: { profile: MyProfile }) {
             backLabel={t("cancel")}
           />
         </div>
+      ) : null}
+
+      {phoneNotice && !editing && !pendingChange ? (
+        <PhoneVerificationNotice notice={phoneNotice} onChangePhone={startEditing} />
       ) : null}
 
       {pendingChange ? null : editing ? (
@@ -201,6 +217,9 @@ export function ProfilePanel({ profile }: { profile: MyProfile }) {
                 >
                   {profile[key] ?? t("empty")}
                 </dd>
+                {key === "phone" && profile.phone && !profile.phoneVerified ? (
+                  <dd className="mt-1 text-sm text-amber-700">{t("phoneUnverified")}</dd>
+                ) : null}
               </div>
             </div>
           ))}

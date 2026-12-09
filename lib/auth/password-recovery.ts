@@ -30,8 +30,17 @@ export async function setPassword(
   userId: string,
   newPassword: string,
 ): Promise<void> {
-  const { internalAdapter, password } = await auth.$context
-  const hashed = await password.hash(newPassword)
+  const { password } = await auth.$context
+  await setPasswordHash({ auth }, userId, await password.hash(newPassword))
+}
+
+/** Same, with a password that was hashed earlier (a phone registration waiting for WhatsApp). */
+export async function setPasswordHash(
+  { auth }: Pick<Deps, "auth">,
+  userId: string,
+  hashed: string,
+): Promise<void> {
+  const { internalAdapter } = await auth.$context
   const accounts = await internalAdapter.findAccounts(userId)
   if (accounts.some((item) => item.providerId === "credential")) {
     await internalAdapter.updatePassword(userId, hashed)

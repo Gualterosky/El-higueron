@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import {
+  BadgeCheck,
   CalendarDays,
   Compass,
   DoorOpen,
@@ -47,6 +48,11 @@ const STAFF_ITEMS: NavItem[] = [
     href: "/staff/ingresos",
     labelKey: "visitors",
     icon: DoorOpen,
+  },
+  {
+    href: "/staff/verificaciones",
+    labelKey: "verifications",
+    icon: BadgeCheck,
   },
   {
     href: "/staff/publicaciones",

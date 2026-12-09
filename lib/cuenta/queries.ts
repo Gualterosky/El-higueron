@@ -29,6 +29,8 @@ export type MyProfile = {
   name: string
   email: string | null
   phone: string | null
+  /** Verified by the team (section 35). Without it, /cuenta hides what was done with it. */
+  phoneVerified: boolean
 }
 
 export async function getMyProfile(sessionUser: {
@@ -37,7 +39,7 @@ export async function getMyProfile(sessionUser: {
   email: string
 }): Promise<MyProfile> {
   const [row] = await db
-    .select({ phone: user.phoneNumber })
+    .select({ phone: user.phoneNumber, phoneVerified: user.phoneNumberVerified })
     .from(user)
     .where(eq(user.id, sessionUser.id))
     .limit(1)
@@ -46,6 +48,7 @@ export async function getMyProfile(sessionUser: {
     name: sessionUser.name,
     email: isPhoneAccountEmail(sessionUser.email) ? null : sessionUser.email,
     phone: row?.phone ?? null,
+    phoneVerified: row?.phoneVerified ?? false,
   }
 }
 

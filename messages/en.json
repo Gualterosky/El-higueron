@@ -1757,7 +1757,8 @@
       "mismatch": "Passwords do not match.",
       "tooShort": "Password must be at least 8 characters.",
       "taken": "That email or phone number is already registered.",
-      "failed": "Could not create the account. Please try again."
+      "failed": "Could not create the account. Please try again.",
+      "phonePending": "A request is already waiting for that number. If it's yours, send us the code by WhatsApp or write to us."
     },
     "fixEmail": "Correct the email"
   },
@@ -1778,6 +1779,17 @@
       "wait": "Wait a minute before asking for another code.",
       "failed": "We could not confirm the code. Ask for another one and try again."
     }
+  },
+  "WhatsAppCode": {
+    "title": "Verify your WhatsApp",
+    "intro": "Send this code by WhatsApp from the number {phone}. This is how we check that it is yours.",
+    "codeLabel": "Your code",
+    "open": "Open WhatsApp",
+    "steps": "The El Higuerón chat opens with the message already written: just tap Send.",
+    "qrAlt": "QR code to open the WhatsApp chat with the message",
+    "qrHelp": "On a computer? Scan this code with your phone's camera.",
+    "review": "Our team checks the message and replies by WhatsApp when your number is verified. You don't have to wait on this page.",
+    "otherNumber": "It must come from the WhatsApp of that same number. Another number won't work."
   },
   "ChangePassword": {
     "brand": "El Higuerón",
@@ -1926,7 +1938,8 @@
       "guides": "Guides",
       "wallLog": "Wall Log",
       "chatbot": "Chatbot",
-      "errors": "Errors"
+      "errors": "Errors",
+      "verifications": "Verifications"
     },
     "adminNav": {
       "dashboard": "Panel home",
@@ -2002,6 +2015,10 @@
         "errors": {
           "title": "Site errors",
           "description": "Review unexpected failures and mark them as solved."
+        },
+        "verifications": {
+          "title": "Number verification",
+          "description": "Compare WhatsApp messages with the codes and verify the numbers."
         }
       }
     },
@@ -2657,9 +2674,9 @@
         "galeria": "Gallery",
         "reservas": "Booking form",
         "comunidad": "Community / Matchmaking",
-        "historia": "History (draft)",
-        "talleres": "Workshops (draft)",
-        "evento": "Event (draft)",
+        "historia": "History",
+        "talleres": "Workshops",
+        "evento": "Event",
         "elLugar": "The Place",
         "tarifas": "Prices",
         "logo": "Our logo",
@@ -3223,6 +3240,10 @@
           "guides": {
             "title": "Professional guides",
             "description": "Manage the guides and agencies shown on the climbing page."
+          },
+          "verifications": {
+            "title": "Number verification",
+            "description": "Compare WhatsApp messages with the codes and verify the numbers."
           }
         }
       },
@@ -3265,6 +3286,82 @@
       "none": "There are no copies yet. One is made every Monday at 3 in the morning.",
       "not_configured": "They are off: some variables are missing in Vercel.",
       "unavailable": "The place where the copies are stored could not be checked."
+    },
+    "verifications": {
+      "title": "Number verification",
+      "description": "Open the business WhatsApp chat. For each request, check that a message arrived from that same number with that same code. If they match, mark it as verified and send the reply we suggest.",
+      "pendingTitle": "Pending ({count})",
+      "empty": "No numbers to verify.",
+      "phone": "Number",
+      "code": "Code",
+      "requested": "Requested on {date}",
+      "noAccount": "No account",
+      "noAccountHelp": "No account has this number: it can only be rejected.",
+      "ownRequest": "This is a request of your own account: someone else on the team reviews it.",
+      "verify": "Verified",
+      "reject": "Reject",
+      "revert": "Revert",
+      "message": "Message",
+      "historyTitle": "Latest decisions",
+      "historyEmpty": "No decisions yet.",
+      "decidedBy": "{name} · {date}",
+      "unknownReviewer": "Someone on the team",
+      "passwordChanged": "password already changed",
+      "purpose": {
+        "registro": "Sign-up",
+        "cuenta": "Their number",
+        "perfil": "New number",
+        "recuperar": "Password recovery"
+      },
+      "status": {
+        "verified": "Verified",
+        "rejected": "Rejected",
+        "reverted": "Reverted",
+        "pending": "Pending"
+      },
+      "reasons": {
+        "code_mismatch": "The code doesn't match",
+        "other_number": "It came from another number",
+        "no_message": "No message arrived",
+        "other": "Other reason"
+      },
+      "verifyTitle": "Mark as verified?",
+      "verifyDescription": "Confirm that a message arrived in the WhatsApp chat from {phone} with the code {code}.",
+      "verifyConfirm": "Yes, it's verified",
+      "rejectTitle": "Reject the request",
+      "rejectDescription": "The person will see that we couldn't verify {phone} and can ask for another verification.",
+      "rejectConfirm": "Reject",
+      "note": "Note (optional; required for “Other reason”)",
+      "revertTitle": "Revert the verification",
+      "revertDescription": "Use it if {name} or the owner of {phone} says it wasn't them. The account loses the number, its sessions are closed and what was done with that number stops showing in it.",
+      "revertRecovery": "Use it if the owner of {phone} says they didn't ask to change the password. The code stops working.",
+      "revertRecoveryUsed": "Someone already changed the password with this code. Reverting blocks {name}'s account and closes its sessions until an administrator talks to its owner.",
+      "revertReason": "What happened? (kept in the history)",
+      "revertConfirm": "Revert",
+      "cancel": "Cancel",
+      "close": "Close",
+      "messageTitle": "Send this message",
+      "messageDescription": "Reply to {name} by WhatsApp ({phone}) so they know what happened.",
+      "openWhatsApp": "Open WhatsApp",
+      "toast": {
+        "verified": "Number verified",
+        "rejected": "Request rejected",
+        "reverted": "Verification reverted"
+      },
+      "errors": {
+        "unauthorized": "Your session ended. Sign in again.",
+        "not_found": "This request no longer exists.",
+        "decided": "Someone else already decided this request.",
+        "own_request": "You can't review a request of your own account.",
+        "gone": "The account or its number changed since the request. Reject it.",
+        "taken": "Another account already verified this number. Reject it.",
+        "no_account": "No account has this number: it can only be rejected.",
+        "validation": "Check the details.",
+        "connection": "No connection. Check your internet and try again.",
+        "failed": "Couldn't save. Try again.",
+        "noteRequired": "Write the reason in the note.",
+        "revertReason": "Write what happened."
+      }
     }
   },
   "Cuenta": {
@@ -3303,7 +3400,7 @@
       "save": "Save changes",
       "cancel": "Cancel",
       "saved": "Your details were saved.",
-      "loginNote": "You will use this email or phone to sign in. Keep at least one. If you change the email, we will send you a code to confirm it.",
+      "loginNote": "You will use this email or phone to sign in. Keep at least one. If you change the email, we will send you a code; if you change the phone, you will confirm it by sending a code on WhatsApp.",
       "errors": {
         "invalid_name": "Enter your name (100 characters at most).",
         "invalid_email": "Enter a valid email.",
@@ -3312,8 +3409,11 @@
         "email_taken": "Another account already uses that email.",
         "phone_taken": "Another account already uses that phone.",
         "unauthorized": "Your session ended. Sign in again.",
-        "failed": "We could not save the changes. Try again."
-      }
+        "failed": "We could not save the changes. Try again.",
+        "phone_pending": "A request is already waiting for that number. If it's yours, write to us on WhatsApp.",
+        "phone_own_pending": "We are already verifying a number of your account. Wait for our reply before changing it."
+      },
+      "phoneUnverified": "Not verified"
     },
     "home": {
       "recovered": "You recovered your account: it will not be deleted.",
@@ -3428,9 +3528,21 @@
         "closeAll": "Close the others",
         "closedOne": "The session was closed.",
         "closedAll": "The other sessions were closed.",
+        "named": "{label}, {device}",
+        "rename": "Edit name",
+        "renameLabel": "Edit the name of {device}",
+        "nameField": "A name to recognize it",
+        "namePlaceholder": "E.g. Motorola 24 or Lenovo laptop",
+        "nameHint": "It is shown before “{device}”, which always stays. Leave it empty to remove the name.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "renamed": "The name was saved.",
         "errors": {
           "unauthorized": "Your session ended. Sign in again.",
-          "failed": "It could not be closed. Try again."
+          "failed": "It could not be closed. Try again.",
+          "tooLong": "Use {max} characters at most.",
+          "notFound": "That session has already been closed. Reload the page.",
+          "renameFailed": "The name could not be saved. Try again."
         }
       },
       "closeAccount": {
@@ -3459,6 +3571,31 @@
           "unauthorized": "Your session ended. Sign in again.",
           "failed": "The account could not be closed. Try again."
         }
+      }
+    },
+    "phone": {
+      "pendingTitle": "We are verifying your number",
+      "pendingText": "Meanwhile, what you did with this number (bookings, messages) doesn't show in your account. If you haven't sent us the code yet, do it now:",
+      "pendingNewPhone": "We are verifying your new number {phone}",
+      "pendingNewPhoneText": "Your account keeps the previous number until we verify it. If you haven't sent us the code yet, do it now:",
+      "rejectedTitle": "We couldn't verify the number {phone}",
+      "unverifiedTitle": "Your number {phone} is not verified",
+      "unverifiedText": "What you did with this number (bookings, messages) doesn't show in your account until we verify it by WhatsApp.",
+      "verify": "Verify my number",
+      "retry": "Ask for another verification",
+      "changePhone": "Type another number",
+      "reasons": {
+        "code_mismatch": "The code we got doesn't match.",
+        "other_number": "The message came from another number.",
+        "no_message": "We didn't get your message.",
+        "other": "Write to us on WhatsApp if you need help."
+      },
+      "errors": {
+        "rate_limited": "You asked for too many verifications. Try again later.",
+        "pending": "A request is already waiting for this number. Write to us on WhatsApp.",
+        "own_pending": "We are already verifying your number.",
+        "connection": "No connection. Check your internet and try again.",
+        "failed": "We couldn't ask for the verification. Try again."
       }
     }
   },
@@ -4346,19 +4483,26 @@
   "RecoverPassword": {
     "brand": "El Higuerón",
     "title": "Recover password",
-    "description": "Enter the email of your account. We will send you a code to set a new password.",
-    "email": "Email",
-    "submit": "Send code",
+    "description": "Type the email or WhatsApp of your account. With email we send you a code; with WhatsApp, you send us one and our team checks it.",
+    "email": "Email or WhatsApp",
+    "submit": "Continue",
     "sent": "If there is an account with {email}, we sent it a 6-digit code.",
-    "otherEmail": "Use another email",
-    "phoneOnly": "Does your account only have a phone? <link>Write to us on WhatsApp</link>.",
+    "otherEmail": "Use another email or number",
     "backToLogin": "Back to sign in",
     "done": "Your password changed. We closed the sessions on all your devices.",
     "signIn": "Sign in",
     "errors": {
-      "email": "Enter a valid email.",
-      "code": "The code is wrong or no longer works. Check it or ask for another."
-    }
+      "email": "Enter a valid email or mobile number.",
+      "code": "We couldn't change the password: check the phone and the code. We may not have verified it yet, or more than 48 hours have passed.",
+      "pending": "A request is already waiting for that number. Send us the code by WhatsApp and wait for our reply."
+    },
+    "placeholder": "email@example.com or 3001234567",
+    "phoneProved": "Type your phone, the code you sent us by WhatsApp and your new password.",
+    "savePassword": "Save password",
+    "phoneNext": "When we reply by WhatsApp that the change is enabled, come back here with your phone and this same code. You have 48 hours from our reply.",
+    "haveCode": "They replied: change my password",
+    "phone": "Phone",
+    "code": "Code you sent"
   },
   "Faq": {
     "title": "Frequently asked questions",
@@ -4411,6 +4555,10 @@
       "rain": {
         "question": "What if it rains?",
         "answer": "Come prepared with a raincoat and rain gear, so the rain doesn't interrupt what you want to do. The weather changes quickly: check the conditions before you come."
+      },
+      "stars": {
+        "question": "Can you see the stars every night?",
+        "answer": "We can't promise it, because it depends on the weather: you need a clear night. There are more chances in the dry season. Seeing the stars is a gift some nights bring, not a promise."
       }
     },
     "chatbot": "Ask Mr. Gaque",

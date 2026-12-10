@@ -282,6 +282,13 @@ export function ChatBot() {
                             <table {...rest} />
                           </div>
                         ),
+                        // Links to other sites (such as Ventana de la Luna) open in a new tab.
+                        a: ({ node, href, ...rest }) =>
+                          href && /^https?:\/\//.test(href) ? (
+                            <a href={href} target="_blank" rel="noopener noreferrer" {...rest} />
+                          ) : (
+                            <a href={href} {...rest} />
+                          ),
                       }}
                     >
                       {msg.parts[0].text}

@@ -2,7 +2,7 @@ import {setRequestLocale} from 'next-intl/server'
 import {getTranslations} from 'next-intl/server'
 import Image from "next/image"
 import { Link } from "@/i18n/navigation"
-import { ArrowRight, MapPin, Sparkles, Trees } from "lucide-react"
+import { ArrowRight, ArrowUpRight, MapPin, Sparkles, Trees } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getHiddenSections } from "@/lib/site-settings"
 import { PublicReviewsSection } from "@/components/reviews/public-reviews-section"
@@ -14,6 +14,7 @@ import { BusinessJsonLd } from "@/components/seo/business-json-ld"
 import { SeasonNotice } from "@/components/content/season-notice"
 import type { PhotoName } from "@/lib/media/photos"
 import { LEGAL_INFO } from "@/lib/legal-info"
+import { VENTANA_DE_LA_LUNA_URL } from "@/lib/recommendations"
 import { EQUIPMENT_CATEGORY_IMAGES } from "@/lib/equipos/category-images"
 import { cn } from "@/lib/utils"
 
@@ -22,7 +23,9 @@ type Experience = {
   /** null: there is no photo of it yet. */
   photo: PhotoName | null
   tag?: string
-  href?: "/escalada" | "/boulder" | "/camping" | "/contacto"
+  href?: "/escalada" | "/boulder" | "/camping"
+  /** Another site, opened in a new tab; `linkLabel` tells screen readers so. */
+  externalHref?: string
 }
 
 /** Gear shown on the home rental block, with the photos of /equipos. */
@@ -52,8 +55,8 @@ export default async function HomePage({
     { key: "escalada", photo: "climberYellow", tag: t('experiences.escalada.tag'), href: "/escalada" },
     { key: "boulder", photo: "boulderFestival", tag: t('experiences.boulder.tag'), href: "/boulder" },
     { key: "camping", photo: "tentWhite", tag: t('experiences.camping.tag'), href: "/camping" },
-    // No guided hikes of our own: the tile leads to contact, where we connect with local guides.
-    { key: "senderismo", photo: "stoneSteps", tag: t('experiences.senderismo.tag'), href: "/contacto" },
+    // No hikes of our own: the tile recommends Ventana de la Luna, a nearby company (section 26.13, rule 3).
+    { key: "senderismo", photo: "stoneSteps", tag: t('experiences.senderismo.tag'), externalHref: VENTANA_DE_LA_LUNA_URL },
     { key: "talleres", photo: null },
   ]
   const experiences = allExperiences.filter(
@@ -187,7 +190,7 @@ export default async function HomePage({
 
           <ul
             aria-label={t('experiences.title')}
-            tabIndex={experiences.some((exp) => exp.href) ? undefined : 0}
+            tabIndex={experiences.some((exp) => exp.href || exp.externalHref) ? undefined : 0}
             className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:auto-rows-[21rem] lg:grid-cols-4 lg:overflow-visible lg:p-0"
           >
             {experiences.map((exp, index) => {
@@ -209,9 +212,9 @@ export default async function HomePage({
                   ) : (
                     <Sparkles aria-hidden="true" className="absolute right-5 top-5 h-12 w-12 text-white/25" />
                   )}
-                  {exp.href ? (
+                  {exp.href || exp.externalHref ? (
                     <span aria-hidden="true" className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-colors group-hover:bg-white group-hover:text-forest">
-                      <ArrowRight className="h-5 w-5" />
+                      {exp.externalHref ? <ArrowUpRight className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}
                     </span>
                   ) : null}
                   <div className="relative p-5 text-white">
@@ -235,6 +238,11 @@ export default async function HomePage({
                 >
                   {exp.href ? (
                     <Link href={exp.href} className={tile}>{content}</Link>
+                  ) : exp.externalHref ? (
+                    <a href={exp.externalHref} target="_blank" rel="noopener noreferrer" className={tile}>
+                      {content}
+                      <span className="sr-only">{t(`experiences.${exp.key}.linkLabel`)}</span>
+                    </a>
                   ) : (
                     <div className={tile}>{content}</div>
                   )}

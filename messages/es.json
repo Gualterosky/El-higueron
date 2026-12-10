@@ -160,7 +160,8 @@
       "senderismo": {
         "title": "Senderos y guías locales",
         "tag": "Bosque altoandino",
-        "description": "Alrededor hay senderos entre el bosque y rincones para disfrutar de distintas actividades. Si quieres una caminata u otra actividad con guía, escríbenos y te ponemos en contacto con guías locales."
+        "description": "No ofrecemos caminatas, pero el parque es grande para recorrerlo. Cerca te recomendamos Ventana de la Luna: senderismo con guía a cascadas, lagunas y senderos ancestrales, con charlas de historia, cultura y medio ambiente. Acampa aquí y ve al día siguiente.",
+        "linkLabel": "(abre el sitio de Ventana de la Luna en otra pestaña)"
       },
       "talleres": {
         "title": "Talleres al Aire Libre",
@@ -4118,7 +4119,7 @@
   },
   "LegalPages": {
     "common": {
-      "updated": "Última actualización: 25 de noviembre de 2026",
+      "updated": "Última actualización: 9 de diciembre de 2026",
       "navigation": "Documentos legales",
       "sources": "Normativa y fuentes oficiales",
       "contactTitle": "Contacto para solicitudes y reclamaciones",
@@ -4133,7 +4134,7 @@
     "privacy": {
       "title": "Política de privacidad",
       "description": "Cómo tratamos tus datos al crear una cuenta, solicitar camping, publicar, conversar o participar en nuestras encuestas.",
-      "updated": "Última actualización: 7 de diciembre de 2026",
+      "updated": "Última actualización: 9 de diciembre de 2026",
       "sections": [
         {
           "heading": "Responsable y alcance",
@@ -4146,6 +4147,7 @@
           "heading": "Datos y finalidades",
           "items": [
             "Cuenta: nombre, correo o teléfono, credenciales protegidas y datos técnicos de sesión para identificarte, mantener tu acceso y vincular interacciones previas que coincidan con tu contacto. Si usas correo, te enviamos un código de un solo uso para confirmar que es tuyo; guardamos el correo y una versión cifrada del código, que se borran automáticamente poco después de vencer. También te avisamos por correo cuando cambia tu contraseña o tus datos de ingreso, y en Mi perfil puedes ver en qué dispositivos está abierta tu cuenta (navegador, sistema y fecha). Si eliges entrar con Google, Google nos entrega tu nombre, tu correo, si confirmó ese correo y un identificador de tu cuenta de Google; no guardamos tu foto ni permisos para entrar a tu cuenta de Google.",
+            "Verificación del teléfono: si usas un teléfono (al registrarte, al cambiarlo en Mi perfil o para recuperar tu contraseña), te mostramos un código que debes enviarnos por WhatsApp desde ese mismo número. Una persona de nuestro equipo compara el número y el código y te responde por WhatsApp. Guardamos el número, el código, para qué lo pediste, el resultado, quién lo revisó y cuándo, y el teléfono anterior si lo cambiaste, como historial para resolver reclamos (por ejemplo, si alguien verificó un número que no era suyo). Lo que hiciste con un teléfono, como reservas o mensajes, solo aparece en tu cuenta cuando ese número está verificado.",
             "Reservas de camping: nombre, correo y/o teléfono, fechas, número de personas, necesidades de carpa, tarifa mostrada y notas para tramitar tu solicitud, comunicarnos contigo y enviarte el resumen si diste correo.",
             "Publicaciones, reseñas, planes y respuestas: nombre de autor, contacto, contenidos, fechas y medios que decidas subir; los usamos para gestión, moderación y respuesta. En Comunidad el contacto se puede mostrar a otros visitantes solo con autorización específica; los contactos históricos sin constancia de esa autorización no se muestran.",
             "Chatbot: enviamos el texto de tu consulta y el historial de conversación incluido en la solicitud a OpenAI para generar la respuesta. Guardamos la conversación para seguimiento interno, solución de problemas y revisión de preguntas frecuentes. El identificador de sesión y el agente de usuario del navegador se usan para ese registro cuando es posible; no se incluyen expresamente en el contenido enviado al modelo.",
@@ -4169,6 +4171,7 @@
             "Neon: almacenamiento y gestión de los datos necesarios para el funcionamiento de la aplicación, según las finalidades descritas arriba.",
             "Vercel: alojamiento del sitio, procesamiento de datos técnicos para servirlo y métricas agregadas de uso.",
             "Google (inicio de sesión): solo si eliges «Continuar con Google». Confirma tu identidad y nos envía tu nombre, tu correo y un identificador de tu cuenta. Google trata tus datos en su propio servicio según su política de privacidad.",
+            "WhatsApp: los mensajes que nos envías por WhatsApp, incluido el código para verificar tu teléfono, se tratan según las condiciones de WhatsApp. El sitio no se conecta a WhatsApp: el código lo revisa una persona del equipo.",
             "Resend: envío de códigos de verificación, avisos de seguridad y de correos de notificación sobre solicitudes, publicaciones y respuestas; recibe el destinatario y el contenido necesario para cada mensaje.",
             "OpenAI: procesamiento del texto de tus consultas y del historial enviado al asistente para generar respuestas y sugerir contenido relacionado.",
             "Cloudinary: almacenamiento y entrega de los archivos que subes voluntariamente para publicar contenido.",
@@ -4194,7 +4197,7 @@
         {
           "heading": "Vigencia, conservación y seguridad",
           "paragraphs": [
-            "Esta versión de la política entra en vigencia el 3 de diciembre de 2026. Las bases de datos del sitio se mantienen mientras sus finalidades y las obligaciones legales o contractuales lo hagan necesario; no existe una fecha única de caducidad ni una depuración automática general. Cuando ya no sea necesario conservar los datos y no exista una obligación que lo impida, corresponde suprimirlos o atender la solicitud de supresión conforme a la ley.",
+            "Esta versión de la política entra en vigencia el 9 de diciembre de 2026. Las bases de datos del sitio se mantienen mientras sus finalidades y las obligaciones legales o contractuales lo hagan necesario; no existe una fecha única de caducidad ni una depuración automática general. Cuando ya no sea necesario conservar los datos y no exista una obligación que lo impida, corresponde suprimirlos o atender la solicitud de supresión conforme a la ley.",
             "La eliminación o anonimización de una ficha de contacto no borra necesariamente el correo o teléfono conservado en reservas y publicaciones históricas. Las solicitudes de supresión requieren revisar cada registro pertinente y las obligaciones de conservación. El acceso a paneles administrativos está protegido por autenticación y perfiles de acceso; las conexiones a proveedores se realizan mediante HTTPS."
           ],
           "items": [
@@ -4210,7 +4213,7 @@
           "paragraphs": [
             "Puedes cerrar tu cuenta en cualquier momento: entra a Mi cuenta → Mi perfil → Cerrar mi cuenta y escribe tu contraseña. Tu cuenta queda bloqueada durante 30 días. Si inicias sesión en ese tiempo, la recuperas y el cierre se cancela. Si no lo haces, se borra definitivamente. También puedes pedirlo por los canales de atención indicados abajo; si olvidaste tu contraseña, primero puedes recuperarla.",
             "Al cerrarla se cierran tus sesiones. Durante los 30 días conservamos tus datos solo para que puedas recuperarla. Después se borran tu acceso, tu contraseña, los datos de Mi perfil y lo que hiciste con un correo confirmado: tus publicaciones con sus respuestas, las respuestas que escribiste y las reservas canceladas o sin confirmar. Las fotos y los videos se eliminan después del servicio donde se guardan. No puedes cerrar la cuenta mientras tengas una reserva activa.",
-            "Se conservan las reservas confirmadas de visitas que ya pasaron, con sus datos, para atender reclamos y deberes legales, y las constancias de autorización. Lo hecho solo con un teléfono se conserva sin unirlo a una cuenta, porque el teléfono no se verifica. Si también quieres que se supriman esos datos, envíanos la solicitud como se explica en la siguiente sección."
+            "Se conservan las reservas confirmadas de visitas que ya pasaron, con sus datos, para atender reclamos y deberes legales, y las constancias de autorización. Por ahora, lo hecho solo con un teléfono no se borra al cerrar la cuenta, aunque el número esté verificado: se conserva sin unirlo a una cuenta. Si también quieres que se supriman esos datos, envíanos la solicitud como se explica en la siguiente sección."
           ]
         },
         {
@@ -4248,7 +4251,7 @@
     "terms": {
       "title": "Términos y condiciones",
       "description": "Información sobre los servicios turísticos, solicitudes de reserva y condiciones de uso del sitio.",
-      "updated": "Última actualización: 6 de diciembre de 2026",
+      "updated": "Última actualización: 9 de diciembre de 2026",
       "sections": [
         {
           "heading": "Prestador y servicios",
@@ -4308,7 +4311,7 @@
     "cookies": {
       "title": "Política de cookies",
       "description": "Qué guardamos en el navegador y cómo decides si cargar mapas, encuestas y publicaciones de terceros.",
-      "updated": "Última actualización: 30 de noviembre de 2026",
+      "updated": "Última actualización: 9 de diciembre de 2026",
       "sections": [
         {
           "heading": "Qué son y cuándo pedimos permiso",
@@ -4322,6 +4325,7 @@
           "heading": "Tecnologías propias",
           "items": [
             "Sesión de Better Auth: cookies estrictamente necesarias de autenticación y seguridad al iniciar sesión; su vigencia depende de la configuración de la sesión. Sin ellas no se puede mantener el acceso a la cuenta.",
+            "elh_google_consent: cookie estrictamente necesaria que solo se escribe cuando te registras con Google. Guarda por un máximo de 10 minutos la constancia de la autorización que marcaste en el formulario, para unirla a tu cuenta al volver de Google. No se puede leer desde la página y la constancia solo sirve para crear una cuenta.",
             "USER_LOCALE: cookie que guarda durante un máximo de 365 días el idioma que seleccionas manualmente. No se escribe al detectar automáticamente el idioma: las rutas /es y /en fijan el idioma y, sin prefijo ni elección manual, se usa Accept-Language. La cookie NEXT_LOCALE de next-intl está desactivada.",
             "sidebar_state: cookie de preferencia de interfaz con una vigencia máxima de siete días. Solo se escribe al usar el componente de barra lateral, que no forma parte de la navegación pública actual.",
             "higueron:announcement:v1, v2, etc., en localStorage: guarda cuándo cerraste una novedad. Se consulta solo para la versión vigente; con frecuencia diaria permite volver a mostrarla después de 24 horas. Cambiar la versión o superar ese plazo no borra automáticamente las claves antiguas; con frecuencia 'siempre' no se guarda.",
@@ -4370,7 +4374,7 @@
     "refunds": {
       "title": "Cancelaciones y reembolsos",
       "description": "Cómo comunicar un cambio de planes y qué derechos te asisten si corresponde devolver un pago.",
-      "updated": "Última actualización: 3 de diciembre de 2026",
+      "updated": "Última actualización: 9 de diciembre de 2026",
       "sections": [
         {
           "heading": "Solicitudes sin cobro en el sitio",
@@ -4547,6 +4551,11 @@
         "guides": "Ver guías y agencias",
         "whatsapp": "Escribir por WhatsApp",
         "whatsappPrefill": "Hola, nunca he escalado y quiero contactar a un guía"
+      },
+      "hikes": {
+        "question": "¿Ofrecen caminatas?",
+        "answer": "No ofrecemos caminatas, pero el parque es grande y puedes hacer recorridos por tu cuenta. Si quieres una caminata cerca del sector, te recomendamos Ventana de la Luna, una empresa cercana que hace senderismo y ecoturismo: visitan cascadas, lagunas y senderos ancestrales, siempre con un guía que te cuenta historias, cultura, medio ambiente y todo lo que se encuentra en el camino. Puedes hospedarte y acampar aquí, y al día siguiente ir a la caminata.",
+        "link": "Ver Ventana de la Luna"
       },
       "weather": {
         "question": "¿Qué clima hace?",

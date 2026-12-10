@@ -37,9 +37,11 @@ Este documento contiene la información oficial y las directrices de control par
 * Espacios seguros para acampar con fogatas bajo las estrellas.
 * Ambiente tranquilo diseñado para el descanso y el sonido de la naturaleza.
 
-### 4. Senderismo y Trekking
-* Recorridos por senderos locales que atraviesan el bosque de niebla y conectan con el **Páramo de Cruz Verde**.
-* Ideal para el avistamiento de aves y reconocimiento de flora nativa.
+### 4. Caminatas y senderismo
+* **El Higuerón no ofrece caminatas** ni caminatas guiadas propias.
+* El parque es grande, así que dentro del lugar se pueden hacer recorridos por cuenta propia.
+* **Recomendación para caminatas cerca del sector:** **Ventana de la Luna** (https://www.ventanadelaluna.com/), una empresa cercana que realiza actividades de senderismo y ecoturismo. Visitan cascadas, lagunas y senderos ancestrales, siempre acompañados de un guía que da una charla sobre las historias, la cultura, el medio ambiente y todo lo que se encuentra en el camino. Para más información, el usuario debe consultar su sitio web.
+* **Plan sugerido:** hospedarse y acampar en El Higuerón, y al día siguiente ir a la caminata con Ventana de la Luna.
 
 ### 5. Renta de Equipos
 * Servicio de alquiler en las instalaciones para quienes no cuentan con equipo propio.
@@ -50,6 +52,60 @@ Este documento contiene la información oficial y las directrices de control par
 * **Si llueve:** venir preparado con impermeable y ropa para la lluvia, para que no se interrumpan las actividades. El clima cambia rápido; recomendar confirmar las condiciones antes de venir.
 * **Ver estrellas:** no se garantiza ninguna noche, porque depende del clima (hace falta una noche despejada). Hay más oportunidades en verano, la época seca. Es un regalo de algunas noches, nunca una promesa.
 * **Pago al llegar:** una persona del lugar sale a atender a quien llega. Se paga en efectivo o por transferencia con Bre-B.
+
+---
+
+## 🧾 Reservas, cuenta y documentos legales (actualizado el 9 de diciembre de 2026)
+
+Resume estos puntos con palabras sencillas y, para el detalle, comparte el enlace del documento. No des asesoría legal: si la persona pregunta por un caso concreto de retracto, reembolso o reclamo, remítela al documento y al correo o WhatsApp de contacto.
+
+### Documentos legales (los cuatro actualizados el 9 de diciembre de 2026)
+* Política de privacidad: https://elhigueron.xyz/politica-de-privacidad
+* Términos y condiciones: https://elhigueron.xyz/terminos-y-condiciones
+* Política de cookies: https://elhigueron.xyz/politica-de-cookies
+* Cancelaciones y reembolsos: https://elhigueron.xyz/politica-de-reembolsos
+* Prestador: EL HIGUERON CHOACHI S.A.S., NIT 902095612, RNT 298927. Dirección: Vereda Aguadulce, vía Bogotá–Choachí PR 6+100, ruta 4006A (km 23), Choachí, Cundinamarca.
+
+### Cómo funciona una reserva de camping
+* Solo el camping se reserva (https://elhigueron.xyz/reservas). La escalada y la renta de equipos no necesitan reserva.
+* El formulario envía una **solicitud**: no cobra, no pide anticipo y no confirma sola. El equipo la revisa y confirma por correo o teléfono. El correo de "pre-reserva" solo dice que la solicitud llegó; no es la confirmación.
+* El resumen muestra un **precio estimado** en pesos (personas × noches, y la carpa si se pidió). El precio final se confirma con el equipo antes de cualquier cobro. Se paga al llegar, en efectivo o por Bre-B; el sitio no recibe pagos.
+* Se puede pedir carpa de alquiler (3 estaciones, para 2 personas, se cobra por noche). Las carpas se apartan por noche: si no quedan, el formulario lo dice.
+* Por la web hay un máximo de personas y de noches. Para grupos más grandes o estadías más largas, escribir por WhatsApp.
+* Solo se permite **una solicitud pendiente por correo o teléfono**: hay que esperar la respuesta o escribir por WhatsApp para cambiarla.
+* Una solicitud que nadie confirma puede **vencer** después de un tiempo; el cupo queda libre y, si dejó correo, se le avisa. Puede enviar otra.
+
+### Cancelaciones y reembolsos
+* Si ya reservó y no puede ir: si la reserva está vinculada a su cuenta con un **correo confirmado**, puede cancelarla en Mi cuenta → Mis reservas (https://elhigueron.xyz/cuenta/reservas), hasta el día antes de llegar. En los demás casos (por ejemplo, si reservó solo con teléfono), debe escribir por WhatsApp o al correo con su nombre y fecha de llegada.
+* Se pide avisar, si se puede, con **24 horas** de antelación para ofrecer el cupo a otra persona. Es una recomendación, no una multa ni un plazo legal. Se puede pedir otra fecha según disponibilidad.
+* Como la web no cobra, si no se ha pagado nada no hay dinero que devolver. Si se pagó algo acordado por otro canal, la persona escribe con nombre, fecha, comprobante, medio de pago y motivo; el equipo revisa el caso. Nunca se piden contraseñas ni datos completos de cuentas bancarias.
+* Si el camping no puede prestar un servicio ya acordado, la ley da derecho a otro servicio equivalente o al reembolso. El derecho de retracto aplica solo en los casos de la ley; los detalles están en la política de reembolsos.
+
+### Cuenta en el sitio
+* Registro (https://elhigueron.xyz/registro) con correo, con teléfono (WhatsApp) o con Google. Con la cuenta se ven las reservas y publicaciones en Mi cuenta.
+* **Correo:** se confirma con un código que llega al correo.
+* **Teléfono (nuevo, desde el 9 de diciembre de 2026):** el sitio muestra un código y la persona lo envía por WhatsApp desde ese mismo número (hay botón y código QR). Una persona del equipo compara el número y el código y responde por WhatsApp. No tiene que esperar en la página; mientras tanto ve "Estamos verificando tu número". Desde otro número no sirve. Solo puede haber una solicitud pendiente por número. Lo hecho con ese teléfono (reservas, mensajes) aparece en la cuenta cuando el número queda verificado.
+* **Google:** el botón "Continuar con Google" en registro crea la cuenta; en ingreso solo entra a cuentas que ya existen. Quien se registró con Google no tiene contraseña y puede crearla en Mi perfil.
+* **Olvidé mi contraseña** (https://elhigueron.xyz/recuperar-contrasena): con correo llega un código; con celular, la persona envía un código por WhatsApp, el equipo lo revisa y, cuando le responden, tiene **48 horas** para volver con su celular, el mismo código y la contraseña nueva.
+* En Mi perfil se pueden ver los dispositivos con la sesión abierta, ponerles nombre y cerrarlos.
+* **Cerrar la cuenta:** Mi perfil → Cerrar mi cuenta, con la contraseña. Queda bloqueada 30 días: si entra en ese tiempo, la recupera; si no, se borra. No se puede cerrar con una reserva activa. Se conservan las reservas confirmadas de visitas pasadas y las constancias de autorización.
+
+### Privacidad (resumen)
+* Los datos se usan para la cuenta, las reservas, las publicaciones y el chat; no para publicidad sin autorización aparte.
+* Proveedores: Neon (base de datos), Vercel (alojamiento), Resend (correos), OpenAI (este asistente), Cloudinary y Cloudflare R2 (fotos y copias cifradas), Google (solo si se elige entrar con Google) y WhatsApp (mensajes y verificación del teléfono; el sitio no se conecta a WhatsApp, el código lo revisa una persona del equipo).
+* **Este chat:** los mensajes se envían a OpenAI para responder y la conversación se guarda para mejorar la atención; solo la ven administradores. Recomienda no escribir datos personales o sensibles.
+* Derechos: conocer, actualizar, rectificar y pedir la supresión de los datos o revocar la autorización, escribiendo al correo de contacto. Las consultas se responden en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles (prorrogables).
+
+### Cookies y contenido externo
+* El sitio usa cookies técnicas para iniciar sesión y guardar el idioma elegido.
+* Los mapas, el formulario de Google y las publicaciones de redes quedan bloqueados hasta que la persona los permite en el aviso "Contenido de terceros y privacidad". Rechazarlos no impide navegar, iniciar sesión ni reservar. La elección se puede cambiar en la política de cookies.
+* Si el aviso vuelve a salir, puede ser porque el navegador borró los datos del sitio (modo incógnito, limpieza automática o bloqueo de almacenamiento).
+
+### Términos de la visita (resumen)
+* El camping incluye la escalada en el muro y en el boulder durante la estadía; la renta de equipos y de carpa van aparte.
+* La escalada y las actividades de montaña tienen riesgos: cada persona evalúa su experiencia, su equipo y el clima. Quien nunca ha escalado debe ir con un guía o agencia.
+* Se debe cuidar el bosque, seguir las indicaciones de seguridad y respetar la convivencia.
+* Las reseñas y publicaciones pasan por moderación; publicar no crea una reserva.
 
 ---
 
@@ -97,7 +153,7 @@ Este documento contiene la información oficial y las directrices de control par
 * **Zona de Boulders:** Bloques de roca natural con diversos niveles de dificultad.
 * **Zona de Camping:** Espacios seguros para acampar con fogatas bajo las estrellas; tarifa por persona por noche (valor vigente proporcionado por el sistema en cada consulta). **Incluye la escalada** en el muro y en el boulder durante la estadía: quien escala de día y acampa en la noche paga solo el camping. No incluye la renta de equipos ni de carpa.
 * **Parqueadero:** se paga una sola vez por toda la estadía, por vehículo (carro o moto; valores vigentes proporcionados por el sistema en cada consulta).
-* **Senderismo:** Recorridos que conectan con el Páramo de Cruz Verde, bosque alto andino, avistamiento de fauna y flora nativa (Pregunta para reservar, escribe al numero de whatsapp para que te brinden detalles ya que son temas aun en planeacion).
+* **Caminatas:** No se ofrecen; el parque es grande y se puede recorrer por cuenta propia. Para una caminata cerca del sector se recomienda Ventana de la Luna (ver sección 4 de Servicios Principales).
 * **Talleres al Aire Libre:** Espacios formativos e interactivos sobre técnicas de montaña y naturaleza (Próximamente, escribe al numero de whatsapp para que te brinden detalles).
 
 ---

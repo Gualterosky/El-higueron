@@ -160,7 +160,8 @@
       "senderismo": {
         "title": "Trails and local guides",
         "tag": "High Andean forest",
-        "description": "There are trails through the forest and spots for all kinds of activities around the place. If you want a guided hike or another guided activity, write to us and we will put you in touch with local guides."
+        "description": "We don't offer hikes, but the park is large enough to explore. Nearby, we recommend Ventana de la Luna: guided hikes to waterfalls, lagoons and ancestral trails, with talks on history, culture and nature. Camp here and go the next day.",
+        "linkLabel": "(opens the Ventana de la Luna website in a new tab)"
       },
       "talleres": {
         "title": "Outdoor Workshops",
@@ -4118,7 +4119,7 @@
   },
   "LegalPages": {
     "common": {
-      "updated": "Last updated: November 25, 2026",
+      "updated": "Last updated: December 9, 2026",
       "navigation": "Legal documents",
       "sources": "Legislation and official sources",
       "contactTitle": "Contact for requests and complaints",
@@ -4133,7 +4134,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "description": "How we handle your data when you create an account, request camping, post content, chat, or take part in our surveys.",
-      "updated": "Last updated: December 7, 2026",
+      "updated": "Last updated: December 9, 2026",
       "sections": [
         {
           "heading": "Controller and scope",
@@ -4146,6 +4147,7 @@
           "heading": "Data and purposes",
           "items": [
             "Accounts: name, email or phone, protected credentials, and technical session data to identify you, maintain access, and link previous interactions matching your contact information. If you use an email, we send you a one-time code to confirm it is yours; we keep the email and an encrypted version of the code, which are deleted automatically shortly after they expire. We also email you when your password or sign-in details change, and in My profile you can see on which devices your account is open (browser, system and date). If you choose to sign in with Google, Google tells us your name, your email, whether it confirmed that email, and an identifier of your Google account; we do not keep your photo or permissions to access your Google account.",
+            "Phone verification: if you use a phone (when you sign up, when you change it in My profile, or to recover your password), we show you a code that you must send us on WhatsApp from that same number. A member of our team compares the number and the code and replies to you on WhatsApp. We keep the number, the code, what you asked for, the result, who reviewed it and when, and your previous phone if you changed it, as a record to handle claims (for example, if someone verified a number that was not theirs). What you did with a phone, such as bookings or messages, only appears in your account once that number is verified.",
             "Camping requests: name, email and/or phone, dates, number of guests, tent needs, displayed price, and notes to process your request, contact you, and email a summary if you provided an address.",
             "Posts, reviews, plans, and replies: author name, contact details, content, dates, and any media you choose to upload for administration, moderation, and replies. On Community plans, contact details may be shown to other visitors only with separate authorization; historical contacts with no such authorization on record remain hidden.",
             "Chatbot: we send the text of your inquiry and the conversation history included in the request to OpenAI to generate a response. We store the conversation for internal follow-up, troubleshooting, and review of frequent questions. The session identifier and browser user agent are used for that record when possible; they are not explicitly included in the content sent to the model.",
@@ -4169,6 +4171,7 @@
             "Neon: storage and management of data needed to operate the application for the purposes described above.",
             "Vercel: site hosting, technical data processing to serve pages, and aggregated usage metrics.",
             "Google (sign-in): only if you choose “Continue with Google”. It confirms your identity and sends us your name, email and an identifier of your account. Google treats your data in its own service under its privacy policy.",
+            "WhatsApp: the messages you send us on WhatsApp, including the code to verify your phone, are handled under WhatsApp's terms. The site does not connect to WhatsApp: a member of the team reviews the code.",
             "Resend: delivery of verification codes, security notices and of notification emails about requests, posts, and replies; it receives the recipient address and content needed for each message.",
             "OpenAI: processing of your inquiries and the history sent to the assistant to generate replies and suggest related site content.",
             "Cloudinary: storage and delivery of files you voluntarily upload when posting content.",
@@ -4194,7 +4197,7 @@
         {
           "heading": "Effective date, retention, and security",
           "paragraphs": [
-            "This version of the policy takes effect on December 3, 2026. The site's databases are maintained while needed for their purposes and legal or contractual duties; there is no single expiry date or general automatic purge. When retaining data is no longer necessary and no obligation prevents it, the data should be deleted or an erasure request addressed in accordance with the law.",
+            "This version of the policy takes effect on December 9, 2026. The site's databases are maintained while needed for their purposes and legal or contractual duties; there is no single expiry date or general automatic purge. When retaining data is no longer necessary and no obligation prevents it, the data should be deleted or an erasure request addressed in accordance with the law.",
             "Deleting or anonymizing a contact profile does not necessarily remove an email or phone retained in historical bookings or posts. Erasure requests require a review of each relevant record and retention obligation. Administrative panels are protected by authentication and role-based access; connections to providers use HTTPS."
           ],
           "items": [
@@ -4210,7 +4213,7 @@
           "paragraphs": [
             "You can close your account at any time: go to My account → My profile → Close my account and enter your password. Your account is blocked for 30 days. If you sign in during that time, you recover it and the closing is cancelled. If you do not, it is deleted for good. You can also ask for it through the contact channels below; if you forgot your password, you can recover it first.",
             "Closing it ends your sessions. During the 30 days we keep your data only so that you can recover the account. After that, your access, your password, the data in My profile and what you did with a confirmed email are deleted: your posts with their replies, the replies you wrote and the cancelled or unconfirmed bookings. Photos and videos are later removed from the service that stores them. You cannot close the account while you have an active booking.",
-            "Confirmed bookings of past visits are kept, with their data, to handle claims and legal duties, and so are the authorization records. What was done only with a phone is kept without linking it to an account, because phones are not verified. If you also want that data to be deleted, send us the request as explained in the next section."
+            "Confirmed bookings of past visits are kept, with their data, to handle claims and legal duties, and so are the authorization records. For now, what was done only with a phone is not deleted when you close the account, even if the number is verified: it is kept without linking it to an account. If you also want that data to be deleted, send us the request as explained in the next section."
           ]
         },
         {
@@ -4248,7 +4251,7 @@
     "terms": {
       "title": "Terms and Conditions",
       "description": "Information about tourism services, reservation requests, and conditions for using this site.",
-      "updated": "Last updated: December 6, 2026",
+      "updated": "Last updated: December 9, 2026",
       "sections": [
         {
           "heading": "Provider and services",
@@ -4308,7 +4311,7 @@
     "cookies": {
       "title": "Cookie Policy",
       "description": "What your browser stores and how you decide whether to load maps, surveys, and third-party posts.",
-      "updated": "Last updated: November 30, 2026",
+      "updated": "Last updated: December 9, 2026",
       "sections": [
         {
           "heading": "What they are and when we ask",
@@ -4322,7 +4325,8 @@
           "heading": "First-party technologies",
           "items": [
             "Better Auth session: strictly necessary authentication and security cookies used when signing in; their lifetime depends on session configuration. Without them, you cannot stay signed in.",
-            "USER_LOCALE: a cookie that keeps your manually selected language for up to 365 days. It is not set by automatic language detection: /es and /en URLs determine the language; without a prefix or manual choice, Accept-Language is used. next-intl's NEXT_LOCALE cookie is disabled.",
+            "elh_google_consent: a strictly necessary cookie that is only written when you sign up with Google. It keeps, for up to 10 minutes, the record of the authorization you ticked on the form, so it can be attached to your account when you come back from Google. The page cannot read it, and the record can only be used to create one account.",
+            "USER_LOCALE:a cookie that keeps your manually selected language for up to 365 days. It is not set by automatic language detection: /es and /en URLs determine the language; without a prefix or manual choice, Accept-Language is used. next-intl's NEXT_LOCALE cookie is disabled.",
             "sidebar_state: an interface preference cookie with a maximum lifetime of seven days. It is written only when the sidebar component is used; that component is not part of the current public navigation.",
             "higueron:announcement:v1, v2, etc., in localStorage: records when you dismiss an announcement. Only the current version is consulted; the daily setting may show it again after 24 hours. A new version or elapsed time does not automatically erase old keys; the 'always' setting does not store one.",
             "chat_session_id in sessionStorage: identifies the assistant conversation from your first authorized message. It normally disappears when you close the tab or window, unless the browser restores the session.",
@@ -4370,7 +4374,7 @@
     "refunds": {
       "title": "Cancellations and refunds",
       "description": "How to let us know your plans have changed and your rights if a payment must be returned.",
-      "updated": "Last updated: December 3, 2026",
+      "updated": "Last updated: December 9, 2026",
       "sections": [
         {
           "heading": "Requests without website payments",
@@ -4547,6 +4551,11 @@
         "guides": "See guides and agencies",
         "whatsapp": "Write on WhatsApp",
         "whatsappPrefill": "Hi, I have never climbed and I would like to contact a guide"
+      },
+      "hikes": {
+        "question": "Do you offer hikes?",
+        "answer": "We don't offer hikes, but the park is large and you can walk around it on your own. If you want a hike near the area, we recommend Ventana de la Luna, a nearby company that runs hiking and ecotourism outings: they visit waterfalls, lagoons and ancestral trails, always with a guide who tells you about the stories, culture, environment and everything you find along the way. You can stay and camp here, and go on the hike the next day.",
+        "link": "Visit Ventana de la Luna"
       },
       "weather": {
         "question": "What is the weather like?",

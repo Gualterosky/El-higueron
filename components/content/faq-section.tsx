@@ -1,10 +1,11 @@
-import { ArrowRight, Bot, CalendarX, MessageCircle, Mountain, UserPlus, type LucideIcon } from "lucide-react"
+import { ArrowRight, Bot, CalendarX, ExternalLink, MessageCircle, Mountain, UserPlus, type LucideIcon } from "lucide-react"
 import { getLocale, getTranslations } from "next-intl/server"
 import { OpenChatButton } from "@/components/chat/open-chat-button"
 import { getSiteSettings } from "@/lib/site-settings"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { whatsappUrl } from "@/lib/legal-info"
+import { VENTANA_DE_LA_LUNA_URL } from "@/lib/recommendations"
 import { formatCop } from "@/lib/reservas/pricing"
 import { cn } from "@/lib/utils"
 
@@ -18,6 +19,7 @@ const FAQ_KEYS = [
   "parking",
   "pets",
   "beginners",
+  "hikes",
   "weather",
   "rain",
   "stars",
@@ -60,6 +62,15 @@ export async function FaqSection({ only, allHref, className }: Props) {
         href: whatsappUrl(t("items.beginners.whatsappPrefill")),
         label: t("items.beginners.whatsapp"),
         external: true,
+      },
+    ],
+    hikes: [
+      {
+        key: "ventanaDeLaLuna",
+        href: VENTANA_DE_LA_LUNA_URL,
+        label: t("items.hikes.link"),
+        external: true,
+        icon: ExternalLink,
       },
     ],
   }

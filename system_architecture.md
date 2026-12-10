@@ -2711,8 +2711,9 @@ Formularios públicos (registro, reserva, posts, replies, chat)
 ### Política de privacidad (auditoría 2026-11-30)
 
 - `LegalPages.privacy` en `messages/{es,en}.json` declara su propia fecha de
-  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` es `2026-12-07.1` desde
-  que se agregó el ingreso con Google (sección 34); antes `2026-12-03.6` por los sistemas de la
+  vigencia; `lib/privacy/policy.ts::PRIVACY_POLICY_VERSION` es `2026-12-09.1` desde que se
+  describió la verificación del teléfono por WhatsApp (sección 36); antes `2026-12-07.1` por
+  el ingreso con Google (sección 34); antes `2026-12-03.6` por los sistemas de la
   sección 27 (la `.1` fue por los códigos, sección 25).
   Los términos y los reembolsos también tienen fecha 2026-12-03. Antes quedó en `2026-11-30.1` para las constancias **futuras** de autorización: la revisión
   del chat explicitó seguimiento interno, solución de problemas y revisión de
@@ -3741,6 +3742,13 @@ Error en el navegador       → instrumentation-client.ts → /api/monitoring/cl
   códigos de color de la consola.
 - **Hidratación:** `kapture-loaded` y `data-mbtss-nonce` los agregan extensiones del
   navegador, no el sitio (sección 22.12).
+- **`[Better Auth]: State not found`:** alguien abrió `/api/auth/callback/google` sin el
+  parámetro `state` (a mano, un robot o recargando esa dirección). El viaje real a Google
+  siempre lo trae. Better Auth lo manda a `/login?error=state_not_found`, que muestra el aviso
+  general de Google. No es una falla del sitio. Apareció 4 veces el 2026-12-07, el día en que se
+  configuró Google, y no volvió (revisado el 2026-12-09). `www.elhigueron.xyz` redirige al
+  dominio sin `www`, así que el viaje empieza y termina en el mismo dominio. Si se repite
+  mucho, se puede dejar de guardar en `lib/monitoring/`.
 - Correo: uno por error al día y máximo 5 por hora. Los errores del navegador no
   envían correo, porque cualquiera puede inventarlos.
 - La tabla borra lo que tenga más de 30 días y no pasa de 1000 renglones.
@@ -3902,12 +3910,81 @@ otras secciones los citan.
 
 | # | Tarea | Prioridad | Quién la hace |
 |---|---|---|---|
-| 1 | Verificar el **teléfono** | **Alta** | Desarrollo + usuario |
 | 3 | Entrar a la base con un usuario de menos permisos | **Alta** | Usuario + desarrollo |
 | 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
 | 11 | Registrar el sitio en **Google Search Console** (y Bing) | **Alta** | Usuario |
 | 12 | Que las **búsquedas con IA** encuentren el sitio (ChatGPT, Claude, Gemini, Perplexity, Copilot) | Media | Usuario + desarrollo |
 | 13 | Separar el proyecto en **dos ramas: `main` y `preview`** (hoy solo hay `main`) | Media (para más adelante) | Usuario + desarrollo |
+| 14 | Actualizar la página de **Camping** | Por definir | Usuario decide + desarrollo |
+| 15 | **Rutas interactivas** en la página de Escalada | Por definir | Usuario decide + desarrollo |
+| 16 | Rediseñar la página de **Comunidad** | Por definir | Usuario decide + desarrollo |
+| 17 | Actualizar la **información de contacto**, empezando por el correo | **Alta** | Usuario + desarrollo |
+| 18 | Crear **cuentas de Google con las direcciones del dominio** (`elhigueron.xyz`) | **Alta** | Usuario |
+| 19 | Definir los **únicos medios de contacto y atención** | **Alta** | Usuario decide + desarrollo |
+| 20 | Revisar por qué el **aviso de cookies y contenido de terceros** vuelve a salir | Media | Desarrollo + usuario |
+| 21 | Página para **quien ya hizo una reserva**, con todos los enlaces que necesita | Media | Usuario decide + desarrollo |
+
+La tarea 1 (verificar el teléfono) se terminó el 2026-12-09: sección 35.
+
+#### Detalle de las tareas 17 a 21 (pedidas por el usuario el 2026-12-09)
+
+**17. Información de contacto.** Hoy el correo de atención es un Gmail personal
+(`LEGAL_INFO.email` en `lib/legal-info.ts`). Ese valor sale en el pie, en `/contacto`, en los cuatro
+documentos legales (`components/legal-document.tsx`), en la pantalla de mantenimiento, en el
+JSON-LD, en `llms.txt` y en los avisos de seguridad por correo; el chatbot lo tiene escrito
+a mano en la sección "Información de Contacto" de `public/Memoria_Camping_El_Higueron*.md`. Al
+cambiarlo: `lib/legal-info.ts`, las dos memorias del chatbot, la remitente de los correos si cambia
+(variables de Resend) y una nueva fecha en los documentos legales, porque ahí es el canal para
+ejercer derechos. Depende de la tarea 18.
+
+**18. Cuentas de Google del dominio.** Crear las direcciones del sitio (por ejemplo
+`contacto@elhigueron.xyz`) con Google Workspace o con reenvío de correo del dominio, y pasar a esa
+cuenta lo que hoy cuelga de una cuenta personal: Google Cloud del ingreso con Google (34.4, proyecto
+`web-el-higueron`), Search Console (tarea 11), el perfil de Google Maps (32.1) y el formulario de
+Google. Revisar los registros DNS del dominio (MX, SPF, DKIM) para que Resend y el correo nuevo no
+choquen.
+
+**19. Únicos medios de contacto y atención.** El dueño decide cuáles son los canales oficiales
+(hoy: WhatsApp +57 317 297 3537, el correo de la tarea 17 y el domicilio) y en qué horario se
+atiende. Luego dejar la misma lista en el pie, `/contacto`, los documentos legales
+(`LegalPages.*.contactTitle`), el chatbot (regla 1 de la memoria: "proveer los números oficiales")
+y las respuestas automáticas de los formularios. Decir también qué canales **no** son oficiales
+(redes sociales, por ejemplo) para evitar suplantaciones.
+
+**20. Aviso de cookies que vuelve a salir.** El aviso (`ExternalConsentBanner`,
+`components/external-media-consent.tsx`) se oculta cuando existe la clave
+`higueron:external-media:v1` en `localStorage`. El código la guarda bien (revisado el 2026-12-09);
+si el aviso vuelve, lo más probable es que el navegador no tenga esa clave. Causas a revisar, en
+orden:
+1. **Otra dirección:** `localStorage` es por dominio exacto. `elhigueron.xyz`,
+   `www.elhigueron.xyz`, las vistas previas `*.vercel.app` y `localhost` guardan cada una su
+   elección. Comprobar en Vercel que `www` redirige al dominio sin `www` (también lo pide 34.4).
+2. **El navegador borra los datos:** modo incógnito, "borrar datos al cerrar", Brave o Firefox en
+   modo estricto, y Safari, que borra lo guardado por scripts de un sitio que no se visita en 7
+   días.
+3. **Almacenamiento bloqueado:** entonces la elección dura solo hasta recargar (así está hecho a
+   propósito, ver `memoryChoice`).
+Cómo comprobarlo: elegir en el aviso, abrir DevTools → Application → Local Storage y ver la clave;
+recargar y cambiar de página. Posible mejora si la causa es 2: guardar la elección también en una
+cookie propia de 365 días y leer las dos. Si se agrega la cookie, describirla en
+`LegalPages.cookies` (ES/EN) con nueva fecha.
+
+**21. Página "Ya reservé".** Las personas que ya reservaron suelen preguntar cómo llegar, los
+precios y qué pasa si no pueden ir. Propuesta: una página pública (por ejemplo `/ya-reserve`) con
+tarjetas de enlaces:
+- Estado de mi reserva y cancelarla: `/cuenta/reservas` (solo con correo confirmado; si no,
+  WhatsApp).
+- Cancelaciones y reembolsos: `/politica-de-reembolsos`.
+- Cómo llegar: `/visita` (mapa, bus desde Bogotá y Choachí, carro), `/contacto` y Google Maps.
+- Precios y pago al llegar: `/tarifas` (efectivo o Bre-B; el camping incluye la escalada).
+- Qué llevar, clima, lluvia, mascotas, parqueadero y horario: `/visita#preguntas`, `/camping`.
+- Renta de equipos: `/equipos`. Guías: `/escalada#guias-profesionales`.
+- Reglas del bosque y términos: `/terminos-y-condiciones`.
+- WhatsApp con un mensaje ya escrito ("Ya tengo una reserva…").
+Enlazarla desde el mensaje de éxito del formulario de reserva, los correos de pre-reserva y de
+confirmación, `/cuenta/reservas` y el chatbot. Registrarla en `lib/seo/public-pages.ts` (sección 28)
+y, si el panel la puede ocultar, con su interruptor. No repetir precios ni textos: leer los mismos
+datos del panel y de `messages/*.json`.
 
 **Otros pendientes** (el detalle está en la sección indicada):
 
@@ -4058,6 +4135,34 @@ compara a mano, en "Verificaciones" del panel, el mensaje de WhatsApp con el có
     y las direcciones autorizadas en Google (sección 34.4).
   - Los cron de Vercel solo corren en Production: no hay copias automáticas de `preview`, y no
     hacen falta.
+
+**14, 15 y 16. Camping, rutas interactivas y Comunidad** (pedidas el 2026-12-09, sin empezar).
+Antes de programarlas, el usuario debe decir qué quiere en cada una; no hay diseño elegido.
+
+- **14. Camping** (`app/[locale]/camping/page.tsx`). *Hoy:* portada con dos fotos-botón (26.9),
+  qué incluye, qué traer, ambiente, fogatas (`#fogatas`), galería y publicaciones. No muestra
+  precios: el de la noche y el de la carpa están en `getSiteSettings()` (6.1, 32.3). *Por decidir:*
+  si se cambia el diseño, el contenido (precio, carpa, que incluye la escalada, pasos para
+  reservar) o ambos.
+- **15. Rutas interactivas en Escalada** (`app/[locale]/escalada/page.tsx`). *Hoy:* la página
+  solo enlaza a `/muro` y `/boulder`. El mapa del muro es una imagen fija con lupa y descarga
+  (`app/[locale]/muro/RouteGuideSection.tsx`, `Rutas bendito sea.png` en R2, 1500 × 1125: la
+  tabla a la izquierda y la foto con las líneas a la derecha). Datos disponibles: `MURO_ROUTES`
+  (`lib/muro/routes.ts`: nivel, subniveles, altura, anclajes, estilo, aperturistas), textos en
+  `MuroRoute.*` (es y en), `BOULDERS` (`lib/boulder/boulders.ts`) y la guía de origen
+  `public/Rutas Bendito sea.txt`. *Por decidir:* mapa tocable sobre la foto (cada ruta resaltada
+  con su ficha), lista con filtros (muro y boulder) o ambos. *Cuidados:* las fotos de las 15
+  rutas siguen rotas (`/placeholder.svg`, 26.5); los colores del mapa son fácil, medio, difícil
+  y proyecto, igual que `lib/muro/route-grades.ts`; respetar las secciones ocultas `muro` y
+  `boulder`; textos en los dos idiomas y `pnpm check:i18n`.
+- **16. Comunidad** (`app/[locale]/comunidad/page.tsx`). *Hoy:* franja verde con título, un
+  párrafo y dos columnas: planes (`components/comunidad/community-feed-section.tsx`) y formulario
+  (`community-post-form.tsx`, con `?activity=`). *Por decidir:* la dirección del rediseño (por
+  ejemplo, portada con foto y tablero de planes a lo ancho con el formulario aparte, o el mismo
+  orden con el estilo de las páginas rediseñadas, 26.2 y 26.9). *Cuidados:* no cambiar la lógica
+  del formulario ni la autorización de datos (sección 19), el límite de envíos (23) ni el arreglo
+  de ancho en celulares (24.8).
+- *Al terminar cada una:* quitarla de la tabla y describirla en la sección 26.
 
 ### 24.14 IDEAS DE CONTENIDO (aprobadas por el usuario el 2026-12-02)
 
@@ -4450,7 +4555,8 @@ Reglas:
 1. **Solo respuestas confirmadas.** Las preguntas frecuentes publican 10 respuestas: 6 que ya
    estaban en el sitio (términos, visita, escalada, formulario) y 4 dadas por el dueño el
    2026-12-04 (mascotas, parqueadero, lluvia y pago al llegar; ver 26.12). Después se agregaron
-   carpa y cancelación (26.13) y, el 2026-12-08, estrellas (`stars`, 24.14, 7.6): hoy son 11. Para
+   carpa y cancelación (26.13), el 2026-12-08, estrellas (`stars`, 24.14, 7.6) y, el 2026-12-09,
+   caminatas (`hikes`, con botón a Ventana de la Luna; 26.13 regla 3): hoy son 12. Para
    agregar una: su clave en `FAQ_KEYS` (`components/content/faq-section.tsx`) y sus textos en
    `Faq.items.<clave>`, en los dos idiomas.
 2. **Tarifas** lee los precios del panel (`getSiteSettings().prices`), la carpa y los precios por
@@ -4540,7 +4646,7 @@ Reglas:
 | Página | Cambio |
 | --- | --- |
 | Aviso de temporada (inicio y `/visita`) | `Season.notice.<temporada>.good` en verde con chulo y `.hardLabel` + `.hard` en naranja con advertencia (antes un solo `body`) |
-| Inicio | Título "Roca, bosque y fogata"; tarjeta "Senderos y guías locales" lleva a `/contacto` (no ofrecemos caminatas propias: conectamos con guías locales); `about.p2` sin promesa de silencio; bloque de equipos con las fotos de `/equipos` (`HOME_GEAR`, `EQUIPMENT_CATEGORY_IMAGES`) |
+| Inicio | Título "Roca, bosque y fogata"; tarjeta "Senderos y guías locales" recomienda Ventana de la Luna y abre su sitio en otra pestaña (`externalHref`; antes llevaba a `/contacto`, cambio del 2026-12-09, regla 3); `about.p2` sin promesa de silencio; bloque de equipos con las fotos de `/equipos` (`HOME_GEAR`, `EQUIPMENT_CATEGORY_IMAGES`) |
 | Preguntas frecuentes | Botón "Pregúntale a Mr. Gaque" (`OpenChatButton` → evento `OPEN_CHAT_EVENT` de `lib/chat/open-chat.ts`, que escucha `chat-bot.tsx`); botones bajo la respuesta de principiantes (guías de `/escalada`, si está visible, y WhatsApp); nuevas preguntas de carpa y cancelación; clima de 10 a 15 °C |
 | Contacto | Dirección antigua (km 23) y nueva (PR 6+100, ruta 4006A); mapa con `SiteMap` (`components/content/site-map.tsx`, compartido con `/visita`, detrás del permiso de contenido externo); "Prestador de servicios turísticos" sin "registrado ante…" |
 | Pie | Sin la frase de derechos reservados (`Footer.copyright` eliminado) |
@@ -4562,8 +4668,17 @@ Reglas:
 2. **Nada de prometer silencio**: el lugar está junto a la vía Bogotá–Choachí y se oye el paso de
    carros. Se corrigieron `Home.about.p2`, `ElLugar.intro.p2` y `Camping.atmosphere`. No volver a
    escribir "sin ruido", "solo el sonido del viento" ni "silencio".
-3. **No ofrecemos guías ni caminatas propias**: los textos invitan a escribir para ponerse en
-   contacto con guías locales o agencias.
+3. **No ofrecemos guías ni caminatas propias**. Para la escalada, los textos invitan a escribir
+   para ponerse en contacto con guías locales o agencias. **Caminatas** (dueño, 2026-12-09): el
+   parque es grande y se puede recorrer por cuenta propia; para una caminata cerca del sector se
+   recomienda **Ventana de la Luna** (`VENTANA_DE_LA_LUNA_URL` en `lib/recommendations.ts`),
+   empresa cercana de senderismo y ecoturismo con guía (cascadas, lagunas, senderos ancestrales,
+   charla de historia, cultura y medio ambiente). Se sugiere acampar en El Higuerón e ir a la
+   caminata al día siguiente. Está en cuatro lugares que deben decir lo mismo: la tarjeta
+   `Home.experiences.senderismo`, la pregunta `Faq.items.hikes`, la regla "Caminatas" de
+   `contentRules` en `app/api/chat/route.ts` y la sección 4 de
+   `public/Memoria_Camping_El_Higueron*.md` (que antes prometía recorridos al Páramo de Cruz Verde).
+   Los enlaces `http(s)` que escribe el chatbot se abren en otra pestaña (`components/chat-bot.tsx`).
 4. **Datos legales**: RNT, razón social y NIT se mantienen en `/contacto` y en el pie (decisión
    del dueño, 2026-12-06; Ley 1480 de 2011, art. 50). No quitarlos.
 
@@ -5617,3 +5732,56 @@ ve el código + wa.me + QR   ───►   "Verifico mi número en El
 - `tsc --noEmit`, `pnpm lint`, `pnpm check:i18n`, `pnpm test` (331, 18 de este flujo) y `pnpm build`.
 - Migración 0050 aplicada en Neon el 2026-12-09 (35.8).
 - **No comprobado:** las pantallas en el navegador.
+
+## 36. Documentos legales y chatbot al día (2026-12-09)
+
+Pedido por el usuario el 2026-12-09: revisar los cambios recientes del sitio, llevarlos con los
+documentos legales al chatbot y poner a los cuatro documentos la fecha del 9 de diciembre.
+
+### 36.1 Revisión de los cambios recientes
+
+Se contrastaron las secciones 25 (códigos de correo), 27 (contraseña, sesiones, cancelar, cerrar la
+cuenta), 32 (límites de reserva y carpas), 33 (segundo paso), 34 (Google) y 35 (teléfono) con los
+textos públicos. Lo que no cuadraba:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| La política de privacidad decía "porque el teléfono no se verifica" al cerrar la cuenta | Ahora dice que lo hecho solo con teléfono no se borra al cerrar la cuenta, aunque esté verificado (sigue siendo así: 27.5 y 35.9) |
+| La política de privacidad no describía la verificación del teléfono ni el historial `phone_verification` | Nuevo punto "Verificación del teléfono" en "Datos y finalidades" |
+| WhatsApp no estaba entre los proveedores | Nuevo punto: los mensajes, incluido el código, se tratan según las condiciones de WhatsApp; el sitio no se conecta a WhatsApp y el código lo revisa una persona. **Sin nombrar a Meta**, por decisión del usuario (2026-12-09): el sitio no usa ningún servicio de Meta. No volver a nombrarla sin que el usuario lo pida |
+| La cookie `elh_google_consent` (registro con Google, 10 min, `httpOnly`, `path=/api/auth`) no estaba en la política de cookies | Agregada en "Tecnologías propias" |
+| 24.13 seguía mostrando la tarea 1 (teléfono) aunque estaba hecha | Quitada de la tabla |
+| La memoria del chatbot prometía recorridos al Páramo de Cruz Verde | Reemplazado por la recomendación de caminatas (26.13, regla 3) |
+
+Los textos de las pantallas de teléfono (`WhatsAppCode.*`, `Cuenta.phone.*`,
+`RecoverPassword.*`) sí coinciden con la sección 35. Las pantallas no se probaron en el navegador:
+el sitio local usa la base real de Neon y probar el registro crearía cuentas y solicitudes reales.
+
+### 36.2 Documentos legales
+
+- Fecha "Última actualización: 9 de diciembre de 2026" en privacidad, términos, cookies y
+  reembolsos, y en la fecha común de respaldo (`LegalPages.common.updated`), en ES y EN.
+- La política de privacidad entra en vigencia el 9 de diciembre de 2026 y
+  `PRIVACY_POLICY_VERSION` pasó a `2026-12-09.1` (se agregó un tratamiento: el historial de
+  verificación del teléfono). Las autorizaciones nuevas, incluidas las del chat, se guardan con esa
+  versión; las anteriores no cambian.
+- Términos y reembolsos solo cambiaron de fecha: su contenido ya coincidía con el sitio. Siguen
+  diciendo que solo se cancela desde la cuenta con correo confirmado (27.4).
+
+### 36.3 Chatbot
+
+- `public/Memoria_Camping_El_Higueron*.md` (los dos están en español), sección nueva "Reservas, cuenta
+  y documentos legales": enlaces a los cuatro documentos y datos del prestador; cómo funciona una
+  solicitud de reserva; cancelaciones y reembolsos; cuenta (correo, teléfono por WhatsApp, Google,
+  recuperar la contraseña, sesiones, cerrar la cuenta); resumen de privacidad, cookies y términos.
+  Le pide al bot no dar asesoría legal sobre casos concretos.
+- `contentRules` de `app/api/chat/route.ts` (ES/EN): regla corta con los enlaces y los datos clave,
+  por si la memoria no carga.
+- **Al cambiar un documento legal**, actualizar también esa sección de la memoria y la regla, con
+  la fecha nueva. Ni `pnpm test` ni el build lo detectan.
+
+### 36.4 Comprobado
+
+- `pnpm check:i18n`, `pnpm lint`, `tsc --noEmit`, `pnpm test` y `pnpm build`.
+- **No comprobado:** respuestas reales del chatbot (necesita la clave de OpenAI y gasta consultas)
+  y las pantallas en el navegador.

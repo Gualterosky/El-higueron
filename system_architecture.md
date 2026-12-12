@@ -5770,7 +5770,7 @@ el sitio local usa la base real de Neon y probar el registro crearía cuentas y 
 
 Pedida por el usuario: una revisión como probador (sin tocar el sitio publicado) encontró hallazgos de gravedad alta, media y baja;
 se corrigieron los de esta sección. Las pruebas nuevas están en `tests/auth/hardening.test.ts`
-(14 pruebas; la suite completa queda en 345).
+(con las secciones 38 y 39, la suite completa queda en 354).
 
 ### 37.1 Recuperar la contraseña por teléfono ya no entrega cuentas del equipo
 
@@ -5863,6 +5863,8 @@ queda una alerta en el panel (sección 39). El contador cuenta todos los intento
 o malos. Si el contador falla, el ingreso continúa (igual
   que el límite por IP).
 
+### 37.8 Solicitudes de teléfono que nadie revisa
+
 - **Vencimiento:** `expirePendingPhoneRequests` (`lib/auth/phone-codes.ts`), llamado por el cron
   `reservation-sync`, cierra como rechazadas (motivo `no_message`, nota `expired`, sin revisor) las
   solicitudes pendientes de más de 7 días (`PENDING_REQUEST_DAYS`) y llama a `releaseUnprovedPhone`
@@ -5914,7 +5916,11 @@ con un mensaje ilegible.
 **Para el dueño del sitio (sin esto, 37.5 no protege):**
 1. En Cloudinary, cambiar el preset de subida a **Signed**, y confirmar que `CLOUDINARY_API_KEY` y
    `CLOUDINARY_API_SECRET` están en Vercel. Probar subir una foto desde el Muro después del cambio.
-2. Si ya hubo una migración nueva, aplicarla (esta revisión no añadió ninguna).
+2. Migraciones 0051 (`user_preference`, sección 38) y 0052 (`security_alert`, sección 39):
+   **aplicadas en Neon el 2026-12-12** (`pnpm db:migrate`; comprobado que `app_user` ve ambas
+   tablas con RLS y la política `app_user_todo`).
+3. Orden en Cloudinary: primero las claves en Vercel y el código desplegado; después el preset en
+   Signed. Al revés, las subidas del Muro fallan.
 
 **Hallazgos de la revisión que no se tocaron:**
 - Reservas falsas que llenan el cupo: pendientes que ocupan cupo sin verificar el contacto, sin

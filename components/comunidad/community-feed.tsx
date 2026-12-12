@@ -25,8 +25,8 @@ export type CommunityFeedPost = {
   maxParticipants: number | null
   notes: string | null
   authorName: string
-  /** Already stripped server-side (null) for cancelled/expired plans. */
-  contactInfo: string | null
+  /** There is a contact to ask for: open plan and the author agreed to show it. */
+  hasContact: boolean
   replies: ReactNode
 }
 
@@ -178,8 +178,8 @@ function CommunityCard({ post }: { post: CommunityFeedPost }) {
 
       {post.notes && <p className="text-sm leading-relaxed text-muted-foreground">{post.notes}</p>}
 
-      {post.displayStatus === "open" && post.contactInfo ? (
-        <ContactReveal contactInfo={post.contactInfo} />
+      {post.displayStatus === "open" && post.hasContact ? (
+        <ContactReveal postId={post.id} />
       ) : post.displayStatus !== "open" ? (
         <p className="text-xs italic text-muted-foreground">
           {post.displayStatus === "cancelled" ? t("cancelledNotice") : t("expiredNotice")}

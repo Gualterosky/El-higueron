@@ -1,10 +1,12 @@
 "use server"
 
 import { eq } from "drizzle-orm"
+import { auth } from "@/lib/auth"
 import { getAuthorizedSession } from "@/lib/auth/guards"
 import { isEmailCode } from "@/lib/auth/email-code-format"
 import { consumeEmailCode, type ConsumeCodeResult } from "@/lib/auth/email-codes"
 import { isPhoneAccountEmail } from "@/lib/auth/phone-account"
+import { checkAccountPassword } from "@/lib/auth/password-recovery"
 import { findLatestAccountRequest, hasPendingRequestForPhone } from "@/lib/auth/phone-codes"
 import { findPhoneHolder, isPhoneFree, requestProfilePhone } from "@/lib/auth/phone-verification"
 import {
@@ -15,7 +17,7 @@ import {
   type ProfileValues,
 } from "@/lib/auth/profile"
 import { ROLES } from "@/lib/auth/roles"
-import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
+import { getNoticeEmail, sendSecurityNotice, sendSecurityNoticeNow } from "@/lib/auth/security-notice"
 import { sendEmailCode, type SendCodeResult } from "@/lib/auth/send-email-code"
 import { claimVerifiedEmail } from "@/lib/contacts/claim"
 import { db } from "@/lib/db"
@@ -41,6 +43,11 @@ export type UpdateProfileResult =
         | "phone_pending"
         /** This account already has a phone waiting for the team. */
         | "phone_own_pending"
+        /** Changing the email or the phone asks for the current password. */
+        | "password_required"
+        | "invalid_password"
+        /** Accounts without a password (Google) must have signed in minutes ago. */
+        | "recent_login_required"
         | "unauthorized"
         | "rate_limited"
         | "failed"
@@ -71,9 +78,15 @@ async function noticeIfLoginChanged(
   }
 }
 
+/** An account without a password may change how it signs in only right after signing in. */
+const RECENT_SESSION_MINUTES = 15
+function isRecentSession(createdAt: Date | undefined, now = new Date()): boolean {
+  return Boolean(createdAt) && now.getTime() - createdAt!.getTime() <= RECENT_SESSION_MINUTES * 60 * 1000
+}
+
 /** Everyone changes only their own account: the id comes from the session. */
 export async function updateMyProfileAction(
-  input: ProfileInput & { code?: string; locale?: string },
+  input: ProfileInput & { code?: string; locale?: string; password?: string },
 ): Promise<UpdateProfileResult> {
   const session = await getAuthorizedSession(ROLES)
   if (!session) return { ok: false, error: "unauthorized" }
@@ -95,6 +108,27 @@ export async function updateMyProfileAction(
       .limit(1)
     if (!current) return { ok: false, error: "unauthorized" }
 
+    // How people sign in (email or phone) changes only with the current password: a stolen
+    // session must not be enough to move the account to another inbox. Accounts without a
+    // password (opened with Google) cannot give one; their new email still needs its code.
+    const keptEmail = isPhoneAccountEmail(current.email) ? null : current.email
+    const changesLogin = (values.email ?? null) !== keptEmail || (values.phone ?? null) !== (current.phone ?? null)
+    if (changesLogin) {
+      // Same limit as the other password checks, also for the team.
+      if (await isRateLimited("clave", [session.user.email], { includeTeam: true })) {
+        return { ok: false, error: "rate_limited" }
+      }
+      const checked = await checkAccountPassword({ auth }, userId, input.password)
+      if (checked === "no_password") {
+        // Opened with Google: there is no password to ask, so the sign-in itself must be recent.
+        if (!isRecentSession(session.session.createdAt)) return { ok: false, error: "recent_login_required" }
+      } else if (typeof input.password !== "string" || input.password === "") {
+        return { ok: false, error: "password_required" }
+      } else if (checked === "invalid") {
+        return { ok: false, error: "invalid_password" }
+      }
+    }
+
     // A new phone is saved only when the team verifies it (system_architecture.md 35).
     // The rest of the form is saved now, with the phone that the account already has.
     const newPhone = values.phone && values.phone !== current.phone ? values.phone : null
@@ -108,7 +142,6 @@ export async function updateMyProfileAction(
       return { ok: false, error: "phone_own_pending" }
     }
     if (await hasPendingRequestForPhone({ db }, newPhone)) return { ok: false, error: "phone_pending" }
-    const keptEmail = isPhoneAccountEmail(current.email) ? null : current.email
     const interim = {
       ...values,
       phone: current.phone,
@@ -142,6 +175,13 @@ async function saveProfile(
     if (!error) {
       await noticeIfLoginChanged(userId, before, input.locale)
       return { ok: true }
+    }
+    if (error === "email_taken" && values.email) {
+      // The same answer as for a free email (it asks for a code): this form must not say who has
+      // an account. Its owner is told in their inbox, and no code exists, so confirming fails.
+      if (await isRateLimited("codigo_correo", [values.email])) return { ok: false, error: "rate_limited" }
+      await sendSecurityNoticeNow(values.email, "email_in_use", input.locale)
+      return { ok: false, error: "code_required", email: values.email }
     }
     if (error !== "code_required" || !values.email) {
       return { ok: false, error: error as Exclude<ProfileError, "code_required"> }

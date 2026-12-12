@@ -54,6 +54,25 @@ export async function setPasswordHash(
   }
 }
 
+export type PasswordCheck = "ok" | "invalid" | "no_password"
+
+/**
+ * Checks the password of an account without opening a session. "no_password": the account
+ * has none (it was opened with Google). Check who asks before calling it.
+ */
+export async function checkAccountPassword(
+  { auth }: Pick<Deps, "auth">,
+  userId: string,
+  candidate: unknown,
+): Promise<PasswordCheck> {
+  const { internalAdapter, password } = await auth.$context
+  const accounts = await internalAdapter.findAccounts(userId)
+  const hash = accounts.find((item) => item.providerId === "credential")?.password
+  if (!hash) return "no_password"
+  if (typeof candidate !== "string" || candidate.length === 0 || candidate.length > MAX_PASSWORD_LENGTH) return "invalid"
+  return (await password.verify({ hash, password: candidate })) ? "ok" : "invalid"
+}
+
 /** For an account that goes to the real owner of its email: what came from another
  *  email or phone does not go with it. */
 export async function dropOtherContacts(

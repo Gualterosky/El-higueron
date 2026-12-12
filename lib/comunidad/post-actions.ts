@@ -1,6 +1,6 @@
 "use server"
 
-import { eq } from "drizzle-orm"
+import { and, eq, isNotNull, ne } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { after } from "next/server"
 import { z } from "zod"
@@ -8,6 +8,7 @@ import { getModeratorSession } from "@/lib/auth/guards"
 import { bogotaToday, isoDateSchema } from "@/lib/date"
 import { db } from "@/lib/db"
 import { communityPost } from "@/lib/db/schema"
+import { getCommunityDisplayStatus, isContactVisible } from "@/lib/comunidad/shared"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
@@ -152,5 +153,35 @@ export async function deleteCommunityPostAction(id: string): Promise<{ ok: boole
   } catch (error) {
     console.error("[comunidad] deleteCommunityPostAction failed:", error)
     return { ok: false }
+  }
+}
+
+
+export type RevealContactResult =
+  | { ok: true; contactInfo: string }
+  | { ok: false; error: "not_available" | "rate_limited" | "failed" }
+
+/**
+ * The contact of an open plan, when its author agreed to show it. It is asked for with a click
+ * and limited per connection, so a robot cannot collect them all by reading the page.
+ */
+export async function revealCommunityContactAction(postId: string): Promise<RevealContactResult> {
+  if (!postIdSchema.safeParse(postId).success) return { ok: false, error: "not_available" }
+  if (await isRateLimited("contacto_comunidad")) return { ok: false, error: "rate_limited" }
+  try {
+    const [post] = await db
+      .select({
+        contactInfo: communityPost.contactInfo,
+        eventDate: communityPost.eventDate,
+        eventStatus: communityPost.eventStatus,
+      })
+      .from(communityPost)
+      .where(and(eq(communityPost.id, postId), ne(communityPost.status, "hidden"), isNotNull(communityPost.publicContactConsentAt)))
+      .limit(1)
+    if (!post || !isContactVisible(getCommunityDisplayStatus(post))) return { ok: false, error: "not_available" }
+    return { ok: true, contactInfo: post.contactInfo }
+  } catch (error) {
+    console.error("[comunidad] revealCommunityContactAction failed:", error)
+    return { ok: false, error: "failed" }
   }
 }

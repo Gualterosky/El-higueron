@@ -2072,6 +2072,7 @@
         "submit": "Guardar cambios",
         "errors": {
           "last_admin": "No se puede cambiar el rol del único administrador.",
+          "admin_role_locked": "No se puede cambiar el rol de un administrador desde el panel.",
           "update_failed": "No se pudo actualizar el usuario. Intenta de nuevo."
         }
       },
@@ -2783,7 +2784,7 @@
           "imageAlt": "Descripción de la imagen (accesibilidad)"
         },
         "hints": {
-          "ctaUrl": "Usa una ruta interna (/camping) o una URL completa. Déjalo vacío para no mostrar botón.",
+          "ctaUrl": "Pega el enlace completo (https://…, de este sitio o de otro) o una ruta de este sitio (/camping). Déjalo vacío para no mostrar botón.",
           "image": "Sube un archivo (se guarda en public/media/Novedades) o elige una imagen que ya esté en public/media.",
           "schedule": "Deja las fechas vacías para mostrarlo indefinidamente mientras el interruptor esté activo."
         },
@@ -2805,6 +2806,8 @@
         "save": "Guardar novedad",
         "saved": "Cambios guardados.",
         "error": "No se pudo guardar. Intenta de nuevo.",
+        "invalidCtaUrl": "No se pudo guardar: el enlace del botón no es válido. Pega el enlace completo (https://…) o una ruta que empiece por /.",
+        "invalidImageUrl": "No se pudo guardar: el enlace de la imagen no es válido. Usa el enlace completo (https://…) o una ruta que empiece por /.",
         "preview": "Vista previa"
       },
       "pendingRelease": {
@@ -3363,6 +3366,22 @@
         "noteRequired": "Escribe el motivo en la nota.",
         "revertReason": "Escribe qué pasó."
       }
+    },
+    "securityAlerts": {
+      "title": "Cuentas bloqueadas por intentos de ingreso",
+      "description": "Una cuenta aparece aquí cuando alguien llegó a 10 intentos de inicio de sesión en 15 minutos. El ingreso a esa cuenta queda bloqueado hasta que pase ese tiempo; la contraseña no se ve afectada. Si la cuenta es del equipo o se repite, revisa si alguien está intentando entrar.",
+      "empty": "Ninguna cuenta se ha bloqueado.",
+      "locked": "Llegó al límite de 10 intentos de inicio de sesión en 15 minutos.",
+      "new": "Nueva",
+      "seen": "Vista",
+      "markRead": "Marcar vista",
+      "markAll": "Marcar todas como vistas",
+      "actionFailed": "No se pudo actualizar la alerta. Intenta de nuevo.",
+      "roles": {
+        "administrador": "Administrador",
+        "staff": "Equipo",
+        "visitante": "Visitante"
+      }
     }
   },
   "Cuenta": {
@@ -3402,6 +3421,8 @@
       "cancel": "Cancelar",
       "saved": "Tus datos se guardaron.",
       "loginNote": "Usarás este correo o teléfono para iniciar sesión. Debes dejar al menos uno. Si cambias el correo, te enviaremos un código; si cambias el teléfono, lo confirmarás enviando un código por WhatsApp.",
+      "currentPassword": "Contraseña actual",
+      "passwordNote": "Solo la pides si cambias el correo o el teléfono: así nadie con tu sesión abierta puede mover tu cuenta a otro correo.",
       "errors": {
         "invalid_name": "Escribe tu nombre (máximo 100 letras).",
         "invalid_email": "Escribe un correo válido.",
@@ -3410,6 +3431,9 @@
         "email_taken": "Ese correo ya lo usa otra cuenta.",
         "phone_taken": "Ese teléfono ya lo usa otra cuenta.",
         "unauthorized": "Tu sesión terminó. Vuelve a iniciar sesión.",
+        "password_required": "Escribe tu contraseña actual para cambiar el correo o el teléfono.",
+        "invalid_password": "La contraseña actual no es correcta.",
+        "recent_login_required": "Para cambiar el correo o el teléfono de una cuenta de Google, cierra sesión y vuelve a entrar; hazlo justo después de iniciar sesión.",
         "failed": "No se pudieron guardar los cambios. Intenta de nuevo.",
         "phone_pending": "Ya hay una solicitud esperando por ese número. Si es tuyo, escríbenos por WhatsApp.",
         "phone_own_pending": "Ya estamos verificando un número de tu cuenta. Espera nuestra respuesta antes de cambiarlo."
@@ -3888,6 +3912,9 @@
       "noLocation": "Ubicación por definir",
       "maxParticipantsLabel": "{count, plural, one {# persona más} other {# personas más}}",
       "contactButton": "Contactar",
+      "contactRateLimited": "Pediste muchos contactos seguidos. Intenta de nuevo en un rato.",
+      "contactUnavailable": "Este plan ya no tiene contacto disponible.",
+      "contactFailed": "No pudimos mostrar el contacto. Intenta de nuevo.",
       "expiredNotice": "Este plan ya pasó.",
       "cancelledNotice": "Este plan fue cancelado."
     },

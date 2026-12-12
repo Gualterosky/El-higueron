@@ -33,6 +33,12 @@ export const RATE_LIMITS = {
   clave: { ip: [{ max: 30, seconds: HOUR }], contact: [{ max: 10, seconds: HOUR }] },
   // Cancelling a booking from the account.
   cancelacion: { ip: [{ max: 30, seconds: HOUR }], contact: [{ max: 20, seconds: HOUR }] },
+  // "Contact" of a community plan: a person reads a few, a robot reads them all.
+  contacto_comunidad: { ip: [{ max: 30, seconds: HOUR }], contact: [] },
+  // Saving the language of an account (it changes by hand, a few times).
+  preferencia_idioma: { ip: [{ max: 60, seconds: HOUR }], contact: [] },
+  // Signatures to upload photos and videos to Cloudinary (4 files per post, several posts).
+  subida_media: { ip: [{ max: 40, seconds: HOUR }], contact: [] },
   // Browser errors: a broken page must not fill the error list.
   error_navegador: { ip: [{ max: 20, seconds: 10 * MINUTE }], contact: [] },
   chat: {

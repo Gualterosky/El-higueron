@@ -130,7 +130,8 @@ al middleware de `next-intl`):
    un idioma (hook `useLocaleSwitch` + `rememberUserLocale` en
    `components/language-switcher.tsx`, usado por el botón ES/EN móvil y por el
    desplegable de usuario del navbar de escritorio). Si existe, `proxy.ts` redirige a esa versión antes de
-   invocar el middleware de `next-intl`.
+   invocar el middleware de `next-intl`. Con una cuenta, la elección también se guarda en la
+   cuenta y se aplica al iniciar sesión en otro dispositivo (sección 38).
 3. Si no hay prefijo ni cookie propia, el middleware de `next-intl` detecta por
    el header `Accept-Language` del navegador/SO (`localeDetection: true`,
    default).
@@ -5701,7 +5702,8 @@ ve el código + wa.me + QR   ───►   "Verifico mi número en El
 
 - Toda la prueba es la comparación que hace una persona del equipo. El texto de confirmar lo
   recuerda ("llegó desde {número} con el código {código}").
-- Sin vencimiento ni límite de intentos, adivinar no sirve: el código no se escribe en ninguna parte
+- **Solo cuentas de visitantes** pueden recuperar por teléfono, y **solo un administrador aprueba**
+  una recuperación (revisión 2026-12-12, sección 37.1). Las solicitudes pendientes vencen a los 7 días (37.7) y, sin límite de intentos, adivinar no sirve: el código no se escribe en ninguna parte
   hasta que el equipo lo verifica, y para recuperar hace falta además el número y la ventana de 48 h.
   `confirmPhoneRecovery` tiene su límite (`verificacion`) antes de mirar el código.
 - Un código pendiente lo ve solo su cuenta (en `/cuenta`) o quien lo pidió (recuperar), y el equipo.
@@ -5785,3 +5787,209 @@ el sitio local usa la base real de Neon y probar el registro crearía cuentas y 
 - `pnpm check:i18n`, `pnpm lint`, `tsc --noEmit`, `pnpm test` y `pnpm build`.
 - **No comprobado:** respuestas reales del chatbot (necesita la clave de OpenAI y gasta consultas)
   y las pantallas en el navegador.
+
+## 37. Revisión de seguridad 2026-12-12: correcciones
+
+Pedida por el usuario: una revisión como probador (sin tocar el sitio publicado) encontró hallazgos de gravedad alta, media y baja;
+se corrigieron los de esta sección. Las pruebas nuevas están en `tests/auth/hardening.test.ts`
+(14 pruebas; la suite completa queda en 345).
+
+### 37.1 Recuperar la contraseña por teléfono ya no entrega cuentas del equipo
+
+- **Problema (comprobado con una prueba):** la solicitud de "olvidé mi contraseña" por teléfono es
+  pública, y el equipo la aprobaba; solo se impedía aprobar la solicitud de la propia cuenta. Un
+  staff podía pedir la recuperación con el teléfono de otra persona, aprobarla él mismo y poner la
+  contraseña que quisiera.
+- `canRecoverByPhone` (`lib/auth/phone-verification.ts`) exige `role = "visitante"`. El equipo
+  restablece contraseñas con el administrador (`resetUserPasswordAction`).
+- `verifyPhoneRequestAction`: una recuperación (`purpose = "recuperar"`) solo la aprueba un
+  **administrador** (staff recibe `unauthorized`). Rechazarla sigue siendo posible para staff.
+- Al aprobarla se avisa por correo al dueño de la cuenta (`phone_recovery_approved`, plantilla en
+  `lib/email/security-template.ts`; ofrece poner una contraseña nueva).
+
+### 37.2 Correos a direcciones que nadie probó
+
+Los formularios aceptan cualquier correo. Antes, el sitio devolvía a esa dirección el nombre, el
+texto y los enlaces escritos por quien llenó el formulario (sirve para engañar a un desconocido con
+un correo del dominio del sitio).
+
+- `visitorCopy` y `buildPostEmails` (`lib/email/templates.ts`): la copia de una publicación ya no
+  repite el nombre, el texto, los enlaces ni los detalles libres; solo muestra datos de nuestros
+  catálogos (urgencia, calificación, rutas). Dice "por seguridad, no repetimos tu texto".
+- Confirmación de reserva al cliente: sin el nombre en el título y sin las notas.
+- Confirmación al que responde: sin su texto ni su nombre.
+- **El autor de la publicación ya no recibe la respuesta al enviarse, sino cuando el equipo la
+  aprueba** (`sendReplyApprovedNotification`, `lib/email/reply-notifications.ts`). Se envía una vez:
+  `updateReplyStatusAction` solo la dispara en el paso `pending → approved` (actualización atómica).
+  El idioma de ese correo es el del sitio por defecto: la respuesta no guarda el idioma.
+- El correo al equipo sigue trayendo todo el texto.
+
+### 37.3 Roles de administrador
+
+`updateUserAction` rechaza (`admin_role_locked`) cambiar el rol de un administrador desde el panel.
+Antes se podía bajarlo a staff, restablecerle la contraseña o quitarle el segundo paso, y subirlo
+de nuevo. Su rol se cambia solo por script. Bloquearlo (`banned`) sigue permitido.
+
+### 37.4 Cambiar el correo o el teléfono pide la contraseña actual
+
+`updateMyProfileAction` (`lib/auth/profile-actions.ts`) exige `password` cuando el correo o el
+teléfono del formulario difieren de los de la cuenta (`password_required`, `invalid_password`).
+Cuenta en el límite `clave` (también para el equipo). `checkAccountPassword`
+(`lib/auth/password-recovery.ts`) devuelve `ok`, `invalid` o `no_password`.
+**Las cuentas sin contraseña (abiertas con Google) no pueden darla: para ellas se exige una sesión
+reciente** (`session.createdAt` de hace 15 minutos o menos, `AppSession.session.createdAt`); si no,
+`recent_login_required` ("cierra sesión y vuelve a entrar"). El correo nuevo sigue necesitando su código. El formulario (`components/panel/profile-panel.tsx`) muestra el
+campo "Contraseña actual" (`Cuenta.perfil.currentPassword`, `passwordNote`).
+
+### 37.5 Subidas a Cloudinary firmadas
+
+- `lib/media/upload-signature.ts` (puro) y `lib/media/upload-actions.ts` (Server Action
+  `signMediaUploadAction`): firman cada subida con `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`
+  (las mismas que ya usa el borrado), con `timestamp`, `upload_preset` y `allowed_formats`
+  (`jpg,jpeg,png,webp,mp4,mov`) y `tags` (`sin-publicar-AAAA-MM-DD`, ver 37.12). Límite `subida_media` (40 por hora por IP).
+- `components/muro/media-uploader.tsx` pide la firma antes de cada archivo.
+- **Si el servidor no tiene la clave y el secreto, la firma vuelve `null` y el formulario sube sin
+  firma, como antes** (para no romper el sitio). La protección solo vale cuando el preset está en
+  modo **Signed** en Cloudinary: ver pendientes (37.14).
+
+### 37.6 Saber si una cuenta existe
+
+- Registro con correo (`registerWithEmailOrPhone`): si el correo ya tiene cuenta, la respuesta es
+  igual a la de un correo nuevo (`ok`, pasa al paso del código) y en su lugar se manda al dueño el
+  aviso `email_in_use` ("alguien intentó registrarse; inicia sesión o recupera la contraseña").
+  Se espera a que el correo salga (`sendSecurityNoticeNow`) para que ambas respuestas tarden parecido.
+  No existe ningún código, así que confirmar falla con "código inválido".
+- Cambio de correo en el perfil (`saveProfile`): si el correo ya es de otra cuenta, la respuesta es la
+  misma que con un correo libre (`code_required`, "te enviamos un código"), con el límite
+  `codigo_correo`, y el dueño recibe el aviso `email_in_use`. No existe ningún código: confirmar falla.
+- **Sigue sin cubrir:** el registro con teléfono (`taken`/`pending`). Un teléfono se registra en el
+  acto (la página inicia sesión enseguida y ese inicio de sesión delataría la cuenta), así que
+  ocultarlo exigiría un rediseño: crear la cuenta solo cuando el equipo verifique el número y
+  guardar mientras tanto el nombre y el hash de la contraseña en `phone_verification`. Decisión del
+  dueño del sitio.
+
+### 37.7 Ocupar el teléfono de otro y adivinar contraseñas desde muchas IP
+
+- **Teléfono:** `releaseUnprovedPhone` (`lib/auth/phone-verification.ts`). Cuando el equipo rechaza
+  una solicitud `registro` o `cuenta` con el motivo "otro número" o "no llegó mensaje", la cuenta
+  pierde ese teléfono (su correo técnico se libera y se cierran sus sesiones) y su dueño real puede
+  registrarlo. No toca cuentas del equipo, teléfonos verificados ni los motivos "el código no
+  coincide" y "otro" (errores de quien sí es dueño).
+- **Contraseñas:** `hooks.before` en `lib/auth/create-auth.ts` cuenta los intentos de
+  `/sign-in/email` y `/sign-in/phone-number` **por cuenta** (10 cada 15 minutos,
+  `ACCOUNT_SIGN_IN_LIMIT`), además del límite por IP de Better Auth. Solo cuenta lo que llega por
+  HTTP: las comprobaciones que hace el propio servidor tienen sus límites (`codigo_correo`,
+  `verificacion`). Contrapartida: quien conozca un correo puede bloquear el ingreso a esa cuenta
+  hasta 15 minutos (la contraseña sigue segura). Decisión aprobada por el dueño del sitio; al bloquearse
+queda una alerta en el panel (sección 39). El contador cuenta todos los intentos del formulario, buenos
+o malos. Si el contador falla, el ingreso continúa (igual
+  que el límite por IP).
+
+- **Vencimiento:** `expirePendingPhoneRequests` (`lib/auth/phone-codes.ts`), llamado por el cron
+  `reservation-sync`, cierra como rechazadas (motivo `no_message`, nota `expired`, sin revisor) las
+  solicitudes pendientes de más de 7 días (`PENDING_REQUEST_DAYS`) y llama a `releaseUnprovedPhone`
+  para las `registro`/`cuenta`. Así un número ajeno no queda pegado a una cuenta para siempre.
+
+### 37.9 Rutas de Better Auth que el sitio no usa
+
+`DISABLED_AUTH_PATHS` y `DISABLED_PARAM_PATHS` (`lib/auth/create-auth.ts`) cierran con 404
+`/update-session`, `/list-accounts`, `/account-info`, `/get-access-token`, `/refresh-token` y
+`/reset-password/:token` (esta última con una comprobación en `hooks.before`, porque
+`disabledPaths` no entiende rutas con parámetros). El cliente del sitio solo usa `signIn.email`,
+`signIn.phoneNumber`, `signIn.social`, `signOut`, `useSession` (`/get-session`), `twoFactor.verifyTotp`,
+`twoFactor.verifyBackupCode` y el retorno de Google. Prueba: `tests/auth/hardening.test.ts`.
+Si algún día se usa una de estas rutas, hay que quitarla de la lista.
+
+### 37.10 Enlaces del anuncio
+
+`lib/announcement/url.ts` (`normalizeAnnouncementLink`): el botón y la imagen del anuncio aceptan el
+enlace completo, de este sitio o de otro (`https://…`; sin esquema se añade `https://`), o una ruta
+del sitio (`/camping`). El botón admite además `mailto:` y `tel:`. Se rechazan `//…`, `javascript:`,
+`data:` y demás esquemas, espacios de control, contraseñas en la URL y dominios sin punto. Si es
+inválido, `saveAnnouncementAction` devuelve `invalid_cta_url` o `invalid_image_url` y no guarda.
+
+### 37.11 Contacto de Comunidad bajo demanda
+
+`getApprovedCommunityPosts` ya no trae `contactInfo`: el feed recibe `hasContact`. "Ver contacto"
+(`components/comunidad/contact-reveal.tsx`) llama a `revealCommunityContactAction`
+(`lib/comunidad/post-actions.ts`), que revisa que la publicación no esté oculta, tenga
+consentimiento y siga abierta (`isContactVisible`), con el límite `contacto_comunidad` (30 por hora
+por IP). Los contactos ya no viajan en los datos de la página.
+
+### 37.12 Subidas que ninguna publicación usó
+
+Cada subida firmada lleva la etiqueta `sin-publicar-AAAA-MM-DD`. `deleteOrphanMedia`
+(`lib/media/orphan-cleanup.ts`), dentro del cron horario `reservation-sync` y solo a las 09:00 UTC,
+lista con la Admin API de Cloudinary las etiquetas de hace 2 a 9 días y borra los archivos que no
+aparecen en `media_urls` de `climb_post`, `camping_post` ni `boulder_post`. Máximo 50 borrados por
+corrida; si falla la lectura de la base de datos no borra nada. **No se probó contra Cloudinary
+real** (solo con `fetch` simulado): conviene revisar el primer día que `[media]` no registre errores.
+
+### 37.13 Respuestas a publicaciones
+
+El correo "respondieron tu publicación" al autor sale en español e inglés a la vez
+(`buildReplyEmails`): las publicaciones no guardan el idioma de su autor y adivinarlo podía dejarlo
+con un mensaje ilegible.
+
+### 37.14 Pendientes
+
+**Para el dueño del sitio (sin esto, 37.5 no protege):**
+1. En Cloudinary, cambiar el preset de subida a **Signed**, y confirmar que `CLOUDINARY_API_KEY` y
+   `CLOUDINARY_API_SECRET` están en Vercel. Probar subir una foto desde el Muro después del cambio.
+2. Si ya hubo una migración nueva, aplicarla (esta revisión no añadió ninguna).
+
+**Hallazgos de la revisión que no se tocaron:**
+- Reservas falsas que llenan el cupo: pendientes que ocupan cupo sin verificar el contacto, sin
+  vencimiento por defecto, sin fecha máxima de anticipación y con 10 liberaciones por hora en el cron.
+- Costo del chatbot (sin tope global, sin `max_completion_tokens`); un captcha (Turnstile) ayudaría
+  en las dos cosas.
+- `Content-Security-Policy` sin `script-src`; `sessionId` del chatbot elegido por el navegador;
+  vistas previas de Vercel con la misma base que producción.
+- Registro con teléfono: sigue revelando si un número está tomado o pendiente (37.6).
+- Un número de intruso permanece hasta 7 días o hasta que el equipo rechace la solicitud (37.7).
+- No se probó en el navegador: el campo nuevo del perfil, la subida firmada ni los correos
+  reales (la base local es la de Neon).
+
+## 38. Idioma guardado en la cuenta (2026-12-12, migración 0051)
+
+Antes el idioma elegido (ES/EN) vivía solo en la cookie `USER_LOCALE` del navegador. Ahora, con una
+cuenta, también se guarda en ella, para abrir el sitio en el mismo idioma desde otro dispositivo.
+
+- **Tabla `user_preference`** (`userId` PK con `ON DELETE CASCADE`, `locale`, `updatedAt`), con
+  `appUserAccess()` y RLS. Es una tabla aparte y no una columna de `user` a propósito: Better Auth
+  lee todas las columnas de `user`, y si la migración faltara, nadie podría iniciar sesión.
+- **Acciones** (`lib/auth/locale-preference-actions.ts`): `getLocalePreferenceAction` y
+  `saveLocalePreferenceAction` (solo `es`/`en`, solo la cuenta de la sesión, límite
+  `preferencia_idioma`, 60 por hora por IP). Si la tabla no existe, devuelven `failed` y el sitio
+  sigue con la cookie como antes.
+- **Guardar al cambiar:** `useLocaleSwitch` (`components/language-switcher.tsx`) llama a
+  `saveLocalePreferenceAction` si hay sesión, además de escribir la cookie.
+- **Aplicar al iniciar sesión:** `components/locale-preference-sync.tsx`, montado en
+  `app/[locale]/layout.tsx`, corre una vez por inicio de sesión y por pestaña (`sessionStorage`,
+  clave `locale-synced-session` = id de la sesión). Si la cuenta tiene un idioma distinto al de la
+  página, **gana el de la cuenta**: escribe la cookie y cambia de ruta. Si la cuenta no tiene
+  ninguno, guarda el idioma actual. Por eso un enlace `/en/...` abierto con una sesión nueva puede
+  pasar al idioma guardado.
+- Pruebas: `tests/auth/locale-preference.test.ts` (tabla: una fila por cuenta y se borra con ella).
+  No se probó en el navegador.
+
+## 39. Alertas de seguridad en el panel (2026-12-12, migración 0052)
+
+Cuando una cuenta llega al límite de 10 intentos de inicio de sesión en 15 minutos (37.7), los
+administradores lo ven en el panel.
+
+- **Tabla `security_alert`** (`id`, `kind` = `account_locked`, `userId` con `ON DELETE CASCADE`,
+  `createdAt`, `readAt`), con `appUserAccess()` y RLS.
+- **Dónde se crea:** `hooks.before` de `lib/auth/create-auth.ts`, cuando el contador dice que no, llama
+  a `recordAccountLocked` (`lib/auth/security-alerts.ts`). Solo se registra si lo escrito en el
+  formulario corresponde a una cuenta real (cualquiera puede escribir cualquier cosa) y una sola vez
+  por bloqueo (no hay otra alerta de esa cuenta en los últimos 15 minutos). Si falla el guardado, el
+  ingreso se rechaza igual.
+- **Dónde se ve:** `/admin/errores`, bloque "Cuentas bloqueadas por intentos de ingreso"
+  (`components/admin/security-alerts-card.tsx`): nombre, correo, teléfono, rol y hora, con "Marcar vista"
+  y "Marcar todas". El menú muestra **Errores (N)** con las alertas sin ver (`app/[locale]/admin/layout.tsx`).
+  Solo administradores (`markSecurityAlertsReadAction`). El cron borra las alertas de más de 90 días.
+- Si la migración no está aplicada, la página y el menú siguen funcionando sin el bloque.
+- Pruebas: `tests/auth/hardening.test.ts`.
+- **Idioma de la cuenta (sección 38), decisiones aprobadas:** al iniciar sesión gana el idioma de la
+  cuenta aunque el enlace esté en otro idioma, y cambiar el idioma desde el menú también cambia el guardado.

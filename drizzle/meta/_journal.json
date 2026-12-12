@@ -358,6 +358,20 @@
       "when": 1796827544689,
       "tag": "0050_verificacion_manual_telefono",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797091740122,
+      "tag": "0051_idioma_de_la_cuenta",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797093095091,
+      "tag": "0052_alertas_de_seguridad",
+      "breakpoints": true
     }
   ]
 }

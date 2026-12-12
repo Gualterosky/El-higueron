@@ -33,7 +33,7 @@ export function ProfilePanel({
   const [error, setError] = useState<string | null>(null)
   /** What is waiting for the code sent to the new email. */
   const [pendingChange, setPendingChange] = useState<{
-    input: { name: string; email: string; phone: string }
+    input: { name: string; email: string; phone: string; password: string }
     email: string
   } | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -58,6 +58,7 @@ export function ProfilePanel({
       name: String(form.get("name") ?? ""),
       email: String(form.get("email") ?? ""),
       phone: String(form.get("phone") ?? ""),
+      password: String(form.get("password") ?? ""),
     }
 
     startTransition(async () => {
@@ -72,7 +73,7 @@ export function ProfilePanel({
     })
   }
 
-  type ProfileFields = { name: string; email: string; phone: string }
+  type ProfileFields = { name: string; email: string; phone: string; password: string }
 
   const save = (input: ProfileFields, code?: string) =>
     runAction(() => updateMyProfileAction({ ...input, code, locale }))
@@ -169,6 +170,19 @@ export function ProfilePanel({
             </div>
           ))}
           <p className="text-sm text-muted-foreground">{t("loginNote")}</p>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-password">{t("currentPassword")}</Label>
+            <Input
+              id="profile-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              maxLength={128}
+              className="h-10 border-border bg-beige/50 focus-visible:ring-forest"
+            />
+            <p className="text-xs text-muted-foreground">{t("passwordNote")}</p>
+          </div>
 
           {error ? (
             <p className="text-sm text-destructive" role="alert">

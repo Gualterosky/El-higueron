@@ -4,6 +4,7 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { notFound } from "next/navigation"
 import { Analytics } from "@vercel/analytics/next"
 import { SeasonProvider } from "@/components/site-logo"
+import { LocalePreferenceSync } from "@/components/locale-preference-sync"
 import { LayoutShell } from "@/components/layout-shell"
 import { publicClientMessages } from "@/i18n/client-messages"
 import { routing } from "@/i18n/routing"
@@ -67,6 +68,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       <body className="min-h-screen font-sans antialiased" suppressHydrationWarning>
         {r2Origin ? <link rel="preconnect" href={r2Origin} crossOrigin="anonymous" /> : null}
         <NextIntlClientProvider messages={publicClientMessages(messages)}>
+          <LocalePreferenceSync />
           <SeasonProvider season={settings.season}>
             <div className="flex min-h-screen flex-col">
               <LayoutShell

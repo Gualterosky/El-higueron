@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth"
-import { APIError } from "better-auth/api"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
 import { admin, phoneNumber, twoFactor } from "better-auth/plugins"
@@ -17,6 +17,7 @@ import { TWO_FACTOR_ISSUER } from "@/lib/auth/two-factor-policy"
 import { claimVerifiedEmail } from "@/lib/contacts/claim"
 import type { db as appDb } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
+import { recordAccountLocked } from "@/lib/auth/security-alerts"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
 
@@ -31,6 +32,10 @@ import { hashRateLimitKey, type RateLimitEntry } from "@/lib/rate-limit/rules"
  * - Password and sessions: only lib/auth/security-actions.ts, which limits the
  *   tries, sends the notice and never shows the session tokens.
  * - Admin: user management goes through lib/auth/user-actions.ts.
+ * - Nothing else of Better Auth is called by the browser (revisión 2026-12-12, section 37.9): the
+ *   site only uses sign-in with email, phone and Google, sign-out, the session, the callback of
+ *   Google and the two endpoints of the second step. The accounts list, the token routes, the
+ *   session update and the reset link are closed too.
  * - Second step: turning it on or off and new backup codes go through
  *   lib/auth/two-factor-actions.ts (role checks, limits, notices). Only the two
  *   endpoints that the login form needs stay open: verify-totp and verify-backup-code.
@@ -79,7 +84,18 @@ export const DISABLED_AUTH_PATHS = [
   "/two-factor/generate-backup-codes",
   "/two-factor/send-otp",
   "/two-factor/verify-otp",
+  "/update-session",
+  "/list-accounts",
+  "/account-info",
+  "/get-access-token",
+  "/refresh-token",
 ]
+
+/**
+ * Routes with a parameter in the path: `disabledPaths` compares the whole address, so it cannot
+ * close them. The hook below answers 404 for them.
+ */
+const DISABLED_PARAM_PATHS = ["/reset-password/:token"]
 
 type AuthDeps = {
   db: Parameters<typeof drizzleAdapter>[0]
@@ -94,6 +110,17 @@ type AuthDeps = {
   /** Sign-in with Google (section 34). Null: the provider does not exist. */
   google?: GoogleCredentials | null
 }
+
+/** Wrong or right: tries to sign in to ONE account, from any number of connections. */
+export const ACCOUNT_SIGN_IN_LIMIT = { max: 10, seconds: 15 * 60 }
+
+/**
+ * The limit of Better Auth counts by IP and path, so someone who guesses one password on
+ * thousands of connections never reaches it. This one counts by the account that is being
+ * opened (email or phone typed in the form). Cost: whoever knows an email can block that
+ * account's sign-in for up to 15 minutes; the password is still safe.
+ */
+const ACCOUNT_SIGN_IN_PATHS = { "/sign-in/email": "email", "/sign-in/phone-number": "phoneNumber" } as const
 
 /** Rejects a sign-in with Google. Better Auth sends the person to the error page
  *  of the form with `?error=<code>`. */
@@ -183,6 +210,37 @@ export function createAuth({
           }
         },
       },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (DISABLED_PARAM_PATHS.includes(ctx.path)) throw new APIError("NOT_FOUND", { message: "Not found" })
+        // Only what comes over HTTP: the server's own password checks have their own limits.
+        const field = ACCOUNT_SIGN_IN_PATHS[ctx.path as keyof typeof ACCOUNT_SIGN_IN_PATHS]
+        if (!field || !ctx.request) return
+        const typed = (ctx.body as Record<string, unknown> | undefined)?.[field]
+        if (typeof typed !== "string" || !typed.trim()) return
+        const account = field === "email" ? typed.trim().toLowerCase() : typed.replace(/\D/g, "")
+        let allowed = true
+        try {
+          allowed = (
+            await consumeRateLimit([
+              { key: hashRateLimitKey(`auth-account:${field}:${account}`), ...ACCOUNT_SIGN_IN_LIMIT },
+            ])
+          ).allowed
+        } catch (error) {
+          // Same as the limit by IP: if the counter fails, the sign-in goes on.
+          console.error("[rate-limit] account sign-in check failed, allowing the request:", error)
+        }
+        if (!allowed) {
+          // The administrators see it in the panel. Failing to leave the alert must not change the answer.
+          try {
+            await recordAccountLocked(closureDeps.db, field, typed)
+          } catch (error) {
+            console.error("[auth] the alert of a locked account could not be saved:", error)
+          }
+          throw new APIError("TOO_MANY_REQUESTS", { message: "Too many requests. Please try again later." })
+        }
+      }),
     },
     databaseHooks: {
       // Only the answer of Google (`/callback/:id`) is checked here: the forms and

@@ -4,6 +4,8 @@ import { PanelShell } from "@/components/panel/panel-shell"
 import { Toaster } from "@/components/ui/sonner"
 import { panelClientMessages } from "@/i18n/client-messages"
 import { getPendingPhoneReviews, withPendingCount } from "@/lib/auth/phone-review-count"
+import { countUnreadSecurityAlerts } from "@/lib/auth/security-alerts"
+import { db } from "@/lib/db"
 import { requireRole } from "@/lib/auth/session"
 
 export const dynamic = "force-dynamic"
@@ -13,14 +15,24 @@ type Props = {
   params: Promise<{ locale: string }>
 }
 
+/** Never breaks the panel (the table may not exist yet). */
+async function unreadAlerts(): Promise<number> {
+  try {
+    return await countUnreadSecurityAlerts(db)
+  } catch {
+    return 0
+  }
+}
+
 export default async function AdminLayout({ children, params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
-  const [session, t, messages, pendingReviews] = await Promise.all([
+  const [session, t, messages, pendingReviews, alerts] = await Promise.all([
     requireRole(locale, ["administrador"]),
     getTranslations("Panel"),
     getMessages(),
     getPendingPhoneReviews(),
+    unreadAlerts(),
   ])
 
   const translations = {
@@ -42,7 +54,7 @@ export default async function AdminLayout({ children, params }: Props) {
       wallLog: t("nav.wallLog"),
       content: t("nav.content"),
       chatbot: t("nav.chatbot"),
-      errors: t("nav.errors"),
+      errors: withPendingCount(t("nav.errors"), alerts),
     },
   }
 

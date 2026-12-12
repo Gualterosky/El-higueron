@@ -28,6 +28,8 @@ export type AppSession = {
     token: string
     userId: string
     expiresAt: Date
+    /** When this sign-in happened (a refresh of the expiry does not change it). */
+    createdAt?: Date
   }
   user: AppUser
 }
@@ -42,6 +44,7 @@ function toAppSession(
       token: raw.session.token,
       userId: raw.session.userId,
       expiresAt: raw.session.expiresAt,
+      createdAt: raw.session.createdAt ? new Date(raw.session.createdAt) : undefined,
     },
     user: {
       id: raw.user.id,

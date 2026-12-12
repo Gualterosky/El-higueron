@@ -124,7 +124,7 @@ export const contactVerification = pgTable("contact_verification", {
  * the proof is the sender of the message, which a person checks.
  *
  * - purpose: "registro" | "cuenta" | "perfil" | "recuperar" (PhoneRequestPurpose).
- * - status: "pending" | "verified" | "rejected" | "reverted". No expiry and no attempts.
+ * - status: "pending" | "verified" | "rejected" | "reverted". Pending ones expire after 7 days (expirePendingPhoneRequests); no attempts.
  * - userId: null only for a recovery of a phone that no account can recover.
  * - previousPhone(+Verified): "perfil" only, the phone the account had when verified,
  *   so "Revert" can give it back.
@@ -171,6 +171,30 @@ export const privacyConsent = pgTable("privacy_consent", {
   index("privacy_consent_subject_idx").on(table.subjectType, table.subjectId),
   appUserAccess(),
 ]).enableRLS()
+
+/** Things the administrators must see in the panel (/admin/errores). Today one kind:
+ *  "account_locked", an account that reached the limit of sign-in attempts
+ *  (lib/auth/security-alerts.ts). `readAt` null = not seen yet. */
+export const securityAlert = pgTable("security_alert", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  readAt: timestamp("read_at"),
+}, (table) => [
+  index("security_alert_read_idx").on(table.readAt, table.createdAt),
+  index("security_alert_user_idx").on(table.userId, table.kind, table.createdAt),
+  appUserAccess(),
+]).enableRLS()
+
+/** The language an account chose ("es" | "en"), so it follows the person to other devices.
+ *  Its own table, not a column of `user`: Better Auth reads every column of `user`, and a
+ *  missing migration would then break every sign-in. Written by lib/auth/locale-preference-actions.ts. */
+export const userPreference = pgTable("user_preference", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  locale: text("locale").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, () => [appUserAccess()]).enableRLS()
 
 export const session = pgTable("session", {
   id: text("id").primaryKey(),

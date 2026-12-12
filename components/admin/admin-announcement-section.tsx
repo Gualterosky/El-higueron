@@ -51,6 +51,8 @@ export function AdminAnnouncementSection({
   const [config, setConfig] = useState<AnnouncementConfig>(initialConfig)
   const [mediaImages, setMediaImages] = useState<string[]>([])
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle")
+  /** Which text explains the error: the generic one, or a link that cannot be used. */
+  const [errorKey, setErrorKey] = useState<"error" | "invalidCtaUrl" | "invalidImageUrl">("error")
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -83,6 +85,7 @@ export function AdminAnnouncementSection({
       const result = await runAction(() => setAnnouncementEnabledAction(checked))
       if (!result.ok) {
         update("enabled", previous)
+        setErrorKey("error")
         setStatus("error")
         return
       }
@@ -94,6 +97,9 @@ export function AdminAnnouncementSection({
     startSaving(async () => {
       const result = await runAction(() => saveAnnouncementAction(config))
       if (!result.ok) {
+        setErrorKey(
+          result.error === "invalid_cta_url" ? "invalidCtaUrl" : result.error === "invalid_image_url" ? "invalidImageUrl" : "error",
+        )
         setStatus("error")
         return
       }
@@ -454,7 +460,7 @@ export function AdminAnnouncementSection({
           ) : null}
           {status === "error" ? (
             <span className="text-xs text-destructive" role="alert">
-              {t("error")}
+              {t(errorKey)}
             </span>
           ) : null}
         </div>

@@ -2,9 +2,10 @@ import { asc, desc, getTableColumns, ne } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { communityPost } from "@/lib/db/schema"
 
-/** The contact is kept on purpose: people publish a plan so others can write to them
- *  (with their consent). CommunityFeedSection removes it when the plan ends. */
-const { contactId: _contactId, ...publicCommunityColumns } = getTableColumns(communityPost)
+/** The contact does not travel with the page: people publish a plan so others can write to them
+ *  (with their consent), and each visitor asks for it with a click (revealCommunityContactAction,
+ *  which limits how many a connection can ask for). */
+const { contactId: _contactId, contactInfo: _contactInfo, ...publicCommunityColumns } = getTableColumns(communityPost)
 
 /** Approved community posts for the public feed, soonest plan first. The feed
  *  component re-sorts open plans ahead of expired/cancelled ones on top of

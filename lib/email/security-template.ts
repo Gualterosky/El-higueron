@@ -6,6 +6,8 @@ export type SecurityEvent =
   | "password_changed"
   | "password_reset"
   | "login_changed"
+  | "phone_recovery_approved"
+  | "email_in_use"
   | "account_closed"
   | "account_reopened"
   | "account_deleted"
@@ -30,6 +32,8 @@ export function buildSecurityEmail(input: {
     password_changed: es ? "Se cambió tu contraseña" : "Your password was changed",
     password_reset: es ? "Tu contraseña fue restablecida" : "Your password was reset",
     login_changed: es ? "Cambiaron tus datos de ingreso" : "Your sign-in details changed",
+    phone_recovery_approved: es ? "Aprobaron recuperar tu contraseña por teléfono" : "Recovering your password by phone was approved",
+    email_in_use: es ? "Intentaron usar tu correo en otra cuenta" : "Someone tried to use your email on another account",
     account_closed: es ? "Tu cuenta se borrará en 30 días" : "Your account will be deleted in 30 days",
     account_reopened: es ? "Recuperaste tu cuenta" : "You recovered your account",
     account_deleted: es ? "Tu cuenta se borró" : "Your account was deleted",
@@ -48,6 +52,12 @@ export function buildSecurityEmail(input: {
     login_changed: es
       ? "Cambió el correo o el teléfono con el que entras a tu cuenta de El Higuerón."
       : "The email or phone you use to sign in to your El Higuerón account changed.",
+    phone_recovery_approved: es
+      ? "El equipo de El Higuerón aprobó una solicitud para poner una contraseña nueva en tu cuenta usando tu teléfono. Quien tenga el código de esa solicitud puede cambiarla durante 48 horas."
+      : "The El Higuerón team approved a request to set a new password on your account using your phone. Whoever has the code of that request can change it during 48 hours.",
+    email_in_use: es
+      ? "Alguien intentó usar este correo en El Higuerón (para crear una cuenta o para ponerlo en otro perfil), pero ya es el de tu cuenta, así que no se cambió nada ni se envió ningún código. Si fuiste tú, inicia sesión; si olvidaste la contraseña, puedes recuperarla."
+      : "Someone tried to use this email at El Higuerón (to create an account or to add it to another profile), but it is already the email of your account, so nothing changed and no code was sent. If it was you, sign in; if you forgot your password, you can recover it.",
     account_closed: es
       ? `Cerraste tu cuenta de El Higuerón y quedó bloqueada. Se borrará para siempre después del ${until}. Si cambias de idea, inicia sesión antes de esa fecha y la recuperas.`
       : `You closed your El Higuerón account and it is now blocked. It will be deleted for good after ${until}. If you change your mind, sign in before that date and you will recover it.`,
@@ -73,18 +83,29 @@ export function buildSecurityEmail(input: {
   const when = `${es ? "Fecha" : "Date"}: ${formatDateTime(at, locale)} (${es ? "hora de Colombia" : "Colombia time"})`
   // With another email or without an account, recovering the password is not possible.
   // Turning the second step off needs the password: if it was not them, someone knows it.
-  const canRecover = event === "password_changed" || event === "password_reset" || event === "two_factor_disabled"
+  const canRecover =
+    event === "password_changed" ||
+    event === "password_reset" ||
+    event === "two_factor_disabled" ||
+    event === "phone_recovery_approved"
   // Signing in is what recovers an account that is being closed.
   const canSignIn = event === "account_closed" || event === "account_reopened"
   const stepEs = canRecover ? "pon una contraseña nueva y " : canSignIn ? "inicia sesión, cambia tu contraseña y " : ""
   const stepEn = canRecover ? "set a new password and " : canSignIn ? "sign in, change your password and " : ""
-  const help = es
+  const ignorable = event === "email_in_use"
+  const help = ignorable
+    ? es
+      ? `Si no fuiste tú, puedes ignorar este correo: tu cuenta sigue igual. Si tienes dudas, escríbenos a ${LEGAL_INFO.email} o al ${LEGAL_INFO.phone}.`
+      : `If this was not you, you can ignore this email: your account has not changed. If you have questions, write to us at ${LEGAL_INFO.email} or ${LEGAL_INFO.phone}.`
+    : es
     ? `Si no fuiste tú, ${stepEs}escríbenos a ${LEGAL_INFO.email} o al ${LEGAL_INFO.phone}.`
     : `If this was not you, ${stepEn}write to us at ${LEGAL_INFO.email} or ${LEGAL_INFO.phone}.`
-  const path = canRecover ? "recuperar-contrasena" : event === "account_closed" ? "login" : null
+  const path = canRecover ? "recuperar-contrasena" : event === "account_closed" || ignorable ? "login" : null
   const label = canRecover
     ? es ? "Poner una contraseña nueva" : "Set a new password"
-    : es ? "Iniciar sesión y recuperarla" : "Sign in and recover it"
+    : ignorable
+      ? es ? "Iniciar sesión" : "Sign in"
+      : es ? "Iniciar sesión y recuperarla" : "Sign in and recover it"
   const button = path
     ? `<p style="margin:20px 0 0"><a href="${escapeHtml(`${siteUrl}/${locale}/${path}`)}" style="display:inline-block;background:#1f4d3a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:10px 18px;border-radius:8px">${label}</a></p>`
     : ""

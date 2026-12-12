@@ -13,7 +13,7 @@ import {
   type PhoneRequestRow,
 } from "@/lib/auth/phone-codes"
 import { rejectedMessage, verifiedMessage, whatsappTo } from "@/lib/auth/phone-review-messages"
-import { applyVerifiedRequest, revertVerifiedRequest } from "@/lib/auth/phone-verification"
+import { applyVerifiedRequest, releaseUnprovedPhone, revertVerifiedRequest } from "@/lib/auth/phone-verification"
 import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
 import { db } from "@/lib/db"
 import { user } from "@/lib/db/schema"
@@ -72,6 +72,10 @@ export async function verifyPhoneRequestAction(input: { id: string }): Promise<R
     const read = await readRequest(input)
     if (!read.ok) return read
     const { session, row } = read
+    // A recovery hands over the password of an account: only an administrator approves it.
+    if (row.purpose === "recuperar" && session.user.role !== "administrador") {
+      return { ok: false, error: "unauthorized" }
+    }
     if (row.status !== "pending") return { ok: false, error: "decided" }
 
     const applied = await applyVerifiedRequest({ auth, db }, row)
@@ -91,6 +95,10 @@ export async function verifyPhoneRequestAction(input: { id: string }): Promise<R
     // A new phone is a new way to sign in: the old email must find out.
     if (row.purpose === "perfil") {
       sendSecurityNotice(await getNoticeEmail(applied.userId), "login_changed", row.locale)
+    }
+    // Its owner must know that somebody can now set a new password (48 h window).
+    if (row.purpose === "recuperar") {
+      sendSecurityNotice(await getNoticeEmail(applied.userId), "phone_recovery_approved", row.locale)
     }
     const name = (await accountName(applied.userId)) ?? ""
     const text = verifiedMessage({ purpose: row.purpose, name, phone: row.phone, locale: row.locale })
@@ -127,6 +135,13 @@ export async function rejectPhoneRequestAction(input: {
       note: parsed.data.note || null,
     })
     if (!closed) return { ok: false, error: "decided" }
+
+    // "Another number" or "no message": whoever typed this phone does not own it. The phone
+    // is released so its owner can register it (a code that does not match is a typing
+    // mistake of the owner, who tries again).
+    if (parsed.data.reason === "other_number" || parsed.data.reason === "no_message") {
+      await releaseUnprovedPhone({ auth, db }, row)
+    }
 
     // Without an account nobody is told: that would say which phones have one.
     const name = await accountName(row.userId)

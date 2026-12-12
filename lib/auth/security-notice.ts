@@ -40,3 +40,22 @@ export function sendSecurityNotice(to: string | null, event: SecurityEvent, loca
     }
   })
 }
+
+/**
+ * Same as sendSecurityNotice, but the answer waits for the email to leave. For the places
+ * where a quicker answer would tell something (registration: an account that exists gets
+ * this notice, a new email gets a code, and both must take about the same).
+ */
+export async function sendSecurityNoticeNow(to: string, event: SecurityEvent, locale?: string): Promise<void> {
+  const { subject, html } = buildSecurityEmail({
+    locale: resolveEmailLocale(locale),
+    event,
+    at: new Date(),
+    siteUrl: getSiteUrl(),
+  })
+  try {
+    if (!(await sendEmail({ to, subject, html }))) console.error(`[auth] a security notice could not be sent: ${event}`)
+  } catch (error) {
+    console.error(`[auth] a security notice could not be sent: ${event}`, error)
+  }
+}

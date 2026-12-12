@@ -10,12 +10,13 @@ import {
   MAX_ANNOUNCEMENT_DELAY_SECONDS,
   type AnnouncementConfig,
 } from "@/lib/announcement/types"
+import { normalizeAnnouncementLink } from "@/lib/announcement/url"
 import { getR2PublicUrl, listR2Objects } from "@/lib/storage/r2"
 import { uploadImageFromForm, type UploadImageResult } from "@/lib/storage/upload-image"
 
 export type SaveAnnouncementResult =
   | { ok: true; config: AnnouncementConfig }
-  | { ok: false; error: "unauthorized" | "failed" | "invalid" }
+  | { ok: false; error: "unauthorized" | "failed" | "invalid" | "invalid_cta_url" | "invalid_image_url" }
 
 export type ToggleAnnouncementResult =
   | { ok: true; enabled: boolean }
@@ -28,15 +29,6 @@ export type ListMediaImagesResult =
 function sanitizeText(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return ""
   return value.trim().slice(0, maxLength)
-}
-
-/** Allows same-origin paths (/media/...) plus http(s), mailto and tel links. */
-function sanitizeUrl(value: unknown): string {
-  const raw = sanitizeText(value, 500)
-  if (!raw) return ""
-  if (raw.startsWith("/")) return raw
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(raw)) return raw
-  return `https://${raw}`
 }
 
 function sanitizeIsoDate(value: unknown): string {
@@ -62,6 +54,12 @@ export async function saveAnnouncementAction(
 
   const delaySeconds = Number(input.delaySeconds)
 
+  // A link that cannot be used is refused (and said so) instead of being saved broken.
+  const ctaUrl = normalizeAnnouncementLink(input.ctaUrl, "button")
+  if (ctaUrl === null) return { ok: false, error: "invalid_cta_url" }
+  const imageUrl = normalizeAnnouncementLink(input.imageUrl, "image")
+  if (imageUrl === null) return { ok: false, error: "invalid_image_url" }
+
   const config: AnnouncementConfig = {
     enabled: Boolean(input.enabled),
     titleEs: sanitizeText(input.titleEs, 120),
@@ -72,9 +70,9 @@ export async function saveAnnouncementAction(
     bodyEn: sanitizeText(input.bodyEn, 1200),
     ctaLabelEs: sanitizeText(input.ctaLabelEs, 60),
     ctaLabelEn: sanitizeText(input.ctaLabelEn, 60),
-    ctaUrl: sanitizeUrl(input.ctaUrl),
+    ctaUrl,
     ctaNewTab: Boolean(input.ctaNewTab),
-    imageUrl: sanitizeUrl(input.imageUrl),
+    imageUrl,
     imageAlt: sanitizeText(input.imageAlt, 160),
     startsAt: sanitizeIsoDate(input.startsAt),
     endsAt: sanitizeIsoDate(input.endsAt),

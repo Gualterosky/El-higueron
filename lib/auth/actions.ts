@@ -5,7 +5,7 @@ import { z } from "zod"
 import { auth } from "@/lib/auth"
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
 import { completePasswordChange } from "@/lib/auth/password-recovery"
-import { getNoticeEmail, sendSecurityNotice } from "@/lib/auth/security-notice"
+import { getNoticeEmail, sendSecurityNotice, sendSecurityNoticeNow } from "@/lib/auth/security-notice"
 import { getSession } from "@/lib/auth/session"
 import { db } from "@/lib/db"
 import { isEmailCode } from "@/lib/auth/email-code-format"
@@ -128,7 +128,12 @@ export async function registerWithEmailOrPhone(input: RegisterInput): Promise<Re
 
   try {
     if (contact.kind === "email") {
-      if (await isEmailTaken({ db }, contact.value)) return { ok: false, error: "taken" }
+      if (await isEmailTaken({ db }, contact.value)) {
+        // The same answer as for a new email: this form must not say who has an account.
+        // Its owner finds out in their inbox, and no code exists, so confirming fails.
+        await sendSecurityNoticeNow(contact.value, "email_in_use", data.locale)
+        return { ok: true, method: "email", identifier: contact.value }
+      }
       const sent = await sendEmailCode({
         purpose: "registro",
         email: contact.value,

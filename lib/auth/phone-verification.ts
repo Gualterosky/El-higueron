@@ -97,6 +97,21 @@ async function removePhone({ db }: DbDeps, holder: Holder, phone: string, closeS
   await unlinkPhoneContacts({ db }, holder.id, phone)
 }
 
+/**
+ * The team rejected the request of an account to prove its phone and says the message did
+ * not come from the owner of that number (or never arrived): the phone goes back to nobody,
+ * so its real owner can register it. Without this, whoever registers a phone first keeps
+ * it until the team sorts it out by hand. Only for an account of a visitor that never
+ * proved it: the team and verified phones are not touched.
+ */
+export async function releaseUnprovedPhone(deps: Deps, row: PhoneRequestRow): Promise<boolean> {
+  if (!row.userId || (row.purpose !== "registro" && row.purpose !== "cuenta")) return false
+  const holder = await findPhoneHolder(deps, row.phone)
+  if (!holder || holder.id !== row.userId || holder.role !== "visitante" || holder.phoneVerified) return false
+  await removePhone(deps, holder, row.phone, true)
+  return true
+}
+
 // ── Asking ───────────────────────────────────────────────────────────────────
 
 export type RegisterPhoneResult =
@@ -317,6 +332,7 @@ export async function revertVerifiedRequest(deps: Deps, row: PhoneRequestRow): P
 // ── "I forgot my password" with the phone ────────────────────────────────────
 
 type RecoveryCandidate = {
+  role: string
   banned: boolean
   email: string
   emailVerified: boolean
@@ -326,8 +342,12 @@ type RecoveryCandidate = {
 /**
  * Not for blocked accounts. Nor for an account whose owner proved an email and only
  * typed this phone: proving the phone must not hand over someone else's account.
+ * Nor for the team (administrators and staff): the request that starts a recovery is
+ * public and the team approves it, so a team member could otherwise take another
+ * member's account. Their password is reset by an administrator (resetUserPasswordAction).
  */
-function canRecoverByPhone(account: RecoveryCandidate): boolean {
+export function canRecoverByPhone(account: RecoveryCandidate): boolean {
+  if (account.role !== "visitante") return false
   if (account.banned) return false
   const realEmail = account.emailVerified && !isPhoneAccountEmail(account.email)
   return account.phoneVerified || !realEmail
@@ -336,6 +356,7 @@ function canRecoverByPhone(account: RecoveryCandidate): boolean {
 const recoveryColumns = {
   id: user.id,
   name: user.name,
+  role: user.role,
   phone: user.phoneNumber,
   banned: user.banned,
   email: user.email,

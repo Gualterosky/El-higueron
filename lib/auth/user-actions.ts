@@ -173,6 +173,13 @@ export async function updateUserAction(
       .limit(1)
     if (!current) return { ok: false, error: "update_failed" }
 
+    // The panel resets passwords, removes the second step and deletes only accounts that are
+    // not administrators. If it could lower an administrator to staff, one administrator
+    // could take another's account (lower, reset, raise again). Their role changes by script.
+    if (current.role === "administrador" && data.role !== "administrador") {
+      return { ok: false, error: "admin_role_locked" }
+    }
+
     // Never leave the site without a working administrator.
     const losesAdminAccess = data.role !== "administrador" || data.banned
     if (current.role === "administrador" && losesAdminAccess) {

@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto"
-import { and, count, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm"
+import { and, count, desc, eq, gt, inArray, isNull, lt, ne, or } from "drizzle-orm"
 import type { db as appDb } from "@/lib/db"
 import { phoneVerification, user } from "@/lib/db/schema"
 import { PHONE_CODE_ALPHABET, PHONE_CODE_LENGTH } from "@/lib/auth/phone-code-format"
@@ -116,7 +116,7 @@ export async function closePhoneRequest(
   id: string,
   decision:
     | { status: "verified"; reviewerId: string; previousPhone?: string | null; previousPhoneVerified?: boolean | null }
-    | { status: "rejected"; reviewerId: string; reason: PhoneRejectReason; note: string | null },
+    | { status: "rejected"; reviewerId: string | null; reason: PhoneRejectReason; note: string | null },
   now = new Date(),
 ): Promise<boolean> {
   const rows = await db
@@ -141,6 +141,37 @@ export async function closePhoneRequest(
     .where(and(eq(phoneVerification.id, id), eq(phoneVerification.status, "pending")))
     .returning({ id: phoneVerification.id })
   return rows.length > 0
+}
+
+/** A request nobody answers in this many days is closed by the cron (no reviewer). */
+export const PENDING_REQUEST_DAYS = 7
+
+/**
+ * Closes (as rejected, "no message", note "expired", no reviewer) the pending requests older than
+ * PENDING_REQUEST_DAYS and returns them, so the caller can release the phones nobody proved.
+ * Without it a stranger's number could stay attached to an account for ever.
+ */
+export async function expirePendingPhoneRequests(
+  { db }: Deps,
+  now = new Date(),
+): Promise<PhoneRequestRow[]> {
+  const limit = new Date(now.getTime() - PENDING_REQUEST_DAYS * 24 * 60 * 60 * 1000)
+  const old = await db
+    .select()
+    .from(phoneVerification)
+    .where(and(eq(phoneVerification.status, "pending"), lt(phoneVerification.createdAt, limit)))
+    .limit(100)
+  const closed: PhoneRequestRow[] = []
+  for (const row of old) {
+    const done = await closePhoneRequest(
+      { db },
+      row.id,
+      { status: "rejected", reviewerId: null, reason: "no_message", note: "expired" },
+      now,
+    )
+    if (done) closed.push(row)
+  }
+  return closed
 }
 
 /** verified → reverted ("it was not me"). False if it was not verified anymore. */

@@ -248,64 +248,63 @@ function adminCopy(d: PostEmailData) {
   }
 }
 
+/**
+ * The copy sent to the address typed in the form. Nobody has proved that address, so it never
+ * repeats the name, the text or the links of the sender (it could be used to send our own
+ * emails, from our domain, to a stranger). Only values from our catalogs are shown.
+ */
 function visitorCopy(d: PostEmailData) {
   const l = d.locale
-  const name = d.authorName
   switch (d.kind) {
     case "incident":
       return {
         subject: pick(l, "Recibimos tu reporte de seguridad", "We received your safety report"),
-        title: pick(l, `Gracias por avisarnos, ${name}`, `Thanks for letting us know, ${name}`),
+        title: pick(l, "Gracias por avisarnos", "Thanks for letting us know"),
         intro: pick(
           l,
-          "La seguridad es nuestra prioridad. El equipo de El Higuerón revisará tu reporte lo antes posible. Mientras tanto, extrema la precaución en la zona señalada. Esta es una copia de lo que enviaste:",
-          "Safety is our priority. The El Higuerón team will review your report as soon as possible. In the meantime, please take extra care around the area you mentioned. Here is a copy of what you sent:",
+          "La seguridad es nuestra prioridad. El equipo de El Higuerón revisará tu reporte lo antes posible. Mientras tanto, extrema la precaución en la zona señalada.",
+          "Safety is our priority. The El Higuerón team will review your report as soon as possible. In the meantime, please take extra care around the area you mentioned.",
         ),
-        messageLabel: pick(l, "Tu reporte", "Your report"),
       }
     case "review":
       return {
         subject: pick(l, "Gracias por tu reseña en El Higuerón", "Thanks for your review at El Higuerón"),
-        title: pick(l, `¡Gracias por compartir tu experiencia, ${name}!`, `Thanks for sharing your experience, ${name}!`),
+        title: pick(l, "¡Gracias por compartir tu experiencia!", "Thanks for sharing your experience!"),
         intro: pick(
           l,
-          `Tu reseña en ${d.sectionLabel} ya fue recibida y ayuda a otros visitantes y a nosotros a mejorar. Esta es una copia:`,
-          `Your review in ${d.sectionLabel} was received and helps other visitors and us improve. Here is a copy:`,
+          `Tu reseña en ${d.sectionLabel} ya fue recibida y ayuda a otros visitantes y a nosotros a mejorar.`,
+          `Your review in ${d.sectionLabel} was received and helps other visitors and us improve.`,
         ),
-        messageLabel: pick(l, "Tu reseña", "Your review"),
       }
     case "tip":
       return {
         subject: pick(l, "Gracias por tu consejo en El Higuerón", "Thanks for your tip at El Higuerón"),
-        title: pick(l, `¡Gran aporte, ${name}!`, `Great contribution, ${name}!`),
+        title: pick(l, "¡Gran aporte!", "Great contribution!"),
         intro: pick(
           l,
-          `Tu consejo técnico en ${d.sectionLabel} puede ayudar a otros escaladores. Esta es una copia de lo que compartiste:`,
-          `Your technical tip in ${d.sectionLabel} can help other climbers. Here is a copy of what you shared:`,
+          `Tu consejo técnico en ${d.sectionLabel} puede ayudar a otros escaladores.`,
+          `Your technical tip in ${d.sectionLabel} can help other climbers.`,
         ),
-        messageLabel: pick(l, "Tu consejo", "Your tip"),
       }
     case "question":
       return {
         subject: pick(l, "Recibimos tu pregunta en El Higuerón", "We received your question at El Higuerón"),
-        title: pick(l, `Recibimos tu pregunta, ${name}`, `We got your question, ${name}`),
+        title: pick(l, "Recibimos tu pregunta", "We got your question"),
         intro: pick(
           l,
-          "La comunidad y el equipo de El Higuerón podrán responderte. Te avisaremos a este correo cuando alguien responda tu publicación. Esta es una copia:",
-          "The community and the El Higuerón team can answer you. We will email you at this address when someone replies to your post. Here is a copy:",
+          "La comunidad y el equipo de El Higuerón podrán responderte. Te avisaremos a este correo cuando alguien responda tu publicación.",
+          "The community and the El Higuerón team can answer you. We will email you at this address when someone replies to your post.",
         ),
-        messageLabel: pick(l, "Tu pregunta", "Your question"),
       }
     case "plan":
       return {
         subject: pick(l, "Tu plan fue publicado en El Higuerón", "Your plan was posted at El Higuerón"),
-        title: pick(l, `¡Tu plan ya está publicado, ${name}!`, `Your plan is live, ${name}!`),
+        title: pick(l, "¡Tu plan ya está publicado!", "Your plan is live!"),
         intro: pick(
           l,
-          "Otros visitantes ya pueden verlo y contactarte para coordinar. Avisaremos a este correo si alguien responde. Esto es lo que publicaste:",
-          "Other visitors can now see it and contact you to coordinate. We will email you if someone replies. Here is what you posted:",
+          "Otros visitantes ya pueden verlo y contactarte para coordinar. Avisaremos a este correo si alguien responde.",
+          "Other visitors can now see it and contact you to coordinate. We will email you if someone replies.",
         ),
-        messageLabel: pick(l, "Notas", "Notes"),
       }
   }
 }
@@ -361,11 +360,8 @@ export function buildPostEmails(d: PostEmailData): { admin: RenderedEmail; visit
   const visitorHtml = renderLayout({
     accent,
     title: v.title,
-    intro: v.intro,
-    rows: [...urgencyRow, ...ratingRow(d), ...tagsRow(d, tagLabel), ...(d.details ?? [])],
-    messageLabel: v.messageLabel,
-    message: d.comment,
-    links,
+    intro: `${v.intro} ${pick(l, "Por seguridad, no repetimos tu texto en este correo.", "For security, we do not repeat your text in this email.")}`,
+    rows: [...urgencyRow, ...ratingRow(d), ...tagsRow(d, tagLabel)],
     button: { label: pick(l, `Ver ${d.sectionLabel}`, `View ${d.sectionLabel}`), url: `${d.siteUrl}/${l}${d.sectionPath}` },
     footer: footer(l),
   })
@@ -503,7 +499,7 @@ export function buildReservationEmails(d: ReservationEmailData): { admin: Render
   const customer = d.email
     ? renderLayout({
         accent: COLORS.forest,
-        title: pick(l, `¡Recibimos tu solicitud, ${d.name}!`, `We received your request, ${d.name}!`),
+        title: pick(l, "¡Recibimos tu solicitud!", "We received your request!"),
         intro: pick(
           l,
           "Recibimos tu pre-reserva de camping; aún requiere confirmación del equipo. El valor es un estimado del ingreso y la renta de carpas; no incluye otros servicios.",
@@ -521,8 +517,6 @@ export function buildReservationEmails(d: ReservationEmailData): { admin: Render
           { label: pick(l, "Política de privacidad", "Privacy policy"), url: `${d.siteUrl}/${l}/politica-de-privacidad` },
           { label: pick(l, "Cancelaciones y reembolsos", "Cancellations and refunds"), url: `${d.siteUrl}/${l}/politica-de-reembolsos` },
         ],
-        messageLabel: pick(l, "Tus notas", "Your notes"),
-        message: d.notes ?? undefined,
         button: { label: pick(l, "Ver Camping", "View Camping"), url: `${d.siteUrl}/${l}/camping` },
         footer: siteFooter,
       })
@@ -635,32 +629,27 @@ export function buildReplyEmails(d: ReplyEmailData): {
     footer: footer(l),
   })
 
+  // The language of the author of a post is not stored (posts have no locale), so this one
+  // email goes in both: guessing wrong would leave them with a message they cannot read.
   const postAuthor = renderLayout({
     accent: COLORS.forest,
-    title: pick(l, `${d.replierName} respondió a tu publicación`, `${d.replierName} replied to your post`),
-    intro: pick(
-      l,
-      `Alguien de la comunidad respondió tu publicación en ${d.sectionLabel}:`,
-      `Someone from the community replied to your post in ${d.sectionLabel}:`,
-    ),
-    rows: original ? [{ label: pick(l, "Tu publicación", "Your post"), value: original.excerpt }] : [],
-    messageLabel: pick(l, `Respuesta de ${d.replierName}`, `Reply from ${d.replierName}`),
+    title: `${d.replierName} respondió a tu publicación / replied to your post`,
+    intro: `Alguien de la comunidad respondió tu publicación en ${d.sectionLabel}. / Someone from the community replied to your post in ${d.sectionLabel}:`,
+    rows: original ? [{ label: "Tu publicación / Your post", value: original.excerpt }] : [],
+    messageLabel: `Respuesta de ${d.replierName} / Reply from ${d.replierName}`,
     message: d.reply,
-    button: { label: pick(l, "Ver la conversación", "View the conversation"), url: sectionUrl },
+    button: { label: "Ver la conversación / View the conversation", url: sectionUrl },
     footer: footer(l),
   })
 
   const replier = renderLayout({
     accent: COLORS.forest,
-    title: pick(l, `¡Gracias por responder, ${d.replierName}!`, `Thanks for replying, ${d.replierName}!`),
+    title: pick(l, "¡Gracias por responder!", "Thanks for replying!"),
     intro: pick(
       l,
-      `Recibimos tu respuesta en ${d.sectionLabel}. Esta es una copia de lo que enviaste:`,
-      `We received your reply in ${d.sectionLabel}. Here is a copy of what you sent:`,
+      `Recibimos tu respuesta en ${d.sectionLabel}. El equipo la revisa antes de publicarla. Por seguridad, no repetimos tu texto en este correo.`,
+      `We received your reply in ${d.sectionLabel}. The team reviews it before it is published. For security, we do not repeat your text in this email.`,
     ),
-    rows: original ? [{ label: pick(l, "Publicación original", "Original post"), value: original.excerpt }] : [],
-    messageLabel: pick(l, "Tu respuesta", "Your reply"),
-    message: d.reply,
     button: { label: pick(l, "Ver la conversación", "View the conversation"), url: sectionUrl },
     footer: footer(l),
   })
@@ -671,7 +660,7 @@ export function buildReplyEmails(d: ReplyEmailData): {
       html: admin,
     },
     postAuthor: {
-      subject: pick(l, `${oneLine(d.replierName)} respondió a tu publicación en El Higuerón`, `${oneLine(d.replierName)} replied to your post at El Higuerón`),
+      subject: `${oneLine(d.replierName)} respondió a tu publicación / replied to your post · El Higuerón`,
       html: postAuthor,
     },
     replier: {

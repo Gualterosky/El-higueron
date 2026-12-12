@@ -34,9 +34,9 @@ async function CommunityFeedSectionContent() {
       maxParticipants: post.maxParticipants,
       notes: post.notes,
       authorName: post.authorName,
-      // Blanked out server-side (not just hidden with CSS) once the plan is
-      // cancelled or its date has passed — see system_architecture.md.
-      contactInfo: contactVisible && post.publicContactConsentAt ? post.contactInfo : null,
+      // The contact itself is not sent: only whether there is one to ask for (open plan with the
+      // author's consent). It is read with revealCommunityContactAction when someone clicks.
+      hasContact: contactVisible && Boolean(post.publicContactConsentAt),
       replies: (
         <PostRepliesSection
           postId={post.id}

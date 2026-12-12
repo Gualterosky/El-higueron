@@ -9,7 +9,7 @@ import { mediaDeletion } from "@/lib/db/schema"
  */
 
 type Db = Pick<typeof appDb, "select" | "update" | "delete">
-type Config = { cloudName: string; apiKey: string; apiSecret: string }
+export type Config = { cloudName: string; apiKey: string; apiSecret: string }
 
 const MAX_ATTEMPTS = 24
 
@@ -43,25 +43,35 @@ export function signDestroy(publicId: string, timestamp: number, apiSecret: stri
     .digest("hex")
 }
 
-async function destroy(config: Config, url: string): Promise<boolean> {
-  const file = parseCloudinaryUrl(url, config.cloudName)
-  // Not ours: there is nothing this site can remove.
-  if (!file) return true
+/** Removes one file by its id. "not found" counts as done. */
+export async function destroyPublicId(
+  config: Config,
+  type: "image" | "video",
+  publicId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
   const timestamp = Math.floor(Date.now() / 1000)
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${config.cloudName}/${file.type}/destroy`, {
+  const response = await fetchImpl(`https://api.cloudinary.com/v1_1/${config.cloudName}/${type}/destroy`, {
     method: "POST",
     body: new URLSearchParams({
-      public_id: file.publicId,
+      public_id: publicId,
       invalidate: "true",
       timestamp: String(timestamp),
       api_key: config.apiKey,
-      signature: signDestroy(file.publicId, timestamp, config.apiSecret),
+      signature: signDestroy(publicId, timestamp, config.apiSecret),
     }),
     signal: AbortSignal.timeout(10_000),
   })
   if (!response.ok) return false
   const { result } = (await response.json()) as { result?: string }
   return result === "ok" || result === "not found"
+}
+
+async function destroy(config: Config, url: string): Promise<boolean> {
+  const file = parseCloudinaryUrl(url, config.cloudName)
+  // Not ours: there is nothing this site can remove.
+  if (!file) return true
+  return destroyPublicId(config, file.type, file.publicId)
 }
 
 /** Called by the hourly cron. Returns how many files are done. */

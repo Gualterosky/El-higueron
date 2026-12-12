@@ -1,11 +1,16 @@
 import { revalidatePath } from "next/cache"
 import { NextResponse, type NextRequest } from "next/server"
 import { deleteClosedAccounts } from "@/lib/auth/close-account"
+import { auth } from "@/lib/auth"
 import { deleteOldEmailCodes } from "@/lib/auth/email-codes"
+import { expirePendingPhoneRequests } from "@/lib/auth/phone-codes"
+import { releaseUnprovedPhone } from "@/lib/auth/phone-verification"
+import { deleteOldSecurityAlerts } from "@/lib/auth/security-alerts"
 import { sendSecurityNotice } from "@/lib/auth/security-notice"
 import { isCronRequest } from "@/lib/cron/authorize"
 import { db } from "@/lib/db"
 import { deletePendingMedia } from "@/lib/media/cloudinary-delete"
+import { deleteOrphanMedia } from "@/lib/media/orphan-cleanup"
 import { processPendingReservationJobs } from "@/lib/reservas/jobs"
 import { releaseOldPendingReservations } from "@/lib/reservas/release"
 
@@ -22,6 +27,18 @@ export async function GET(request: NextRequest) {
     console.error("[auth] old codes could not be deleted:", error)
   }
   try {
+    await deleteOldSecurityAlerts(db)
+  } catch (error) {
+    console.error("[auth] old security alerts could not be deleted:", error)
+  }
+  try {
+    // Nobody proved these numbers in a week: they stop holding an account's phone.
+    const expired = await expirePendingPhoneRequests({ db })
+    for (const row of expired) await releaseUnprovedPhone({ auth, db }, row)
+  } catch (error) {
+    console.error("[phone-review] old pending requests could not be closed:", error)
+  }
+  try {
     const deleted = await deleteClosedAccounts({ db })
     for (const { email, locale } of deleted) sendSecurityNotice(email, "account_deleted", locale)
     // Their posts also leave the public pages.
@@ -33,6 +50,12 @@ export async function GET(request: NextRequest) {
     await deletePendingMedia({ db })
   } catch (error) {
     console.error("[media] the files of deleted accounts could not be removed:", error)
+  }
+  try {
+    // Once a day (this cron runs every hour): uploads that no post ever used.
+    if (new Date().getUTCHours() === 9) await deleteOrphanMedia({ db })
+  } catch (error) {
+    console.error("[media] the unused uploads could not be removed:", error)
   }
   try {
     // Before the pending emails: the ones of these releases leave in the same run.

@@ -2072,6 +2072,7 @@
         "submit": "Save changes",
         "errors": {
           "last_admin": "Cannot change the role of the only administrator.",
+          "admin_role_locked": "The role of an administrator cannot be changed from the panel.",
           "update_failed": "Could not update the user. Please try again."
         }
       },
@@ -2783,7 +2784,7 @@
           "imageAlt": "Image description (accessibility)"
         },
         "hints": {
-          "ctaUrl": "Use an internal path (/camping) or a full URL. Leave empty to hide the button.",
+          "ctaUrl": "Paste the full link (https://…, from this site or another) or a path of this site (/camping). Leave empty to hide the button.",
           "image": "Upload a file (stored in public/media/Novedades) or pick an image already in public/media.",
           "schedule": "Leave the dates empty to show it indefinitely while the switch is on."
         },
@@ -2805,6 +2806,8 @@
         "save": "Save announcement",
         "saved": "Changes saved.",
         "error": "Could not save. Please try again.",
+        "invalidCtaUrl": "Could not save: the button link is not valid. Paste the full link (https://…) or a path that starts with /.",
+        "invalidImageUrl": "Could not save: the image link is not valid. Use the full link (https://…) or a path that starts with /.",
         "preview": "Preview"
       },
       "pendingRelease": {
@@ -3363,6 +3366,22 @@
         "noteRequired": "Write the reason in the note.",
         "revertReason": "Write what happened."
       }
+    },
+    "securityAlerts": {
+      "title": "Accounts locked by sign-in attempts",
+      "description": "An account shows up here when someone reached 10 sign-in attempts in 15 minutes. Signing in to it stays blocked until that time passes; the password is not affected. If it is a team account or it repeats, check whether someone is trying to get in.",
+      "empty": "No account has been locked.",
+      "locked": "Reached the limit of 10 sign-in attempts in 15 minutes.",
+      "new": "New",
+      "seen": "Seen",
+      "markRead": "Mark as seen",
+      "markAll": "Mark all as seen",
+      "actionFailed": "The alert could not be updated. Try again.",
+      "roles": {
+        "administrador": "Administrator",
+        "staff": "Team",
+        "visitante": "Visitor"
+      }
     }
   },
   "Cuenta": {
@@ -3402,6 +3421,8 @@
       "cancel": "Cancel",
       "saved": "Your details were saved.",
       "loginNote": "You will use this email or phone to sign in. Keep at least one. If you change the email, we will send you a code; if you change the phone, you will confirm it by sending a code on WhatsApp.",
+      "currentPassword": "Current password",
+      "passwordNote": "Only needed if you change the email or the phone, so nobody with your session open can move your account to another email.",
       "errors": {
         "invalid_name": "Enter your name (100 characters at most).",
         "invalid_email": "Enter a valid email.",
@@ -3410,6 +3431,9 @@
         "email_taken": "Another account already uses that email.",
         "phone_taken": "Another account already uses that phone.",
         "unauthorized": "Your session ended. Sign in again.",
+        "password_required": "Enter your current password to change the email or the phone.",
+        "invalid_password": "The current password is not correct.",
+        "recent_login_required": "To change the email or phone of a Google account, sign out and sign back in, then do it right after signing in.",
         "failed": "We could not save the changes. Try again.",
         "phone_pending": "A request is already waiting for that number. If it's yours, write to us on WhatsApp.",
         "phone_own_pending": "We are already verifying a number of your account. Wait for our reply before changing it."
@@ -3888,6 +3912,9 @@
       "noLocation": "Location to be defined",
       "maxParticipantsLabel": "{count, plural, one {# more person} other {# more people}}",
       "contactButton": "Contact",
+      "contactRateLimited": "You asked for many contacts in a row. Try again in a while.",
+      "contactUnavailable": "This plan no longer has a contact available.",
+      "contactFailed": "We could not show the contact. Please try again.",
       "expiredNotice": "This plan already happened.",
       "cancelledNotice": "This plan was cancelled."
     },

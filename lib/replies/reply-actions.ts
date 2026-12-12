@@ -15,7 +15,7 @@ import {
   postReply,
 } from "@/lib/db/schema"
 import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
-import { sendReplyCreatedNotifications } from "@/lib/email/reply-notifications"
+import { sendReplyApprovedNotification, sendReplyCreatedNotifications } from "@/lib/email/reply-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 import { isValidModeration, postIdSchema, postTypeSchema, type PostStatus, type PostType } from "@/lib/posts/shared"
@@ -106,7 +106,15 @@ export async function updateReplyStatusAction(
   if (!isValidModeration(id, status)) return { ok: false }
 
   try {
-    await db.update(postReply).set({ status }).where(eq(postReply.id, id))
+    // The author of the post is told once, the first time a pending reply is approved.
+    const approved = status === "approved"
+      ? await db.update(postReply).set({ status }).where(and(eq(postReply.id, id), eq(postReply.status, "pending"))).returning({ id: postReply.id })
+      : []
+    if (approved.length > 0) {
+      after(() => sendReplyApprovedNotification(id))
+    } else {
+      await db.update(postReply).set({ status }).where(eq(postReply.id, id))
+    }
     revalidatePath("/", "layout")
     return { ok: true }
   } catch (error) {

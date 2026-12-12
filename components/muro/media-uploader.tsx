@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Upload, X, CheckCircle, AlertCircle, Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { signMediaUploadAction } from "@/lib/media/upload-actions"
 import { cn } from "@/lib/utils"
 
 const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
@@ -71,9 +72,21 @@ export function MediaUploader({ onUrlsChange, labels }: Props) {
     const request = new AbortController()
     requestsRef.current.add(request)
     try {
+      // The server signs each upload; without its Cloudinary key it answers `null` and the
+      // file goes unsigned, as before (lib/media/upload-signature.ts).
+      const signed = await signMediaUploadAction()
+      if (!signed.ok) throw new Error(signed.error)
+      if (request.signal.aborted) return
       const fd = new FormData()
       fd.append("file", entry.file)
       fd.append("upload_preset", UPLOAD_PRESET!)
+      if (signed.upload) {
+        fd.append("api_key", signed.upload.apiKey)
+        fd.append("timestamp", String(signed.upload.timestamp))
+        fd.append("signature", signed.upload.signature)
+        fd.append("allowed_formats", signed.upload.allowedFormats)
+        fd.append("tags", signed.upload.tags)
+      }
 
       const res = await fetch(
         `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,

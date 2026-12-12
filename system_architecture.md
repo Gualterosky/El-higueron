@@ -1447,8 +1447,9 @@ actualiza la documentación, no la lógica de negocio:
   (`lib/auth/profile-actions.ts`, el id sale de la sesión) → `parseProfile` → límite
   `perfil` → `updateProfile` (`lib/auth/profile.ts`) → fila `user`.
   - Debe quedar al menos un correo o un teléfono, y ninguno puede ser de otra cuenta.
-  - **Un correo nuevo exige un código** (sección 25). El teléfono no se verifica
-    (24.13, tarea 1).
+  - **Un correo nuevo exige un código** (sección 25). Un teléfono nuevo pasa por la
+    verificación por WhatsApp que revisa el equipo (sección 35, uso `perfil`): la cuenta
+    sigue con el anterior hasta que se verifica.
   - La misma página tiene contraseña, sesiones abiertas y cierre de cuenta (sección 27).
   - **Cambiar el correo o teléfono no vincula contactos:** si lo hiciera, bastaría
     escribir el correo de otra persona para ver sus reservas. Las que ya estaban
@@ -3631,7 +3632,7 @@ mira. El modo invisible oculta por qué falló un envío. Evitar los de escoger 
 | Criterio | Resultado |
 |---|---|
 | Claves en el navegador | Ninguna. Revisados 53 archivos del sitio publicado y 86 del build |
-| Base de datos y RLS | No había RLS. Escrita, probada y aplicada (0026). Falta un usuario con menos permisos (24.13, tarea 3) |
+| Base de datos y RLS | No había RLS. Escrita, probada y aplicada (0026). Desde el 2026-12-09 el sitio entra con `app_user`, un usuario con menos permisos (24.3) |
 | Ingreso | Corregidas las contraseñas conocidas y las rutas sin uso (24.2) |
 | Datos de otra persona | Consultas correctas. Correo verificado desde 2026-12-03 (25); teléfono por WhatsApp desde 2026-12-08 (35) |
 | Inyección SQL y XSS | No se encontró ninguna. Reforzado (24.3) |
@@ -3676,8 +3677,11 @@ también la del administrador principal (sección 27.1).
   política completa para scripts es un trabajo aparte.
 - **RLS.** `.enableRLS()` en todas las tablas (migración 0026 y las siguientes). Una tabla con
   RLS y sin política está vacía para cualquier usuario de la base que no sea el dueño.
-- **Dos usuarios de la base (código del 2026-12-08, migraciones 0045 y 0046).** Activación:
-  24.13, tarea 3.
+- **Dos usuarios de la base (código del 2026-12-08, migraciones 0045 y 0046). Activo y publicado**
+  (confirmado por el dueño el 2026-12-09): el sitio en Vercel y `pnpm dev` entran como `app_user`.
+  Antes el sitio entraba como `neondb_owner`, que puede borrar tablas y se salta RLS; ahora, si se
+  filtra `DATABASE_URL`, se pueden leer y cambiar filas, pero no borrar tablas ni cambiar su
+  estructura.
 
   | Usuario | Variable | Dónde | Puede |
   |---|---|---|---|
@@ -3704,6 +3708,23 @@ también la del administrador principal (sección 27.1).
     función nueva que toque una tabla funciona con los permisos de `app_user` sobre esa tabla.
   - `drizzle.config.ts` se niega a conectar (`migrate`, `push`, `studio`) sin
     `OWNER_DATABASE_URL`; `pnpm db:generate` no necesita base.
+  - **Cómo se activó (2026-12-08/09, una sola base):** copia `pnpm db:backup`, `pnpm db:migrate`
+    (0045 en adelante), contraseña de `app_user` en el SQL Editor de Neon, `DATABASE_URL` con
+    `app_user` en `.env.local` y en Vercel (Redeploy), y contraseña nueva para `neondb_owner` (la
+    vieja estuvo en Vercel). Las migraciones 0048-0050 recibieron los permisos solas gracias al
+    `ALTER DEFAULT PRIVILEGES` de la 0045.
+  - **Si hay que repetirlo** (base restaurada, 24.12, o rama `preview`, tarea 13): darle la
+    contraseña con `ALTER ROLE app_user WITH LOGIN PASSWORD '...'` (solo letras y números, más de
+    30, guardada en el gestor; nunca en el código). **No crear el usuario desde el panel de Neon:**
+    esos usuarios reciben permisos de administrador (`neon_superuser`). Comprobar con
+    `select rolname, rolcanlogin from pg_roles where rolname = 'app_user'` (`true`) y
+    `select count(*) from pg_policies where policyname = 'app_user_todo'` (una por tabla). Un error
+    "permission denied for …" es un permiso que falta en una migración, no algo que se arregle a mano.
+  - Si Neon está conectado desde la integración de Vercel, revisar que no reescriba `DATABASE_URL`
+    con la dirección del dueño.
+  - Neon tiene además `playing_with_neon` (tabla de ejemplo de todo proyecto nuevo de Neon: 10 filas,
+    sin RLS ni política, el sitio no la usa). Se puede borrar si el dueño lo decide; mientras exista,
+    `app_user` puede leerla y la copia la incluye.
 
 ### 24.4 Dependencias
 
@@ -3910,7 +3931,6 @@ otras secciones los citan.
 
 | # | Tarea | Prioridad | Quién la hace |
 |---|---|---|---|
-| 3 | Entrar a la base con un usuario de menos permisos | **Alta** | Usuario + desarrollo |
 | 10 | Definir si un menor de edad puede registrarse | Media | Usuario decide + desarrollo |
 | 11 | Registrar el sitio en **Google Search Console** (y Bing) | **Alta** | Usuario |
 | 12 | Que las **búsquedas con IA** encuentren el sitio (ChatGPT, Claude, Gemini, Perplexity, Copilot) | Media | Usuario + desarrollo |
@@ -3924,7 +3944,11 @@ otras secciones los citan.
 | 20 | Revisar por qué el **aviso de cookies y contenido de terceros** vuelve a salir | Media | Desarrollo + usuario |
 | 21 | Página para **quien ya hizo una reserva**, con todos los enlaces que necesita | Media | Usuario decide + desarrollo |
 
-La tarea 1 (verificar el teléfono) se terminó el 2026-12-09: sección 35.
+Terminadas (se quitaron de la tabla):
+- **Tarea 1, verificar el teléfono:** hecha el 2026-12-08 por WhatsApp; desde el 2026-12-09 el
+  equipo compara a mano, en "Verificaciones" del panel, el mensaje con el código (sección 35).
+- **Tarea 3, el sitio entra a la base con `app_user`:** activo y publicado, confirmado por el dueño
+  el 2026-12-09 (sección 24.3).
 
 #### Detalle de las tareas 17 a 21 (pedidas por el usuario el 2026-12-09)
 
@@ -4000,52 +4024,6 @@ datos del panel y de `messages/*.json`.
 | Mapa ilustrado, theCrag, captcha, Google Calendar, rentas con cliente | Futuro | 30, 17, 23.1, 20, 22.11 |
 | Textos que piden traer colchoneta propia, aunque en el lugar se rentan | Futuro | 6.b.3 |
 | Mostrar en `/equipos` los combos y los objetos nuevos (hoy "Otros" no sale) | Futuro | 6.b.2 |
-
-**1. Verificar el teléfono:** hecha el 2026-12-08 (sección 35). Desde el 2026-12-09 el equipo
-compara a mano, en "Verificaciones" del panel, el mensaje de WhatsApp con el código.
-
-**3. Permisos de la base.**
-- *Riesgo:* el sitio entra como `neondb_owner`, que puede borrar tablas y se salta RLS.
-  Si se filtra `DATABASE_URL`, se puede borrar todo. Con un usuario limitado, una filtración
-  todavía deja leer y cambiar filas, pero no borrar tablas ni cambiar su estructura.
-- *Lo que no cambia:* el dueño sigue entrando como `neondb_owner` (panel de Neon, migraciones).
-  Las políticas no separan los datos entre personas: el sitio usa un solo usuario para todos y
-  ese control sigue en el código.
-- *Estado:* **código hecho el 2026-12-08** (sección 24.3: migraciones 0045 y 0046,
-  `OWNER_DATABASE_URL`, pruebas como `app_user`). Faltan los pasos del dueño. Se hace **con una
-  sola base** (decisión del dueño del 2026-12-08; las ramas son la tarea 13). Es seguro porque
-  cada paso se deshace: la migración solo agrega y no afecta al sitio mientras entre como dueño.
-- *Avance:* pasos 1 y 2 hechos el 2026-12-08 (copia `higueron-2026-12-09T01-16-49-908Z.bak`; 0045,
-  0046 y 0047 aplicadas). Pasos 3 y 4 hechos el 2026-12-08/09: `app_user` tiene contraseña,
-  `.env.local` usa `app_user` en `DATABASE_URL` y `neondb_owner` en `OWNER_DATABASE_URL`, y
-  `pnpm dev` respondió en todas las páginas públicas sin errores de permisos (la copia de
-  `pnpm db:backup` también funciona como `app_user`). El 2026-12-09 se aplicaron 0048-0050: las
-  tablas nuevas recibieron los permisos solas (`ALTER DEFAULT PRIVILEGES` de la 0045). Faltan
-  los pasos 5 y 6. Comprobado en Neon: `app_user` sin poderes especiales y sin poder
-  entrar todavía, una política por tabla del sitio, permisos en todas y en las 8 funciones, sin
-  permiso de crear en `public`. Neon tiene además `playing_with_neon` (tabla de ejemplo que trae
-  todo proyecto nuevo de Neon: 10 filas, sin RLS ni política, no la usa el sitio). Se puede
-  borrar si el dueño lo decide; mientras exista, `app_user` puede leerla y la copia la incluye.
-- *Pasos del dueño, en este orden:*
-  1. `.env.local`: agregar `OWNER_DATABASE_URL` con **la misma** dirección que tiene hoy
-     `DATABASE_URL` (la del dueño). Hacer `pnpm db:backup` antes de migrar (24.12).
-  2. `pnpm db:migrate`: aplica 0045, 0046 y las demás pendientes. El sitio no nota nada.
-  3. Neon → SQL Editor: `ALTER ROLE app_user WITH LOGIN PASSWORD '...'`, solo letras y números
-     (más de 30), guardada en el gestor. Nunca en el código. No crear el usuario desde el panel de
-     Neon: según su documentación, esos usuarios reciben permisos de administrador
-     (`neon_superuser`). Comprobar con `select rolname, rolcanlogin from pg_roles where rolname =
-     'app_user'` (`true`) y `select count(*) from pg_policies where policyname = 'app_user_todo'`
-     (una por tabla).
-  4. `.env.local`: `DATABASE_URL` con `app_user` y su contraseña (el resto de la dirección igual).
-     `pnpm dev` y probar lo principal. Sin rama, esto escribe en la base real (como hoy): usar
-     una cuenta de prueba y borrar lo creado. Un error "permission denied for …" es un permiso
-     que falta: corregirlo antes del paso 5.
-  5. Vercel: `DATABASE_URL` de Production (y de Preview, si la tiene) con la dirección de
-     `app_user`, y Redeploy. Si algo falla, volver a la dirección anterior y Redeploy. Si Neon se
-     conectó desde la integración de Vercel, revisar que no reescriba la variable.
-  6. Neon → Roles → `neondb_owner` → Reset password (la vieja estuvo en Vercel), y actualizar
-     `OWNER_DATABASE_URL` en `.env.local` y el gestor.
-  7. Al terminar: quitar esta tarea de la lista y dejar en 24.3 que está activo.
 
 **10. Menores de edad.**
 - *Hoy:* el registro no pide la edad y la política no dice si un menor puede crear una

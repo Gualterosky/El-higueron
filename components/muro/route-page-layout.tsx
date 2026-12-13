@@ -12,6 +12,8 @@ import {
 import { AscentForm } from "@/components/muro/ascent-form"
 import { RouteRecommendations } from "@/components/muro/route-recommendations"
 import { RoutePublications } from "@/components/muro/route-publications"
+import { TheCragLink } from "@/components/thecrag/thecrag-link"
+import { getTheCragUrl } from "@/lib/thecrag"
 import { routeNameTransition } from "@/lib/muro/view-transition"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
@@ -19,6 +21,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Link } from "@/i18n/navigation"
 import {
   getMuroRoute,
+  getMuroRoutePath,
   padRouteId,
   type MuroRouteMeta,
   type StyleKey,
@@ -44,6 +47,7 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
   if (!route) return null
 
   const t = await getTranslations("MuroRoute")
+  const tCrag = await getTranslations("TheCrag")
   const routeName = t(`${routeId}.routeName`)
   const description = t(`${routeId}.description`)
   const tips = t.raw(`${routeId}.tips`) as string[]
@@ -60,9 +64,9 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
   ]
 
   const prevHref =
-    route.number > 1 ? `/muro/${padRouteId(route.number - 1)}` : null
+    route.number > 1 ? getMuroRoutePath(padRouteId(route.number - 1)) : null
   const nextHref =
-    route.number < 15 ? `/muro/${padRouteId(route.number + 1)}` : null
+    route.number < 15 ? getMuroRoutePath(padRouteId(route.number + 1)) : null
 
   return (
     <div className="flex flex-col">
@@ -169,6 +173,18 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
                   <p className="font-medium text-foreground">{route.builders}</p>
                 </div>
               </div>
+
+              {route.theCragId && (
+                <div className="mb-6 rounded-xl border border-border p-4">
+                  <p className="font-medium text-foreground">{tCrag("routeTitle")}</p>
+                  <p className="mb-4 mt-1 text-sm text-muted-foreground">{tCrag("routeText")}</p>
+                  <TheCragLink
+                    href={getTheCragUrl("route", route.theCragId, locale)}
+                    label={tCrag("routeButton")}
+                    newTabLabel={tCrag("newTab")}
+                  />
+                </div>
+              )}
 
               <div className="rounded-xl bg-beige p-6">
                 <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">

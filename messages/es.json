@@ -1383,6 +1383,27 @@
       ]
     }
   },
+  "TheCrag": {
+    "routeTitle": "Esta ruta en theCrag",
+    "routeText": "theCrag es la guía y el logbook de escalada que usan los escaladores. Allá puedes registrar tu ascenso y ver los de otros.",
+    "routeButton": "Ver en theCrag",
+    "area": {
+      "title": "Encuéntranos en theCrag",
+      "muroText": "Todas las rutas del muro Bendito Sea están en theCrag, la guía y logbook de escalada. Allá puedes ver el muro completo y registrar tus ascensos.",
+      "muroButton": "Ver el muro en theCrag",
+      "boulderText": "La zona de boulder también está en theCrag, la guía y logbook de escalada. Allá puedes ver los bloques y registrar tus ascensos.",
+      "boulderButton": "Ver el boulder en theCrag"
+    },
+    "newTab": "(se abre en una pestaña nueva)",
+    "qrChoice": {
+      "title": "¿Dónde quieres ver esta ruta?",
+      "description": "{name}, ruta {n} del muro Bendito Sea.",
+      "theCrag": "Ver en theCrag",
+      "theCragHint": "Registra tu ascenso en tu logbook de escalada",
+      "higueron": "Ver en <brand>El Higuerón</brand>",
+      "higueronHint": "Ficha de la ruta, consejos y publicaciones"
+    }
+  },
   "CampingPost": {
     "publicationsTitle": "Publicaciones de campistas",
     "publicationsEmpty": "Sé el primero en compartir tu experiencia de camping.",

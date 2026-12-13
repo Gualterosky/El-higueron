@@ -1,7 +1,8 @@
 import esMessages from "@/messages/es.json"
 import enMessages from "@/messages/en.json"
-import { MURO_ROUTES } from "@/lib/muro/routes"
+import { MURO_ROUTES, getMuroRoutePath } from "@/lib/muro/routes"
 import { BOULDERS } from "@/lib/boulder/boulders"
+import { getTheCragAreaUrl } from "@/lib/thecrag"
 import { photoUrl } from "@/lib/media/photos"
 import {
   EQUIPMENT_CATEGORY_IMAGES,
@@ -61,7 +62,7 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
     entries.push({
       id: `route-${route.id.toLowerCase()}`,
       section: "muro",
-      href: `/muro/${route.id}`,
+      href: getMuroRoutePath(route.id),
       imageUrl: MURO_SECTOR_IMAGE,
       kind: "route",
       title: str(meta?.routeName) ?? route.id,
@@ -240,7 +241,12 @@ export function buildChatClimbingFacts(locale: ChatLocale): string {
     return `${block.id} ${names.get(`boulder-${block.id.toLowerCase()}`) ?? block.id}: ${problems.join(", ")}`
   })
 
-  return [...routes, ...blocks].join("\n")
+  const theCrag =
+    locale === "en"
+      ? `The wall and the boulder zone are also listed on theCrag (climbing guide and logbook), where climbers can log their ascents. Wall: ${getTheCragAreaUrl("muro", "en")} · Boulder: ${getTheCragAreaUrl("boulder", "en")}`
+      : `El muro y la zona de boulder también están en theCrag (guía y logbook de escalada), donde los escaladores registran sus ascensos. Muro: ${getTheCragAreaUrl("muro", "es")} · Boulder: ${getTheCragAreaUrl("boulder", "es")}`
+
+  return [...routes, ...blocks, theCrag].join("\n")
 }
 
 function ctaLabelFor(kind: CardKind, msgs: Messages): string {

@@ -21,6 +21,17 @@ function pagePaths(dir = LOCALE_DIR, prefix = ""): string[] {
   return found
 }
 
+/** A listed path belongs to a page folder: "/muro/MBS01-H" belongs to "/muro/[routeSlug]".
+ *  Catch-all folders ("[...rest]") match nothing, so they cannot hide a missing page. */
+function belongsTo(pagePath: string, listedPath: string): boolean {
+  const pageParts = pagePath.split("/")
+  const listedParts = listedPath.split("/")
+  if (pageParts.length !== listedParts.length) return false
+  return pageParts.every(
+    (part, i) => part === listedParts[i] || (/^\[[^.\]]+\]$/.test(part) && listedParts[i] !== ""),
+  )
+}
+
 function isExcluded(pagePath: string): boolean {
   return Object.keys(NOT_IN_SITEMAP).some((rule) =>
     rule.endsWith("/*")
@@ -45,14 +56,25 @@ function sectionInCode(pagePath: string): string | undefined {
 }
 
 test("every page is in the sitemap or left out on purpose", () => {
-  const listed = new Set(PUBLIC_PAGES.map((page) => page.path))
-  const missing = pagePaths().filter((page) => !listed.has(page) && !isExcluded(page))
+  const missing = pagePaths().filter(
+    (page) => !PUBLIC_PAGES.some((listed) => belongsTo(page, listed.path)) && !isExcluded(page),
+  )
   assert.deepEqual(missing, [], "Add these pages to PUBLIC_PAGES or NOT_IN_SITEMAP (lib/seo/public-pages.ts)")
 })
 
 test("the sitemap lists no page that does not exist", () => {
-  const existing = new Set(pagePaths())
-  assert.deepEqual(PUBLIC_PAGES.map((page) => page.path).filter((page) => !existing.has(page)), [])
+  const existing = pagePaths()
+  assert.deepEqual(
+    PUBLIC_PAGES.map((page) => page.path).filter((listed) => !existing.some((page) => belongsTo(page, listed))),
+    [],
+  )
+})
+
+test("wall routes are listed with their -H address, never the QR one", () => {
+  const paths = PUBLIC_PAGES.map((page) => page.path)
+  assert.ok(paths.includes("/muro/MBS01-H"))
+  assert.ok(paths.includes("/muro/MBS15-H"))
+  assert.ok(!paths.some((page) => /^\/muro\/MBS\d\d$/.test(page)), "a QR address is in the sitemap")
 })
 
 test("each page uses the same panel switch as its code", () => {

@@ -10,6 +10,8 @@ export type MuroRouteMeta = {
   styleKey: StyleKey
   image: string
   builders: string
+  /** Route node on theCrag (lib/thecrag.ts). Optional: without it no theCrag button is shown. */
+  theCragId?: string
 }
 
 export const MURO_ROUTES: MuroRouteMeta[] = [
@@ -22,6 +24,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Leonardo Pineda & Dann Fonseca",
+    theCragId: "12243647943",
   },
   {
     id: "MBS02",
@@ -32,6 +35,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Miguel Ángel, 5 Jun 2024",
+    theCragId: "9753157800",
   },
   {
     id: "MBS03",
@@ -42,6 +46,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportivaProyecto",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 19 Jun 2024",
+    theCragId: "9825290088",
   },
   {
     id: "MBS04",
@@ -52,6 +57,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Leonardo Pineda & Dann Fonseca",
+    theCragId: "12244016700",
   },
   {
     id: "MBS05",
@@ -62,6 +68,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 19 Jun 2024",
+    theCragId: "9825294252",
   },
   {
     id: "MBS06",
@@ -72,6 +79,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportivaProyecto",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 1 Jul 2024",
+    theCragId: "9891331746",
   },
   {
     id: "MBS07",
@@ -82,6 +90,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 2 Jun 2024",
+    theCragId: "9753150117",
   },
   {
     id: "MBS08",
@@ -92,6 +101,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 12 Jun 2024",
+    theCragId: "9780889812",
   },
   {
     id: "MBS09",
@@ -102,6 +112,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 3 Jun 2024",
+    theCragId: "9753154626",
   },
   {
     id: "MBS10",
@@ -112,6 +123,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "clasicaMixta",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 4 Ago 2024",
+    theCragId: "10083717597",
   },
   {
     id: "MBS11",
@@ -122,6 +134,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 4 Ago 2024",
+    theCragId: "10083796779",
   },
   {
     id: "MBS12",
@@ -132,6 +145,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Néstor Caro & Juan Hernández, 3 Ago 2024",
+    theCragId: "9784980240",
   },
   {
     id: "MBS13",
@@ -142,6 +156,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "clasicaMixta",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Juan Hernández & Néstor Caro, 6 Sep 2024",
+    theCragId: "10260352107",
   },
   {
     id: "MBS14",
@@ -153,6 +168,7 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "deportiva",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Juan Hernández & Néstor Caro, 6 Sep 2024",
+    theCragId: "10260356118",
   },
   {
     id: "MBS15",
@@ -164,11 +180,39 @@ export const MURO_ROUTES: MuroRouteMeta[] = [
     styleKey: "clasica",
     image: "/placeholder.svg?height=800&width=600",
     builders: "Leonardo Pineda & Dann Fonseca",
+    theCragId: "12253944033",
   },
 ]
 
 export function getMuroRoute(id: string): MuroRouteMeta | undefined {
   return MURO_ROUTES.find((route) => route.id === id)
+}
+
+/** Ending of the normal address of a route page: /muro/MBS01-H. The address without it
+ *  (/muro/MBS01) is the one printed on the QR codes at the wall: it first asks whether to open
+ *  the route on theCrag or on El Higuerón (owner, 2026-12-12; section 17.0). */
+export const MURO_ROUTE_PAGE_SUFFIX = "-H"
+
+/** Address of a route page for links inside the site, e.g. "MBS01" → "/muro/MBS01-H".
+ *  Never link to /muro/MBS01: that one shows the QR choice. */
+export function getMuroRoutePath(id: string): string {
+  return `/muro/${id}${MURO_ROUTE_PAGE_SUFFIX}`
+}
+
+/** Both addresses of every route: the QR one ("MBS01") and the normal one ("MBS01-H"). */
+export function getMuroRouteSlugs(routes: MuroRouteMeta[] = MURO_ROUTES): string[] {
+  return routes.flatMap((route) => [route.id, `${route.id}${MURO_ROUTE_PAGE_SUFFIX}`])
+}
+
+/** Reads the last part of a route address. "MBS01-H" → normal page, "MBS01" → QR choice,
+ *  anything else → null (not found). */
+export function parseMuroRouteSlug(
+  slug: string,
+): { route: MuroRouteMeta; fromQr: boolean } | null {
+  const fromQr = !slug.endsWith(MURO_ROUTE_PAGE_SUFFIX)
+  const id = fromQr ? slug : slug.slice(0, -MURO_ROUTE_PAGE_SUFFIX.length)
+  const route = getMuroRoute(id)
+  return route ? { route, fromQr } : null
 }
 
 export function padRouteId(number: number): string {

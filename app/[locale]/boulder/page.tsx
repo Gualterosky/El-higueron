@@ -10,6 +10,7 @@ import { BoulderPostForm } from "@/components/boulder/boulder-post-form"
 import { BOULDERS } from "@/lib/boulder/boulders"
 import { SitePhoto } from "@/components/media/site-photo"
 import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
+import { TheCragAreaBanner } from "@/components/thecrag/thecrag-area-banner"
 
 export default async function BoulderPage({
   params,
@@ -255,6 +256,8 @@ export default async function BoulderPage({
               )
             })}
           </div>
+
+          <TheCragAreaBanner area="boulder" locale={locale} className="bg-beige" />
         </div>
       </section>
 

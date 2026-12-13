@@ -1383,6 +1383,27 @@
       ]
     }
   },
+  "TheCrag": {
+    "routeTitle": "This route on theCrag",
+    "routeText": "theCrag is the climbing guide and logbook climbers use. Log your ascent there and see other climbers' ascents.",
+    "routeButton": "View on theCrag",
+    "area": {
+      "title": "Find us on theCrag",
+      "muroText": "Every route of the Bendito Sea wall is on theCrag, the climbing guide and logbook. See the whole wall there and log your ascents.",
+      "muroButton": "View the wall on theCrag",
+      "boulderText": "The boulder zone is also on theCrag, the climbing guide and logbook. See the blocks there and log your ascents.",
+      "boulderButton": "View the boulder zone on theCrag"
+    },
+    "newTab": "(opens in a new tab)",
+    "qrChoice": {
+      "title": "Where do you want to see this route?",
+      "description": "{name}, route {n} of the Bendito Sea wall.",
+      "theCrag": "View on theCrag",
+      "theCragHint": "Log your ascent in your climbing logbook",
+      "higueron": "View on <brand>El Higuerón</brand>",
+      "higueronHint": "Route details, tips and posts"
+    }
+  },
   "CampingPost": {
     "publicationsTitle": "Camper posts",
     "publicationsEmpty": "Be the first to share your camping experience.",

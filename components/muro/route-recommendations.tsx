@@ -7,7 +7,7 @@ import {
   getRouteRecommendations,
   type RecommendationCategory,
 } from "@/lib/muro/route-recommendations"
-import type { MuroRouteMeta } from "@/lib/muro/routes"
+import { getMuroRoutePath, type MuroRouteMeta } from "@/lib/muro/routes"
 
 type Props = {
   currentRouteId: MuroRouteMeta["id"]
@@ -54,7 +54,7 @@ export async function RouteRecommendations({
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {routes.map((route) => (
-                  <Link key={route.id} href={`/muro/${route.id}`}>
+                  <Link key={route.id} href={getMuroRoutePath(route.id)}>
                     <Card className="h-full overflow-hidden border-border transition-all hover:border-forest hover:shadow-md">
                       <div className="relative aspect-[16/9] overflow-hidden">
                         <Image

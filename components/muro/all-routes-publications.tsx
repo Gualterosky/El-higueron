@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation"
 import { getApprovedPosts } from "@/lib/muro/post-queries"
 import { getApprovedRepliesByPosts } from "@/lib/replies/reply-queries"
 import { normalizePostCategory, type UrgencyLevel } from "@/lib/posts/shared"
-import { MURO_ROUTES, getRouteBaseId, getRouteSubLevel } from "@/lib/muro/routes"
+import { MURO_ROUTES, getMuroRoutePath, getRouteBaseId, getRouteSubLevel } from "@/lib/muro/routes"
 import { withFeedFallback } from "@/components/posts/feed-fallback"
 import { SocialEmbed } from "@/components/muro/social-embed"
 import { PostMediaGallery } from "@/components/muro/post-media-gallery"
@@ -67,7 +67,7 @@ async function AllRoutesPublicationsContent({ locale }: Props) {
               return (
                 <Link
                   key={value}
-                  href={`/muro/${baseId}`}
+                  href={getMuroRoutePath(baseId)}
                   className="rounded-full bg-forest/10 px-2 py-0.5 text-xs font-medium text-forest transition-colors hover:bg-forest/20"
                 >
                   {routeName(baseId)}

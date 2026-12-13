@@ -10,6 +10,7 @@ import RouteGuideSection from "./RouteGuideSection"
 import { SitePhoto } from "@/components/media/site-photo"
 import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 import { getMuroSummary } from "@/lib/muro/routes"
+import { TheCragAreaBanner } from "@/components/thecrag/thecrag-area-banner"
 
 type RouteItem = {
   name: string
@@ -163,6 +164,8 @@ export default async function MuroPage({ params }: Props) {
               id: `MBS${String(index + 1).padStart(2, "0")}`,
             }))}
           />
+
+          <TheCragAreaBanner area="muro" locale={locale} className="bg-white" />
         </div>
       </section>
 

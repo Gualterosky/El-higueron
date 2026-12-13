@@ -9,7 +9,7 @@ import { chromium, type Page } from "playwright-core"
  */
 
 const PATHS = [
-  "", "/escalada", "/muro", "/muro/MBS01", "/boulder", "/boulder/BLDR01", "/camping", "/comunidad",
+  "", "/escalada", "/muro", "/muro/MBS01-H", "/boulder", "/boulder/BLDR01", "/camping", "/comunidad",
   "/equipos", "/visita", "/galeria", "/contacto", "/el-lugar", "/reservas", "/form", "/login", "/registro",
   "/politica-de-privacidad", "/politica-de-cookies", "/politica-de-reembolsos", "/terminos-y-condiciones",
   "/no-existe",

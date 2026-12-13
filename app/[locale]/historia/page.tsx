@@ -25,6 +25,7 @@ import { MountainDiagram } from "@/components/historia/mountain-diagram"
 import { ChapterNav } from "@/components/historia/chapter-nav"
 import { BeforeAfter } from "@/components/historia/before-after"
 import type { PhotoName } from "@/lib/media/photos"
+import { getMuroRoutePath } from "@/lib/muro/routes"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -203,7 +204,7 @@ export default async function HistoriaPage({ params }: Props) {
                 <Flame className="size-7 text-orange-light" aria-hidden="true" />
                 <p className="font-subtitle mt-3 text-pretty text-xl text-white">{t("chapters.guayara.memorial")}</p>
                 {!hidden.muro ? (
-                  <StoryLink tone="dark" href="/muro/MBS13">{t("chapters.guayara.routeLink")}</StoryLink>
+                  <StoryLink tone="dark" href={getMuroRoutePath("MBS13")}>{t("chapters.guayara.routeLink")}</StoryLink>
                 ) : null}
               </aside>
             </div>
@@ -274,7 +275,7 @@ export default async function HistoriaPage({ params }: Props) {
                       </p>
                       {!hidden.muro ? (
                         <Link
-                          href={`/muro/${id}`}
+                          href={getMuroRoutePath(id)}
                           aria-label={t("chapters.opening.routeLink", { name })}
                           className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-white underline-offset-4 hover:underline"
                         >

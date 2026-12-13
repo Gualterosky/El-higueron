@@ -17,7 +17,7 @@
 - Límite de envíos: 23. Verificación del correo: 25. Contraseña, sesiones y cierre de cuenta: 27.
 - Fotos y diseño de las páginas públicas: 26. Letras del sitio: "Tipografías del sitio".
 - Sitemap, robots y la regla para cada página nueva: 28.
-- Borradores y páginas con interruptor (historia, talleres, evento): sección 9; historia en 29; mapa ilustrado (plan) en 30; theCrag (ideas) en 17.
+- Borradores y páginas con interruptor (historia, talleres, evento): sección 9; historia en 29; mapa ilustrado (plan) en 30; theCrag (enlaces hechos, resto ideas) en 17.
 - Auditorías anteriores (historial): 2.1 (2026-09-06), 13 (2026-09-15), 14 (2026-09-18), 22 (2026-12-02).
 
 ---
@@ -1342,7 +1342,7 @@ resuelve en el servidor contra el catálogo curado
 `MURO_ROUTES`/`BOULDERS` + `messages/*.json` (`MuroRoute`, `BoulderRoute`,
 `Equipos.categories`, `Nav`/`Footer`) y fotos ya publicadas en R2:
 
-- `route-mbsXX` → `/muro/MBSXX` (15 fichas). Las rutas no tienen foto propia
+- `route-mbsXX` → `/muro/MBSXX-H` (15 fichas; `getMuroRoutePath`, sección 17.0.1). Las rutas no tienen foto propia
   (`MURO_ROUTES[].image` sigue siendo placeholder): usan una foto del sector
   `Muro bendito sea/Img02.jpg`, no una foto atribuida a otra vía.
 - `boulder-bldrXX` → `/boulder/BLDRXX` (4 bloques, con su imagen real). Los
@@ -1485,8 +1485,10 @@ actualiza la documentación, no la lógica de negocio:
     `DraftBanner`; el Festival de Escalada (`lib/eventos/config.ts`) aún lo tiene en `true`.
     Antes la página dependía de la constante `PAGINA_EVENTO_VISIBLE`, ya eliminada. No eliminar
     `lib/eventos/*` como código muerto.
-- **Integración con theCrag:** solo ideas documentadas (2026-11-11), ningún
-  código implementado. Ver sección 17.
+- **Integración con theCrag:** la Fase A (enlaces) del muro está implementada
+  (2026-12-12). Faltan los boulders, que todavía no tienen ids, y las fases
+  B se descartó, la E la hizo el dueño en theCrag y C–D siguen como ideas.
+  Ver sección 17.
 
 ---
 
@@ -1507,6 +1509,8 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar el catálogo público de `/equipos` (categorías, imágenes, "pendiente") | `app/[locale]/equipos/page.tsx` (constantes `PUBLIC_EQUIPMENT_CATEGORIES` y `CATEGORY_IMAGES`) + `components/equipos/equipment-category-card.tsx` (UI de la tarjeta) + `messages/{es,en}.json` (`Equipos.*`) |
 | Cambiar las guías/agencias de la sección "Guías Profesionales" de `/escalada` | `lib/guias/types.ts` (íconos de botón extra + `formatWhatsappUrl`) + `lib/guias/actions.ts` (mutaciones admin+staff, subida de logo a R2) + `lib/guias/queries.ts` (lecturas) + `components/admin/admin-guides-panel.tsx` (panel) + `components/guias/professional-guides.tsx` (sección pública) |
 | Ver/modificar contactos acumulados y su vínculo con cuentas | `lib/contacts/*` (normalización, upsert, link, queries) + `components/admin/admin-contacts-panel.tsx` + `scripts/backfill-contacts.ts` |
+| Cambiar las direcciones de las rutas del muro (`-H`, QR) o la ventana theCrag / El Higuerón | `lib/muro/routes.ts` (`getMuroRoutePath`, `parseMuroRouteSlug`) + `app/[locale]/muro/[routeSlug]/page.tsx` + `components/muro/route-qr-choice.tsx` — sección 17.0.1 |
+| Cambiar los enlaces a theCrag (id del área, ids de las rutas, formato de URL) | `lib/thecrag.ts` (`THECRAG_AREAS`, `getTheCragUrl`, `getTheCragAreaUrl`) + `components/thecrag/thecrag-area-banner.tsx` (recuadro de `/muro` y `/boulder`) + `theCragId` en `lib/muro/routes.ts` + `components/thecrag/thecrag-link.tsx` + `messages/{es,en}.json` (`TheCrag.*`) — sección 17 |
 | Cambiar el algoritmo de recomendaciones por dificultad (Muro/Boulder) | `lib/muro/route-recommendations.ts` / `lib/boulder/boulder-recommendations.ts` |
 | Cambiar reglas de acceso a rutas por rol | `lib/auth/roles.ts` (`homePathForRole`) + `requireRole` en cada `page.tsx` + `proxy.ts` (prefijos protegidos) |
 | Ver todos los textos/traducciones de la UI | `messages/es.json`, `messages/en.json` + `pnpm check:i18n` |
@@ -2328,17 +2332,103 @@ Notas:
 
 ---
 
-## 17. Integración con theCrag — ideas pendientes (NO implementado)
+## 17. Integración con theCrag (Fase A del muro hecha; el resto, ideas)
 
-> **Estado (2026-11-11): solo investigación.** No existe ningún código ni
-> clave i18n de esta integración. Esta sección es el backlog para retomarlo.
-> Si se implementa algo, mover lo hecho fuera de "ideas" y actualizar la
-> sección 10 (glosario).
+> **Estado (2026-12-12):** la Fase A está implementada para las 15 rutas del
+> muro (17.0). La B se descartó y la E la hizo el dueño en theCrag (17.4).
+> Siguen como backlog los boulders y las fases C y D. Si se
+> implementa algo más, moverlo a 17.0 y actualizar la sección 10 (glosario).
+>
+> El 2026-12-12 el dueño pasó el texto de las páginas oficiales de theCrag
+> sobre la API y sobre oEmbed ("Incrustar"); 17.2, 17.4 y 17.6 ya lo reflejan.
+
+### 17.0 Lo implementado (Fase A, 2026-12-12)
+
+Solo enlaces salientes: no usa la API ni oEmbed, no guarda nada y no copia
+contenido de theCrag. Es gratis y no requiere permiso.
+
+- `lib/thecrag.ts`: `THECRAG_AREAS = { muro: "9753139032", boulder: "13431990894" }`
+  (área Bendito Sea y zona de boulder, pasadas por el dueño el 2026-12-12),
+  `getTheCragUrl(kind, nodeId, locale)` y `getTheCragAreaUrl(area, locale)`.
+  `es` → `https://www.thecrag.com/es/escalar/colombia/<area|route>/<id>`;
+  cualquier otro idioma → `.../en/climbing/...`.
+- `lib/muro/routes.ts`: `theCragId?` en `MuroRouteMeta`, con el id de nodo de
+  cada ruta MBS01–MBS15. El dueño los pasó como
+  `area/9753139032#n<id>`; el número después de `#n` es el id de la ruta.
+- `components/thecrag/thecrag-link.tsx` (`TheCragLink`): botón con
+  `target="_blank"` y `rel="noopener noreferrer"`. No muestra nada si no recibe
+  `href`. Sirve en Server y Client Components (no usa hooks; los textos llegan
+  por props).
+- Dónde se ve:
+  - Recuadro "Esta ruta en theCrag" en `components/muro/route-page-layout.tsx`
+    (debajo de los equipadores), con el enlace a la ruta.
+  - Recuadro "Encuéntranos en theCrag" (`components/thecrag/thecrag-area-banner.tsx`,
+    `TheCragAreaBanner`), con el enlace al área completa: en `/muro` debajo de la
+    lista de rutas (`area="muro"`) y en `/boulder` debajo de la lista de bloques
+    (`area="boulder"`). Es un Server Component; `className` le da el fondo que
+    contrasta con su sección.
+- Chatbot: `buildChatClimbingFacts` (`lib/chat/interactive-content.ts`) añade
+  una línea con los enlaces del muro y del boulder.
+- Textos: `TheCrag.*` en `messages/es.json` y `en.json` (`TheCrag.area.*` para
+  el recuadro: `title`, `muroText`, `muroButton`, `boulderText`, `boulderButton`).
+- Tests: `lib/thecrag.test.ts` (formato de URL, un área distinta para muro y
+  boulder, cada ruta con un id numérico propio y distinto de las áreas) y
+  `lib/chat/interactive-content.test.ts`.
+- ⚠️ Las URLs `/route/<id>` siguen el formato documentado, pero no se pudieron
+  abrir desde aquí por Cloudflare. El dueño debe abrir una en su navegador
+  para comprobarla. Si theCrag no la resuelve, cambiar solo `getTheCragUrl`.
+- Falta: ids de los 8 problemas de boulder (`lib/boulder/boulders.ts`), para
+  poner un botón en cada problema como en las rutas, y opcionalmente enlaces
+  en `escalada/page.tsx` y el footer.
+
+#### 17.0.1 Direcciones de las rutas: QR y "-H" (2026-12-12)
+
+**Por qué:** en el muro hay QR impresos con las direcciones viejas
+(`/es/muro/MBS01` … `MBS15`), que ya no se pueden cambiar. Decisión del dueño:
+quien entra por esa dirección elige primero dónde ver la ruta. La dirección
+normal del sitio pasa a ser la que termina en **`-H`** (`/es/muro/MBS01-H`).
+
+| Dirección | Qué muestra |
+|---|---|
+| `/{locale}/muro/MBS01-H` | La página normal de la ruta, sin ventana. Es la que usan **todos** los enlaces del sitio y la única que va en el sitemap |
+| `/{locale}/muro/MBS01` (QR) | La misma página, con la ventana "¿Dónde quieres ver esta ruta?" encima. **Ver en theCrag** sale del sitio, en la misma pestaña, a `getTheCragUrl("route", theCragId, locale)`. **Ver en El Higuerón** (o cerrar la ventana con Esc o tocando afuera) hace `router.replace` a `-H`: la dirección del QR no queda en el historial y "atrás" no vuelve a abrir la ventana |
+| Cualquier otra (`MBS99`, `MBS01-h`, `MBS14-5.9`…) | 404 (`dynamicParams = false`) |
+
+- **Una sola página:** `app/[locale]/muro/[routeSlug]/page.tsx` reemplazó las 15
+  carpetas `MBS01/`…`MBS15/`, que eran copias idénticas. `generateStaticParams`
+  genera las 30 direcciones (`getMuroRouteSlugs`), así que todas siguen siendo
+  estáticas.
+- **Funciones** (`lib/muro/routes.ts`): `MURO_ROUTE_PAGE_SUFFIX = "-H"`,
+  `getMuroRoutePath(id)` → `/muro/MBS01-H` (la única forma de enlazar una ruta),
+  `getMuroRouteSlugs()` y `parseMuroRouteSlug(slug)` → `{ route, fromQr }` o `null`.
+- **Ventana:** `components/muro/route-qr-choice.tsx` (Client Component, Radix
+  `Dialog`). Los textos (`TheCrag.qrChoice.*`) se traducen en el servidor y
+  llegan por props, así que no hace falta agregarlos a `i18n/client-messages.ts`.
+  Si una ruta no tiene `theCragId`, su dirección QR muestra la página normal sin
+  ventana.
+- **Google:** las dos direcciones declaran como canónica la `-H`
+  (`generateMetadata` → `alternates.canonical`, con los dos idiomas). El sitemap
+  (`PUBLIC_PAGES`) lista solo `-H`; `lib/seo/public-pages.test.ts` falla si
+  aparece una dirección QR. El test ahora entiende carpetas dinámicas
+  (`[routeSlug]` cubre `/muro/MBS01-H`).
+- **Enlaces internos cambiados a `-H`:** `routes-list.tsx` (lista de `/muro`),
+  anterior/siguiente de `route-page-layout.tsx`, `route-recommendations.tsx`,
+  etiquetas de `all-routes-publications.tsx`, `/historia` (rutas y Guayara),
+  tarjetas del chatbot (`lib/chat/interactive-content.ts`) y
+  `scripts/audit-ui.ts`.
+- ⚠️ **REGLA:** nunca escribir `` `/muro/${id}` `` a mano; usar
+  `getMuroRoutePath(id)`. Un enlace interno sin `-H` le mostraría la ventana del
+  QR a alguien que ya está navegando el sitio. `tsc` y lint no lo detectan.
+- ⚠️ No confundir con los valores guardados en las publicaciones (`MBS14-5.9`):
+  `getRouteBaseId` corta en el primer guion y no sirve para leer direcciones;
+  para eso está `parseMuroRouteSlug`.
+- **QR nuevos:** si se imprimen QR nuevos, que apunten a la dirección sin `-H`
+  para que muestren la elección, o a `-H` si se quiere abrir directo el sitio.
 
 ### 17.1 Contexto encontrado
 
 - theCrag (`thecrag.com`) ya tiene el área **"Bendito Sea / Boulder Festival"**
-  dentro del crag Choachí (padre:
+  (id `9753139032`) dentro del crag Choachí (padre:
   `https://www.thecrag.com/en/climbing/colombia/area/5727490440`).
 - Los nombres de las rutas coinciden con `MURO_ROUTES` (Jugo de sangre,
   Pioneros, La Niebla, Gente buena, Perdidos en el Bosque, Permutante,
@@ -2347,11 +2437,13 @@ Notas:
   ascensos; el sitio tiene 15 rutas + 8 problemas de boulder, así que allá
   probablemente hay boulders del Boulder Festival 2025 que el sitio no tiene.
 - ⚠️ **Datos no verificados directamente:** `thecrag.com` responde 403 a
-  peticiones automáticas. Lo anterior viene de resultados de búsqueda y del
+  peticiones automáticas. Desde 2026-12-12 se sabe que es un control anti-bots
+  de Cloudflare ("Verificación de seguridad en curso"), que bloqueó incluso el
+  navegador integrado al pedir `/oembed`. No intentar saltarlo. Lo anterior viene de resultados de búsqueda y del
   espejo de outdooractive (que republica datos de theCrag); pueden estar
-  desactualizados. Los ids de área y de cada ficha hay que sacarlos a mano
-  desde el navegador (pendiente: el dueño del proyecto pasará las URLs del
-  área y de las 23 fichas).
+  desactualizados. Los ids hay que sacarlos a mano desde el navegador. El
+  2026-12-12 el dueño pasó el área y las 15 rutas (17.0); faltan los 8
+  problemas de boulder.
 - **Discrepancia detectada:** el texto de acceso en theCrag dice camping
   "$150000COP"; el sitio arrancó con $16.000 COP por persona por noche
   (`DEFAULT_SITE_PRICES.camping`) pero la tarifa vigente ahora es editable en
@@ -2363,8 +2455,8 @@ Notas:
 | Vía | Estado | Sirve para |
 |---|---|---|
 | Enlaces profundos | Siempre disponible. Formato: `https://www.thecrag.com/en/climbing/colombia/route/<id>` y `https://www.thecrag.com/es/escalar/colombia/route/<id>` | Botón "Ver / registrar ascenso en theCrag" |
-| oEmbed (`https://www.thecrag.com/oembed?url=...`) | Marcado "under development" por theCrag. Acepta fotos, competencias, `.../ascents`, `.../stream`; devuelve iframe que requiere `iframe-resizer` | Widget de últimos ascensos del área |
-| API REST (`/api/area/id/...`, `/api/route/id/...`, `/api/node/id/...`) | **Cerrada a solicitudes no comerciales.** Requiere API key + acuerdo legal; un sitio promocional cuenta como comercial y se negocia; desarrollo obligatorio en `sandpit.thecrag.com` y aprobación previa a producción; ~10 llamadas/10 s; en beta (puede cambiar) | Ver 17.4 fase D |
+| oEmbed (`https://www.thecrag.com/oembed?url=...&format=json`, `callback=` para JSONP) | Sin API key. Estable solo `photo/<id>`; `competition/*`, `*/ascents/*`, `climbing/*/stream` y `climber/*/stream/mine` siguen "under development". Devuelve JSON oEmbed con un iframe `class="thecrag-oembed"` que se ajusta con `iframe-resizer` (script en `static.thecrag.com/iframe-resizer/iframeResizer.min.js`). Detrás del control anti-bots de Cloudflare (17.1): pedirlo desde el servidor (Vercel) probablemente falle; hay que pedirlo desde el navegador del visitante (JSONP) o pegar a mano el iframe ya resuelto. Sin probar | Widget de últimos ascensos o actividad del área; fotos con autor |
+| API REST (`/api/area/id/...`, `/api/route/id/...`, `/api/node/id/...`, `/api/facet/...`, `/api/index/detail/...`) | **No aceptan solicitudes no comerciales**, y este sitio cuenta como comercial (promocional). Requiere API key + acuerdo legal firmado; el uso comercial se negocia, normalmente con **reparto de ingresos 50/50**; desarrollo obligatorio en `sandpit.thecrag.com`, documentar cada endpoint y aprobación previa a producción; ~10 llamadas/10 s sumando todas las instancias; en beta, sin garantía de servicio. **Prohíbe guardar o cachear en servidor** salvo acuerdo ("puedes cachear en un cliente móvil, no en un servidor") | Ver 17.4 fase D |
 | API key personal (`/api/logbook/ascents`) | Solo supporters, solo lectura de su propio logbook | No aplica al sitio |
 | Scraping | Prohibido por los términos de uso de theCrag | Descartado |
 
@@ -2375,6 +2467,28 @@ Endpoints de lectura documentados (la forma exacta del JSON de cada uno está
 `climber/id/<id>/ascents`. El listado `route/id/<id>/ascents` está marcado por
 theCrag como "under review, don't use". Los datos privados y la escritura
 (incluido registrar ticks) requieren OAuth 1.0a (HMAC-SHA1).
+
+Otras capacidades de la API, también con key y acuerdo (documentación oficial
+leída el 2026-12-12):
+- **Facet search** (`/api/facet/routes|ascents|photos|topos|activity/at/<id>/...`):
+  búsquedas por área con filtros de grado, estrellas, estilo, fechas, etc.
+  theCrag pide consultarle antes de usar las consultas pesadas.
+- **Index detail** (`/api/index/detail/<id>?withdata=...&since=<epoch>`): todo
+  el árbol del área en una llamada (grado, estrellas, chapas, altura, ascensos,
+  popularidad, avisos `Warnings`, topos), con actualización incremental.
+- **Webhooks** (`/node/<id>/update`, `/node/<id>/descendant/update`): theCrag
+  avisa por POST cuando cambia el área o una ruta. Se registran por correo con
+  theCrag.
+- **Escritura:** crear o actualizar áreas y rutas (`area|route/create|update`,
+  cada una con su `/validate`), subir topos con líneas (`/upload` +
+  `topo/create`), asignar etiquetas como `Legality → Closed` (`tag/assign`),
+  registrar ascensos (`ascent/create`) y escribir en el foro del área
+  (`message/send`). Lo que actúa en nombre de un escalador necesita OAuth.
+- **Mapas** (`/api/map/bbox/heirachy`, así, mal escrito por theCrag) y
+  **autocompletado** (`/api/lookup/crag`).
+- La documentación tiene errores: "Update Route" lista los endpoints de
+  `route/create`, y sigue anunciando un paso a https "pronto". Confirmar todo
+  en el sandbox antes de programar.
 
 ### 17.3 Licencia
 
@@ -2388,6 +2502,8 @@ theCrag como "under review, don't use". Los datos privados y la escritura
 ### 17.4 Backlog de ideas por fase
 
 **Fase A — Enlaces profundos (recomendada; sin API, sin permisos, sin BD)**
+✅ Hecha para el muro (ver 17.0). Lo que sigue es el plan original; quedan
+pendientes los boulders, `boulder/page.tsx`, `escalada/page.tsx` y el footer.
 - `lib/thecrag.ts` (nuevo): id del área + helper `getTheCragUrl(nodeId, locale,
   kind)` (`en/climbing` vs `es/escalar`).
 - `lib/muro/routes.ts`: `theCragId?: string` opcional en `MuroRouteMeta` y su
@@ -2406,7 +2522,18 @@ theCrag como "under review, don't use". Los datos privados y la escritura
 - Chatbot: mencionar en el prompt de `app/api/chat/route.ts` que las rutas
   están en theCrag, con el enlace del área.
 
-**Fase B — theCrag en las publicaciones de visitantes**
+**Fase B — theCrag en las publicaciones de visitantes — ❌ DESCARTADA (dueño, 2026-12-12)**
+Motivo: en theCrag no se publican videos ni fotos sino registros de ascenso
+(logbook). El visitante tendría que registrar el ascenso allá, copiar la
+dirección de esa página (según la API, `/ascent/<id>`) y pegarla aquí, y el
+sitio solo podría mostrar una tarjeta con enlace: traer el comentario, las
+estrellas o la foto exige la API (de pago) u oEmbed (bloqueado por Cloudflare y
+con licencia no comercial). Con cuentas privadas, el enlace ni siquiera abre.
+Poco valor para el esfuerzo. Hoy un enlace de theCrag pegado en una publicación
+se sigue viendo como enlace genérico (`FallbackLink`), y está bien así.
+También se descartó la alternativa propuesta: un aviso después de publicar
+("¿Lo registras también en tu logbook? → Ver la ruta en theCrag"). No retomar
+sin que el dueño lo pida. Plan original, solo como referencia:
 - `components/muro/social-embed.tsx`: `detectPlatform` reconoce `thecrag.com`
   y muestra una tarjeta de enlace con marca (sin iframe) en vez del
   `FallbackLink` genérico.
@@ -2415,10 +2542,20 @@ theCrag como "under review, don't use". Los datos privados y la escritura
 - Revisar que `httpsUrlSchema` (`lib/posts/shared.ts`) no restrinja dominios.
 
 **Fase C — Widget de ascensos recientes (experimental)**
-- Componente cliente que pide el oEmbed de `.../area/<id>/ascents` y monta el
-  iframe con `iframe-resizer`. Probar primero en navegador que el endpoint
-  sigue activo; si no responde, se descarta sin afectar A/B.
+- Primero, el dueño abre en su propio navegador
+  `https://www.thecrag.com/oembed?format=json&url=https://www.thecrag.com/es/escalar/colombia/area/<id-del-área>/ascents`
+  (y la variante `/stream`) y guarda el JSON. Si no devuelve un `html` con
+  iframe, se descarta sin afectar A/B.
+- Opción preferida si funciona: guardar en el código la URL del iframe ya
+  resuelta (sin pedir el oEmbed en cada visita, para evitar Cloudflare) y
+  montarla en un componente cliente con `iframe-resizer` (`checkOrigin: false`).
+  La CSP actual (`next.config.mjs`) no restringe `frame-src` ni `script-src`,
+  así que hoy no bloquea el iframe; si se agregan esas directivas, permitir
+  `www.thecrag.com` y `static.thecrag.com`.
 - Carga diferida con `hooks/use-in-viewport.ts` y fallback al enlace del área.
+- Licencia: lo que muestra es contenido de theCrag (CC BY-NC-SA) en un sitio
+  comercial. theCrag pide contactarlo para uso comercial; preguntarlo en el
+  mismo correo de la Fase D.
 
 **Fase D — API oficial (gestión primero, código después)**
 Gestión: escribir a theCrag como operador del predio y del sitio, declarar uso
@@ -2427,8 +2564,10 @@ topos) y preguntar costo y si el acuerdo cubre mostrar topos/descripciones.
 Usos posibles si la aprueban (cada uno se decide por separado):
 1. **Estadísticas vivas por ruta** (ascensos, estrellas, grado comunitario) en
    `/muro/[routeId]`, tarjetas de `/muro` y problemas de boulder. Una llamada
-   al área con `show=children`, caché 24 h en servidor, fallback al enlace de
-   la Fase A.
+   al área con `show=children` o `index/detail`, fallback al enlace de la
+   Fase A. ⚠️ Cachear en servidor está prohibido salvo acuerdo; sin caché, cada
+   visita gastaría llamadas del límite de ~10/10 s. Negociar la caché de 24 h
+   explícitamente.
 2. **Catálogo sincronizado:** detectar rutas/boulders nuevos con
    `routeswithhistorysince` y avisar al admin en vez de mantener `MURO_ROUTES`/
    `BOULDERS` a mano.
@@ -2442,7 +2581,14 @@ Usos posibles si la aprueban (cada uno se decide por separado):
    `completedBoulderIds` sin ningún caller (ver sección 7); con la cuenta
    vinculada se alimentarían de `route/id/<id>/ascents/account/<cuenta>`.
 6. **Avisos de seguridad/cierres:** publicar en theCrag incidentes
-   `high`/`critical` ya moderados o cierres temporales.
+   `high`/`critical` ya moderados (`message/send` al foro del área) o cierres
+   temporales (`tag/assign` `Legality → Closed`).
+7. **Aviso de cambios en theCrag** con el webhook `/node/<id>/descendant/update`
+   (alguien añade una ruta o cambia un grado), en vez de consultar
+   periódicamente.
+
+Sin contratar la API, lo de escritura (topo, rutas, avisos) se puede hacer
+gratis **a mano desde la web de theCrag** con una cuenta normal (Fase E).
 
 Lo que la API **no** resuelve bien: el feed de ascensos recientes por ruta
 (endpoint desaconsejado por theCrag; para eso es la Fase C).
@@ -2450,7 +2596,13 @@ Lo que la API **no** resuelve bien: el feed de ascensos recientes por ruta
 actualizarla antes de implementarlos. No diseñar nada que dependa de que la
 API sea aprobada.
 
-**Fase E — Mejoras fuera del código (en theCrag)**
+**Fase E — Mejoras fuera del código (en theCrag) — ✅ el dueño la reportó como
+hecha (2026-12-12)**
+No se pudo comprobar desde aquí (Cloudflare bloquea theCrag). Lo que sigue es la
+lista original; algunos puntos son reglas del sitio que siguen vigentes (número
+de rutas, alturas en varios lugares, rutas dobles). Los grados de MBS12–MBS15
+no coinciden entre `MURO_ROUTES` y `public/Rutas Bendito sea.txt`; esa duda
+sigue abierta en el sitio.
 - Corregir la tarifa de camping y completar acceso/horarios/enlace a
   `elhigueron.xyz` en la ficha del área.
 - Subir el topo (`Rutas bendito sea.png`) y fotos propias.
@@ -2486,10 +2638,24 @@ API sea aprobada.
 - Los ids de theCrag son opcionales: sin id no se muestra botón.
 - Las claves `TheCrag.*` deben existir en `messages/es.json` y `en.json`.
 - Si se usa la API: `THECRAG_API_KEY` solo en servidor (`.env.local`), nunca en
-  componentes cliente; caché ~24 h; respetar ~10 llamadas/10 s; probar antes en
-  `sandpit.thecrag.com`.
+  componentes cliente (la key va en la URL `?key=` o en el header
+  `X-CData-Key`); caché solo si el acuerdo la permite; respetar ~10 llamadas/10 s;
+  probar antes en `sandpit.thecrag.com`; atribuir a los autores (fotos, grados)
+  y a los contribuidores con más karma.
 - No copiar descripciones ni fotos de theCrag al sitio (17.3).
 - Las fases A y B no requieren cambios de esquema de BD ni de Server Actions.
+- No saltar el control de Cloudflare de theCrag ni simular un navegador.
+
+### 17.6 Costos (2026-12-12)
+
+| Qué | ¿Se paga? |
+|---|---|
+| Fase A (enlaces) | Gratis, sin permisos. Hecha |
+| Fase B (publicaciones) | Gratis, pero descartada por poco valor |
+| Fase E (editar el área, subir topo y fotos, corregir tarifa, avisos) a mano en theCrag | Gratis con una cuenta normal |
+| oEmbed (Fase C) | Sin costo técnico ni key; para un sitio comercial theCrag pide contactarlo por la licencia |
+| API (Fase D) | Se negocia con contrato firmado: theCrag habla de "normalmente reparto de ingresos 50/50". Precio desconocido |
+| "Local business" (banner y listado de alojamiento) | Se gestiona por correo; precio desconocido |
 
 ---
 
@@ -4860,7 +5026,8 @@ Cómo decide qué páginas salen:
    siguen abiertas (`MAINTENANCE_ALLOWED` en `components/layout-shell.tsx`).
 3. **Cada página va en los dos idiomas** (`/es/...` y `/en/...`), enlazadas entre sí, con
    `x-default` en español. Las 15 rutas del muro y los bloques de boulder salen de `MURO_ROUTES`
-   y `BOULDERS`.
+   y `BOULDERS`. Las rutas del muro salen con su dirección `-H` (`/muro/MBS01-H`); la dirección
+   sin `-H` es la de los QR y no va en el sitemap (sección 17.0.1).
 4. **Fuera a propósito:** paneles y cuenta (piden sesión); ingreso, registro, recuperar y cambiar
    contraseña (ya dicen `noindex`); `/form` (encuesta que se comparte por enlace); la página de
    "no existe".

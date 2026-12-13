@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { routeGrades } from "@/lib/muro/route-grades"
+import { getMuroRoutePath } from "@/lib/muro/routes"
 import { routeNameTransition } from "@/lib/muro/view-transition"
 
 export type RouteRow = {
@@ -55,7 +56,7 @@ export function RoutesList({ routes }: { routes: RouteRow[] }) {
         {rows.map((route) => (
           <li key={route.id} className="border-b border-border">
             <Link
-              href={`/muro/${route.id}`}
+              href={getMuroRoutePath(route.id)}
               className="group grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-4 px-2 py-5 transition-colors hover:bg-beige/60 sm:grid-cols-[4rem_1fr_9rem_6rem_1.5rem] sm:px-4 sm:py-6"
             >
               <span aria-hidden="true" className="font-title text-3xl text-forest/60 transition-colors group-hover:text-forest sm:text-4xl">

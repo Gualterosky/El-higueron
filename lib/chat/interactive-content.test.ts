@@ -37,7 +37,8 @@ test("the catalog covers every public destination the chatbot can link to", () =
 test("a muro route card links to its own page and shows the wall, not a placeholder", () => {
   const [card] = resolveChatCards(["route-mbs09"], "es")
   assert.equal(card.title, "Bendito Sea")
-  assert.equal(card.href, "/muro/MBS09")
+  // The -H address: the one without it is for the QR codes and asks theCrag or El Higuerón.
+  assert.equal(card.href, "/muro/MBS09-H")
   assert.ok(card.imageUrl?.includes("Muro%20bendito%20sea"))
   assert.equal(card.ctaLabel, "Ver la ruta")
 })
@@ -88,4 +89,8 @@ test("the answer prompt uses current route facts instead of outdated knowledge-f
   assert.match(en, /MBS01 Jugo de Sangre: 5\.10c, 12m, 9 bolts/)
   assert.match(es, /BLDR01 Primer Paso: Mi Primer Pegue \(V0\), Gateo \(V0\)/)
   assert.match(en, /BLDR04 El dado: .*Sálgale \(V8\)/)
+  assert.match(es, /theCrag.*Muro: https:\/\/www\.thecrag\.com\/es\/escalar\/colombia\/area\/9753139032/)
+  assert.match(es, /Boulder: https:\/\/www\.thecrag\.com\/es\/escalar\/colombia\/area\/13431990894/)
+  assert.match(en, /theCrag.*Wall: https:\/\/www\.thecrag\.com\/en\/climbing\/colombia\/area\/9753139032/)
+  assert.match(en, /Boulder: https:\/\/www\.thecrag\.com\/en\/climbing\/colombia\/area\/13431990894/)
 })

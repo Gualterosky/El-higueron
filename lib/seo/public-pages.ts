@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next"
 import { routing } from "@/i18n/routing"
 import { BOULDERS } from "@/lib/boulder/boulders"
-import { MURO_ROUTES } from "@/lib/muro/routes"
+import { MURO_ROUTES, getMuroRoutePath } from "@/lib/muro/routes"
 import type { ContentSection, HiddenSections } from "@/lib/site-settings/types"
 
 /**
@@ -25,8 +25,10 @@ export const PUBLIC_PAGES: PublicPage[] = [
   { path: "/el-lugar", section: "elLugar", changeFrequency: "monthly", priority: 0.8 },
   { path: "/escalada", section: "escalada", changeFrequency: "monthly", priority: 0.9 },
   { path: "/muro", section: "muro", changeFrequency: "weekly", priority: 0.8 },
+  // Only the -H address. The one without it (/muro/MBS01) is for the QR codes at the wall,
+  // shows the same page with a theCrag / El Higuerón choice and names the -H one as canonical.
   ...MURO_ROUTES.map((route) => ({
-    path: `/muro/${route.id}`,
+    path: getMuroRoutePath(route.id),
     section: "muro" as const,
     changeFrequency: "monthly" as const,
     priority: 0.5,

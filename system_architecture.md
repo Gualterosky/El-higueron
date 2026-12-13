@@ -7,7 +7,7 @@
 
 **Por dónde empezar**
 - **Todos los pendientes, en una sola lista:** sección 24.13. Ideas de contenido: 24.14.
-- **Cambios de diciembre (ya publicados):** sección 32.
+- **Cambios de diciembre (ya publicados):** sección 32. **Rediseño de escalada, muro, boulder y fichas:** sección 40.
 - Reglas de seguridad, errores, copias y accesibilidad: sección 24 (auditoría 2026-12-02).
 - **Variables de Vercel:** ya están configuradas (confirmado el 2026-12-04). Solo avisar al
   usuario si una función nueva necesita una variable nueva o si hay que cambiar una existente.
@@ -4110,6 +4110,7 @@ otras secciones los citan.
 | 19 | Definir los **únicos medios de contacto y atención** | **Alta** | Usuario decide + desarrollo |
 | 20 | Revisar por qué el **aviso de cookies y contenido de terceros** vuelve a salir | Media | Desarrollo + usuario |
 | 21 | Página para **quien ya hizo una reserva**, con todos los enlaces que necesita | Media | Usuario decide + desarrollo |
+| 40 | **Corregir las líneas del topo interactivo** del muro: a veces salen torcidas o se parten hacia otra ruta (sección 40.3 y 40.8) | **Alta** | Desarrollo + dueño revisa |
 
 Terminadas (se quitaron de la tabla):
 - **Tarea 1, verificar el teléfono:** hecha el 2026-12-08 por WhatsApp; desde el 2026-12-09 el
@@ -6144,3 +6145,100 @@ administradores lo ven en el panel.
 - Pruebas: `tests/auth/hardening.test.ts`.
 - **Idioma de la cuenta (sección 38), decisiones aprobadas:** al iniciar sesión gana el idioma de la
   cuenta aunque el enlace esté en otro idioma, y cambiar el idioma desde el menú también cambia el guardado.
+
+## 40. Rediseño de escalada, muro, boulder y fichas (2026-12-12)
+
+Propuesta aprobada por el dueño (borrador interactivo, descartados E1, E4, E5, M4, M5). Aprobados:
+`/escalada` E2 y E3; `/muro` M1, M2 y M3; `/boulder` B1, B2, B3 y B4; ficha de ruta R1 a R7; ficha de bloque P1 y P2.
+**No hay tablas ni migraciones nuevas.** Todo sale de los catálogos que ya existían
+(`lib/muro/routes.ts`, `lib/boulder/boulders.ts`) y de `messages/*.json`.
+
+### 40.1 Una sola escala de dificultad (`lib/grades.ts`)
+- Muro: hasta 5.9 → nivel 1 (Iniciación); 5.10 → 2 (Intermedio); 5.11 → 3 (Avanzado); 5.12 → 4 (Muy avanzado);
+  5.13 o más → 5 (Élite). Boulder: V0–V1 → 1; V2–V3 → 2; V4–V5 → 3; V6–V7 → 4; V8 o más → 5.
+  Lo que no es una dificultad ("Proyecto", "Por definir") es `project` ("En apertura": crema con borde punteado).
+- Una ruta con dos líneas ("5.9 / 5.11b") toma el nivel de la más difícil (`routeLevel`); un bloque, el de su
+  problema más difícil (`hardestLevel`).
+- Colores: variables `--grade-1..5` y `--grade-project*` en `app/globals.css`, expuestas como `bg-grade-N`,
+  `text-grade-N-fg`, `border-grade-N`. **Aún no los confirmó el dueño.** El color nunca va solo: el chip
+  repite el nivel con barras ▮ y un nombre oculto para lector de pantalla (`components/grades/grade-badge.tsx`,
+  `GradeBadge` y `GradeLegend`). Pruebas: `lib/grades.test.ts`.
+- Una ruta de la lista antigua con colores del topo original (amarillo, naranja, rojo, blanco) ya no coincide con
+  esta paleta; se acepta.
+
+### 40.2 Piezas compartidas
+- `components/guide/tech-sheet.tsx` (`TechSheet`): ficha técnica en `<dl>`; la usan rutas y bloques.
+- `components/guide/number-strip.tsx` (`NumberStrip`): tira de números con el color de cada nivel, el actual en
+  verde bosque, y tarjetas anterior/siguiente. La usan `/muro/[ruta]` (15 rutas) y `/boulder/[bloque]` (4 bloques).
+
+### 40.3 Topo del muro (`lib/muro/topo.ts`, `components/muro/topo-photo.tsx`)
+- **Foto:** `public/topo/muro-pared.jpg` (712 × 904), recorte de la mitad derecha de `Rutas bendito sea.png`.
+  Vive en `public/topo/` (**sí se sube a git**), no en R2, así que **no hace falta `pnpm media:sync`**.
+  Si el dueño cambia la foto, hay que recortarla igual y volver a trazar las líneas.
+- **Líneas:** `TOPO_PATHS` guarda, por ruta, los puntos de la línea desde la base hasta la reunión, en el espacio
+  712 × 904 de la foto. **Se trazaron a ojo sobre la imagen y tienen errores de unos 10 px en algunos tramos:
+  el dueño debe revisarlas** (`pnpm dev`, abrir `/muro#topo` y tocar cada número). `topoPathData` las suaviza
+  (Catmull-Rom). `TopoPhoto` dibuja la foto, atenúa el resto y anima la línea (`.topo-draw`, se detiene con
+  `prefers-reduced-motion`).
+- **`/muro` (M1):** `app/[locale]/muro/RouteGuideSection.tsx` (cliente) tiene **dos secciones**. Arriba, el topo
+  interactivo (ancla `#topo`, la usa cada ficha): tocar una ruta en la pared o en la lista de números la marca y
+  muestra su tarjeta con enlace. **Debajo, sin cambios, la guía de siempre** (ancla `#guia-completa`): la imagen
+  PNG entera con los números y los nombres, "Ver en pantalla completa" (lightbox) y "Descargar guía". El dueño
+  pidió que se **agregara** y no que se reemplazara (2026-12-12). Los textos en inglés de esa sección ("Route Map",
+  su subtítulo y "View fullscreen") se tradujeron de nuevo desde el español porque se habían sobrescrito; revisarlos.
+- **M2/M3:** `components/muro/routes-list.tsx`: gráfica de barras por nivel (cuántas rutas hay en cada uno) que
+  filtra la lista; filas con `GradeBadge`. Conserva la `ViewTransition` del nombre (sección 31.3).
+
+### 40.4 Ficha de ruta (`components/muro/route-page-layout.tsx`)
+- **R1/R3:** encabezado de guía: número grande, nombre (con `ViewTransition`), chip del nivel, `TechSheet` y la
+  ruta marcada en la pared (`TopoPhoto` con `activeId`).
+- **R2/R4/R5:** `route-workspace.tsx` (cliente): pestañas Descripción · Consejos · Ascensos · Registrar y, al
+  lado, el perfil a escala (`route-profile.tsx`) con "Registrar mi ascenso" y el enlace a theCrag (sección 17).
+- **Perfil a escala (`lib/muro/profile.ts`):** la altura sale de `height` ("8-16m" → toma el máximo) y se dibuja
+  contra la ruta más alta del muro (`WALL_MAX_HEIGHT`). **Las alturas de las chapas son aproximadas**: el catálogo
+  solo sabe cuántas hay, así que se reparten parejo (`boltHeights`) y la página lo dice. Si una ruta no tiene
+  altura ("Por definir") no se dibuja. Pruebas: `lib/muro/profile.test.ts`.
+- **R6:** `NumberStrip` con las 15 rutas. **Se reemplazó** el "anterior / siguiente" de botones; las tarjetas
+  anterior/siguiente salen de la misma tira.
+- **R7 (vista rápida del QR):** `/muro/MBSxx` (QR) sigue mostrando `RouteQrChoice`; "Ver en El Higuerón" ahora
+  va a `/muro/MBSxx-H?vista=pared`, y `RouteWorkspace` abre una tarjeta con el nombre, nivel y altura al instante.
+  La lectura de `?vista=pared` se hace con `useSyncExternalStore` (no con `useSearchParams`, que dejaría la página
+  estática vacía). Cerrar la tarjeta limpia el parámetro con `history.replaceState`.
+- `route-recommendations.tsx`: las tarjetas "Sigue explorando" dejaron de usar la imagen de relleno (`route.image`,
+  rota) y muestran el número sobre el color de su nivel.
+
+### 40.5 Boulder
+- **B4 (portada):** misma foto, título alineado abajo a la izquierda con la letra de siempre (Gasoek One, la del
+  `<h1>` de `/boulder`) y tres cifras calculadas del catálogo: bloques, problemas y rango (`V0–V8`). Texto del
+  borrador aprobado: "Boulder en el bosque" (`Boulder.hero.title`). Es solo del `<h1>`; el título del navegador y el
+  sitemap no dependen de él.
+- **B1/B2:** `components/boulder/boulder-sector.tsx` (cliente): **mapa ficticio** de los 4 bloques y escala V0–V8 con
+  un punto por problema; elegir uno marca el otro. **El mapa dice que no muestra posiciones reales**
+  (`BoulderSector.mapNote`); las posiciones de los pines (`PIN_POSITIONS`) son decoración. Sus textos están en el
+  espacio `BoulderSector`, **no** en `Boulder`, porque `Boulder` es solo de servidor (`i18n/client-messages.ts`).
+- **B3:** carrusel con desplazamiento horizontal (sin JavaScript) de los 4 bloques, con foto, rango y número.
+- Se arregló el par de secciones beige seguidas (galería y características).
+
+### 40.6 Ficha de bloque (`components/boulder/boulder-page-layout.tsx`)
+- **P2:** misma ficha técnica y tira de números (4 bloques) que el muro.
+- **P1:** `boulder-problem-tabs.tsx`: una pestaña por problema (foto, nivel en su color, texto). Reemplaza la
+  rejilla de tarjetas de problemas.
+
+### 40.7 Escalada (`app/[locale]/escalada/page.tsx`)
+- **E2 "¿Cómo vienes?":** **dos** perfiles (Primera vez, Ya escalo) con tres consejos y un botón. "Vengo en grupo"
+  se quitó por pedido del dueño (2026-12-12). "Ya escalo" va al muro, o al boulder si el muro está oculto en el panel.
+- **E3:** la tarifa se dibuja como boleta (entrada con corte punteado). **El número sigue saliendo del panel**
+  (`prices.climbing`), nunca de un texto fijo; la página sigue `force-dynamic`.
+
+### 40.8 Pendiente / lo que debe hacer el dueño
+1. **TAREA — corregir las líneas del topo interactivo** (40.3). El dueño las revisó (2026-12-12): **a veces la
+   línea sale torcida o se parte hacia otra ruta**. Hay que volver a trazar `TOPO_PATHS` en `lib/muro/topo.ts`
+   con más puntos por ruta (sobre todo donde dos líneas se cruzan o van juntas: 7–8, 10–11, 13–15, 1–2 y 9),
+   comprobar cada una sobre la foto a tamaño completo y, si hace falta, trazarlas con una herramienta de dibujo
+   sobre `public/topo/muro-pared.jpg` en vez de a ojo. Mientras no se corrija, la página dice que son aproximadas.
+2. **Confirmar la paleta** de niveles (40.1) o pedir otra.
+3. Las **alturas de las chapas** son aproximadas (40.4); si tiene las reales, agregarlas al catálogo
+   y cambiar `boltHeights`.
+4. Las rutas todavía no tienen foto propia (`route.image` es un relleno): la ficha usa el topo en su lugar.
+5. Verificado en el navegador sobre una copia del proyecto con el modo mantenimiento apagado; las fotos de R2
+   no cargaron en esa máquina (el Worker no respondió), así que las **fotos de bloques y problemas no se vieron**.

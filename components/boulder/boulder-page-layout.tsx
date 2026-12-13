@@ -1,19 +1,17 @@
 import Image from "next/image"
-import {
-  ArrowLeft,
-  CircleDot,
-  TrendingUp,
-  AlertTriangle,
-  MessageSquare,
-} from "lucide-react"
+import { ArrowLeft, CircleDot, AlertTriangle, MessageSquare } from "lucide-react"
+import { BoulderProblemTabs } from "@/components/boulder/boulder-problem-tabs"
+import { GradeBadge } from "@/components/grades/grade-badge"
+import { NumberStrip } from "@/components/guide/number-strip"
+import { TechSheet } from "@/components/guide/tech-sheet"
+import { hardestLevel } from "@/lib/grades"
 import { BoulderBlockPublications } from "@/components/boulder/boulder-block-publications"
 import { BoulderPostForm } from "@/components/boulder/boulder-post-form"
 import { BoulderRecommendations } from "@/components/boulder/boulder-recommendations"
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Link } from "@/i18n/navigation"
-import { getBoulder, padBoulderId, type BoulderMeta } from "@/lib/boulder/boulders"
+import { BOULDERS, getBoulder, type BoulderMeta } from "@/lib/boulder/boulders"
 
 type Props = {
   boulderId: BoulderMeta["id"]
@@ -37,19 +35,14 @@ export async function BoulderPageLayout({ boulderId, locale }: Props) {
     return num > maxNum ? p.level : max
   }, "V0")
 
-  const boulderDetails = [
-    { icon: TrendingUp, label: t("labels.nivel"), value: maxLevel },
-    {
-      icon: CircleDot,
-      label: t("labels.problemas"),
-      value: String(boulder.problems.length),
-    },
-  ]
-
-  const prevHref =
-    boulder.number > 1 ? `/boulder/${padBoulderId(boulder.number - 1)}` : null
-  const nextHref =
-    boulder.number < 4 ? `/boulder/${padBoulderId(boulder.number + 1)}` : null
+  const grades = boulder.problems.map((problem) => problem.level)
+  const stripItems = BOULDERS.map((item) => ({
+    id: item.id,
+    number: item.number,
+    href: `/boulder/${item.id}`,
+    name: t(`${item.id}.name`),
+    level: hardestLevel(item.problems.map((problem) => problem.level)),
+  }))
 
   return (
     <div className="flex flex-col">
@@ -93,135 +86,86 @@ export async function BoulderPageLayout({ boulderId, locale }: Props) {
         </div>
       </section>
 
-      {/* Main content */}
+      {/* Tech sheet + photo */}
       <section className="py-16 lg:py-24">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-            {/* Image */}
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl">
-              <Image
-                src={boulder.image}
-                alt={boulderName}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
-            </div>
-
-            {/* Details */}
+          <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16">
             <div>
-              <div className="mb-6 flex items-center gap-2">
-                <CircleDot className="h-5 w-5 text-forest" />
-                <span className="text-sm font-medium uppercase tracking-wider text-forest">
-                  {t("details.eyebrow")}
+              <p className="text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                {t("hero.subtitle", { n: boulder.number, total: BOULDERS.length })}
+              </p>
+              <div className="mt-4 flex items-end gap-4">
+                <span aria-hidden="true" className="font-title text-8xl leading-[0.8] text-orange-dark">
+                  {boulder.number}
                 </span>
+                <h2 className="font-title text-4xl leading-none text-forest md:text-5xl">{boulderName}</h2>
               </div>
+              <GradeBadge grade={maxLevel} level={hardestLevel(grades)} showName className="mt-6 px-3.5 py-1 text-base" />
+              <TechSheet
+                className="mt-8"
+                items={[
+                  { label: t("labels.nivel"), value: maxLevel },
+                  { label: t("labels.problemas"), value: String(boulder.problems.length) },
+                ]}
+              />
 
-              <h2 className="mb-6 text-3xl font-bold text-foreground md:text-4xl">
-                {boulderName}
-              </h2>
+              <h3 className="mb-3 mt-10 text-xl font-semibold text-foreground">{t("descriptionTitle")}</h3>
+              <p className="leading-relaxed text-muted-foreground">{description}</p>
 
-              <div className="mb-8 grid grid-cols-2 gap-4">
-                {boulderDetails.map((detail) => (
-                  <Card key={detail.label} className="border-border">
-                    <CardContent className="flex items-center gap-4 p-4">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-forest">
-                        <detail.icon className="h-6 w-6 text-white" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                          {detail.label}
-                        </p>
-                        <p className="text-lg font-semibold text-foreground">
-                          {detail.value}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-
-              <div className="mb-8">
-                <h3 className="mb-4 text-xl font-semibold text-foreground">
-                  {t("descriptionTitle")}
-                </h3>
-                <p className="leading-relaxed text-muted-foreground">{description}</p>
-              </div>
-
-              <div className="rounded-xl bg-beige p-6">
+              <div className="mt-8 rounded-xl bg-beige p-6">
                 <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
-                  <AlertTriangle className="h-5 w-5 text-orange-dark" />
+                  <AlertTriangle aria-hidden="true" className="h-5 w-5 text-orange-dark" />
                   {t("tipsTitle")}
                 </h3>
                 <ul className="space-y-2">
                   {tips.map((tip) => (
-                    <li
-                      key={tip}
-                      className="flex items-start gap-2 text-muted-foreground"
-                    >
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-forest" />
+                    <li key={tip} className="flex items-start gap-2 text-muted-foreground">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-forest" />
                       {tip}
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
+
+            <div className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden rounded-2xl lg:max-w-none">
+              <Image
+                src={boulder.image}
+                alt={boulderName}
+                fill
+                sizes="(min-width: 1024px) 28rem, 100vw"
+                className="object-cover"
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Problems section */}
+      {/* Problems: one tab each */}
       <section className="bg-beige py-16 lg:py-24">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="mb-12 text-center">
-            <div className="mb-4 flex items-center justify-center gap-2">
-              <CircleDot className="h-5 w-5 text-forest" />
+          <div className="mb-10">
+            <div className="mb-3 flex items-center gap-2">
+              <CircleDot aria-hidden="true" className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
                 {t("problemsEyebrow")}
               </span>
             </div>
-            <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-              {t("problemsTitle")}
-            </h2>
+            <h2 className="text-3xl font-bold text-foreground md:text-4xl">{t("problemsTitle")}</h2>
           </div>
-
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {boulder.problems.map((problem, index) => {
-              const problemData = problems[index]
-              return (
-                <Card key={problem.id} className="overflow-hidden border-border">
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <Image
-                      src={problem.image}
-                      alt={problemData?.name ?? problem.id}
-                      fill
-                      sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                      className="object-cover transition-transform duration-300 hover:scale-105"
-                    />
-                    <div className="absolute left-3 top-3 rounded-full bg-orange px-3 py-1">
-                      <span className="text-sm font-bold text-white">{problem.level}</span>
-                    </div>
-                  </div>
-                  <CardContent className="p-6">
-                    <div className="mb-2 flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-forest text-xs font-bold text-white">
-                        {problem.number}
-                      </div>
-                      <h3 className="text-lg font-semibold text-foreground">
-                        {problemData?.name ?? problem.id}
-                      </h3>
-                    </div>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {problemData?.description}
-                    </p>
-                  </CardContent>
-                </Card>
-              )
-            })}
-          </div>
+          <BoulderProblemTabs
+            label={t("problemsTitle")}
+            problems={boulder.problems.map((problem, index) => ({
+              id: problem.id,
+              number: problem.number,
+              name: problems[index]?.name ?? problem.id,
+              grade: problem.level,
+              description: problems[index]?.description ?? "",
+              image: problem.image,
+            }))}
+          />
         </div>
       </section>
-
       {/* Community posts */}
       <section className="py-16 lg:py-24">
         <div className="container mx-auto px-4 lg:px-8">
@@ -252,47 +196,23 @@ export async function BoulderPageLayout({ boulderId, locale }: Props) {
         </div>
       </section>
 
-      {/* Navigation */}
+      {/* The four blocks */}
       <section className="border-t bg-beige py-12">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              {prevHref && (
-                <Button
-                  asChild
-                  variant="outline"
-                  className="border-forest text-forest hover:bg-forest hover:text-white"
-                >
-                  <Link href={prevHref}>
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    {t("prev")}
-                  </Link>
-                </Button>
-              )}
-            </div>
-
+          <NumberStrip
+            items={stripItems}
+            currentId={boulderId}
+            label={t("strip.label")}
+            prevLabel={t("prev")}
+            nextLabel={t("next")}
+          />
+          <div className="mt-8 text-center">
             <Button asChild className="bg-orange text-white hover:bg-orange-dark">
               <Link href="/boulder">{t("allBoulders")}</Link>
             </Button>
-
-            <div>
-              {nextHref && (
-                <Button
-                  asChild
-                  variant="outline"
-                  className="border-forest text-forest hover:bg-forest hover:text-white"
-                >
-                  <Link href={nextHref}>
-                    {t("next")}
-                    <ArrowLeft className="ml-2 h-4 w-4 rotate-180" />
-                  </Link>
-                </Button>
-              )}
-            </div>
           </div>
         </div>
       </section>
-
       {/* CTA */}
       <section className="py-16 lg:py-24">
         <div className="container mx-auto px-4 text-center lg:px-8">

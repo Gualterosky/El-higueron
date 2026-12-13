@@ -48,6 +48,22 @@
   --orange-dark: oklch(0.5 0.145 47);
   --orange-light: oklch(0.82 0.13 62);
 
+  /* Difficulty ramp (system_architecture.md, section 40): lighter = easier, darker = harder.
+     Levels 1-2-3 take dark text, 4-5 white text; all pass 4.5:1. Same values in .dark. */
+  --grade-1: #cfe3b4;
+  --grade-1-fg: #1c1c1a;
+  --grade-2: #f2c46a;
+  --grade-2-fg: #1c1c1a;
+  --grade-3: #e07a2b;
+  --grade-3-fg: #1c1c1a;
+  --grade-4: #b13a1e;
+  --grade-4-fg: #ffffff;
+  --grade-5: #4a1416;
+  --grade-5-fg: #ffffff;
+  --grade-project: #f3ede2;
+  --grade-project-fg: #3d3a34;
+  --grade-project-border: #8a8578;
+
   --chart-1: oklch(0.35 0.08 150);
   --chart-2: oklch(0.45 0.1 145);
   --chart-3: oklch(0.65 0.18 50);
@@ -140,6 +156,19 @@
   --color-orange: var(--orange);
   --color-orange-dark: var(--orange-dark);
   --color-orange-light: var(--orange-light);
+  --color-grade-1: var(--grade-1);
+  --color-grade-1-fg: var(--grade-1-fg);
+  --color-grade-2: var(--grade-2);
+  --color-grade-2-fg: var(--grade-2-fg);
+  --color-grade-3: var(--grade-3);
+  --color-grade-3-fg: var(--grade-3-fg);
+  --color-grade-4: var(--grade-4);
+  --color-grade-4-fg: var(--grade-4-fg);
+  --color-grade-5: var(--grade-5);
+  --color-grade-5-fg: var(--grade-5-fg);
+  --color-grade-project: var(--grade-project);
+  --color-grade-project-fg: var(--grade-project-fg);
+  --color-grade-project-border: var(--grade-project-border);
   /* WhatsApp green dark enough for white text (5:1). The brand's #25D366 gives 2:1. */
   --color-whatsapp: #0f8040;
   --color-whatsapp-dark: #0b6e36;
@@ -192,6 +221,29 @@
 /* --font-zone comes from the zone layout (muro, boulder, camping). */
 .site-type .zone-type h1 {
   font-family: var(--font-zone);
+}
+
+/* Route marked on the wall photo (components/muro/topo-photo.tsx): the line draws itself from
+   the foot of the route. pathLength=1 makes the dash length independent of the path. */
+.topo-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: topoDraw 0.8s ease-out both;
+}
+
+@keyframes topoDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topo-draw {
+    animation: none;
+  }
 }
 
 /* Custom animations */

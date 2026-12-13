@@ -1,13 +1,14 @@
-import Image from "next/image"
 import { Sparkles } from "lucide-react"
 import { getTranslations } from "next-intl/server"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { GradeBadge } from "@/components/grades/grade-badge"
 import { Link } from "@/i18n/navigation"
+import { GRADE_STYLES, routeLevel } from "@/lib/grades"
 import {
   getRouteRecommendations,
   type RecommendationCategory,
 } from "@/lib/muro/route-recommendations"
 import { getMuroRoutePath, type MuroRouteMeta } from "@/lib/muro/routes"
+import { cn } from "@/lib/utils"
 
 type Props = {
   currentRouteId: MuroRouteMeta["id"]
@@ -22,6 +23,8 @@ type Props = {
 
 const CATEGORY_ORDER: RecommendationCategory[] = ["similar", "progression", "relax"]
 
+/** Other routes to try. The routes have no photo of their own yet, so each card is its number on
+ *  its difficulty colour (system_architecture.md, section 40). */
 export async function RouteRecommendations({
   currentRouteId,
   locale,
@@ -34,9 +37,9 @@ export async function RouteRecommendations({
   const bucketsByCategory = new Map(buckets.map((b) => [b.category, b.routes]))
 
   return (
-    <div className="mt-8">
+    <div>
       <div className="mb-4 flex items-center gap-2">
-        <Sparkles className="h-5 w-5 text-forest" />
+        <Sparkles aria-hidden="true" className="h-5 w-5 text-forest" />
         <h3 className="text-lg font-semibold text-foreground">
           {t("recommendations.title")}
         </h3>
@@ -52,35 +55,40 @@ export async function RouteRecommendations({
               <p className="mb-3 text-sm font-medium uppercase tracking-wider text-forest">
                 {t(`recommendations.${category}.title`)}
               </p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {routes.map((route) => (
-                  <Link key={route.id} href={getMuroRoutePath(route.id)}>
-                    <Card className="h-full overflow-hidden border-border transition-all hover:border-forest hover:shadow-md">
-                      <div className="relative aspect-[16/9] overflow-hidden">
-                        <Image
-                          src={route.image}
-                          alt={t(`${route.id}.routeName`)}
-                          fill
-                          sizes="(min-width: 640px) 50vw, 100vw"
-                          className="object-cover"
-                        />
-                        <div className="absolute left-3 top-3 rounded-full bg-orange px-3 py-1">
-                          <span className="text-sm font-bold text-white">
-                            {route.level}
-                          </span>
-                        </div>
-                      </div>
-                      <CardHeader className="pb-2">
-                        <CardTitle className="text-sm leading-tight">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {routes.map((route) => {
+                  const level = routeLevel(route.level)
+                  return (
+                    <Link
+                      key={route.id}
+                      href={getMuroRoutePath(route.id)}
+                      className="group flex items-center gap-4 rounded-xl border border-border bg-card p-3 transition-colors hover:border-forest"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border font-title text-2xl",
+                          GRADE_STYLES[level].chip,
+                        )}
+                      >
+                        {String(route.number).padStart(2, "0")}
+                      </span>
+                      <span className="flex min-w-0 flex-col items-start gap-1">
+                        <span className="font-title text-lg leading-tight text-forest">
                           {t(`${route.id}.routeName`)}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="pt-0">
-                        <p className="text-xs text-muted-foreground">{route.height}</p>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          <GradeBadge
+                            grade={route.level === "Proyecto" ? t("proyecto") : route.level}
+                            level={level}
+                            className="px-2 py-0 text-xs"
+                          />
+                          {route.height}
+                        </span>
+                      </span>
+                    </Link>
+                  )
+                })}
               </div>
             </div>
           )

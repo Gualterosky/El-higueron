@@ -272,7 +272,8 @@
         "gear": "Climbing gear"
       },
       "important": "Important",
-      "importantText": "You must bring your own climbing gear (harness, rope, quickdraws, carabiners, helmet, etc.). Entry does not include medical insurance or climbing gear."
+      "importantText": "You must bring your own climbing gear (harness, rope, quickdraws, carabiners, helmet, etc.). Entry does not include medical insurance or climbing gear.",
+      "ticketLabel": "Entry to the climbing area"
     },
     "beginners": {
       "eyebrow": "For Beginners",
@@ -314,12 +315,43 @@
       "title": "Climb with local guides and agencies",
       "subtitle": "Contact them directly to book a training session or a guided outing.",
       "whatsapp": "WhatsApp"
+    },
+    "profiles": {
+      "eyebrow": "Before you come",
+      "title": "How are you coming?",
+      "subtitle": "Pick the one that sounds most like you and see what suits you.",
+      "first": {
+        "title": "First time",
+        "text": "You have never climbed, or you want to learn safely.",
+        "items": [
+          "A course with a professional guide includes the gear and the teaching.",
+          "Start at the beginner level: routes up to 5.9 and blocks V0 and V1.",
+          "You can rent any gear you are missing."
+        ],
+        "cta": "See the guides"
+      },
+      "expert": {
+        "title": "I already climb",
+        "text": "You have your gear and want to try the routes.",
+        "items": [
+          "Bring your harness, rope, quickdraws, carabiners and helmet: the entry does not include them.",
+          "The wall has routes from 5.9 to 5.13a; the boulders go from V0 to V8.",
+          "Every route has its own page with height, bolts and description."
+        ],
+        "ctaMuro": "See the wall routes",
+        "ctaBoulder": "See the blocks"
+      }
     }
   },
   "Boulder": {
     "hero": {
-      "title": "Boulder",
-      "subtitle": "Bouldering in a unique natural setting"
+      "title": "Boulder in the forest",
+      "subtitle": "Rock blocks among the trees, no rope: crashpad, partners and drive.",
+      "stats": {
+        "blocks": "blocks",
+        "problems": "problems",
+        "levels": "levels"
+      }
     },
     "banner": {
       "caption": "Natural rock, pure movement"
@@ -429,6 +461,11 @@
           "maxGrade": "V8"
         }
       ]
+    },
+    "carousel": {
+      "title": "The four blocks",
+      "subtitle": "Swipe to see them all.",
+      "region": "Block carousel"
     }
   },
   "Camping": {
@@ -1085,11 +1122,20 @@
     "guide": {
       "eyebrow": "Visual Guide",
       "title": "Route Map",
-      "subtitle": "Check the visual guide with the location and numbering of all Bendito Sea wall routes. You can enlarge it or download it to take with you.",
+      "subtitle": "Check the visual guide with the location and numbering of every route on the Bendito Sea wall. You can enlarge it or download it to take with you.",
       "fullscreen": "View fullscreen",
       "download": "Download guide",
       "close": "Close",
-      "imageAlt": "Route guide for the Bendito Sea wall"
+      "imageAlt": "Route guide for the Bendito Sea wall",
+      "hint": "Touch a route to mark it on the wall.",
+      "empty": "Pick a route: here you will see its name, level and height.",
+      "selectRoute": "Mark route {number}, {name}",
+      "routeNumber": "Route {number} of {total}",
+      "seeRoute": "See the route",
+      "approx": "The lines are approximate. Also follow the bolts and the full guide.",
+      "interactiveEyebrow": "Interactive topo",
+      "interactiveTitle": "Find your route",
+      "interactiveSubtitle": "Touch a route, on the wall or in the list of numbers, and you will see where it goes."
     },
     "location": {
       "eyebrow": "Location",
@@ -1381,6 +1427,43 @@
         "Second part significantly harder (5.11-)",
         "Excellent for learning mixed climbing"
       ]
+    },
+    "header": {
+      "eyebrow": "Route {n} of {total}"
+    },
+    "topo": {
+      "alt": "Where {name} runs on the Bendito Sea wall",
+      "note": "The marked line is approximate: also follow the wall topo and the bolts.",
+      "full": "See every route on the topo"
+    },
+    "tabs": {
+      "label": "Route information",
+      "description": "Description",
+      "tips": "Tips",
+      "ascents": "Ascents",
+      "register": "Log"
+    },
+    "profile": {
+      "title": "Profile to scale",
+      "note": "Green line: this route. Grey line: the tallest route of the wall ({max} m). The height of each bolt is approximate.",
+      "bolts": "{count, plural, one {# bolt} other {# bolts}}",
+      "boltsPending": "Bolts to be defined",
+      "pick": "Touch a bolt on the line",
+      "bolt": "Bolt {n} of {total}",
+      "approx": "≈ {meters} m (approximate)",
+      "boltAria": "Bolt {n} of {total}, about {meters} m up",
+      "scaleAria": "Profile of the route {name}: {height}",
+      "metersShort": "{m} m"
+    },
+    "actions": {
+      "register": "Log my ascent"
+    },
+    "wallCard": {
+      "intro": "You are at the route",
+      "full": "See the full page"
+    },
+    "strip": {
+      "label": "Every route of the wall"
     }
   },
   "TheCrag": {
@@ -4105,6 +4188,9 @@
           "description": "The hardest problem in the boulder area (V8). It demands explosive power, fine technique, and precise reading of every move. For experienced boulderers only who want the ultimate challenge at El Higuerón."
         }
       ]
+    },
+    "strip": {
+      "label": "Every block"
     }
   },
   "Contacts": {
@@ -4835,5 +4921,29 @@
       "ask": "Ask about this workshop",
       "prefill": "Hi, I would like information about the workshops at Camping El Higuerón"
     }
+  },
+  "Grades": {
+    "levels": {
+      "1": "Beginner",
+      "2": "Intermediate",
+      "3": "Advanced",
+      "4": "Very advanced",
+      "5": "Elite"
+    },
+    "project": "Being opened",
+    "legendLabel": "Difficulty scale",
+    "legendHint": "The darker, the harder. The bars repeat the level."
+  },
+  "BoulderSector": {
+    "eyebrow": "The sector",
+    "title": "The sector at a glance",
+    "subtitle": "Touch a block on the map or a problem on the scale: both are marked together.",
+    "mapNote": "Made-up map: it does not show the real positions of the blocks.",
+    "pinAria": "Block {number}: {name}",
+    "blockOf": "Block {number} of {total}",
+    "seeBlock": "See the block",
+    "scaleTitle": "V scale · each dot is a problem",
+    "scaleHint": "The number inside each dot is the block the problem belongs to.",
+    "dotAria": "{name}, {grade}, block {number}"
   }
 }

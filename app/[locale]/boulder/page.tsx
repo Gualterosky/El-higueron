@@ -1,5 +1,6 @@
 import {setRequestLocale} from 'next-intl/server'
 import {getTranslations} from 'next-intl/server'
+import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { CircleDot, Shield, Trees, TrendingUp, AlertTriangle, Footprints, MessageSquare } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,9 @@ import { assertSectionVisible } from "@/lib/site-settings"
 import { BoulderPublications } from "@/components/boulder/boulder-publications"
 import { BoulderPostForm } from "@/components/boulder/boulder-post-form"
 import { BOULDERS } from "@/lib/boulder/boulders"
+import { BoulderSector, type SectorBlock } from "@/components/boulder/boulder-sector"
+import { GradeBadge } from "@/components/grades/grade-badge"
+import { hardestLevel } from "@/lib/grades"
 import { SitePhoto } from "@/components/media/site-photo"
 import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 import { TheCragAreaBanner } from "@/components/thecrag/thecrag-area-banner"
@@ -48,26 +52,56 @@ export default async function BoulderPage({
   ]
 
   const safetyTips = t.raw('crashpads.tips') as string[]
+  const tSector = await getTranslations('BoulderSector')
+
+  const tBlock = await getTranslations('BoulderRoute')
+  const sectorBlocks: SectorBlock[] = BOULDERS.map((boulder) => {
+    const problemNames = tBlock.raw(`${boulder.id}.problems`) as { name: string }[]
+    return {
+      id: boulder.id,
+      number: boulder.number,
+      name: tBlock(`${boulder.id}.name`),
+      problems: boulder.problems.map((problem, index) => ({
+        id: problem.id,
+        name: problemNames[index]?.name ?? problem.id,
+        grade: problem.level,
+      })),
+    }
+  })
+  const allGrades = BOULDERS.flatMap((boulder) => boulder.problems.map((problem) => Number.parseInt(problem.level.replace(/\D/g, ''), 10)))
+  const heroStats = [
+    { value: String(BOULDERS.length), label: t('hero.stats.blocks') },
+    { value: String(allGrades.length), label: t('hero.stats.problems') },
+    { value: `V${Math.min(...allGrades)}–V${Math.max(...allGrades)}`, label: t('hero.stats.levels') },
+  ]
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative flex min-h-[60vh] items-center justify-center overflow-clip">
+      {/* Cover (B4): photo with the title at the bottom left and the sector in three figures */}
+      <section className="relative flex min-h-[78svh] items-end overflow-clip">
         <div className="absolute inset-0 z-0">
           <SitePhoto name="boulderMist" sizes="100vw" priority />
-          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
+          <div className="absolute inset-0 bg-[#08100b]/50" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
         </div>
-        
-        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
-          <h1 className="animate-fade-in-up mb-4 text-4xl text-white md:text-5xl lg:text-6xl">
+
+        <div className="container relative z-10 mx-auto px-4 pb-14 text-shadow-lg lg:px-8 lg:pb-16">
+          <h1 className="animate-fade-in-up mb-4 max-w-3xl text-5xl leading-[1.05] text-white md:text-6xl lg:text-7xl">
             {t('hero.title')}
           </h1>
-          <p className="font-subtitle animate-fade-in-up animation-delay-100 mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
+          <p className="font-subtitle animate-fade-in-up animation-delay-100 max-w-xl text-lg text-white/90 md:text-xl">
             {t('hero.subtitle')}
           </p>
+          <dl className="animate-fade-in-up animation-delay-200 mt-8 flex max-w-2xl flex-wrap gap-x-12 gap-y-4 border-t border-white/30 pt-5">
+            {heroStats.map((stat) => (
+              <div key={stat.label}>
+                <dd className="font-title text-4xl text-white md:text-5xl">{stat.value}</dd>
+                <dt className="text-sm text-white/85">{stat.label}</dt>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
-
       {/* Hero Image Destacada */}
       <section className="relative overflow-hidden">
         <div className="relative aspect-[21/9] w-full">
@@ -212,55 +246,83 @@ export default async function BoulderPage({
         </div>
       </section>
 
-      {/* Boulders Section */}
+      {/* The sector: made-up map + V scale, then the four blocks (system_architecture.md, section 40) */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
-              <CircleDot className="h-5 w-5 text-forest" />
+              <CircleDot aria-hidden="true" className="h-5 w-5 text-forest" />
               <span className="text-sm font-medium uppercase tracking-wider text-forest">
-                {t('boulders.eyebrow')}
+                {tSector('eyebrow')}
               </span>
             </div>
             <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
-              {t('boulders.title')}
+              {tSector('title')}
             </h2>
             <p className="mx-auto max-w-2xl text-muted-foreground">
-              {t('boulders.subtitle')}
+              {tSector('subtitle')}
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {BOULDERS.map((boulder) => {
-              const maxLevel = boulder.problems.reduce((max, p) => {
-                const num = parseInt(p.level.replace('V', ''), 10)
-                const maxNum = parseInt(max.replace('V', ''), 10)
-                return num > maxNum ? p.level : max
-              }, 'V0')
-              const boulderListItem = (t.raw('boulders.list') as { name: string; problemCount: string; maxGrade: string }[])[boulder.number - 1]
+          <BoulderSector blocks={sectorBlocks} />
+        </div>
+
+        <div className="mt-20">
+          <div className="container mx-auto px-4 lg:px-8">
+            <h2 className="mb-2 text-3xl font-bold text-foreground md:text-4xl">{t('carousel.title')}</h2>
+            <p className="mb-8 text-muted-foreground">{t('carousel.subtitle')}</p>
+          </div>
+          <ul
+            aria-label={t('carousel.region')}
+            className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 lg:px-[max(2rem,calc((100%-80rem)/2+2rem))]"
+          >
+            {BOULDERS.map((boulder, index) => {
+              const info = sectorBlocks[index]
+              const grades = boulder.problems.map((problem) => problem.level)
+              const numbers = grades.map((grade) => Number.parseInt(grade.replace(/\D/g, ''), 10))
+              const low = Math.min(...numbers)
+              const high = Math.max(...numbers)
+              const level = hardestLevel(grades)
               return (
-                <Link key={boulder.id} href={`/boulder/${boulder.id}`}>
-                  <Card className="h-full border-border transition-all hover:border-forest hover:shadow-md">
-                    <CardHeader className="pb-2">
-                      <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-forest text-sm font-bold text-white">
+                <li key={boulder.id} className="w-72 shrink-0 snap-start sm:w-80">
+                  <Link
+                    href={`/boulder/${boulder.id}`}
+                    className="group block overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-md"
+                  >
+                    <div className="relative aspect-[4/3] overflow-hidden bg-forest/10">
+                      <Image
+                        src={boulder.image}
+                        alt=""
+                        fill
+                        sizes="20rem"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none"
+                      />
+                      <span aria-hidden="true" className="absolute bottom-3 left-4 font-title text-7xl leading-none text-white drop-shadow-md">
                         {boulder.number}
-                      </div>
-                      <span className="text-xs font-semibold text-orange-dark">{maxLevel}</span>
-                      <CardTitle className="text-sm leading-tight">{boulderListItem?.name}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-xs text-muted-foreground">{boulderListItem?.problemCount}</p>
-                    </CardContent>
-                  </Card>
-                </Link>
+                      </span>
+                      <GradeBadge
+                        grade={low === high ? `V${low}` : `V${low}–V${high}`}
+                        level={level}
+                        className="absolute right-3 top-3"
+                      />
+                    </div>
+                    <div className="p-5">
+                      <h3 className="font-title text-2xl text-forest">{info?.name}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {t('boulders.list.' + index + '.problemCount')}
+                      </p>
+                    </div>
+                  </Link>
+                </li>
               )
             })}
-          </div>
+          </ul>
+        </div>
 
+        <div className="container mx-auto mt-4 px-4 lg:px-8">
           <TheCragAreaBanner area="boulder" locale={locale} className="bg-beige" />
         </div>
       </section>
-
       {/* Crashpads Section */}
       <section className="bg-forest py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">

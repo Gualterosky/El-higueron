@@ -272,7 +272,8 @@
         "gear": "Equipo de escalada"
       },
       "important": "Importante",
-      "importantText": "Debes traer tu propio equipo de escalada (arnés, cuerda, cintas, mosquetones, casco, etc.). El ingreso no incluye seguro médico ni equipo de escalada."
+      "importantText": "Debes traer tu propio equipo de escalada (arnés, cuerda, cintas, mosquetones, casco, etc.). El ingreso no incluye seguro médico ni equipo de escalada.",
+      "ticketLabel": "Entrada a la zona de escalada"
     },
     "beginners": {
       "eyebrow": "Para Principiantes",
@@ -314,12 +315,43 @@
       "title": "Escala con guías y agencias locales",
       "subtitle": "Contacta directamente para agendar tu capacitación o una salida guiada.",
       "whatsapp": "WhatsApp"
+    },
+    "profiles": {
+      "eyebrow": "Antes de venir",
+      "title": "¿Cómo vienes?",
+      "subtitle": "Elige el que más se parezca a ti y mira qué te conviene.",
+      "first": {
+        "title": "Primera vez",
+        "text": "Nunca has escalado o quieres aprender con seguridad.",
+        "items": [
+          "Una capacitación con guía profesional incluye el equipo y la instrucción.",
+          "Empieza por el nivel de iniciación: rutas hasta 5.9 y bloques V0 y V1.",
+          "Puedes rentar el equipo que te falte."
+        ],
+        "cta": "Ver los guías"
+      },
+      "expert": {
+        "title": "Ya escalo",
+        "text": "Tienes tu equipo y quieres probar las rutas.",
+        "items": [
+          "Trae tu arnés, cuerda, cintas, mosquetones y casco: el ingreso no los incluye.",
+          "El muro tiene rutas desde 5.9 hasta 5.13a; el boulder va de V0 a V8.",
+          "Cada ruta tiene su ficha con altura, chapas y descripción."
+        ],
+        "ctaMuro": "Ver las rutas del muro",
+        "ctaBoulder": "Ver los bloques"
+      }
     }
   },
   "Boulder": {
     "hero": {
-      "title": "Boulder",
-      "subtitle": "Escalada en bloque en un entorno natural único"
+      "title": "Boulder en el bosque",
+      "subtitle": "Bloques de roca entre árboles, sin cuerda: crashpad, compañeros y ganas.",
+      "stats": {
+        "blocks": "bloques",
+        "problems": "problemas",
+        "levels": "niveles"
+      }
     },
     "banner": {
       "caption": "Roca natural, movimiento puro"
@@ -429,6 +461,11 @@
           "maxGrade": "V8"
         }
       ]
+    },
+    "carousel": {
+      "title": "Los cuatro bloques",
+      "subtitle": "Desliza para verlos todos.",
+      "region": "Carrusel de bloques"
     }
   },
   "Camping": {
@@ -1089,7 +1126,16 @@
       "fullscreen": "Ver en pantalla completa",
       "download": "Descargar guía",
       "close": "Cerrar",
-      "imageAlt": "Guía de rutas del muro Bendito Sea"
+      "imageAlt": "Guía de rutas del muro Bendito Sea",
+      "hint": "Toca una ruta para marcarla en la pared.",
+      "empty": "Elige una ruta: aquí verás su nombre, su nivel y su altura.",
+      "selectRoute": "Marcar la ruta {number}, {name}",
+      "routeNumber": "Ruta {number} de {total}",
+      "seeRoute": "Ver la ruta",
+      "approx": "Las líneas son aproximadas. Guíate también por las chapas y por la guía completa.",
+      "interactiveEyebrow": "Topo interactivo",
+      "interactiveTitle": "Encuentra tu ruta",
+      "interactiveSubtitle": "Toca una ruta, en la pared o en la lista de números, y verás por dónde sube."
     },
     "location": {
       "eyebrow": "Ubicación",
@@ -1381,6 +1427,43 @@
         "Segunda parte significativamente más difícil (5.11-)",
         "Excelente para aprender escalada mixta"
       ]
+    },
+    "header": {
+      "eyebrow": "Ruta {n} de {total}"
+    },
+    "topo": {
+      "alt": "Ubicación de {name} en la pared del muro Bendito Sea",
+      "note": "La línea marcada es aproximada: guíate también por el topo del muro y por las chapas.",
+      "full": "Ver todas las rutas en el topo"
+    },
+    "tabs": {
+      "label": "Información de la ruta",
+      "description": "Descripción",
+      "tips": "Consejos",
+      "ascents": "Ascensos",
+      "register": "Registrar"
+    },
+    "profile": {
+      "title": "Perfil a escala",
+      "note": "Línea verde: esta ruta. Línea gris: la ruta más alta del muro ({max} m). La altura de cada chapa es aproximada.",
+      "bolts": "{count, plural, one {# chapa} other {# chapas}}",
+      "boltsPending": "Chapas por definir",
+      "pick": "Toca una chapa en la línea",
+      "bolt": "Chapa {n} de {total}",
+      "approx": "≈ {meters} m (aproximado)",
+      "boltAria": "Chapa {n} de {total}, a unos {meters} m",
+      "scaleAria": "Perfil de la ruta {name}: {height}",
+      "metersShort": "{m} m"
+    },
+    "actions": {
+      "register": "Registrar mi ascenso"
+    },
+    "wallCard": {
+      "intro": "Estás frente a la ruta",
+      "full": "Ver la ficha completa"
+    },
+    "strip": {
+      "label": "Todas las rutas del muro"
     }
   },
   "TheCrag": {
@@ -4105,6 +4188,9 @@
           "description": "El problema más duro de la zona de boulders (V8). Exige potencia explosiva, técnica fina y una lectura precisa de cada movimiento. Solo para escaladores con experiencia sólida en boulder que quieran el máximo desafío del Higuerón."
         }
       ]
+    },
+    "strip": {
+      "label": "Todos los bloques"
     }
   },
   "Contacts": {
@@ -4835,5 +4921,29 @@
       "ask": "Preguntar por este taller",
       "prefill": "Hola, quiero información sobre los talleres de Camping El Higuerón"
     }
+  },
+  "Grades": {
+    "levels": {
+      "1": "Iniciación",
+      "2": "Intermedio",
+      "3": "Avanzado",
+      "4": "Muy avanzado",
+      "5": "Élite"
+    },
+    "project": "En apertura",
+    "legendLabel": "Escala de dificultad",
+    "legendHint": "Cuanto más oscuro, más difícil. Las barras repiten el nivel."
+  },
+  "BoulderSector": {
+    "eyebrow": "El sector",
+    "title": "El sector, de un vistazo",
+    "subtitle": "Toca un bloque en el mapa o un problema en la escala: los dos se marcan juntos.",
+    "mapNote": "Mapa ficticio: no muestra las posiciones reales de los bloques.",
+    "pinAria": "Bloque {number}: {name}",
+    "blockOf": "Bloque {number} de {total}",
+    "seeBlock": "Ver el bloque",
+    "scaleTitle": "Escala V · cada punto es un problema",
+    "scaleHint": "El número dentro de cada punto es el del bloque al que pertenece el problema.",
+    "dotAria": "{name}, {grade}, bloque {number}"
   }
 }

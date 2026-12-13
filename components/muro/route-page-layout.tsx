@@ -1,31 +1,27 @@
-import Image from "next/image"
 import { ViewTransition } from "react"
-import {
-  ArrowLeft,
-  Mountain,
-  Ruler,
-  TrendingUp,
-  Anchor,
-  AlertTriangle,
-  User,
-} from "lucide-react"
+import { ArrowLeft } from "lucide-react"
+import { GradeBadge } from "@/components/grades/grade-badge"
+import { NumberStrip } from "@/components/guide/number-strip"
+import { TechSheet } from "@/components/guide/tech-sheet"
 import { AscentForm } from "@/components/muro/ascent-form"
-import { RouteRecommendations } from "@/components/muro/route-recommendations"
 import { RoutePublications } from "@/components/muro/route-publications"
-import { TheCragLink } from "@/components/thecrag/thecrag-link"
-import { getTheCragUrl } from "@/lib/thecrag"
-import { routeNameTransition } from "@/lib/muro/view-transition"
-import { getTranslations, setRequestLocale } from "next-intl/server"
+import { RouteRecommendations } from "@/components/muro/route-recommendations"
+import { RouteWorkspace } from "@/components/muro/route-workspace"
+import { TopoPhoto } from "@/components/muro/topo-photo"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Link } from "@/i18n/navigation"
+import { routeLevel } from "@/lib/grades"
+import { parseAnchorCount, parseHeightMeters, WALL_MAX_HEIGHT } from "@/lib/muro/profile"
 import {
   getMuroRoute,
   getMuroRoutePath,
-  padRouteId,
+  MURO_ROUTES,
   type MuroRouteMeta,
   type StyleKey,
 } from "@/lib/muro/routes"
+import { getTheCragUrl } from "@/lib/thecrag"
+import { routeNameTransition } from "@/lib/muro/view-transition"
+import { getTranslations, setRequestLocale } from "next-intl/server"
 
 type Props = {
   routeId: MuroRouteMeta["id"]
@@ -41,13 +37,14 @@ function localizeValue(
   return value
 }
 
+/** Page of one wall route (system_architecture.md, section 40): guidebook header with the route
+ *  marked on the wall, then tabs with a to-scale profile at the side, then the strip of all routes. */
 export async function RoutePageLayout({ routeId, locale }: Props) {
   setRequestLocale(locale)
   const route = getMuroRoute(routeId)
   if (!route) return null
 
   const t = await getTranslations("MuroRoute")
-  const tCrag = await getTranslations("TheCrag")
   const routeName = t(`${routeId}.routeName`)
   const description = t(`${routeId}.description`)
   const tips = t.raw(`${routeId}.tips`) as string[]
@@ -55,210 +52,111 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
   const level = localizeValue(route.level, t)
   const height = localizeValue(route.height, t)
   const anchors = localizeValue(route.anchors, t)
+  const gradeLevel = routeLevel(route.level)
 
-  const routeDetails = [
-    { icon: TrendingUp, label: t("labels.nivel"), value: level },
-    { icon: Ruler, label: t("labels.altura"), value: height },
-    { icon: Anchor, label: t("labels.chapas"), value: anchors },
-    { icon: Mountain, label: t("labels.estilo"), value: style },
-  ]
-
-  const prevHref =
-    route.number > 1 ? getMuroRoutePath(padRouteId(route.number - 1)) : null
-  const nextHref =
-    route.number < 15 ? getMuroRoutePath(padRouteId(route.number + 1)) : null
+  const stripItems = MURO_ROUTES.map((item) => ({
+    id: item.id,
+    number: item.number,
+    href: getMuroRoutePath(item.id),
+    name: t(`${item.id}.routeName`),
+    level: routeLevel(item.level),
+  }))
 
   return (
     <div className="flex flex-col">
-      <section className="relative flex min-h-[50vh] items-center justify-center overflow-clip">
-        <div className="absolute inset-0 z-0">
-          <Image
-            src={route.image}
-            alt={`${routeName} - Muro Bendito Sea`}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-forest/35 bg-gradient-to-b from-black/5 via-black/30 to-transparent" />
-        </div>
-
-        <div className="container relative z-10 mx-auto px-4 text-center text-shadow-lg lg:px-8">
-          <div className="mb-4 inline-flex items-center justify-center rounded-full bg-orange px-4 py-2 text-shadow-none">
-            <span className="text-sm font-bold text-white">{level}</span>
-          </div>
-          <h1 className="mb-4 text-4xl text-white md:text-5xl lg:text-6xl">
-            <ViewTransition name={routeNameTransition(routeId)} share="morph" default="none">
-              <span className="inline-block">{routeName}</span>
-            </ViewTransition>
-          </h1>
-          <p className="font-subtitle mx-auto max-w-2xl text-lg text-white/90 md:text-xl">
-            {t("hero.subtitle", { n: route.number })}
-          </p>
-        </div>
-      </section>
-
-      <section className="border-b bg-beige py-4">
-        <div className="container mx-auto px-4 lg:px-8">
+      <header className="border-b border-border bg-beige/50">
+        <div className="container mx-auto px-4 pb-12 pt-6 lg:px-8">
           <Link
             href="/muro"
             className="inline-flex items-center gap-2 text-sm font-medium text-forest transition-colors hover:text-forest/80"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             {t("back")}
           </Link>
-        </div>
-      </section>
 
-      <section className="py-16 lg:py-24">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl">
-              <Image
-                src={route.image}
-                alt={routeName}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
+          <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16">
+            <div>
+              <p className="text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                {t("header.eyebrow", { n: route.number, total: MURO_ROUTES.length })} · {style}
+              </p>
+              <div className="mt-4 flex items-end gap-4 sm:gap-6">
+                <span aria-hidden="true" className="font-title text-8xl leading-[0.8] text-orange-dark sm:text-9xl">
+                  {String(route.number).padStart(2, "0")}
+                </span>
+                <h1 className="text-balance text-4xl leading-none text-forest md:text-5xl lg:text-6xl">
+                  <ViewTransition name={routeNameTransition(routeId)} share="morph" default="none">
+                    <span className="inline-block">{routeName}</span>
+                  </ViewTransition>
+                </h1>
+              </div>
+              <GradeBadge grade={level} level={gradeLevel} showName className="mt-6 px-3.5 py-1 text-base" />
+              <TechSheet
+                className="mt-8"
+                items={[
+                  { label: t("labels.nivel"), value: level },
+                  { label: t("labels.altura"), value: height },
+                  { label: t("labels.chapas"), value: anchors },
+                  { label: t("labels.estilo"), value: style },
+                ]}
               />
             </div>
 
-            <div>
-              <div className="mb-6 flex items-center gap-2">
-                <Mountain className="h-5 w-5 text-forest" />
-                <span className="text-sm font-medium uppercase tracking-wider text-forest">
-                  {t("details.eyebrow")}
-                </span>
-              </div>
-
-              <h2 className="mb-6 text-3xl font-bold text-foreground md:text-4xl">
-                {routeName}
-              </h2>
-
-              <div className="mb-8 grid grid-cols-2 gap-4">
-                {routeDetails.map((detail) => (
-                  <Card key={detail.label} className="border-border">
-                    <CardContent className="flex items-center gap-4 p-4">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-forest">
-                        <detail.icon className="h-6 w-6 text-white" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                          {detail.label}
-                        </p>
-                        <p className="text-lg font-semibold text-foreground">
-                          {detail.value}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-
-              <div className="mb-8">
-                <h3 className="mb-4 text-xl font-semibold text-foreground">
-                  {t("descriptionTitle")}
-                </h3>
-                <p className="leading-relaxed text-muted-foreground">
-                  {description}
-                </p>
-              </div>
-
-              <div className="mb-6 flex items-center gap-3 rounded-xl border border-border bg-beige p-4">
-                <User className="h-5 w-5 shrink-0 text-forest" />
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    {t("buildersLabel")}
-                  </p>
-                  <p className="font-medium text-foreground">{route.builders}</p>
-                </div>
-              </div>
-
-              {route.theCragId && (
-                <div className="mb-6 rounded-xl border border-border p-4">
-                  <p className="font-medium text-foreground">{tCrag("routeTitle")}</p>
-                  <p className="mb-4 mt-1 text-sm text-muted-foreground">{tCrag("routeText")}</p>
-                  <TheCragLink
-                    href={getTheCragUrl("route", route.theCragId, locale)}
-                    label={tCrag("routeButton")}
-                    newTabLabel={tCrag("newTab")}
-                  />
-                </div>
-              )}
-
-              <div className="rounded-xl bg-beige p-6">
-                <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
-                  <AlertTriangle className="h-5 w-5 text-orange-dark" />
-                  {t("tipsTitle")}
-                </h3>
-                <ul className="space-y-2">
-                  {tips.map((tip) => (
-                    <li
-                      key={tip}
-                      className="flex items-start gap-2 text-muted-foreground"
-                    >
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-forest" />
-                      {tip}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <RoutePublications routeId={routeId} locale={locale} />
-
-              <RouteRecommendations currentRouteId={routeId} locale={locale} />
-
-              <div className="mt-8 rounded-xl bg-white p-6 shadow-sm">
-                <h3 className="mb-6 text-lg font-semibold text-foreground">
-                  {t("registerTitle")}
-                </h3>
-                <AscentForm
-                  defaultRouteIds={[
-                    route.subLevels?.length ? `${routeId}-${route.subLevels[0]}` : routeId,
-                  ]}
-                />
-              </div>
-            </div>
+            <figure className="mx-auto w-full max-w-sm lg:max-w-none">
+              <TopoPhoto
+                alt={t("topo.alt", { name: routeName })}
+                activeId={routeId}
+                activeNumber={route.number}
+                priority
+              />
+              <figcaption className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                {t("topo.note")}{" "}
+                <Link href="/muro#topo" className="font-medium text-forest underline underline-offset-2">
+                  {t("topo.full")}
+                </Link>
+              </figcaption>
+            </figure>
           </div>
         </div>
-      </section>
+      </header>
+
+      <RouteWorkspace
+        number={route.number}
+        name={routeName}
+        grade={level}
+        level={gradeLevel}
+        height={height}
+        anchors={anchors}
+        description={description}
+        builders={route.builders}
+        tips={tips}
+        meters={parseHeightMeters(route.height)?.max ?? null}
+        anchorCount={parseAnchorCount(route.anchors)}
+        maxMeters={WALL_MAX_HEIGHT}
+        theCragHref={route.theCragId ? getTheCragUrl("route", route.theCragId, locale) : undefined}
+        ascents={<RoutePublications routeId={routeId} locale={locale} />}
+        register={
+          <AscentForm
+            defaultRouteIds={[
+              route.subLevels?.length ? `${routeId}-${route.subLevels[0]}` : routeId,
+            ]}
+          />
+        }
+        after={<RouteRecommendations currentRouteId={routeId} locale={locale} />}
+      />
 
       <section className="border-t bg-beige py-12">
         <div className="container mx-auto px-4 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              {prevHref && (
-                <Button
-                  asChild
-                  variant="outline"
-                  className="border-forest text-forest hover:bg-forest hover:text-white"
-                >
-                  <Link href={prevHref}>
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    {t("prev")}
-                  </Link>
-                </Button>
-              )}
-            </div>
-
+          <NumberStrip
+            items={stripItems}
+            currentId={routeId}
+            label={t("strip.label")}
+            prevLabel={t("prev")}
+            nextLabel={t("next")}
+          />
+          <div className="mt-8 text-center">
             <Button asChild className="bg-orange text-white hover:bg-orange-dark">
               <Link href="/muro">{t("allRoutes")}</Link>
             </Button>
-
-            <div>
-              {nextHref && (
-                <Button
-                  asChild
-                  variant="outline"
-                  className="border-forest text-forest hover:bg-forest hover:text-white"
-                >
-                  <Link href={nextHref}>
-                    {t("next")}
-                    <ArrowLeft className="ml-2 h-4 w-4 rotate-180" />
-                  </Link>
-                </Button>
-              )}
-            </div>
           </div>
         </div>
       </section>

@@ -138,10 +138,15 @@ export default async function MuroPage({ params }: Props) {
       </section>
 
       {/* Route map: first the whole wall, then the routes one by one */}
-      <RouteGuideSection />
+      <RouteGuideSection
+        routes={routes.map((route, index) => ({
+          ...route,
+          id: `MBS${String(index + 1).padStart(2, "0")}`,
+        }))}
+      />
 
       {/* Routes Section */}
-      <section className="bg-beige py-20 lg:py-28">
+      <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
@@ -165,12 +170,12 @@ export default async function MuroPage({ params }: Props) {
             }))}
           />
 
-          <TheCragAreaBanner area="muro" locale={locale} className="bg-white" />
+          <TheCragAreaBanner area="muro" locale={locale} className="bg-beige" />
         </div>
       </section>
 
       {/* Publications Section (aggregated across all 15 routes) */}
-      <section className="py-20 lg:py-28">
+      <section className="bg-beige py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="reveal mb-12 text-center">
             <div className="mb-4 flex items-center justify-center gap-2">
@@ -203,7 +208,7 @@ export default async function MuroPage({ params }: Props) {
       </section>
 
       {/* Location Section */}
-      <section className="bg-beige py-20 lg:py-28">
+      <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
             <div className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl">

@@ -13,7 +13,7 @@ import {
 import { useRouter } from "@/i18n/navigation"
 
 type Props = {
-  /** Normal page of the route, e.g. "/muro/MBS01-H" (getMuroRoutePath). */
+  /** Normal page of the route with the quick card, e.g. "/muro/MBS01-H?vista=pared". */
   higueronPath: string
   /** Page of the route on theCrag (getTheCragUrl). */
   theCragUrl: string

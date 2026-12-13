@@ -45,7 +45,8 @@ export default async function MuroRoutePage({ params }: Props) {
     ])
     choice = (
       <RouteQrChoice
-        higueronPath={getMuroRoutePath(route.id)}
+        // "?vista=pared": whoever scans the QR gets the quick card first (section 40.4)
+        higueronPath={`${getMuroRoutePath(route.id)}?vista=pared`}
         theCragUrl={getTheCragUrl("route", route.theCragId, locale)}
         texts={{
           title: t("title"),

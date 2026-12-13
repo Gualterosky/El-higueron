@@ -64,6 +64,17 @@ export default async function EscaladaPage({
     { item: t('pricing.includes.gear'), included: false },
   ]
 
+  const experiencedHref = !hidden.muro ? "/muro" : !hidden.boulder ? "/boulder" : null
+  const visitorProfiles = [
+    { key: "first" as const, href: "#guias-profesionales", label: t('profiles.first.cta') },
+    {
+      key: "expert" as const,
+      href: experiencedHref,
+      label: !hidden.muro ? t('profiles.expert.ctaMuro') : t('profiles.expert.ctaBoulder'),
+    },
+
+  ]
+
   const beginnersItems = t.raw('beginners.items') as string[]
   const safetyTips = t.raw('safety.tips') as string[]
 
@@ -86,6 +97,58 @@ export default async function EscaladaPage({
         </div>
       </section>
 
+      {/* How are you coming? (system_architecture.md, section 40) */}
+      <section className="py-20 lg:py-28">
+        <div className="container mx-auto px-4 lg:px-8">
+          <div className="reveal mb-12 text-center">
+            <div className="mb-4 flex items-center justify-center gap-2">
+              <Users aria-hidden="true" className="h-5 w-5 text-forest" />
+              <span className="text-sm font-medium uppercase tracking-wider text-forest">
+                {t('profiles.eyebrow')}
+              </span>
+            </div>
+            <h2 className="mb-4 text-3xl font-bold text-foreground md:text-4xl">
+              {t('profiles.title')}
+            </h2>
+            <p className="mx-auto max-w-2xl text-muted-foreground">{t('profiles.subtitle')}</p>
+          </div>
+
+          <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
+            {visitorProfiles.map((profile, index) => (
+              <Card key={profile.key} className="border-border">
+                <CardHeader>
+                  <span aria-hidden="true" className="font-title text-6xl leading-none text-orange-dark">
+                    {index + 1}
+                  </span>
+                  <CardTitle className="font-title text-2xl font-normal text-forest">
+                    {t(`profiles.${profile.key}.title`)}
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground">{t(`profiles.${profile.key}.text`)}</p>
+                </CardHeader>
+                <CardContent className="flex h-full flex-col gap-5">
+                  <ul className="space-y-2.5">
+                    {(t.raw(`profiles.${profile.key}.items`) as string[]).map((item) => (
+                      <li key={item} className="flex items-start gap-2 text-sm text-foreground">
+                        <CheckCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  {profile.href ? (
+                    <Button asChild variant="outline" className="mt-auto h-auto min-h-9 whitespace-normal border-forest text-forest hover:bg-forest hover:text-white">
+                      {profile.href.startsWith("#") ? (
+                        <a href={profile.href}>{profile.label}</a>
+                      ) : (
+                        <Link href={profile.href as "/muro"}>{profile.label}</Link>
+                      )}
+                    </Button>
+                  ) : null}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
       {/* Climbing Modalities */}
       <section className="py-20 lg:py-28">
         <div className="container mx-auto px-4 lg:px-8">
@@ -158,31 +221,44 @@ export default async function EscaladaPage({
                 {t('pricing.title')}
               </h2>
 
-              <div className="mb-8 rounded-2xl bg-white p-8 shadow-sm">
-                <div className="mb-6 flex flex-wrap items-baseline gap-2">
-                  <span className="text-5xl font-bold text-forest">
-                    ${new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CO").format(prices.climbing)}
-                  </span>
-                  <span className="text-muted-foreground">{t('pricing.unit')}</span>
+              {/* The price as an entry ticket; the number comes from the admin panel */}
+              <div className="relative mb-8 overflow-hidden rounded-2xl bg-white shadow-sm">
+                <div className="p-8 pb-6">
+                  <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                    {t('pricing.ticketLabel')}
+                  </p>
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-title text-6xl leading-none text-forest">
+                      ${new Intl.NumberFormat(locale === "en" ? "en-US" : "es-CO").format(prices.climbing)}
+                    </span>
+                    <span className="text-muted-foreground">{t('pricing.unit')}</span>
+                  </div>
                 </div>
 
-                <h3 className="mb-4 font-semibold text-foreground">{t('pricing.includesTitle')}</h3>
-                <ul className="space-y-3">
-                  {includedInEntry.map((item) => (
-                    <li key={item.item} className="flex items-center gap-3">
-                      {item.included ? (
-                        <CheckCircle className="h-5 w-5 shrink-0 text-green-600" />
-                      ) : (
-                        <XCircle className="h-5 w-5 shrink-0 text-red-500" />
-                      )}
-                      <span className={item.included ? "text-foreground" : "text-muted-foreground"}>
-                        {item.item}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                <div aria-hidden="true" className="relative">
+                  <div className="mx-6 border-t-2 border-dashed border-border" />
+                  <span className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-beige" />
+                  <span className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-beige" />
+                </div>
 
+                <div className="p-8 pt-6">
+                  <h3 className="mb-4 font-semibold text-foreground">{t('pricing.includesTitle')}</h3>
+                  <ul className="space-y-3">
+                    {includedInEntry.map((item) => (
+                      <li key={item.item} className="flex items-center gap-3">
+                        {item.included ? (
+                          <CheckCircle aria-hidden="true" className="h-5 w-5 shrink-0 text-green-700" />
+                        ) : (
+                          <XCircle aria-hidden="true" className="h-5 w-5 shrink-0 text-red-600" />
+                        )}
+                        <span className={item.included ? "text-foreground" : "text-muted-foreground"}>
+                          {item.item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
               <div className="rounded-xl border border-orange/30 bg-orange/10 p-6">
                 <div className="mb-3 flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5 text-orange-dark" />

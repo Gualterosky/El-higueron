@@ -2,7 +2,7 @@
 
 import { after } from "next/server"
 import { headers } from "next/headers"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
 import { closeAccount, type CloseAccountError } from "@/lib/auth/close-account"
@@ -136,7 +136,7 @@ export async function closeMySessions(id?: string): Promise<CloseSessionsResult>
 
   try {
     await closeSessions({ db }, { userId: session.user.id, currentId: session.session.id, id })
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[auth] closeMySessions failed:", error)
@@ -160,7 +160,7 @@ export async function renameMySession(input: { id: string; label: string }): Pro
   try {
     const renamed = await renameSession({ db }, { userId: session.user.id, id: input.id, label })
     if (!renamed) return { ok: false, error: "not_found" }
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[auth] renameMySession failed:", error)

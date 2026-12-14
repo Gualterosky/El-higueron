@@ -7,6 +7,8 @@ import { isIsoDate } from "@/lib/date"
 
 export const MAX_NIGHTS = 30
 export const MAX_PEOPLE = 50
+/** Ceiling of the panel setting "days ahead" (maxAdvanceDays). */
+export const MAX_ADVANCE_DAYS = 730
 
 export function listCampingNights(arrivalDate: string, nights: number): string[] {
   if (!Number.isInteger(nights) || nights < 1 || nights > MAX_NIGHTS) return []

@@ -1,7 +1,7 @@
 "use server"
 
 import { and, eq, ne } from "drizzle-orm"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { after } from "next/server"
 import { z } from "zod"
 import { getModeratorSession } from "@/lib/auth/guards"
@@ -115,7 +115,7 @@ export async function updateReplyStatusAction(
     } else {
       await db.update(postReply).set({ status }).where(eq(postReply.id, id))
     }
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[replies] updateReplyStatusAction failed:", error)
@@ -129,7 +129,7 @@ export async function deleteReplyAction(id: string): Promise<{ ok: boolean }> {
 
   try {
     await db.delete(postReply).where(eq(postReply.id, id))
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[replies] deleteReplyAction failed:", error)

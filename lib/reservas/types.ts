@@ -25,6 +25,8 @@ export type BookingRules = {
   pendingHours: number | null
   /** Most nights one request can ask for on the web (1–30). */
   maxOnlineNights: number
+  /** How many days ahead an arrival can be asked for on the web. */
+  maxAdvanceDays: number
   /** From this many people a request is a group. null = no group rule. */
   groupSize: number | null
   /** Hours a group request waits. null = like any other request. */
@@ -34,6 +36,7 @@ export type BookingRules = {
 export const DEFAULT_BOOKING_RULES: BookingRules = {
   pendingHours: null,
   maxOnlineNights: 7,
+  maxAdvanceDays: 180,
   groupSize: 15,
   groupPendingHours: 24,
 }

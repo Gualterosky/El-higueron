@@ -20,6 +20,7 @@ import remarkGfm from "remark-gfm"
 import { Link } from "@/i18n/navigation"
 import { PrivacyConsentField } from "@/components/privacy-consent-field"
 import type { ChatCard } from "@/lib/chat/types"
+import { MAX_HISTORY_MESSAGES, MAX_MESSAGE_LENGTH } from "@/lib/chat/request"
 import { OPEN_CHAT_EVENT } from "@/lib/chat/open-chat"
 
 interface Message {
@@ -143,9 +144,11 @@ export function ChatBot() {
         body: JSON.stringify({
           message: userMessage,
           // History stays text-only; cards are display attachments, not context.
+          // Cut to what the server reads, so a long chat does not pass its size limit.
           history: messages
             .filter((entry) => !entry.isError)
-            .map(({ role, parts }) => ({ role, parts })),
+            .slice(-MAX_HISTORY_MESSAGES)
+            .map(({ role, parts }) => ({ role, parts: [{ text: parts[0]?.text.slice(0, MAX_MESSAGE_LENGTH) ?? "" }] })),
           locale,
           sessionId: sessionIdRef.current,
           privacyConsent,

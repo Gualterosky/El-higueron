@@ -21,6 +21,7 @@ export async function getBookingRules({ db }: Deps): Promise<BookingRules> {
       .select({
         pendingHours: siteSettings.pendingReservationHours,
         maxOnlineNights: siteSettings.maxOnlineNights,
+        maxAdvanceDays: siteSettings.maxAdvanceDays,
         groupSize: siteSettings.groupSize,
         groupPendingHours: siteSettings.groupPendingHours,
       })
@@ -29,7 +30,23 @@ export async function getBookingRules({ db }: Deps): Promise<BookingRules> {
       .limit(1)
     return row ?? DEFAULT_BOOKING_RULES
   } catch (error) {
-    console.warn("[reservas] columns of migration 0041 missing (run pnpm db:migrate):", readable(error))
+    console.warn("[reservas] booking rule columns missing (run pnpm db:migrate):", readable(error))
+  }
+  // Before the max_advance_days migration: the 0041 rules still count.
+  try {
+    const [row] = await db
+      .select({
+        pendingHours: siteSettings.pendingReservationHours,
+        maxOnlineNights: siteSettings.maxOnlineNights,
+        groupSize: siteSettings.groupSize,
+        groupPendingHours: siteSettings.groupPendingHours,
+      })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, "default"))
+      .limit(1)
+    return row ? { ...DEFAULT_BOOKING_RULES, ...row } : DEFAULT_BOOKING_RULES
+  } catch (error) {
+    console.warn("[reservas] columns of migration 0041 missing:", readable(error))
   }
   // Before 0041: the release setting of 0029 still counts.
   try {

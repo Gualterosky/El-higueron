@@ -23,10 +23,11 @@ import {
 } from "@/lib/site-settings/types"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import { GROUP_PENDING_HOURS_OPTIONS, PENDING_HOURS_OPTIONS } from "@/lib/reservas/types"
-import { MAX_NIGHTS } from "@/lib/reservas/pricing"
+import { MAX_ADVANCE_DAYS, MAX_NIGHTS } from "@/lib/reservas/pricing"
 
 const groupBookingRulesSchema = z.object({
   maxOnlineNights: z.number().int().min(1).max(MAX_NIGHTS),
+  maxAdvanceDays: z.number().int().min(1).max(MAX_ADVANCE_DAYS),
   groupSize: z.number().int().min(2).max(500).nullable(),
   groupPendingHours: z
     .number()

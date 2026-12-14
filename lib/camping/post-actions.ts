@@ -1,7 +1,8 @@
 "use server"
 
 import { eq } from "drizzle-orm"
-import { revalidatePath } from "next/cache"
+import { updateTag } from "next/cache"
+import { PUBLIC_REVIEWS_TAG } from "@/lib/reviews/aggregate"
 import { after } from "next/server"
 import { z } from "zod"
 import { getModeratorSession } from "@/lib/auth/guards"
@@ -89,7 +90,7 @@ export async function updateCampingPostStatusAction(
 
   try {
     await db.update(campingPost).set({ status }).where(eq(campingPost.id, id))
-    revalidatePath("/", "layout")
+    updateTag(PUBLIC_REVIEWS_TAG)
     return { ok: true }
   } catch (error) {
     console.error("[camping] updateCampingPostStatusAction failed:", error)
@@ -103,7 +104,7 @@ export async function deleteCampingPostAction(id: string): Promise<{ ok: boolean
 
   try {
     await db.delete(campingPost).where(eq(campingPost.id, id))
-    revalidatePath("/", "layout")
+    updateTag(PUBLIC_REVIEWS_TAG)
     return { ok: true }
   } catch (error) {
     console.error("[camping] deleteCampingPostAction failed:", error)

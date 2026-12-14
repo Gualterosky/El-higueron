@@ -1,12 +1,14 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { AlertTriangle, Star } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { MultiSelectPopover } from "@/components/posts/multi-select-popover"
-import { POST_CATEGORIES, URGENCY_RANK, type PostCategory, type UrgencyLevel } from "@/lib/posts/shared"
+import { LoadMore, useFeed } from "@/components/posts/use-feed"
+import { feedTotal, type FeedPage, type FeedSource } from "@/lib/posts/feed-types"
+import { POST_CATEGORIES, type PostCategory, type UrgencyLevel } from "@/lib/posts/shared"
 
 export type FeedPost = {
   id: string
@@ -21,21 +23,18 @@ export type FeedPost = {
   media: ReactNode
   /** Pre-rendered <PostRepliesSection />. */
   replies: ReactNode
-  /** Ids (e.g. route/boulder ids) this post is tagged with. Only used when
-   *  `routeFilters` is passed to <PostFeed>, to power the extra route filter
-   *  row (aggregated views spanning several routes/boulders). */
-  routeIds?: string[]
 }
 
 type RouteFilterOption = { id: string; label: string }
 
 type Props = {
-  posts: FeedPost[]
+  /** First page, built by the server. */
+  initial: FeedPage<FeedPost>
+  source: FeedSource
   emptyLabel: string
   /** Optional second filter row (multi-select dropdown) shown above the
    *  category tabs, used by aggregated views (e.g. /muro) that span several
-   *  routes. Posts without a matching id in `routeIds` are treated as
-   *  "untagged" and only match when no route filter is active. */
+   *  routes. */
   routeFilters?: RouteFilterOption[]
   routeFilterLabel?: string
   routeFilterPlaceholder?: string
@@ -48,47 +47,20 @@ const URGENCY_BORDER: Record<UrgencyLevel, string> = {
   low: "border-amber-400 bg-amber-50/40",
 }
 
-/** Public feed of posts (muro/camping/boulder) with category filter tabs and
- *  incidents prioritized (sorted by urgency) at the top of the "all" view.
- *  Optionally adds a second, multi-select filter row by route/boulder id. */
+/** Public feed of posts (muro/camping/boulder) with category filter tabs and,
+ *  optionally, a multi-select filter by route/boulder id. The database filters,
+ *  orders (incidents first) and counts: see lib/posts/public-feed.ts. */
 export function PostFeed({
-  posts,
+  initial,
+  source,
   emptyLabel,
   routeFilters,
   routeFilterLabel,
   routeFilterPlaceholder,
 }: Props) {
   const t = useTranslations("PostCategories")
-  const [activeFilter, setActiveFilter] = useState<"all" | PostCategory>("all")
-  const [activeRoutes, setActiveRoutes] = useState<string[]>([])
-
-  const routeFilteredPosts = useMemo(() => {
-    if (!routeFilters || activeRoutes.length === 0) return posts
-    const activeSet = new Set(activeRoutes)
-    return posts.filter((post) => post.routeIds?.some((id) => activeSet.has(id)))
-  }, [posts, routeFilters, activeRoutes])
-
-  const counts = useMemo(() => {
-    const map = new Map<PostCategory, number>()
-    for (const post of routeFilteredPosts) map.set(post.category, (map.get(post.category) ?? 0) + 1)
-    return map
-  }, [routeFilteredPosts])
-
-  const visiblePosts = useMemo(() => {
-    if (activeFilter !== "all") return routeFilteredPosts.filter((p) => p.category === activeFilter)
-
-    // Default order: incidents first (most urgent first), then the rest in their
-    // original order (already sorted by createdAt desc by the query).
-    return routeFilteredPosts
-      .map((post, index) => ({ post, index }))
-      .sort((a, b) => {
-        const priorityA = a.post.category === "incident" ? 100 + URGENCY_RANK[a.post.urgencyLevel ?? "low"] : 0
-        const priorityB = b.post.category === "incident" ? 100 + URGENCY_RANK[b.post.urgencyLevel ?? "low"] : 0
-        if (priorityA !== priorityB) return priorityB - priorityA
-        return a.index - b.index
-      })
-      .map(({ post }) => post)
-  }, [routeFilteredPosts, activeFilter])
+  const feed = useFeed(initial, source)
+  const { category: activeFilter, tags: activeRoutes } = feed.filters
 
   return (
     <div className="space-y-4">
@@ -101,7 +73,7 @@ export function PostFeed({
             label={routeFilterLabel ?? routeFilterPlaceholder ?? ""}
             options={routeFilters.map((route) => ({ value: route.id, label: route.label }))}
             selected={activeRoutes}
-            onChange={setActiveRoutes}
+            onChange={(tags) => feed.setFilters({ ...feed.filters, tags })}
             placeholder={routeFilterPlaceholder ?? routeFilterLabel ?? ""}
             selectedLabel={(count) => t("routeFilterSelectedCount", { count })}
           />
@@ -110,18 +82,18 @@ export function PostFeed({
 
       <div className="flex flex-wrap gap-2">
         <FilterButton
-          active={activeFilter === "all"}
-          onClick={() => setActiveFilter("all")}
-          label={`${t("filterAll")} (${routeFilteredPosts.length})`}
+          active={!activeFilter}
+          onClick={() => feed.setFilters({ tags: activeRoutes })}
+          label={`${t("filterAll")} (${feedTotal(feed.counts)})`}
         />
         {POST_CATEGORIES.map((category) => {
-          const count = counts.get(category) ?? 0
+          const count = feed.counts[category] ?? 0
           if (count === 0) return null
           return (
             <FilterButton
               key={category}
               active={activeFilter === category}
-              onClick={() => setActiveFilter(category)}
+              onClick={() => feed.setFilters({ tags: activeRoutes, category })}
               label={`${t(`${category}.label`)} (${count})`}
               destructive={category === "incident"}
             />
@@ -129,13 +101,13 @@ export function PostFeed({
         })}
       </div>
 
-      {visiblePosts.length === 0 ? (
+      {feed.posts.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
           {emptyLabel}
         </p>
       ) : (
-        <div className="space-y-4">
-          {visiblePosts.map((post) => (
+        <div className="space-y-4" aria-busy={feed.pending}>
+          {feed.posts.map((post) => (
             <article
               key={post.id}
               className={cn(
@@ -174,6 +146,7 @@ export function PostFeed({
           ))}
         </div>
       )}
+      <LoadMore feed={feed} />
     </div>
   )
 }

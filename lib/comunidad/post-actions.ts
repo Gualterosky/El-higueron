@@ -1,7 +1,7 @@
 "use server"
 
 import { and, eq, isNotNull, ne } from "drizzle-orm"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { after } from "next/server"
 import { z } from "zod"
 import { getModeratorSession } from "@/lib/auth/guards"
@@ -113,7 +113,7 @@ export async function updateCommunityPostStatusAction(
 
   try {
     await db.update(communityPost).set({ status }).where(eq(communityPost.id, id))
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[comunidad] updateCommunityPostStatusAction failed:", error)
@@ -134,7 +134,7 @@ export async function updateCommunityEventStatusAction(
 
   try {
     await db.update(communityPost).set({ eventStatus }).where(eq(communityPost.id, id))
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[comunidad] updateCommunityEventStatusAction failed:", error)
@@ -148,7 +148,7 @@ export async function deleteCommunityPostAction(id: string): Promise<{ ok: boole
 
   try {
     await db.delete(communityPost).where(eq(communityPost.id, id))
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[comunidad] deleteCommunityPostAction failed:", error)

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { isSameOrigin, readTextUpTo } from "@/lib/http/request"
 import { isClientNoise } from "@/lib/monitoring/event"
 import { reportError } from "@/lib/monitoring/report"
 import { isRateLimited } from "@/lib/rate-limit/guard"
@@ -17,13 +18,10 @@ const done = (status = 204) => new Response(null, { status })
 /** Receives errors from the visitors' browsers. Answers nothing useful on purpose. */
 export async function POST(request: Request) {
   // Only pages of this site. Another program can fake it, so there is a limit too.
-  const origin = request.headers.get("origin")
-  const host = request.headers.get("host")
-  if (!origin || !host || !URL.canParse(origin) || new URL(origin).host !== host) return done(403)
+  if (!isSameOrigin(request)) return done(403)
 
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) return done(413)
-  const text = await request.text()
-  if (text.length > MAX_BODY) return done(413)
+  const text = await readTextUpTo(request, MAX_BODY)
+  if (text === null) return done(413)
 
   let body: unknown
   try {

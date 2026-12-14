@@ -7,8 +7,8 @@ const eslintConfig = [
   },
   {
     // eslint-config-next 16 enables the experimental React Compiler diagnostics as
-    // errors. They correctly flag real issues in new code, but several pre-existing
-    // shadcn/ui primitives (sidebar, carousel, use-mobile) rely on SSR-safe patterns
+    // errors. They correctly flag real issues in new code, but some pre-existing
+    // shadcn/ui primitives (carousel) rely on SSR-safe patterns
     // (e.g. seeding state from an effect) that the compiler heuristics misclassify.
     // Rewriting vendored UI primitives is out of scope for this refactor and risks
     // hydration regressions, so these are downgraded to warnings repo-wide instead

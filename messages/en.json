@@ -2931,6 +2931,8 @@
         "description": "What the camping form accepts. The most people is the capacity per night above. For more nights or a bigger group, the form invites people to message on WhatsApp.",
         "nights": "Most nights on the web",
         "nightsHint": "Between 1 and 30. To stay longer, people say so in the notes and on WhatsApp.",
+        "advanceDays": "Days ahead",
+        "advanceDaysHint": "How many days from today an arrival can be asked for.",
         "groupSize": "Group from (people)",
         "groupSizeHint": "A request this size or bigger is a group. Empty: no group rule.",
         "groupHours": "Release an unconfirmed group after",
@@ -3806,6 +3808,7 @@
       "errorInvalidPhone": "Invalid phone. Use 10 digits (Colombian mobile) or include the country code with +",
       "errorTentCount": "Enter between 1 and {max} tent(s)",
       "errorCampingAdvance": "Book at least 24 hours in advance: choose an arrival from tomorrow on.",
+      "errorTooFarAhead": "We take bookings up to {max} days ahead. For a later date, write to us on WhatsApp.",
       "steps": {
         "dates": "Dates",
         "people": "People and tent",
@@ -3940,6 +3943,7 @@
       "invalidMessage": "Write a message before sending it.",
       "tooLong": "Your message is too long (maximum 2000 characters).",
       "rateLimited": "You sent many messages in a short time. Wait a while or write to us on WhatsApp.",
+      "dailyLimit": "The chat reached its limit for today. Come back tomorrow or write to us on WhatsApp.",
       "unavailable": "The chat service is not available at this time."
     }
   },
@@ -4945,5 +4949,9 @@
     "scaleTitle": "V scale · each dot is a problem",
     "scaleHint": "The number inside each dot is the block the problem belongs to.",
     "dotAria": "{name}, {grade}, block {number}"
+  },
+  "Feed": {
+    "loadMore": "Show more",
+    "loadError": "The publications could not be loaded. Try again."
   }
 }

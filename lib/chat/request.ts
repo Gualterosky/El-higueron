@@ -2,6 +2,8 @@ import type { ChatLocale } from "@/lib/chat/types"
 
 export const MAX_MESSAGE_LENGTH = 2000
 export const MAX_HISTORY_MESSAGES = 20
+/** Fits a full history as the widget sends it (20 × 2000 characters) with room to spare. */
+export const MAX_BODY_BYTES = 200_000
 
 export type ChatHistoryMessage = { role: "user" | "assistant"; content: string }
 

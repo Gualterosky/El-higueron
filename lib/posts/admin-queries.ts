@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, notInArray, sql, type SQL } from "drizzle-orm"
+import { and, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import { db as appDb } from "@/lib/db"
 import {
@@ -14,9 +14,8 @@ import {
   type PostReply,
 } from "@/lib/db/schema"
 import { loadPage, type PageInfo } from "@/lib/pagination"
+import { categoryWhere, incidentPriority } from "@/lib/posts/sql"
 import {
-  POST_CATEGORIES,
-  URGENCY_RANK,
   normalizePostCategory,
   type PostCategory,
   type PostType,
@@ -47,22 +46,6 @@ export type AdminPostsPage = PageInfo &
     replies: PostReply[]
   }
 
-/** Same rule as `normalizePostCategory`: anything that is not another category is a review. */
-function categoryWhere(column: AnyPgColumn, category: CategoryFilter): SQL | undefined {
-  if (category === "all") return undefined
-  if (category === "review") {
-    return notInArray(column, POST_CATEGORIES.filter((c) => c !== "review"))
-  }
-  return eq(column, category)
-}
-
-/** Incidents first, the most urgent first (a missing urgency counts as low). */
-function priority(categoryColumn: AnyPgColumn, urgencyColumn: AnyPgColumn): SQL {
-  const ranks = Object.entries(URGENCY_RANK).map(
-    ([level, rank]) => sql`when ${urgencyColumn} = ${level} then ${rank}`,
-  )
-  return sql`case when ${categoryColumn} = 'incident' then 100 + (case when ${urgencyColumn} is null then ${URGENCY_RANK.low} ${sql.join(ranks, sql` `)} else 0 end) else 0 end`
-}
 
 async function categoryCountsOf(
   { db }: Deps,
@@ -133,7 +116,7 @@ export async function getAdminPostsPage(
               .select()
               .from(climbPost)
               .where(where)
-              .orderBy(desc(priority(climbPost.category, climbPost.urgencyLevel)), desc(climbPost.createdAt), desc(climbPost.id))
+              .orderBy(desc(incidentPriority(climbPost.category, climbPost.urgencyLevel)), desc(climbPost.createdAt), desc(climbPost.id))
               .limit(limit)
               .offset(offset),
         ),
@@ -153,7 +136,7 @@ export async function getAdminPostsPage(
               .select()
               .from(campingPost)
               .where(where)
-              .orderBy(desc(priority(campingPost.category, campingPost.urgencyLevel)), desc(campingPost.createdAt), desc(campingPost.id))
+              .orderBy(desc(incidentPriority(campingPost.category, campingPost.urgencyLevel)), desc(campingPost.createdAt), desc(campingPost.id))
               .limit(limit)
               .offset(offset),
         ),
@@ -173,7 +156,7 @@ export async function getAdminPostsPage(
               .select()
               .from(boulderPost)
               .where(where)
-              .orderBy(desc(priority(boulderPost.category, boulderPost.urgencyLevel)), desc(boulderPost.createdAt), desc(boulderPost.id))
+              .orderBy(desc(incidentPriority(boulderPost.category, boulderPost.urgencyLevel)), desc(boulderPost.createdAt), desc(boulderPost.id))
               .limit(limit)
               .offset(offset),
         ),

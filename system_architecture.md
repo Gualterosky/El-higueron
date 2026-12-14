@@ -82,7 +82,9 @@ lib/
                             Server Actions), roles.ts, actions.ts, user-actions.ts
   db/                       schema.ts (Drizzle) + index.ts (cliente Neon)
   muro/bitacora/            Bitácora de mantenimiento del muro (types, queries, actions; solo admin, sección 18)
-  muro/, camping/, boulder/ post-actions.ts (mutaciones) + post-queries.ts (lecturas)
+  muro/, camping/, boulder/ post-actions.ts (mutaciones)
+  posts/                    public-feed.ts (listas públicas por páginas), sql.ts (orden y categorías),
+                            feed-types.ts, admin-queries.ts (lista del panel)
   replies/                  Comentarios/respuestas a publicaciones (todas las familias)
   reservas/                 actions.ts, queries.ts, jobs.ts, occupancy.ts (Neon), pricing.ts (puro)
   calendar/                 Calendar institucional por OAuth o cuenta de servicio (solo servidor)
@@ -299,7 +301,7 @@ components/admin/admin-season-section.tsx
    ▼
 lib/site-settings/actions.ts::setSeasonAction (solo administrador)
    ▼
-lib/site-settings.ts::setSeason → updateTag + revalidatePath
+lib/site-settings.ts::setSeason → updateTag
    ▼
 getSiteSettings().season
    ├─ app/layout.tsx::generateMetadata → ícono de la pestaña
@@ -456,7 +458,7 @@ lib/site-settings/actions.ts (getSession + zod: COP enteros 0..1.000.000)
    ▼
 Neon: site_settings (fila id="default", climbing_price, camping_price,
                      parking_car_price, parking_motorcycle_price)
-   │ updateTag("site-settings") + revalidatePath("/", "layout")
+    │ updateTag("site-settings")
    ▼
 getSiteSettings() → /escalada, /reservas, /tarifas, /visita, preguntas frecuentes,
                     submitReservationAction, /api/chat y /admin/contenido
@@ -543,11 +545,12 @@ lib/{muro,camping,boulder}/post-actions.ts ("use server")
    ▼
 Neon Postgres: climbPost / campingPost / boulderPost
    ▲
-   │ lib/{muro,camping,boulder}/post-queries.ts::getApproved*()
-   │   WHERE status != 'hidden'   (pendientes SÍ se muestran públicamente hoy;
-   │   solo lo "hidden" se oculta — comportamiento intencional existente)
+    │ lib/posts/public-feed.ts::get*Feed() (20 por página, sección 41.5)
+    │   WHERE status != 'hidden'   (pendientes SÍ se muestran públicamente hoy;
+    │   solo lo "hidden" se oculta — comportamiento intencional existente)
    ▼
 components/{muro,camping,boulder}/*-publications.tsx (Server Component, noStore())
+    │ + components/posts/feed-pages.tsx (arma cada página; "Ver más" la pide con loadFeedAction)
    │ + lib/replies/reply-queries.ts::getApprovedRepliesByPosts(postType, postIds)
    │   (una sola query SQL con `inArray` + `eq(postType)`, no trae toda la tabla;
    │   devuelve PublicReply: NUNCA incluye contactInfo)
@@ -613,7 +616,8 @@ lib/{muro,camping,boulder}/post-actions.ts y lib/replies/reply-actions.ts
    │ getModeratorSession() → si null, aborta (ver sección 4)
    │ zod postStatusSchema valida el status recibido
    ▼
-Neon Postgres → revalidatePath("/", "layout")
+Neon Postgres → updateTag("public-reviews") al moderar una publicación, refresh() en las
+                respuestas (sección 41.6)
 ```
 
 **Vocabulario compartido:** `lib/posts/shared.ts` define `POST_STATUSES`,
@@ -747,7 +751,7 @@ a esa ruta). Esto requirió permitir que una publicación pueda etiquetar
   `routeIds` quien guarda el conjunto completo. Cualquier código nuevo que
   necesite saber a qué rutas pertenece un post debe usar `routeIds` con
   fallback a `[routeId]` si `routeIds` es null (ver
-  `getApprovedPostsByRoute`/`AllRoutesPublications` para el patrón). Los
+  `getMuroFeed` y `muroFeedPage` para el patrón). Los
   valores son ids de `MURO_ROUTES`, opcionalmente con sufijo `-<subLevel>`
   (ej. `"MBS14-5.9"`) para las rutas con niveles (`MBS14`, `MBS15`).
   - ⚠️ La migración se generó con `pnpm db:generate` pero `pnpm db:migrate`
@@ -777,17 +781,16 @@ a esa ruta). Esto requirió permitir que una publicación pueda etiquetar
   array opcional (`.default([])`, máx. 20). Al insertar, `routeId` (legacy)
   se rellena con `routeIds[0] ?? ""` y `routeIds` se guarda completo (o
   `null` si el array quedó vacío).
-- **Queries (`lib/muro/post-queries.ts`):** `getApprovedPostsByRoute(routeId)`
-  ahora hace `EXISTS (SELECT 1 FROM unnest(route_ids) ...)` además del match
-  legacy sobre `route_id`, para que una ruta específica siga mostrando tanto
-  posts viejos (un solo `routeId`) como nuevos (con varias `routeIds`). Se
-  agregó `getApprovedPosts()` (sin filtrar por ruta) para la vista agregada.
+- **Queries (`lib/posts/public-feed.ts::getMuroFeed`):** el filtro por ruta hace
+  `EXISTS (SELECT 1 FROM unnest(route_ids) ...)` además del match legacy sobre
+  `route_id`, para que una ruta siga mostrando tanto posts viejos (un solo
+  `routeId`) como nuevos (con varias `routeIds`). Sin ids trae la vista agregada.
 - **Vista agregada (`components/muro/all-routes-publications.tsx` +
   `app/[locale]/muro/page.tsx`):** sigue el mismo patrón que ya usaban
   `/boulder` y `/camping` (sección con `<PostFeed>` a la izquierda y el
   formulario a la derecha), pero es la primera en pasarle a `<PostFeed>` las
   nuevas props opcionales `routeFilters`/`routeFilterLabel`/
-  `routeFilterPlaceholder` y en poblar `FeedPost.routeIds`. Cada publicación
+  `routeFilterPlaceholder`. El filtro por ruta lo resuelve la base (41.5). Cada publicación
   muestra un link (`next-intl` `<Link>`) por cada ruta etiquetada hacia
   `/muro/<baseId>`; si no tiene ninguna, muestra la etiqueta
   "Comentario general" (`Muro.posts.noRoute`).
@@ -841,14 +844,10 @@ cambio no es 100% sin pérdida hacia atrás:
 - **Validación (`lib/boulder/post-actions.ts`):** `submitSchema.problemIds`
   es un array opcional (`.default([])`, máx. 20); `boulderName`/`routeName`
   se derivan de `problemIds[0]` vía `getBoulderBaseId`/`getBoulderProblemId`.
-- **Queries (`lib/boulder/post-queries.ts`):**
-  `getApprovedBoulderPostsByBoulderId(boulderId)` (antes
-  `getApprovedBoulderPostsByBoulderName`, que comparaba por el nombre
-  *traducido* — un bug latente: un post creado con el sitio en inglés nunca
-  aparecía en la versión en español del bloque) hace match por
+- **Queries (`lib/posts/public-feed.ts::getBoulderFeed`):** un bloque se busca por
   `boulderName = boulderId` (filas nuevas) o `EXISTS (SELECT 1 FROM
-  unnest(problem_ids) ...)`. `getApprovedBoulderPosts()` (sin filtrar) sigue
-  igual, usada por la vista agregada.
+  unnest(problem_ids) ...)`, nunca por el nombre *traducido*. Sin ids trae la vista
+  agregada.
 - **Vistas:**
   - `boulder-block-publications.tsx` (página de un bloque) y
     `boulder-publications.tsx` (vista agregada en `/boulder`, ahora con
@@ -867,7 +866,7 @@ bloques de boulder cambiaron de id, ej. `/boulder/HIG01` → `/boulder/BLDR01`.
 Cambió: las carpetas de ruta (`app/[locale]/boulder/HIG0X` →
 `.../BLDR0X`, con su `page.tsx` pasando `boulderId="BLDR0X"`), los ids en
 `BOULDERS` (`lib/boulder/boulders.ts`, incluyendo el tipo `` `BLDR${string}` ``
-y `padBoulderId`), y las claves de traducción `BoulderRoute.HIG0X` →
+y las claves de traducción `BoulderRoute.HIG0X` →
 `BoulderRoute.BLDR0X` en `messages/es.json`/`en.json`. La tabla `boulder_post`
 estaba vacía al hacer este cambio, así que no hubo que migrar datos; si en el
 futuro ya existen filas con `problemIds`/`boulderName` en formato `"HIG0X"`,
@@ -1017,12 +1016,11 @@ se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
 - El flag `siteSettings.hideEquipos` sigue controlando la visibilidad de la
   sección pública (`assertSectionVisible("equipos", locale)` en
   `app/[locale]/equipos/page.tsx`).
-- Después de cualquier mutación del inventario se llama
-  `revalidatePath("/", "layout")` para que la página pública refleje el nuevo
-  estado de inmediato.
+- Después de cualquier mutación del inventario se llama `refresh()`: las páginas que
+  muestran equipos no se guardan en caché, así que basta redibujar la que está abierta (41.6).
 - Los comentarios de la página (`equipmentPost` + `postReply` con
   `postType = "equipos"`) no cambian: siguen en `lib/equipos/post-actions.ts`
-  / `post-queries.ts` y son independientes del inventario.
+  y `getEquipmentFeed` (`lib/posts/public-feed.ts`) y son independientes del inventario.
 - **PARA MÁS ADELANTE (pedido por el dueño el 2026-12-07; no empezar sin que lo pida):
   mostrar en `/equipos` los combos y los objetos nuevos.**
   - **Combos (6.b.3):** hoy no salen en la página pública. Idea: una tarjeta por combo
@@ -1270,7 +1268,7 @@ components/admin/admin-announcement-section.tsx (client, dentro de AdminContentP
       setAnnouncementEnabledAction / saveAnnouncementAction
         → lib/announcement/queries.ts (saveAnnouncement)
             → tabla site_announcement (fila única "default")
-            → updateTag("site-announcement") + revalidatePath("/", "layout")
+            → updateTag("site-announcement")
       uploadAnnouncementImageAction → R2, prefijo Novedades/ (lib/storage/upload-image.ts)
       listMediaImagesAction → lista imágenes existentes del bucket R2
 
@@ -1319,9 +1317,8 @@ app/api/chat/route.ts
    │   SOLO contra el catálogo curado; descarta ids desconocidos, duplicados
    │   y secciones ocultas (site_settings.hiddenSections). El modelo nunca
    │   puede inyectar URLs, imágenes ni HTML.
-   │ await logChatMessage() — upsert de sesión + insert de mensaje,
-   │   best-effort, nunca rompe la respuesta al usuario; se espera antes
-   │   de cerrar la petición en serverless
+    │ after(logChatMessage) — upsert de sesión + insert de mensaje DESPUÉS de
+    │   responder; best-effort, nunca rompe la respuesta al usuario
    ▼
 Neon Postgres: chatSession / chatMessage
    ▲
@@ -1594,10 +1591,11 @@ lib/reviews/aggregate.ts
    │   (climbPost/campingPost/boulderPost) — equipmentPost no tiene columna
    │   category, así que sus filas siempre cuentan como reseña.
    │ getPublicReviews(filters?) — igual, pero solo status "pending"|"approved"
-   │   (nunca "hidden"), mismo criterio que getApproved*() de cada fuente.
+    │   (nunca "hidden"), mismo criterio que las listas públicas. La base ya descarta
+    │   las ocultas y las categorías que no son reseña (WHERE).
    │   Lee de `unstable_cache` (tag `public-reviews`, revalidate 300 s): la
-   │   portada no repite las 4 consultas en cada visita. Toda mutación de
-   │   posts ya llama `revalidatePath("/", "layout")`, que purga esa entrada;
+    │   portada no repite las 4 consultas en cada visita. Moderar o borrar una
+    │   publicación hace `updateTag("public-reviews")`;
    │   las fechas viajan como ISO en el caché y se reconstruyen como Date.
    │   getAllReviewsUnified (admin) NO usa ese caché (siempre fresco), solo
    │   `React.cache` para que /admin/resenas no ejecute las consultas 2 veces.
@@ -1621,7 +1619,7 @@ components/reviews/public-reviews-client.tsx (client, filtros/orden/"ver más";
 
 Notas:
 - Sin paginación en BD (mismo patrón que el resto del proyecto, ver sección 3):
-  el filtrado/orden se hace en memoria sobre el resultado ya traído.
+  los filtros por fuente, estrellas y fecha se aplican en memoria sobre lo ya traído.
 - Ítem "Reseñas" en `components/panel/admin-navigation.ts` (solo admin) y en
   la portada que consume esa configuración; su etiqueta se traduce desde
   `app/[locale]/admin/layout.tsx`. No se agregó a `STAFF_ITEMS` — es una
@@ -3413,13 +3411,10 @@ Convenciones que quedan establecidas para código nuevo:
   `react-hooks/refs` trata cada acceso como lectura de ref durante render.
 - Fuentes externas del navegador (matchMedia, Embla) se leen con
   `useSyncExternalStore`, no con `setState` dentro de `useEffect`:
-  `hooks/use-mobile.ts`, `components/ui/carousel.tsx` (además se corrigió que
+  `components/ui/carousel.tsx` (además se corrigió que
   no se desuscribía de `reInit`).
-- `components/ui/sidebar.tsx`: el ancho del skeleton se deriva de `useId()`
-  (estable y igual en servidor/cliente) en lugar de `Math.random()`.
-- Nota: `components/ui/carousel.tsx` y `components/ui/sidebar.tsx` (y por tanto
-  `hooks/use-mobile.ts`) no se usan hoy en ninguna página; son primitivas de
-  shadcn conservadas para uso futuro.
+- Nota (2026-12-14): `sidebar.tsx`, `use-mobile.ts` y las demás primitivas sin uso se
+  borraron (sección 41.7). `carousel.tsx` sí se usa, en las reseñas de la portada.
 
 ---
 
@@ -3494,8 +3489,8 @@ válidos y el mismo número de filas en las tablas afectadas.
   `components/theme-provider.tsx`.
 - Código unificado: subida de imágenes, validación de publicaciones, fechas,
   guarda de administrador.
-- Se conservan las primitivas `components/ui/*` sin uso (decisión de la sección
-  21.1): no entran en el build.
+- Las primitivas `components/ui/*` sin uso se conservaron aquí y se borraron el
+  2026-12-14 (sección 41.7).
 
 ### 22.7 Observaciones abiertas
 
@@ -5222,7 +5217,7 @@ chatbot quedaron sin decidir.
   una temporada o cambia un ícono, actualizar ese archivo: lo vigila
   `tests/site-settings/season-logo-files.test.ts`.
 - Se regenera una vez al día (`revalidate = 86400`). Al cambiar la temporada,
-  `invalidateSiteSettingsCache` ya llama `revalidatePath("/", "layout")`.
+  `invalidateSiteSettingsCache` hace `updateTag("site-settings")`.
 - `app/layout.tsx` fija `metadataBase` con `getSiteUrl()`. Sin eso las redes reciben
   una ruta relativa y no muestran la imagen. También fija `twitter.card` grande.
 - Si una página nueva define su propio `openGraph.images`, reemplaza esta imagen
@@ -5346,9 +5341,10 @@ aparte el cupo.
 | --- | --- | --- | --- |
 | Personas máximas = cupo por noche del panel (tope 50) | `camping_capacity_per_night` | 30 | Formulario y `submitReservationAction` (`too_many_people`) |
 | Noches máximas por la web | `max_online_nights` | 7 (1–30) | Formulario y acción (`too_many_nights`) |
+| Días de anticipación | `max_advance_days` | 180 (1–730) | Formulario, acción y `claim_camping_nights` (`too_far_ahead`) |
 | Grupo desde | `group_size` | 15 (vacío = sin regla) | Aviso en el formulario y liberación |
 | Liberar un grupo sin confirmar a las | `group_pending_hours` | 24 h (12/24/48/72; vacío = como las demás) | `expire_camping_reservation` y el cron |
-| Una solicitud pendiente por correo o teléfono | — | siempre | Acción (`pending_exists`) |
+| Una solicitud pendiente por correo o teléfono | — | siempre | Acción y `claim_camping_nights` (`pending_exists`, 41.2) |
 
 - **Más noches o más personas:** el formulario muestra el límite y un enlace a WhatsApp con un
   mensaje ya escrito (`whatsappUrl` de `lib/legal-info.ts`). Para quedarse más noches se reserva el
@@ -5356,9 +5352,9 @@ aparte el cupo.
 - **Grupos:** se liberan aunque la regla general ("Liberar solicitudes sin confirmar", 27.4) esté
   en "Nunca". Las solicitudes pequeñas siguen esa regla general. Una reserva confirmada nunca se
   libera. El cron corre cada hora, así que se libera entre las 24 y 25 h.
-- **Lectura:** `getBookingRules` (`lib/reservas/rules.ts`) lee las cuatro columnas sin caché. Si
-  falta la 0041 usa los valores iniciales. `getSiteSettings` no las lee (`BOOKING_RULE_COLUMNS`
-  en `lib/site-settings.ts`).
+- **Lectura:** `getBookingRules` (`lib/reservas/rules.ts`) lee las cinco columnas sin caché. Si
+  falta la 0053 usa 180 días; si falta la 0041, los valores iniciales. `getSiteSettings` no las lee
+  (`BOOKING_RULE_COLUMNS` en `lib/site-settings.ts`).
 - **`expire_camping_reservation`** (0041) bloquea la fila, elige las horas según el tamaño del
   grupo y luego decide. `releaseOldPendingReservations` (`lib/reservas/release.ts`) busca las
   candidatas con las dos reglas.
@@ -6058,7 +6054,7 @@ inválido, `saveAnnouncementAction` devuelve `invalid_cta_url` o `invalid_image_
 
 ### 37.11 Contacto de Comunidad bajo demanda
 
-`getApprovedCommunityPosts` ya no trae `contactInfo`: el feed recibe `hasContact`. "Ver contacto"
+`getCommunityFeed` no trae `contactInfo`: el feed recibe `hasContact`. "Ver contacto"
 (`components/comunidad/contact-reveal.tsx`) llama a `revealCommunityContactAction`
 (`lib/comunidad/post-actions.ts`), que revisa que la publicación no esté oculta, tenga
 consentimiento y siga abierta (`isContactVisible`), con el límite `contacto_comunidad` (30 por hora
@@ -6242,3 +6238,61 @@ Propuesta aprobada por el dueño (borrador interactivo, descartados E1, E4, E5, 
 4. Las rutas todavía no tienen foto propia (`route.image` es un relleno): la ficha usa el topo en su lugar.
 5. Verificado en el navegador sobre una copia del proyecto con el modo mantenimiento apagado; las fotos de R2
    no cargaron en esa máquina (el Worker no respondió), así que las **fotos de bloques y problemas no se vieron**.
+
+## 41. Correcciones de auditoría 2026-12-14
+
+Cada hallazgo se comprobó en el código antes de tocarlo. Las decisiones con número (6 meses, "Ver más",
+500 mensajes, borrar la interfaz) son del dueño.
+
+### 41.1 Chat (`app/api/chat/route.ts`)
+- Solo acepta peticiones de páginas del sitio (`isSameOrigin`, 403) y cuerpos de hasta 200 000 bytes
+  (`readTextUpTo`, 413). Ambas en `lib/http/request.ts`, compartidas con `client-error`. El widget envía
+  solo los últimos 20 mensajes del historial.
+- **Tope diario de 500 mensajes entre todos** (`TOTAL_LIMITS` en `lib/rate-limit/rules.ts`,
+  `isOverTotalLimit`). El origen se puede falsificar desde un programa: este tope es el que limita el
+  gasto. El día empieza con el primer mensaje; admin y staff no se bloquean.
+- Rotar direcciones IPv6 dentro de un mismo bloque /64 no evade el límite por IP (ya se agrupaba).
+- El historial se guarda con `after()`, sin demorar la respuesta.
+
+### 41.2 Dos solicitudes del mismo contacto
+La acción comprueba antes, pero dos envíos a la vez pasaban. `claim_camping_nights` (migración 0053)
+repite la comprobación con `pg_advisory_xact_lock` por correo y luego por teléfono, solo cuando
+`p_check_price` es verdadero (formulario web; no el relleno de reservas antiguas). No se usó un índice
+único: una pendiente vencida bloquearía ese contacto para siempre.
+
+### 41.3 Anticipación máxima
+`site_settings.max_advance_days` (180, editable en Panel > Contenido, tope `MAX_ADVANCE_DAYS` = 730).
+Se valida en el formulario, en zod, en la acción y en la función SQL.
+
+### 41.4 Índices y reseñas
+- `reservation_contact_email_idx` y `reservation_contact_phone_idx`.
+- No se añadieron índices de `status`: las listas usan `status <> 'hidden'` y no los aprovecharían. La
+  búsqueda del panel con `ilike` tampoco necesita `pg_trgm` todavía.
+- Las reseñas se filtran con `WHERE`. Las estadísticas siguen en memoria porque el panel carga la lista
+  completa.
+- `getReservationsPage` agrupa avisos e historial una sola vez.
+
+### 41.5 Publicaciones por páginas ("Ver más")
+- `lib/posts/public-feed.ts`: 20 por página (`FEED_PAGE_SIZE`). Filtros, orden y contadores salen de la
+  base. "Todas": incidentes primero por urgencia; una categoría: lo más nuevo. Comunidad: planes
+  próximos del más cercano al más lejano; después cancelados y pasados.
+- `components/posts/feed-pages.tsx` arma cada página (con sus respuestas) en el servidor;
+  `loadFeedAction` (`feed-actions.tsx`, pública, valida con zod y respeta las secciones ocultas)
+  devuelve las siguientes; `use-feed.tsx` guarda el estado y dibuja el botón.
+- **Regla:** un filtro nuevo en una lista pública se hace en la consulta, no en el navegador.
+
+### 41.6 Caché
+Ya no se usa `revalidatePath("/", "layout")`. Solo hay tres cachés de datos, con etiqueta:
+`site-settings`, `site-announcement` y `public-reviews`; las demás páginas con datos se generan en cada
+visita. Una acción que cambia una publicación hace `updateTag("public-reviews")`; las demás, `refresh()`.
+El cron usa `revalidateTag`.
+**Regla:** si una página estática o un `unstable_cache` nuevo lee otra tabla, necesita su propia etiqueta y
+que las acciones de esa tabla la invaliden.
+
+### 41.7 Código sin uso
+Borrados 31 componentes de `components/ui/`, `hooks/use-toast.ts`, `hooks/use-mobile.ts`, 18
+dependencias, `padBoulderId` y `padRouteId`. Si hace falta una primitiva:
+`pnpm dlx shadcn@latest add <nombre>`.
+
+### 41.8 Para publicar
+`pnpm db:migrate` (0053) **antes** de desplegar: el código nuevo lee `max_advance_days`.

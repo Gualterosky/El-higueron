@@ -56,7 +56,7 @@ export function AdminContentPanel({
   initialOpeningHours: OpeningHours
   initialCampingCapacity: number | null
   initialPendingHours: number | null
-  initialBookingRules: Pick<BookingRules, "maxOnlineNights" | "groupSize" | "groupPendingHours">
+  initialBookingRules: Pick<BookingRules, "maxOnlineNights" | "maxAdvanceDays" | "groupSize" | "groupPendingHours">
   upcomingOccupancy: NightOccupancy[]
 }) {
   const t = useTranslations("Panel.content")

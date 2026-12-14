@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm"
-import { unstable_cache, revalidatePath, updateTag } from "next/cache"
+import { unstable_cache, updateTag } from "next/cache"
 import { db } from "@/lib/db"
 import { siteAnnouncement } from "@/lib/db/schema"
 import {
@@ -144,7 +144,6 @@ export async function saveAnnouncement(
   }
 
   updateTag(ANNOUNCEMENT_TAG)
-  revalidatePath("/", "layout")
 
   return {
     ...config,
@@ -174,5 +173,4 @@ export async function setAnnouncementEnabled(
   }
 
   updateTag(ANNOUNCEMENT_TAG)
-  revalidatePath("/", "layout")
 }

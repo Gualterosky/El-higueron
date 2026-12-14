@@ -1,7 +1,7 @@
 import "server-only"
 import { headers } from "next/headers"
 import { getModeratorSession } from "@/lib/auth/guards"
-import { contactEntries, getClientIp, ipEntries, type RateLimitScope } from "./rules"
+import { contactEntries, getClientIp, ipEntries, totalEntries, type RateLimitScope } from "./rules"
 import { consumeRateLimit } from "./store"
 
 /**
@@ -28,6 +28,22 @@ export async function isRateLimited(
     return true
   } catch (error) {
     console.error("[rate-limit] check failed, allowing the request:", error)
+    return false
+  }
+}
+
+/**
+ * True when everybody together already used up the day (TOTAL_LIMITS). Call it
+ * after isRateLimited, so a blocked visitor does not count. The team is never
+ * blocked, and a database failure lets the request through, as above.
+ */
+export async function isOverTotalLimit(scope: RateLimitScope): Promise<boolean> {
+  try {
+    if ((await consumeRateLimit(totalEntries(scope))).allowed || (await getModeratorSession())) return false
+    console.warn(`[rate-limit] daily total reached: ${scope}`)
+    return true
+  } catch (error) {
+    console.error("[rate-limit] total check failed, allowing the request:", error)
     return false
   }
 }

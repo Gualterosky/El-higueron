@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 import OpenAI from "openai"
 import fs from "fs"
 import path from "path"
@@ -9,14 +9,15 @@ import { chatMessage, chatSession } from "@/lib/db/schema"
 import { getSiteSettings } from "@/lib/site-settings"
 import { formatCop } from "@/lib/reservas/pricing"
 import { ensureChatConsent } from "@/lib/privacy/consent"
-import { isRateLimited } from "@/lib/rate-limit/guard"
+import { isOverTotalLimit, isRateLimited } from "@/lib/rate-limit/guard"
+import { isSameOrigin, readTextUpTo } from "@/lib/http/request"
 import {
   buildChatClimbingFacts,
   buildCardsCatalogPrompt,
   MAX_CHAT_CARDS,
   resolveChatCards,
 } from "@/lib/chat/interactive-content"
-import { validateChatRequest } from "@/lib/chat/request"
+import { MAX_BODY_BYTES, validateChatRequest } from "@/lib/chat/request"
 import type { ChatCard } from "@/lib/chat/types"
 import { formatTime, type HiddenSections, type OpeningHours, type SitePrices } from "@/lib/site-settings/types"
 
@@ -243,9 +244,18 @@ export async function POST(req: Request) {
   let locale: "es" | "en" = "es"
 
   try {
+    // Only pages of this site: every message costs money.
+    if (!isSameOrigin(req)) {
+      return NextResponse.json({ error: chatErrors.es.invalidRequest }, { status: 403 })
+    }
+    const raw = await readTextUpTo(req, MAX_BODY_BYTES)
+    if (raw === null) {
+      return NextResponse.json({ error: chatErrors.es.invalidRequest }, { status: 413 })
+    }
+
     let body: unknown
     try {
-      body = await req.json()
+      body = JSON.parse(raw)
     } catch {
       return NextResponse.json({ error: chatErrors.es.invalidRequest }, { status: 400 })
     }
@@ -266,6 +276,9 @@ export async function POST(req: Request) {
 
     if (await isRateLimited("chat")) {
       return NextResponse.json({ error: errors.rateLimited }, { status: 429 })
+    }
+    if (await isOverTotalLimit("chat")) {
+      return NextResponse.json({ error: errors.dailyLimit }, { status: 429 })
     }
 
     // Record the visitor's decision before sending their message to OpenAI.
@@ -305,11 +318,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: errors.unavailable }, { status: 502 })
     }
 
-    // Await best-effort persistence so serverless runtimes cannot end the
-    // request before its conversation is saved.
+    // Saved after the answer is sent: after() keeps the serverless function
+    // alive until it ends, and the visitor does not wait for the database.
     if (sessionId) {
       const userAgent = req.headers.get("user-agent")
-      await logChatMessage({ sessionId, locale, userAgent, userMessage: message, botResponse: text })
+      const entry = { sessionId, locale, userAgent, userMessage: message, botResponse: text }
+      after(() => logChatMessage(entry))
     }
 
     return NextResponse.json({ text, cards })

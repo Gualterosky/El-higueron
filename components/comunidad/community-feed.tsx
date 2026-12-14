@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { Ban, Clock, MapPin, Users } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
@@ -12,6 +12,8 @@ import {
   type ExperienceLevel,
 } from "@/lib/comunidad/shared"
 import { ContactReveal } from "@/components/comunidad/contact-reveal"
+import { LoadMore, useFeed } from "@/components/posts/use-feed"
+import { feedTotal, type FeedPage, type FeedSource } from "@/lib/posts/feed-types"
 
 export type CommunityFeedPost = {
   id: string
@@ -31,7 +33,9 @@ export type CommunityFeedPost = {
 }
 
 type Props = {
-  posts: CommunityFeedPost[]
+  /** First page, built by the server. */
+  initial: FeedPage<CommunityFeedPost>
+  source: FeedSource
 }
 
 const STATUS_BADGE: Record<CommunityDisplayStatus, string> = {
@@ -40,64 +44,48 @@ const STATUS_BADGE: Record<CommunityDisplayStatus, string> = {
   cancelled: "border-destructive/40 bg-destructive/10 text-destructive",
 }
 
-export function CommunityFeed({ posts }: Props) {
+export function CommunityFeed({ initial, source }: Props) {
   const t = useTranslations("Comunidad.feed")
   const tActivities = useTranslations("Comunidad.activities")
-  const [activeActivity, setActiveActivity] = useState<"all" | CommunityActivity>("all")
-
-  const counts = useMemo(() => {
-    const map = new Map<CommunityActivity, number>()
-    for (const post of posts) map.set(post.activity, (map.get(post.activity) ?? 0) + 1)
-    return map
-  }, [posts])
-
-  const visiblePosts = useMemo(() => {
-    const base = activeActivity === "all" ? posts : posts.filter((p) => p.activity === activeActivity)
-    // Upcoming ("open") plans first, soonest first; expired/cancelled sink to
-    // the bottom, most recent first. `posts` already arrives sorted by
-    // eventDate asc from the server, so we only need a stable partition.
-    return [...base].sort((a, b) => {
-      const priorityA = a.displayStatus === "open" ? 1 : 0
-      const priorityB = b.displayStatus === "open" ? 1 : 0
-      if (priorityA !== priorityB) return priorityB - priorityA
-      if (priorityA === 1) return a.eventDate < b.eventDate ? -1 : 1
-      return a.eventDate > b.eventDate ? -1 : 1
-    })
-  }, [posts, activeActivity])
+  // Upcoming plans first, soonest first; past and cancelled ones at the bottom.
+  // The database orders and counts them (lib/posts/public-feed.ts).
+  const feed = useFeed(initial, source)
+  const activeActivity = feed.filters.category
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <FilterButton
-          active={activeActivity === "all"}
-          onClick={() => setActiveActivity("all")}
-          label={`${t("filterAll")} (${posts.length})`}
+          active={!activeActivity}
+          onClick={() => feed.setFilters({ tags: [] })}
+          label={`${t("filterAll")} (${feedTotal(feed.counts)})`}
         />
         {COMMUNITY_ACTIVITIES.map((activity) => {
-          const count = counts.get(activity) ?? 0
+          const count = feed.counts[activity] ?? 0
           if (count === 0) return null
           return (
             <FilterButton
               key={activity}
               active={activeActivity === activity}
-              onClick={() => setActiveActivity(activity)}
+              onClick={() => feed.setFilters({ tags: [], category: activity })}
               label={`${tActivities(activity)} (${count})`}
             />
           )
         })}
       </div>
 
-      {visiblePosts.length === 0 ? (
+      {feed.posts.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
           {t("empty")}
         </p>
       ) : (
-        <div className="space-y-4">
-          {visiblePosts.map((post) => (
+        <div className="space-y-4" aria-busy={feed.pending}>
+          {feed.posts.map((post) => (
             <CommunityCard key={post.id} post={post} />
           ))}
         </div>
       )}
+      <LoadMore feed={feed} />
     </div>
   )
 }

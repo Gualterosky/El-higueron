@@ -1,7 +1,7 @@
 "use server"
 
 import { randomUUID } from "crypto"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { after } from "next/server"
 import { eq, inArray, max } from "drizzle-orm"
 import { z } from "zod"
@@ -73,7 +73,7 @@ const guideSchema = z.object({
 export type GuideInput = z.infer<typeof guideSchema>
 
 function revalidateGuidesPaths() {
-  revalidatePath("/", "layout")
+  refresh()
 }
 
 /** INSERT multi-fila de los botones extra (vacío si no hay). El driver neon-http

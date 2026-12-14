@@ -52,6 +52,14 @@ export const RATE_LIMITS = {
 
 export type RateLimitScope = keyof typeof RATE_LIMITS
 
+/**
+ * One counter for all visitors together, for what costs money on every call: a
+ * limit per IP does not stop many connections. The day starts with its first hit.
+ */
+const TOTAL_LIMITS: Partial<Record<RateLimitScope, Window>> = {
+  chat: { max: 500, seconds: DAY },
+}
+
 export type RateLimitEntry = { key: string; max: number; seconds: number }
 
 /** Only this hash reaches the database: never the IP, email or phone itself. */
@@ -106,6 +114,11 @@ function entries(scope: RateLimitScope, kind: "ip" | "contact", value: string): 
     max,
     seconds,
   }))
+}
+
+export function totalEntries(scope: RateLimitScope): RateLimitEntry[] {
+  const total = TOTAL_LIMITS[scope]
+  return total ? [{ key: hashRateLimitKey(`${scope}:total:${total.seconds}`), ...total }] : []
 }
 
 export function ipEntries(scope: RateLimitScope, ip: string | null): RateLimitEntry[] {

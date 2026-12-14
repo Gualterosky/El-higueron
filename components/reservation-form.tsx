@@ -54,7 +54,7 @@ type Props = {
   /** Camping capacity per night from the panel: bigger groups go by WhatsApp. */
   maxPeople: number
   /** Web limits from the panel (section 32.4 of system_architecture.md). */
-  rules: Pick<BookingRules, "maxOnlineNights" | "groupSize" | "groupPendingHours">
+  rules: Pick<BookingRules, "maxOnlineNights" | "maxAdvanceDays" | "groupSize" | "groupPendingHours">
 }
 
 /** Fields drawn as a line, like the rest of the page (system_architecture.md, section 26.9). */
@@ -120,6 +120,8 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
     const today = bogotaToday()
     return calcDepartureDate(today, 1) ?? today
   }, [])
+  const maxAdvanceDays = rules.maxAdvanceDays
+  const maxDate = useMemo(() => calcDepartureDate(bogotaToday(), maxAdvanceDays) ?? undefined, [maxAdvanceDays])
 
   const maxTentsFor = (people: number) => Math.max(0, Math.min(tent?.maxTents ?? 0, people))
   // Inventory name(s) of the rental tents, e.g. "Simond MT500"; the generic word if none is written.
@@ -156,6 +158,9 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
           if (data.arrivalDate && data.arrivalDate < minDate) {
             ctx.addIssue({ code: "custom", path: ["arrivalDate"], message: t("errorCampingAdvance") })
           }
+          if (maxDate && data.arrivalDate > maxDate) {
+            ctx.addIssue({ code: "custom", path: ["arrivalDate"], message: t("errorTooFarAhead", { max: maxAdvanceDays }) })
+          }
           if (data.needTent) {
             const max = maxTentsFor(data.numberOfPeople)
             if (!data.tentCount || data.tentCount < 1 || data.tentCount > max) {
@@ -164,7 +169,7 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
           }
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, tConsent, minDate, tent?.maxTents, maxNights, maxPeople],
+    [t, tConsent, minDate, maxDate, maxAdvanceDays, tent?.maxTents, maxNights, maxPeople],
   )
 
   // zod 4: number fields arrive as text (input) and leave as numbers (output).
@@ -251,6 +256,10 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
         setServerError(t("errorNights", { max: result.limit ?? maxNights }))
         router.refresh()
       }
+      else if (result.error === "too_far_ahead") {
+        setServerError(t("errorTooFarAhead", { max: result.limit ?? maxAdvanceDays }))
+        router.refresh()
+      }
       else if (result.error === "too_many_people") {
         setServerError(t("errorMaxPeople", { max: result.limit ?? maxPeople }))
         router.refresh()
@@ -309,7 +318,7 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
                 {t("arrivalDate")} <span className="text-destructive">*</span>
               </span>
             </Label>
-            <Input className={FIELD} id="arrivalDate" type="date" min={minDate} suppressHydrationWarning {...form.register("arrivalDate")} />
+            <Input className={FIELD} id="arrivalDate" type="date" min={minDate} max={maxDate} suppressHydrationWarning {...form.register("arrivalDate")} />
             <FieldError message={errors.arrivalDate?.message} />
           </div>
 

@@ -1,7 +1,7 @@
 "use server"
 
 import { headers } from "next/headers"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
 import { MAX_PASSWORD_LENGTH } from "@/lib/auth/password-policy"
@@ -88,7 +88,7 @@ export async function confirmTwoFactorSetup(input: {
     )
     if (!result.ok) return result
     sendSecurityNotice(await getNoticeEmail(session.user.id), "two_factor_enabled", input.locale)
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true, redirectTo: homePathForRole(session.user.role) }
   } catch (error) {
     console.error("[auth] confirmTwoFactorSetup failed:", error)
@@ -118,7 +118,7 @@ export async function disableMyTwoFactor(input: {
     const result = await disableWithPassword({ auth }, { headers: await headers(), password: password.data })
     if (!result.ok) return result
     sendSecurityNotice(await getNoticeEmail(session.user.id), "two_factor_disabled", input.locale)
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[auth] disableMyTwoFactor failed:", error)
@@ -147,7 +147,7 @@ export async function renewMyBackupCodes(input: {
     const result = await renewBackupCodes({ auth }, { headers: await headers(), password: password.data })
     if (!result.ok) return result
     sendSecurityNotice(await getNoticeEmail(session.user.id), "backup_codes_renewed", input.locale)
-    revalidatePath("/", "layout")
+    refresh()
     return result
   } catch (error) {
     console.error("[auth] renewMyBackupCodes failed:", error)

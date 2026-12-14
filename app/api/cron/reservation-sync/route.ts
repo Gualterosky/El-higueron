@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache"
+import { revalidateTag } from "next/cache"
 import { NextResponse, type NextRequest } from "next/server"
 import { deleteClosedAccounts } from "@/lib/auth/close-account"
 import { auth } from "@/lib/auth"
@@ -13,6 +13,7 @@ import { deletePendingMedia } from "@/lib/media/cloudinary-delete"
 import { deleteOrphanMedia } from "@/lib/media/orphan-cleanup"
 import { processPendingReservationJobs } from "@/lib/reservas/jobs"
 import { releaseOldPendingReservations } from "@/lib/reservas/release"
+import { PUBLIC_REVIEWS_TAG } from "@/lib/reviews/aggregate"
 
 export const dynamic = "force-dynamic"
 
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     const deleted = await deleteClosedAccounts({ db })
     for (const { email, locale } of deleted) sendSecurityNotice(email, "account_deleted", locale)
     // Their posts also leave the public pages.
-    if (deleted.length > 0) revalidatePath("/", "layout")
+    if (deleted.length > 0) revalidateTag(PUBLIC_REVIEWS_TAG, { expire: 0 })
   } catch (error) {
     console.error("[auth] the closed accounts could not be deleted:", error)
   }
@@ -59,9 +60,8 @@ export async function GET(request: NextRequest) {
   }
   try {
     // Before the pending emails: the ones of these releases leave in the same run.
-    const released = await releaseOldPendingReservations({ db })
-    // The public calendar shows the free places again.
-    if (released.length > 0) revalidatePath("/", "layout")
+    // Nothing to invalidate: the pages that show free places are never cached.
+    await releaseOldPendingReservations({ db })
   } catch (error) {
     console.error("[reservas] old pending requests could not be released:", error)
   }

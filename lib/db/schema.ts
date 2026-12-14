@@ -294,6 +294,8 @@ export const siteSettings = pgTable("site_settings", {
   // Booking rules of the web form (migration 0041), read apart by lib/reservas/rules.ts.
   // Longer stays are arranged by WhatsApp.
   maxOnlineNights: integer("max_online_nights").notNull().default(7),
+  // How many days ahead an arrival can be asked for (also checked by claim_camping_nights).
+  maxAdvanceDays: integer("max_advance_days").notNull().default(180),
   // A pending request of this many people or more is a group. null = no group rule.
   groupSize: integer("group_size").default(15),
   // Hours a group request waits before its places are released. null = like any other.
@@ -448,6 +450,9 @@ export const reservation = pgTable("reservation", {
   index("reservation_type_status_arrival_idx").on(table.type, table.status, table.arrivalDate),
   index("reservation_contact_id_idx").on(table.contactId),
   index("reservation_created_at_idx").on(table.createdAt),
+  // The "one pending request per contact" rule looks them up.
+  index("reservation_contact_email_idx").on(table.contactEmail),
+  index("reservation_contact_phone_idx").on(table.contactPhone),
   appUserAccess(),
 ]).enableRLS()
 

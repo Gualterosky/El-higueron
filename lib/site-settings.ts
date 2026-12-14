@@ -1,5 +1,5 @@
 import { eq, getTableColumns } from "drizzle-orm"
-import { unstable_cache, revalidatePath, updateTag } from "next/cache"
+import { refresh, unstable_cache, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { siteSettings } from "@/lib/db/schema"
@@ -76,7 +76,7 @@ const DEFAULT_PARKING_PRICES: ParkingPrices = {
 }
 
 /** Booking rules (migrations 0029 and 0041): read by lib/reservas/rules.ts, never here. */
-const BOOKING_RULE_COLUMNS = ["pendingReservationHours", "maxOnlineNights", "groupSize", "groupPendingHours"] as const
+const BOOKING_RULE_COLUMNS = ["pendingReservationHours", "maxOnlineNights", "maxAdvanceDays", "groupSize", "groupPendingHours"] as const
 
 type OptionalColumn =
   | (typeof SECTION_COLUMN)[OptionalSection]
@@ -274,8 +274,8 @@ export async function setCampingCapacity(capacity: number | null): Promise<void>
 }
 
 function invalidateSiteSettingsCache() {
+  // Also expires every prerendered page that read the settings.
   updateTag(SITE_SETTINGS_TAG)
-  revalidatePath("/", "layout")
 }
 
 export async function setMaintenanceMode(enabled: boolean): Promise<void> {
@@ -300,9 +300,10 @@ export async function setPendingReservationHours(hours: number | null): Promise<
     })
 }
 
-/** Most nights on the web and the group rule (migration 0041). Validated by the action. */
+/** Most nights and days ahead on the web, and the group rule. Validated by the action. */
 export async function setGroupBookingRules(rules: {
   maxOnlineNights: number
+  maxAdvanceDays: number
   groupSize: number | null
   groupPendingHours: number | null
 }): Promise<void> {
@@ -310,7 +311,8 @@ export async function setGroupBookingRules(rules: {
     .insert(siteSettings)
     .values({ id: SITE_SETTINGS_ID, ...rules })
     .onConflictDoUpdate({ target: siteSettings.id, set: { ...rules, updatedAt: new Date() } })
-  revalidatePath("/", "layout")
+  // Nothing caches these rules: only the panel on screen has to be drawn again.
+  refresh()
 }
 
 /** Saves the park opening hours without touching other settings. */

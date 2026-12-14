@@ -1,7 +1,8 @@
 "use server"
 
 import { eq } from "drizzle-orm"
-import { revalidatePath } from "next/cache"
+import { updateTag } from "next/cache"
+import { PUBLIC_REVIEWS_TAG } from "@/lib/reviews/aggregate"
 import { after } from "next/server"
 import { z } from "zod"
 import { getModeratorSession } from "@/lib/auth/guards"
@@ -104,7 +105,7 @@ export async function updateBoulderPostStatusAction(
 
   try {
     await db.update(boulderPost).set({ status }).where(eq(boulderPost.id, id))
-    revalidatePath("/", "layout")
+    updateTag(PUBLIC_REVIEWS_TAG)
     return { ok: true }
   } catch (error) {
     console.error("[boulder] updateBoulderPostStatusAction failed:", error)
@@ -118,7 +119,7 @@ export async function deleteBoulderPostAction(id: string): Promise<{ ok: boolean
 
   try {
     await db.delete(boulderPost).where(eq(boulderPost.id, id))
-    revalidatePath("/", "layout")
+    updateTag(PUBLIC_REVIEWS_TAG)
     return { ok: true }
   } catch (error) {
     console.error("[boulder] deleteBoulderPostAction failed:", error)

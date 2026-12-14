@@ -72,16 +72,21 @@ export async function getReservationsPage(input: {
   const dates = rows.flatMap((row) => row.type === "camping" && row.nights && row.departureDate
     ? listCampingNights(row.arrivalDate, row.nights) : [])
   const occupancy = await getNightOccupancy(dates)
+  const noticesById = Object.groupBy(notifications, (n) => n.reservationId)
+  const changesById = Object.groupBy(history, (entry) => entry.reservationId)
   return {
-    rows: rows.map((row) => ({
-      ...row,
-      customerEmailStatus: notifications.find((n) => n.reservationId === row.id && n.kind === "pre_customer")?.status ?? null,
-      notificationIssues: notifications.filter((n) => n.reservationId === row.id && n.status !== "sent" && n.status !== "obsolete").length,
-      notifications: notifications.filter((n) => n.reservationId === row.id).map((n) => ({
-        kind: n.kind, status: n.status, attempts: n.attempts, lastError: n.lastError,
-      })),
-      changes: history.filter((entry) => entry.reservationId === row.id),
-    })),
+    rows: rows.map((row) => {
+      const notices = noticesById[row.id] ?? []
+      return {
+        ...row,
+        customerEmailStatus: notices.find((n) => n.kind === "pre_customer")?.status ?? null,
+        notificationIssues: notices.filter((n) => n.status !== "sent" && n.status !== "obsolete").length,
+        notifications: notices.map((n) => ({
+          kind: n.kind, status: n.status, attempts: n.attempts, lastError: n.lastError,
+        })),
+        changes: changesById[row.id] ?? [],
+      }
+    }),
     total: totalRow.total, page, pageSize, occupancy, upcoming,
   }
 }

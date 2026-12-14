@@ -1,7 +1,7 @@
 "use server"
 
 import { eq } from "drizzle-orm"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { getAdminSession } from "@/lib/auth/guards"
 import { db } from "@/lib/db"
 import { contact } from "@/lib/db/schema"
@@ -13,7 +13,7 @@ export async function deleteContactAction(id: string): Promise<{ ok: boolean }> 
 
   try {
     await db.delete(contact).where(eq(contact.id, id))
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[contacts] deleteContactAction failed:", error)

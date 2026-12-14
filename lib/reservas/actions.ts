@@ -2,7 +2,7 @@
 
 import { randomUUID } from "crypto"
 import { and, eq, gt, inArray, or, sql } from "drizzle-orm"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { reservation, reservationNotification } from "@/lib/db/schema"
@@ -22,6 +22,7 @@ import { getBookingRules } from "@/lib/reservas/rules"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import { cancelOwnReservation } from "@/lib/reservas/release"
 import {
+  MAX_ADVANCE_DAYS,
   MAX_NIGHTS,
   MAX_PEOPLE,
   calcDepartureDate,
@@ -73,6 +74,11 @@ const reservationSchema = z
     if (minimum && data.arrivalDate < minimum) {
       ctx.addIssue({ code: "custom", path: ["arrivalDate"], message: "arrival_in_the_past" })
     }
+    // Widest the panel allows; the real limit is checked with the booking rules.
+    const latest = calcDepartureDate(bogotaToday(), MAX_ADVANCE_DAYS)
+    if (latest && data.arrivalDate > latest) {
+      ctx.addIssue({ code: "custom", path: ["arrivalDate"], message: "arrival_too_far" })
+    }
   })
 
 export type ReservationInput = {
@@ -100,9 +106,9 @@ export type SubmitReservationResult =
       // A combo was turned off, changed its price or has fewer items than asked for.
       | "combos_changed"
       // Web limits (section 32.4): longer stays, bigger groups and a second request go by WhatsApp.
-      | "too_many_nights" | "too_many_people" | "pending_exists"
+      | "too_many_nights" | "too_many_people" | "pending_exists" | "too_far_ahead"
     fullNights?: string[]
-    /** The limit that was passed, for too_many_nights and too_many_people. */
+    /** The limit that was passed, for too_many_nights, too_many_people and too_far_ahead. */
     limit?: number
   }
 
@@ -159,10 +165,15 @@ export async function submitReservationAction(
     if (data.nights > rules.maxOnlineNights) {
       return { ok: false, error: "too_many_nights", limit: rules.maxOnlineNights }
     }
+    const latestArrival = calcDepartureDate(bogotaToday(), rules.maxAdvanceDays)
+    if (latestArrival && data.arrivalDate > latestArrival) {
+      return { ok: false, error: "too_far_ahead", limit: rules.maxAdvanceDays }
+    }
     if (capacity !== null && data.numberOfPeople > capacity) {
       return { ok: false, error: "too_many_people", limit: capacity }
     }
     // One request waiting for confirmation per email or phone: the rest go by WhatsApp.
+    // This answers early; claim_camping_nights repeats it under a lock for two sent at once.
     const sameContact = [
       ...(email ? [eq(reservation.contactEmail, email)] : []),
       ...(phone ? [eq(reservation.contactPhone, phone)] : []),
@@ -273,7 +284,7 @@ export async function submitReservationAction(
       : []),
     ])
 
-    revalidatePath("/", "layout")
+    refresh()
     // External services cannot roll back a committed Neon reservation.
     let emailSent = false
     try {
@@ -291,6 +302,12 @@ export async function submitReservationAction(
       } catch (lookupError) {
         console.error("[reservas] retry lookup failed:", lookupError)
       }
+    }
+    if (hasDatabaseError(error, "camping_pending_exists")) {
+      return { ok: false, error: "pending_exists" }
+    }
+    if (hasDatabaseError(error, "camping_too_far_ahead")) {
+      return { ok: false, error: "too_far_ahead" }
     }
     if (hasDatabaseError(error, "camping_price_changed")) {
       return { ok: false, error: "price_changed" }
@@ -343,7 +360,7 @@ export async function updateReservationStatusAction(
       select change_camping_reservation(${id}, ${target}, ${session.user.id}, ${reason?.trim() || null}, ${randomUUID()}) as changed
     `)
     if (!result.rows[0]?.changed) return { ok: false, error: "invalid_transition" }
-    revalidatePath("/", "layout")
+    refresh()
     try {
       await processReservationJobs(id)
     } catch (jobError) {
@@ -370,7 +387,7 @@ export async function cancelMyReservationAction(id: string): Promise<CancelMyRes
   try {
     const done = await cancelOwnReservation({ db }, { reservationId: id, userId: session.user.id })
     if (!done) return { ok: false, error: "not_cancellable" }
-    revalidatePath("/", "layout")
+    refresh()
     try {
       await processReservationJobs(id)
     } catch (jobError) {
@@ -396,7 +413,7 @@ export async function retryReservationJobsAction(id: string): Promise<ChangeRese
         .where(and(eq(reservation.id, id), eq(reservation.calendarSyncStatus, "failed")))
     }
     await processReservationJobs(id)
-    revalidatePath("/", "layout")
+    refresh()
     return { ok: true }
   } catch (error) {
     console.error("[reservas] retryReservationJobsAction failed:", error)

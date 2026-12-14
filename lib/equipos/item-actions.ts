@@ -1,7 +1,7 @@
 "use server"
 
 import { randomUUID } from "crypto"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { after } from "next/server"
 import { and, eq, isNotNull, isNull, max, ne, sql } from "drizzle-orm"
 import { z } from "zod"
@@ -39,7 +39,7 @@ export type EquipmentItemActionResult =
 export type ItemSimpleActionResult = { ok: true } | { ok: false; error: ItemActionError }
 
 function revalidateEquipmentPaths() {
-  revalidatePath("/", "layout")
+  refresh()
 }
 
 const itemSchema = z.object({

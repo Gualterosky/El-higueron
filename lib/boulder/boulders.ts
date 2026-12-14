@@ -97,10 +97,6 @@ export function getBoulder(id: string): BoulderMeta | undefined {
   return BOULDERS.find((b) => b.id === id)
 }
 
-export function padBoulderId(number: number): string {
-  return `BLDR${String(number).padStart(2, "0")}`
-}
-
 /** Every selectable problem value (e.g. "BLDR01-PP01"), one per problem across
  *  all 4 boulders. `problemIndex` is the position within that boulder's
  *  `problems` array, needed to look up the matching translated name (the

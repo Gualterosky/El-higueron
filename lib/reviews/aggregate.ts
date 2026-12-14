@@ -1,9 +1,11 @@
 import { cache } from "react"
+import { and, ne } from "drizzle-orm"
 import { unstable_cache } from "next/cache"
 import { db } from "@/lib/db"
 import { boulderPost, campingPost, climbPost, equipmentPost } from "@/lib/db/schema"
 import { toBogotaDate } from "@/lib/date"
-import { normalizePostCategory, type PostStatus } from "@/lib/posts/shared"
+import { CATEGORY_REQUIRES_RATING, type PostStatus } from "@/lib/posts/shared"
+import { categoryWhere } from "@/lib/posts/sql"
 import type { ReviewFilters, ReviewSource, ReviewStats, UnifiedReview } from "@/lib/reviews/types"
 
 /**
@@ -28,16 +30,20 @@ function baseReviewColumns<
   }
 }
 
-async function fetchAllRawReviews(): Promise<UnifiedReview[]> {
+/** The database drops what is not wanted: other categories and, for the public, hidden rows. */
+async function fetchAllRawReviews(publicOnly = false): Promise<UnifiedReview[]> {
+  const where = (table: typeof climbPost | typeof campingPost | typeof boulderPost) =>
+    and(
+      categoryWhere(table.category, CATEGORY_REQUIRES_RATING),
+      publicOnly ? ne(table.status, "hidden") : undefined,
+    )
   const [muro, camping, boulder, equipos] = await Promise.all([
-    db.select({ ...baseReviewColumns(climbPost), category: climbPost.category }).from(climbPost),
-    db
-      .select({ ...baseReviewColumns(campingPost), category: campingPost.category })
-      .from(campingPost),
-    db
-      .select({ ...baseReviewColumns(boulderPost), category: boulderPost.category })
-      .from(boulderPost),
-    db.select(baseReviewColumns(equipmentPost)).from(equipmentPost),
+    db.select(baseReviewColumns(climbPost)).from(climbPost).where(where(climbPost)),
+    db.select(baseReviewColumns(campingPost)).from(campingPost).where(where(campingPost)),
+    db.select(baseReviewColumns(boulderPost)).from(boulderPost).where(where(boulderPost)),
+    // equipmentPost has no `category` column (see schema.ts): every row is a review.
+    db.select(baseReviewColumns(equipmentPost)).from(equipmentPost)
+      .where(publicOnly ? ne(equipmentPost.status, "hidden") : undefined),
   ])
 
   const toUnified = (
@@ -48,31 +54,16 @@ async function fetchAllRawReviews(): Promise<UnifiedReview[]> {
       authorName: string
       status: string
       createdAt: Date
-      category?: string | null
     }[],
     source: ReviewSource
   ): UnifiedReview[] =>
-    rows
-      .filter((row) => normalizePostCategory(row.category ?? "review") === "review")
-      .map((row) => ({
-        id: row.id,
-        source,
-        rating: row.rating,
-        comment: row.comment,
-        authorName: row.authorName,
-        status: row.status as PostStatus,
-        createdAt: row.createdAt,
-      }))
+    rows.map((row) => ({ ...row, source, status: row.status as PostStatus }))
 
   return [
     ...toUnified(muro, "muro"),
-    // equipmentPost has no `category` column (see schema.ts) — every row is a review.
     ...toUnified(camping, "camping"),
     ...toUnified(boulder, "boulder"),
-    ...toUnified(
-      equipos.map((row) => ({ ...row, category: "review" })),
-      "equipos"
-    ),
+    ...toUnified(equipos, "equipos"),
   ]
 }
 
@@ -90,18 +81,17 @@ function applyFilters(reviews: UnifiedReview[], filters?: ReviewFilters): Unifie
 
 /** Per-request dedupe: the admin page calls getAllReviewsUnified() and
  *  getReviewStats() in parallel; both share one set of 4 queries. */
-const fetchAllRawReviewsDeduped = cache(fetchAllRawReviews)
+const fetchAllRawReviewsDeduped = cache(() => fetchAllRawReviews())
 
 export const PUBLIC_REVIEWS_TAG = "public-reviews"
 
 /** Cross-request cache for the public home section, so each home visit does
- *  not run 4 full-table queries against Neon. Every post/review mutation
- *  already calls revalidatePath("/", "layout"), which also purges this entry;
+ *  not run 4 queries against Neon. Moderating or deleting a post expires its tag;
  *  `revalidate` is only a safety net. unstable_cache serializes to JSON, so
  *  dates travel as ISO strings and are rebuilt in getPublicReviews(). */
 const cachedPublicRawReviews = unstable_cache(
   async () =>
-    (await fetchAllRawReviews()).map((review) => ({
+    (await fetchAllRawReviews(true)).map((review) => ({
       ...review,
       createdAt: review.createdAt.toISOString(),
     })),
@@ -121,14 +111,14 @@ export async function getAllReviewsUnified(filters?: ReviewFilters): Promise<Uni
 }
 
 /** Reviews visible to the public (never "hidden") — same moderation rule
- *  already used by getApproved*() in each source's post-queries.ts. Served
+ *  of the public feeds (lib/posts/public-feed.ts). Served
  *  from cachedPublicRawReviews. */
 export async function getPublicReviews(
   filters?: Omit<ReviewFilters, "statuses">,
 ): Promise<UnifiedReview[]> {
   const cached = await cachedPublicRawReviews()
   const all = cached.map((review) => ({ ...review, createdAt: new Date(review.createdAt) }))
-  return sortNewestFirst(applyFilters(all, { ...filters, statuses: ["pending", "approved"] }))
+  return sortNewestFirst(applyFilters(all, filters))
 }
 
 function emptyStatsForSources(sources: readonly ReviewSource[]): ReviewStats["bySource"] {

@@ -2931,6 +2931,8 @@
         "description": "Lo que el formulario de camping acepta. El máximo de personas es el cupo por noche de arriba. Para más noches o un grupo más grande, el formulario invita a escribir por WhatsApp.",
         "nights": "Noches máximas por la web",
         "nightsHint": "Entre 1 y 30. Si quieren quedarse más, lo cuentan en las notas y por WhatsApp.",
+        "advanceDays": "Días de anticipación",
+        "advanceDaysHint": "Hasta cuántos días desde hoy se puede pedir la llegada.",
         "groupSize": "Grupo desde (personas)",
         "groupSizeHint": "Una solicitud de este tamaño o más es un grupo. Vacío: sin regla de grupos.",
         "groupHours": "Liberar un grupo sin confirmar a las",
@@ -3806,6 +3808,7 @@
       "errorInvalidPhone": "Teléfono no válido. Usa 10 dígitos (celular colombiano) o incluye el código de país con +",
       "errorTentCount": "Indica entre 1 y {max} carpa(s)",
       "errorCampingAdvance": "Reserva con al menos 24 horas de anticipación: elige una llegada desde mañana.",
+      "errorTooFarAhead": "Recibimos reservas hasta con {max} días de anticipación. Para una fecha más lejana, escríbenos por WhatsApp.",
       "steps": {
         "dates": "Fechas",
         "people": "Personas y carpa",
@@ -3940,6 +3943,7 @@
       "invalidMessage": "Escribe un mensaje antes de enviarlo.",
       "tooLong": "Tu mensaje es demasiado largo (máximo 2000 caracteres).",
       "rateLimited": "Enviaste muchos mensajes en poco tiempo. Espera un rato o escríbenos por WhatsApp.",
+      "dailyLimit": "El chat alcanzó su límite de hoy. Vuelve mañana o escríbenos por WhatsApp.",
       "unavailable": "El servicio de chat no está disponible en este momento."
     }
   },
@@ -4945,5 +4949,9 @@
     "scaleTitle": "Escala V · cada punto es un problema",
     "scaleHint": "El número dentro de cada punto es el del bloque al que pertenece el problema.",
     "dotAria": "{name}, {grade}, bloque {number}"
+  },
+  "Feed": {
+    "loadMore": "Ver más",
+    "loadError": "No se pudieron cargar las publicaciones. Inténtalo de nuevo."
   }
 }

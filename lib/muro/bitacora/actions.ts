@@ -1,7 +1,7 @@
 "use server"
 
 import { randomUUID } from "crypto"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
@@ -63,7 +63,7 @@ function normalize(data: z.output<typeof entrySchema>) {
 }
 
 function revalidateWallLog() {
-  revalidatePath("/", "layout")
+  refresh()
 }
 
 export async function createWallLogEntryAction(input: WallLogInput): Promise<WallLogResult> {

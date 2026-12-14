@@ -1,7 +1,7 @@
 "use server"
 
 import { randomUUID } from "crypto"
-import { revalidatePath } from "next/cache"
+import { refresh } from "next/cache"
 import { after } from "next/server"
 import { and, eq, inArray, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
@@ -64,7 +64,7 @@ const comboSchema = z.object({
 export type EquipmentComboInput = z.infer<typeof comboSchema>
 
 function revalidateEquipmentPaths() {
-  revalidatePath("/", "layout")
+  refresh()
 }
 
 /** Parses the input and checks the combo rules and that each model is in the inventory. */

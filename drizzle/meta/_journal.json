@@ -372,6 +372,13 @@
       "when": 1797093095091,
       "tag": "0052_alertas_de_seguridad",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797258282324,
+      "tag": "0053_anticipacion_y_contacto_pendiente",
+      "breakpoints": true
     }
   ]
 }

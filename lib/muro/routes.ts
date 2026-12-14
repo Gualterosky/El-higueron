@@ -215,10 +215,6 @@ export function parseMuroRouteSlug(
   return route ? { route, fromQr } : null
 }
 
-export function padRouteId(number: number): string {
-  return `MBS${String(number).padStart(2, "0")}`
-}
-
 /** Every selectable route value, including one entry per sub-level (e.g.
  *  "MBS14-5.9" and "MBS14-5.11b" for route MBS14). Shared by the route
  *  selector in AscentForm and by the route filter in the /muro aggregated

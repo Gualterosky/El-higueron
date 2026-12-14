@@ -6294,5 +6294,23 @@ Borrados 31 componentes de `components/ui/`, `hooks/use-toast.ts`, `hooks/use-mo
 dependencias, `padBoulderId` y `padRouteId`. Si hace falta una primitiva:
 `pnpm dlx shadcn@latest add <nombre>`.
 
-### 41.8 Para publicar
+### 41.8 Contacto de los planes de Comunidad
+El contacto se oculta cuando el plan vence o se cancela y el cron horario lo borra (`contact_info = ''`)
+30 días después de la fecha del plan (`lib/comunidad/cleanup.ts`, decisión del dueño). La ficha del
+contacto (`contact`) no cambia.
+
+### 41.9 Datos escritos a mano
+- El chat arma sus enlaces con `getSiteUrl()`, el WhatsApp con `LEGAL_INFO.phone` y la fecha legal con
+  `LEGAL_DOCS_UPDATED` (`lib/legal-info.ts`).
+- Las páginas legales (`messages/*.json`) y la memoria del chat (`public/Memoria_*.md`) siguen con
+  esos datos escritos: `lib/legal-info.test.ts` falla si cambian en un sitio y no en otro. **Al cambiar
+  un documento legal, actualizar `LEGAL_DOCS_UPDATED`.**
+
+### 41.10 Avisos que no eran fallas
+- `axe-core` sí se usa: `scripts/audit-ui.ts` lo carga con `require.resolve`.
+- El `eslint-disable` de `opengraph-image.tsx` sí hace falta: sin él salen dos avisos.
+- `server-only` ya está en `dependencies`. Aun así, un script de `scripts/` no puede importar esos
+  archivos: con `tsx` el paquete lanza un error a propósito.
+
+### 41.11 Para publicar
 `pnpm db:migrate` (0053) **antes** de desplegar: el código nuevo lee `max_advance_days`.

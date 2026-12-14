@@ -815,7 +815,8 @@ export const communityPost = pgTable("community_post", {
   authorName: text("author_name").notNull(),
   // Shown publicly (unlike other post families) so other visitors can
   // coordinate directly — see system_architecture.md for the privacy trade-off.
-  // Blanked out once the plan is cancelled or its date has passed.
+  // Hidden once the plan is cancelled or its date has passed, and blanked ("") by the
+  // hourly cron 30 days after that date (lib/comunidad/cleanup.ts).
   contactInfo: text("contact_info").notNull(),
   contactId: text("contact_id").references(() => contact.id, { onDelete: "set null" }),
   publicContactConsentAt: timestamp("public_contact_consent_at"),

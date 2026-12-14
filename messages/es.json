@@ -2399,6 +2399,7 @@
       "cancelEvent": "Cancelar plan",
       "reopenEvent": "Reabrir plan",
       "contactLabel": "Contacto",
+      "contactDeleted": "Borrado 30 días después del plan",
       "authorLabel": "Publicado por",
       "submittedOn": "Enviado el",
       "dateLabel": "Fecha del plan",

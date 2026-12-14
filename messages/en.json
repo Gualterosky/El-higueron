@@ -2399,6 +2399,7 @@
       "cancelEvent": "Cancel plan",
       "reopenEvent": "Reopen plan",
       "contactLabel": "Contact",
+      "contactDeleted": "Deleted 30 days after the plan",
       "authorLabel": "Posted by",
       "submittedOn": "Submitted on",
       "dateLabel": "Plan date",

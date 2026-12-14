@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache"
 import { NextResponse, type NextRequest } from "next/server"
 import { deleteClosedAccounts } from "@/lib/auth/close-account"
 import { auth } from "@/lib/auth"
+import { deleteOldPlanContacts } from "@/lib/comunidad/cleanup"
 import { deleteOldEmailCodes } from "@/lib/auth/email-codes"
 import { expirePendingPhoneRequests } from "@/lib/auth/phone-codes"
 import { releaseUnprovedPhone } from "@/lib/auth/phone-verification"
@@ -31,6 +32,11 @@ export async function GET(request: NextRequest) {
     await deleteOldSecurityAlerts(db)
   } catch (error) {
     console.error("[auth] old security alerts could not be deleted:", error)
+  }
+  try {
+    await deleteOldPlanContacts({ db })
+  } catch (error) {
+    console.error("[comunidad] old plan contacts could not be deleted:", error)
   }
   try {
     // Nobody proved these numbers in a week: they stop holding an account's phone.

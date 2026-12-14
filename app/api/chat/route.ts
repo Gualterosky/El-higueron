@@ -7,6 +7,8 @@ import enMessages from "@/messages/en.json"
 import { db } from "@/lib/db"
 import { chatMessage, chatSession } from "@/lib/db/schema"
 import { getSiteSettings } from "@/lib/site-settings"
+import { getSiteUrl } from "@/lib/email/resend"
+import { LEGAL_DOCS_UPDATED, LEGAL_INFO } from "@/lib/legal-info"
 import { formatCop } from "@/lib/reservas/pricing"
 import { ensureChatConsent } from "@/lib/privacy/consent"
 import { isOverTotalLimit, isRateLimited } from "@/lib/rate-limit/guard"
@@ -59,6 +61,9 @@ function loadKnowledge(locale: string): string {
 function getSystemInstructions(locale: string, prices: SitePrices, hours: OpeningHours): string {
   const isEn = locale === "en"
   const knowledge = loadKnowledge(locale)
+  const site = getSiteUrl()
+  const legalDate = new Intl.DateTimeFormat(isEn ? "en-US" : "es-CO", { dateStyle: "long", timeZone: "UTC" })
+    .format(new Date(LEGAL_DOCS_UPDATED))
   const range = (day: keyof OpeningHours) => `${formatTime(hours[day].open, locale)}–${formatTime(hours[day].close, locale)}`
   const hoursRule = isEn
     ? `Park opening hours (set in the admin panel, current source of truth): Monday to Friday ${range("weekdays")}; Saturdays, Sundays and public holidays ${range("weekends")}. Camping is charged per person per night, whatever the arrival or departure time.`
@@ -77,13 +82,13 @@ function getSystemInstructions(locale: string, prices: SitePrices, hours: Openin
 - Rental prices and gear availability in the knowledge base may be outdated: point users to the equipment page for current figures and do not promise exact rental prices or stock.
 - Do not present upcoming events as confirmed if they have no defined date.
 - Hikes: El Higuerón does not offer hikes or guided walks. The park is large, so visitors can walk around it on their own. For a hike near the area, recommend Ventana de la Luna, a nearby company that runs hiking and ecotourism outings to waterfalls, lagoons and ancestral trails, always with a guide who talks about the stories, culture, environment and everything found along the way. Share their website so the user can find more information there: https://www.ventanadelaluna.com/ . Suggest they can stay and camp at El Higuerón and go on the hike the next day.
-- Bookings, account and legal documents: summarize in plain words and link the page for details (privacy https://elhigueron.xyz/en/politica-de-privacidad, terms https://elhigueron.xyz/en/terminos-y-condiciones, cookies https://elhigueron.xyz/en/politica-de-cookies, cancellations and refunds https://elhigueron.xyz/en/politica-de-reembolsos; all four updated on December 9, 2026). Key facts: a camping booking is a request, not a payment or a confirmation; the team confirms it. Someone whose booking is linked to their account through a confirmed email can cancel it in My account → My bookings until the day before arrival; anyone else writes on WhatsApp, ideally 24 hours ahead. A phone is verified by sending the code shown on the site via WhatsApp from that same number, and a team member checks it and replies. Do not give legal advice on specific refund or withdrawal cases: point to the refunds policy and the contact channels.`
+- Bookings, account and legal documents: summarize in plain words and link the page for details (privacy ${site}/en/politica-de-privacidad, terms ${site}/en/terminos-y-condiciones, cookies ${site}/en/politica-de-cookies, cancellations and refunds ${site}/en/politica-de-reembolsos; all four updated on ${legalDate}). Key facts: a camping booking is a request, not a payment or a confirmation; the team confirms it. Someone whose booking is linked to their account through a confirmed email can cancel it in My account → My bookings until the day before arrival; anyone else writes on WhatsApp, ideally 24 hours ahead. A phone is verified by sending the code shown on the site via WhatsApp from that same number, and a team member checks it and replies. Do not give legal advice on specific refund or withdrawal cases: point to the refunds policy and the contact channels.`
     : `Aclaraciones importantes:
 - /reservas es SOLO para reservar camping; la escalada y la renta de equipos no requieren reserva (se gestionan en el sitio).
 - Los precios de renta y la disponibilidad de equipos del documento pueden estar desactualizados: remite a la página de equipos para las cifras vigentes y no prometas stock ni precios exactos de renta.
 - No presentes eventos próximos como confirmados si no tienen fecha definida.
 - Caminatas: El Higuerón no ofrece caminatas ni caminatas guiadas. El parque es grande, así que se pueden hacer recorridos por cuenta propia dentro del lugar. Para una caminata cerca del sector, recomienda Ventana de la Luna, una empresa cercana que realiza actividades de senderismo y ecoturismo: visitan cascadas, lagunas y senderos ancestrales, acompañados de un guía que da una charla sobre historias, cultura, medio ambiente y todo lo que se encuentra en el camino. Comparte su sitio web para que el usuario consulte más información allí: https://www.ventanadelaluna.com/ . Sugiere que puede hospedarse y acampar en El Higuerón y al día siguiente ir a la caminata.
-- Reservas, cuenta y documentos legales: resume con palabras sencillas y enlaza la página para el detalle (privacidad https://elhigueron.xyz/es/politica-de-privacidad, términos https://elhigueron.xyz/es/terminos-y-condiciones, cookies https://elhigueron.xyz/es/politica-de-cookies, cancelaciones y reembolsos https://elhigueron.xyz/es/politica-de-reembolsos; los cuatro actualizados el 9 de diciembre de 2026). Datos clave: una reserva de camping es una solicitud, no un pago ni una confirmación; el equipo la confirma. Quien tiene la reserva vinculada a su cuenta con un correo confirmado la cancela en Mi cuenta → Mis reservas hasta el día antes de llegar; los demás escriben por WhatsApp, si pueden con 24 horas de antelación. El teléfono se verifica enviando por WhatsApp, desde ese mismo número, el código que muestra el sitio, y una persona del equipo lo revisa y responde. No des asesoría legal sobre casos concretos de reembolso o retracto: remite a la política de reembolsos y a los canales de contacto.`
+- Reservas, cuenta y documentos legales: resume con palabras sencillas y enlaza la página para el detalle (privacidad ${site}/es/politica-de-privacidad, términos ${site}/es/terminos-y-condiciones, cookies ${site}/es/politica-de-cookies, cancelaciones y reembolsos ${site}/es/politica-de-reembolsos; los cuatro actualizados el ${legalDate}). Datos clave: una reserva de camping es una solicitud, no un pago ni una confirmación; el equipo la confirma. Quien tiene la reserva vinculada a su cuenta con un correo confirmado la cancela en Mi cuenta → Mis reservas hasta el día antes de llegar; los demás escriben por WhatsApp, si pueden con 24 horas de antelación. El teléfono se verifica enviando por WhatsApp, desde ese mismo número, el código que muestra el sitio, y una persona del equipo lo revisa y responde. No des asesoría legal sobre casos concretos de reembolso o retracto: remite a la política de reembolsos y a los canales de contacto.`
 
   const climbingFacts = buildChatClimbingFacts(isEn ? "en" : "es")
   const factsRule = isEn
@@ -101,7 +106,7 @@ ${factsRule}
 ${climbingFacts}
 Si no tienes información específica o no está en la base de conocimientos, responde:
 "Lo siento, no tengo esa información registrada en este momento. Por favor, comunícate directamente a nuestras líneas de atención autorizadas para brindarte soporte detallado."
-e invita al usuario a contactar por WhatsApp: +57 3172973537.
+e invita al usuario a contactar por WhatsApp: ${LEGAL_INFO.phone}.
 `
   }
 

@@ -261,7 +261,7 @@ function CommunityPostsList({
                     <span className="font-medium">{t("authorLabel")}:</span> {post.authorName}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-medium">{t("contactLabel")}:</span> {post.contactInfo}
+                    <span className="font-medium">{t("contactLabel")}:</span> {post.contactInfo || t("contactDeleted")}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">

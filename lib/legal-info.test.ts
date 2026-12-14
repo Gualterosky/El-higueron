@@ -11,9 +11,7 @@ const read = (path: string) => readFileSync(path, "utf8")
 test("the legal pages and the knowledge base show the date of the last legal change", () => {
   for (const [files, text] of [
     [["messages/es.json", "public/Memoria_Camping_El_Higueron.md"], date("es-CO")],
-    [["messages/en.json"], date("en-US")],
-    // The legal section of the English knowledge base is still written in Spanish.
-    [["public/Memoria_Camping_El_Higueron.en.md"], date("es-CO")],
+    [["messages/en.json", "public/Memoria_Camping_El_Higueron.en.md"], date("en-US")],
   ] as const) {
     for (const file of files) assert.ok(read(file).includes(text), `${file} does not say "${text}"`)
   }

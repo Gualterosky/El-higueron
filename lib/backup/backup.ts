@@ -31,8 +31,9 @@ const MIGRATION_QUERY = `select max(created_at)::text as migration from drizzle.
 const FOREIGN_KEYS_QUERY = `select conrelid::regclass::text as child, confrelid::regclass::text as parent
   from pg_constraint where contype = 'f' and connamespace = 'public'::regnamespace`
 
-/** These rows expire in minutes or hours: copying them is useless. */
-const SKIPPED = new Set(["rate_limit"])
+/** Not copied: rate_limit rows expire in hours, and playing_with_neon is Neon's sample
+ *  table, not part of the project (no migration creates it, so it cannot be restored). */
+const SKIPPED = new Set(["rate_limit", "playing_with_neon"])
 
 export async function createBackup(run: RunTransaction): Promise<Backup> {
   const [found] = await run([{ text: TABLES_QUERY }], { readOnly: true })
@@ -178,7 +179,10 @@ export function decryptBackup(file: Buffer, passphrase: string): Backup {
   decipher.setAuthTag(tag)
   try {
     const body = Buffer.concat([decipher.update(file.subarray(at)), decipher.final()])
-    return JSON.parse(gunzipSync(body).toString("utf8")) as Backup
+    const backup = JSON.parse(gunzipSync(body).toString("utf8")) as Backup
+    // Copies made before a table joined SKIPPED still carry it.
+    for (const name of SKIPPED) delete backup.tables[name]
+    return backup
   } catch {
     throw new Error("The passphrase is wrong or the file is damaged.")
   }

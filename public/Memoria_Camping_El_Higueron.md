@@ -71,7 +71,7 @@ Resume estos puntos con palabras sencillas y, para el detalle, comparte el enlac
 * El formulario envía una **solicitud**: no cobra, no pide anticipo y no confirma sola. El equipo la revisa y confirma por correo o teléfono. El correo de "pre-reserva" solo dice que la solicitud llegó; no es la confirmación.
 * El resumen muestra un **precio estimado** en pesos (personas × noches, y la carpa si se pidió). El precio final se confirma con el equipo antes de cualquier cobro. Se paga al llegar, en efectivo o por Bre-B; el sitio no recibe pagos.
 * Se puede pedir carpa de alquiler (3 estaciones, para 2 personas, se cobra por noche). Las carpas se apartan por noche: si no quedan, el formulario lo dice.
-* Por la web hay un máximo de personas y de noches. Para grupos más grandes o estadías más largas, escribir por WhatsApp.
+* Por la web hay un máximo de personas y de noches, y un límite de cuánto antes se puede reservar. Para grupos más grandes, estadías más largas o fechas más lejanas, escribir por WhatsApp.
 * Solo se permite **una solicitud pendiente por correo o teléfono**: hay que esperar la respuesta o escribir por WhatsApp para cambiarla.
 * Una solicitud que nadie confirma puede **vencer** después de un tiempo; el cupo queda libre y, si dejó correo, se le avisa. Puede enviar otra.
 

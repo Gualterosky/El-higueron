@@ -6312,5 +6312,14 @@ contacto (`contact`) no cambia.
 - `server-only` ya está en `dependencies`. Aun así, un script de `scripts/` no puede importar esos
   archivos: con `tsx` el paquete lanza un error a propósito.
 
-### 41.11 Para publicar
-`pnpm db:migrate` (0053) **antes** de desplegar: el código nuevo lee `max_advance_days`.
+### 41.11 Aplicado el 2026-12-14
+- Copia cifrada en `backups/` y luego la migración 0053 en Neon (54 de 54 aplicadas; comprobados la
+  columna, los índices y la función).
+- La base tenía `playing_with_neon`, la tabla de ejemplo de Neon. Ninguna migración la crea, así que las
+  copias que la incluían **no se podían restaurar**. `createBackup` ya no la copia y `decryptBackup` la
+  quita de las copias anteriores. **Regla:** revisar cada copia con `pnpm db:restore ARCHIVO.bak`.
+- La memoria del chat en inglés (`public/Memoria_Camping_El_Higueron.en.md`) estaba en español salvo la
+  primera instrucción: se tradujo entera. Un cambio de datos se hace en los dos archivos.
+
+### 41.12 Para publicar
+La migración 0053 ya está aplicada en Neon; falta subir el código (lo hace el dueño).

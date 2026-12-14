@@ -125,6 +125,13 @@ test("the file is encrypted and cannot be changed", () => {
   assert.throws(() => encryptBackup(backup, "corta"), /characters or more/)
 })
 
+test("a copy that carries Neon's sample table can still be restored", async () => {
+  const withSample: Backup = { ...backup, tables: { ...backup.tables, playing_with_neon: [{ id: 1, name: "x" }] } }
+  const opened = decryptBackup(encryptBackup(withSample, PASSPHRASE), PASSPHRASE)
+  assert.equal(opened.tables.playing_with_neon, undefined)
+  await checkRestore(opened)
+})
+
 test("parents go before their children", () => {
   assert.deepEqual(sortByDependency(["hijo", "padre", "solo"], [{ child: "hijo", parent: "padre" }]), ["padre", "solo", "hijo"])
   assert.throws(

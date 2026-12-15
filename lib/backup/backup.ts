@@ -75,6 +75,20 @@ export function sortByDependency(names: string[], links: { child: string; parent
 
 const BATCH = 200
 
+/** A copy made before 0054 can carry a consent twice, which the unique index rejects: it is
+ *  restored as that migration left the database, with the first of each. */
+export function asCurrentSchema(tables: Backup["tables"]): Backup["tables"] {
+  if (!tables.privacy_consent) return tables
+  const first = new Map<string, Row>()
+  const age = (row: Row) => `${row.accepted_at}|${row.id}`
+  for (const row of tables.privacy_consent) {
+    const key = JSON.stringify([row.subject_type, row.subject_id, row.purpose, row.policy_version])
+    const kept = first.get(key)
+    if (!kept || age(row) < age(kept)) first.set(key, row)
+  }
+  return { ...tables, privacy_consent: [...first.values()] }
+}
+
 /**
  * Puts a copy into an EMPTY database that already has the migrations. It stops if
  * there is any row, so it can never overwrite data.
@@ -100,13 +114,14 @@ export async function restoreBackup(backup: Backup, run: RunTransaction): Promis
   const used = [...existing].filter((_, i) => Number(counts[i][0].n) > 0)
   if (used.length > 0) throw new Error(`The target database is not empty: ${used.join(", ")}`)
 
+  const tables = asCurrentSchema(backup.tables)
   const links = keys.map((row) => ({
     child: String(row.child).replace(/"/g, ""),
     parent: String(row.parent).replace(/"/g, ""),
   }))
   const inserts: Query[] = []
-  for (const name of sortByDependency(Object.keys(backup.tables), links)) {
-    const rows = backup.tables[name]
+  for (const name of sortByDependency(Object.keys(tables), links)) {
+    const rows = tables[name]
     if (rows.length === 0) continue
     // Only the columns the copy has: a column added by a later migration takes its
     // default (with `select *` it got null and a NOT NULL column made it fail). A
@@ -120,7 +135,7 @@ export async function restoreBackup(backup: Backup, run: RunTransaction): Promis
     }
   }
   if (inserts.length > 0) await run(inserts, { readOnly: false })
-  return Object.fromEntries(Object.entries(backup.tables).map(([name, rows]) => [name, rows.length]))
+  return Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, rows.length]))
 }
 
 // ── Comparing ────────────────────────────────────────────────────────────────

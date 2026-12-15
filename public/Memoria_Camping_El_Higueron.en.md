@@ -59,11 +59,11 @@ This document holds the official information and the control guidelines for the 
 
 ---
 
-## 🧾 Bookings, account and legal documents (updated December 9, 2026)
+## 🧾 Bookings, account and legal documents (updated December 15, 2026)
 
 Summarise these points in plain words and, for details, share the link to the document. Do not give legal advice: if the person asks about a specific case of withdrawal, refund or complaint, point them to the document and to the contact email or WhatsApp.
 
-### Legal documents (all four updated December 9, 2026)
+### Legal documents (cookie policy updated December 15, 2026; the other three, December 9, 2026)
 * Privacy policy: https://elhigueron.xyz/en/politica-de-privacidad
 * Terms and conditions: https://elhigueron.xyz/en/terminos-y-condiciones
 * Cookie policy: https://elhigueron.xyz/en/politica-de-cookies
@@ -103,7 +103,7 @@ Summarise these points in plain words and, for details, share the link to the do
 ### Cookies and external content
 * The site uses technical cookies to sign in and to remember the chosen language.
 * Maps, the Google form and social media posts stay blocked until the person allows them in the "Third-party content and privacy" notice. Rejecting them does not stop browsing, signing in or booking. The choice can be changed in the cookie policy.
-* If the notice appears again, the browser may have deleted the site's data (private mode, automatic cleaning or blocked storage).
+* The choice is valid for 365 days or until the cookie policy changes; then the notice asks again. If it appears sooner, the browser may have deleted the site's data (private mode, automatic cleaning or blocked storage).
 
 ### Visit terms (summary)
 * Camping includes climbing on the wall and boulders during the stay; equipment and tent rental are separate.

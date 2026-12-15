@@ -55,11 +55,11 @@ Este documento contiene la información oficial y las directrices de control par
 
 ---
 
-## 🧾 Reservas, cuenta y documentos legales (actualizado el 9 de diciembre de 2026)
+## 🧾 Reservas, cuenta y documentos legales (actualizado el 15 de diciembre de 2026)
 
 Resume estos puntos con palabras sencillas y, para el detalle, comparte el enlace del documento. No des asesoría legal: si la persona pregunta por un caso concreto de retracto, reembolso o reclamo, remítela al documento y al correo o WhatsApp de contacto.
 
-### Documentos legales (los cuatro actualizados el 9 de diciembre de 2026)
+### Documentos legales (política de cookies actualizada el 15 de diciembre de 2026; los otros tres, el 9 de diciembre de 2026)
 * Política de privacidad: https://elhigueron.xyz/politica-de-privacidad
 * Términos y condiciones: https://elhigueron.xyz/terminos-y-condiciones
 * Política de cookies: https://elhigueron.xyz/politica-de-cookies
@@ -99,7 +99,7 @@ Resume estos puntos con palabras sencillas y, para el detalle, comparte el enlac
 ### Cookies y contenido externo
 * El sitio usa cookies técnicas para iniciar sesión y guardar el idioma elegido.
 * Los mapas, el formulario de Google y las publicaciones de redes quedan bloqueados hasta que la persona los permite en el aviso "Contenido de terceros y privacidad". Rechazarlos no impide navegar, iniciar sesión ni reservar. La elección se puede cambiar en la política de cookies.
-* Si el aviso vuelve a salir, puede ser porque el navegador borró los datos del sitio (modo incógnito, limpieza automática o bloqueo de almacenamiento).
+* La elección vale por 365 días o hasta que cambie la política de cookies; después el aviso vuelve a preguntar. Si sale antes, puede ser porque el navegador borró los datos del sitio (modo incógnito, limpieza automática o bloqueo de almacenamiento).
 
 ### Términos de la visita (resumen)
 * El camping incluye la escalada en el muro y en el boulder durante la estadía; la renta de equipos y de carpa van aparte.

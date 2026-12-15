@@ -24,7 +24,7 @@ export type PublicReply = Pick<
  * The whole filter runs in SQL (single round-trip, no full-table scan) — callers
  * pass every post id on the page at once, so this is never an N+1.
  */
-export async function getApprovedRepliesByPosts(
+export async function getPublicRepliesByPosts(
   postType: PostType,
   postIds: string[]
 ): Promise<PublicReply[]> {

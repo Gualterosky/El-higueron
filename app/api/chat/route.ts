@@ -10,7 +10,8 @@ import { getSiteSettings } from "@/lib/site-settings"
 import { getSiteUrl } from "@/lib/email/resend"
 import { LEGAL_DOCS_UPDATED, LEGAL_INFO } from "@/lib/legal-info"
 import { formatCop } from "@/lib/reservas/pricing"
-import { ensureChatConsent } from "@/lib/privacy/consent"
+import { consentInsert } from "@/lib/privacy/consent"
+import { resolveChatSession } from "@/lib/chat/session"
 import { isOverTotalLimit, isRateLimited } from "@/lib/rate-limit/guard"
 import { isSameOrigin, readTextUpTo } from "@/lib/http/request"
 import {
@@ -82,13 +83,13 @@ function getSystemInstructions(locale: string, prices: SitePrices, hours: Openin
 - Rental prices and gear availability in the knowledge base may be outdated: point users to the equipment page for current figures and do not promise exact rental prices or stock.
 - Do not present upcoming events as confirmed if they have no defined date.
 - Hikes: El Higuerón does not offer hikes or guided walks. The park is large, so visitors can walk around it on their own. For a hike near the area, recommend Ventana de la Luna, a nearby company that runs hiking and ecotourism outings to waterfalls, lagoons and ancestral trails, always with a guide who talks about the stories, culture, environment and everything found along the way. Share their website so the user can find more information there: https://www.ventanadelaluna.com/ . Suggest they can stay and camp at El Higuerón and go on the hike the next day.
-- Bookings, account and legal documents: summarize in plain words and link the page for details (privacy ${site}/en/politica-de-privacidad, terms ${site}/en/terminos-y-condiciones, cookies ${site}/en/politica-de-cookies, cancellations and refunds ${site}/en/politica-de-reembolsos; all four updated on ${legalDate}). Key facts: a camping booking is a request, not a payment or a confirmation; the team confirms it. Someone whose booking is linked to their account through a confirmed email can cancel it in My account → My bookings until the day before arrival; anyone else writes on WhatsApp, ideally 24 hours ahead. A phone is verified by sending the code shown on the site via WhatsApp from that same number, and a team member checks it and replies. Do not give legal advice on specific refund or withdrawal cases: point to the refunds policy and the contact channels.`
+- Bookings, account and legal documents: summarize in plain words and link the page for details (privacy ${site}/en/politica-de-privacidad, terms ${site}/en/terminos-y-condiciones, cookies ${site}/en/politica-de-cookies, cancellations and refunds ${site}/en/politica-de-reembolsos; last change on ${legalDate}, each page shows its own date). Key facts: a camping booking is a request, not a payment or a confirmation; the team confirms it. Someone whose booking is linked to their account through a confirmed email can cancel it in My account → My bookings until the day before arrival; anyone else writes on WhatsApp, ideally 24 hours ahead. A phone is verified by sending the code shown on the site via WhatsApp from that same number, and a team member checks it and replies. Do not give legal advice on specific refund or withdrawal cases: point to the refunds policy and the contact channels.`
     : `Aclaraciones importantes:
 - /reservas es SOLO para reservar camping; la escalada y la renta de equipos no requieren reserva (se gestionan en el sitio).
 - Los precios de renta y la disponibilidad de equipos del documento pueden estar desactualizados: remite a la página de equipos para las cifras vigentes y no prometas stock ni precios exactos de renta.
 - No presentes eventos próximos como confirmados si no tienen fecha definida.
 - Caminatas: El Higuerón no ofrece caminatas ni caminatas guiadas. El parque es grande, así que se pueden hacer recorridos por cuenta propia dentro del lugar. Para una caminata cerca del sector, recomienda Ventana de la Luna, una empresa cercana que realiza actividades de senderismo y ecoturismo: visitan cascadas, lagunas y senderos ancestrales, acompañados de un guía que da una charla sobre historias, cultura, medio ambiente y todo lo que se encuentra en el camino. Comparte su sitio web para que el usuario consulte más información allí: https://www.ventanadelaluna.com/ . Sugiere que puede hospedarse y acampar en El Higuerón y al día siguiente ir a la caminata.
-- Reservas, cuenta y documentos legales: resume con palabras sencillas y enlaza la página para el detalle (privacidad ${site}/es/politica-de-privacidad, términos ${site}/es/terminos-y-condiciones, cookies ${site}/es/politica-de-cookies, cancelaciones y reembolsos ${site}/es/politica-de-reembolsos; los cuatro actualizados el ${legalDate}). Datos clave: una reserva de camping es una solicitud, no un pago ni una confirmación; el equipo la confirma. Quien tiene la reserva vinculada a su cuenta con un correo confirmado la cancela en Mi cuenta → Mis reservas hasta el día antes de llegar; los demás escriben por WhatsApp, si pueden con 24 horas de antelación. El teléfono se verifica enviando por WhatsApp, desde ese mismo número, el código que muestra el sitio, y una persona del equipo lo revisa y responde. No des asesoría legal sobre casos concretos de reembolso o retracto: remite a la política de reembolsos y a los canales de contacto.`
+- Reservas, cuenta y documentos legales: resume con palabras sencillas y enlaza la página para el detalle (privacidad ${site}/es/politica-de-privacidad, términos ${site}/es/terminos-y-condiciones, cookies ${site}/es/politica-de-cookies, cancelaciones y reembolsos ${site}/es/politica-de-reembolsos; último cambio el ${legalDate}, cada página muestra su fecha). Datos clave: una reserva de camping es una solicitud, no un pago ni una confirmación; el equipo la confirma. Quien tiene la reserva vinculada a su cuenta con un correo confirmado la cancela en Mi cuenta → Mis reservas hasta el día antes de llegar; los demás escriben por WhatsApp, si pueden con 24 horas de antelación. El teléfono se verifica enviando por WhatsApp, desde ese mismo número, el código que muestra el sitio, y una persona del equipo lo revisa y responde. No des asesoría legal sobre casos concretos de reembolso o retracto: remite a la política de reembolsos y a los canales de contacto.`
 
   const climbingFacts = buildChatClimbingFacts(isEn ? "en" : "es")
   const factsRule = isEn
@@ -272,7 +273,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: errors[validated.error] }, { status: validated.status })
     }
 
-    const { message, history, sessionId } = validated
+    const { message, history, sessionToken } = validated
     const openai = getOpenAiClient()
     if (!openai) {
       console.error("[chat] OPENAI_API_KEY is not configured on the server")
@@ -286,8 +287,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: errors.dailyLimit }, { status: 429 })
     }
 
-    // Record the visitor's decision before sending their message to OpenAI.
-    await ensureChatConsent(sessionId ?? crypto.randomUUID())
+    // Record the visitor's decision before sending their message to OpenAI: once per
+    // conversation and notice version (the table has a unique index).
+    const session = resolveChatSession(sessionToken)
+    await consentInsert("chat", session.id)
     const { prices, hiddenSections, openingHours } = await getSiteSettings()
     const systemPrompt = getSystemInstructions(locale, prices, openingHours)
 
@@ -325,13 +328,11 @@ export async function POST(req: Request) {
 
     // Saved after the answer is sent: after() keeps the serverless function
     // alive until it ends, and the visitor does not wait for the database.
-    if (sessionId) {
-      const userAgent = req.headers.get("user-agent")
-      const entry = { sessionId, locale, userAgent, userMessage: message, botResponse: text }
-      after(() => logChatMessage(entry))
-    }
+    const userAgent = req.headers.get("user-agent")
+    const entry = { sessionId: session.id, locale, userAgent, userMessage: message, botResponse: text }
+    after(() => logChatMessage(entry))
 
-    return NextResponse.json({ text, cards })
+    return NextResponse.json({ text, cards, sessionToken: session.token })
   } catch (error: unknown) {
     console.error("Chat API Error:", error)
     // Quota/invalid-key details belong in server logs, not a visitor-facing chat.

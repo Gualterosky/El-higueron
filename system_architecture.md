@@ -551,7 +551,7 @@ Neon Postgres: climbPost / campingPost / boulderPost
    ▼
 components/{muro,camping,boulder}/*-publications.tsx (Server Component, noStore())
     │ + components/posts/feed-pages.tsx (arma cada página; "Ver más" la pide con loadFeedAction)
-   │ + lib/replies/reply-queries.ts::getApprovedRepliesByPosts(postType, postIds)
+   │ + lib/replies/reply-queries.ts::getPublicRepliesByPosts(postType, postIds)
    │   (una sola query SQL con `inArray` + `eq(postType)`, no trae toda la tabla;
    │   devuelve PublicReply: NUNCA incluye contactInfo)
    ▼
@@ -1831,7 +1831,7 @@ con herramientas, no solo lectura manual):
   - `lib/contacts/upsert.ts` — 1 select + 1 update/insert por submission (no
     hay loop), falla silenciosamente sin bloquear el submit original. Sin
     hallazgos.
-  - `lib/replies/reply-queries.ts::getApprovedRepliesByPosts` — ya documentado
+  - `lib/replies/reply-queries.ts::getPublicRepliesByPosts` — ya documentado
     como "no es N+1" en su propio comentario (una sola query con `inArray`
     sobre todos los ids de la página); confirmado.
 
@@ -2728,7 +2728,7 @@ las sirve desde su propio dominio: el navegador del visitante no llama a Google.
 - **`font-title` (títulos puestos a mano):** ingreso, registro, cambio de contraseña,
   mantenimiento, aviso de novedades (`announcement-modal.tsx`), tarjeta de
   principiantes en `/escalada`, tarjetas con foto de la portada, reseña destacada, filas
-  de rutas (`muro/routes-list.tsx`), clima y normas de `/visita` y título de la foto ampliada.
+  de rutas (`muro/wall-explorer.tsx`), clima y normas de `/visita` y título de la foto ampliada.
 - **`site-type`:** en el `<main>` de `components/layout-shell.tsx`.
 - **`zone-type` y `--font-zone`:** en el `layout.tsx` de muro, boulder y camping.
 - **Reglas CSS:** `app/globals.css`, bloque "Public site lettering".
@@ -3007,13 +3007,34 @@ Formularios públicos (registro, reserva, posts, replies, chat)
   desde la página pero el navegador conserva cookies previamente instaladas
   por terceros hasta borrarlas manualmente. El preconnect global a
   Cloudinary se eliminó; imágenes del sitio en R2 siguen cargando normalmente.
+- **Capa del aviso (2026-12-15):** usa `z-50`, igual que las ventanas modales. Tapa
+  los botones de chat y WhatsApp porque va después de ellos en `LayoutShell`, y queda
+  debajo de los modales porque Radix los agrega al final de `<body>`. Con `z-[70]` se
+  veía encima de la foto abierta de la galería (y de cualquier modal, como el aviso de
+  novedades) pero no respondía: Radix desactiva los clics de todo lo que está fuera del
+  modal. Ningún elemento fijo fuera de un modal debe pasar de `z-50`, salvo el enlace
+  "saltar al contenido". Ni lint ni build detectan esto.
+- **La elección vence (2026-12-15):** `lib/privacy/external-choice.ts` guarda la elección
+  con su fecha y la versión de la política de cookies (`{ choice, savedAt, policy }`, en la
+  misma clave `v1`). Deja de valer a los 365 días (`CHOICE_MAX_AGE_DAYS`) o al cambiar
+  `lib/privacy/policy.ts::COOKIE_POLICY_VERSION`; entonces el aviso vuelve a salir y el
+  contenido externo se bloquea. El formato anterior (solo `allowed` o `rejected`) tampoco
+  vale: quienes ya habían elegido ven el aviso una vez más. **Al cambiar la política de
+  cookies:** nueva fecha en `LegalPages.cookies.updated` (ES/EN), la misma en
+  `COOKIE_POLICY_VERSION` y en `LEGAL_DOCS_UPDATED` (41.9), y la fecha en
+  `public/Memoria_*.md`. `external-choice.test.ts` falla si la fecha o los 365 días no
+  coinciden con el texto. No cambiarla por correcciones menores: vuelve a preguntar a todos.
+- **Cuándo no sale el aviso:** si hay una elección vigente guardada en ese navegador
+  (también cuenta «Permitir contenido externo» pulsado en un mapa o una
+  publicación), en ingreso, registro, recuperación, paneles y mantenimiento. El
+  2026-12-15 se comprobó en producción que sale en las demás páginas en una visita nueva.
 - **No todo almacenamiento exige banner indiscriminado:** Better Auth usa
   cookie de sesión al autenticarse; `USER_LOCALE` se crea solo por elección
   manual (365 días); `sidebar_state` dura hasta 7 días y está en un componente
   no montado; la novedad usa `localStorage` con claves
   `higueron:announcement:v${version}` (cambiar versión o superar las 24 horas
   del modo diario deja de usar la clave anterior, pero no la borra);
-  `chat_session_id` se crea en `sessionStorage` al enviar el primer mensaje
+  `chat_session_token` se crea en `sessionStorage` al enviar el primer mensaje
   autorizado. Vercel Web Analytics se monta sin depender de esta elección:
   según su documentación no usa cookies de terceros, distingue temporalmente
   visitas mediante un hash de la solicitud y descarta la sesión de visitante
@@ -3424,7 +3445,7 @@ Convenciones que quedan establecidas para código nuevo:
 
 | Problema | Corrección |
 |---|---|
-| El correo/teléfono de quien respondía una publicación viajaba en el HTML público | `getApprovedRepliesByPosts` selecciona solo columnas públicas (`PublicReply`) |
+| El correo/teléfono de quien respondía una publicación viajaba en el HTML público | `getPublicRepliesByPosts` selecciona solo columnas públicas (`PublicReply`) |
 | `lib/contacts/{link,queries,upsert}.ts` y `lib/cuenta/queries.ts` tenían `"use server"`: funciones internas sin permisos marcadas como endpoints | `server-only` (o sin directiva en `upsert.ts`, que también usa el script de backfill) |
 | Las páginas de admin/staff dependían solo de la guarda del layout | `requireRole` en cada `page.tsx` |
 | El staff podía borrar contactos, contra la sección 12.6 | `getAdminSession()` |
@@ -3496,8 +3517,7 @@ válidos y el mismo número de filas en las tablas afectadas.
 
 1. **Verificación por teléfono:** hecha por WhatsApp, revisada a mano por el equipo (sección 35). La del correo está en la
    sección 25.
-2. Borrar una publicación deja sus respuestas en la BD (solo las ve el admin).
-   Borrarlas también es una decisión de negocio. Al 2026-12-02 hay 1 así (muro).
+2. Resuelto el 2026-12-14: las respuestas se borran con su publicación (sección 42).
 3. Borradores sin cambios: `/staff/publicaciones`, `/staff/contenido`, Google Calendar y
    theCrag.
 
@@ -4105,7 +4125,7 @@ otras secciones los citan.
 | 19 | Definir los **únicos medios de contacto y atención** | **Alta** | Usuario decide + desarrollo |
 | 20 | Revisar por qué el **aviso de cookies y contenido de terceros** vuelve a salir | Media | Desarrollo + usuario |
 | 21 | Página para **quien ya hizo una reserva**, con todos los enlaces que necesita | Media | Usuario decide + desarrollo |
-| 40 | **Corregir las líneas del topo interactivo** del muro: a veces salen torcidas o se parten hacia otra ruta (sección 40.3 y 40.8) | **Alta** | Desarrollo + dueño revisa |
+| 40 | **Confirmar las líneas del topo interactivo** del muro, ya corregidas el 2026-12-15 (sección 40.3 y 40.8) | Media | Dueño |
 
 Terminadas (se quitaron de la tabla):
 - **Tarea 1, verificar el teléfono:** hecha el 2026-12-08 por WhatsApp; desde el 2026-12-09 el
@@ -4139,10 +4159,11 @@ y las respuestas automáticas de los formularios. Decir también qué canales **
 (redes sociales, por ejemplo) para evitar suplantaciones.
 
 **20. Aviso de cookies que vuelve a salir.** El aviso (`ExternalConsentBanner`,
-`components/external-media-consent.tsx`) se oculta cuando existe la clave
-`higueron:external-media:v1` en `localStorage`. El código la guarda bien (revisado el 2026-12-09);
-si el aviso vuelve, lo más probable es que el navegador no tenga esa clave. Causas a revisar, en
-orden:
+`components/external-media-consent.tsx`) se oculta cuando la clave
+`higueron:external-media:v1` de `localStorage` tiene una elección vigente. Desde el 2026-12-15
+vuelve a propósito a los 365 días y al cambiar la política de cookies (ver "Cookies y contenido de
+terceros"). Si vuelve antes, lo más probable es que el navegador no tenga esa clave. Causas a
+revisar, en orden:
 1. **Otra dirección:** `localStorage` es por dominio exacto. `elhigueron.xyz`,
    `www.elhigueron.xyz`, las vistas previas `*.vercel.app` y `localhost` guardan cada una su
    elección. Comprobar en Vercel que `www` redirige al dominio sin `www` (también lo pide 34.4).
@@ -4177,15 +4198,15 @@ datos del panel y de `messages/*.json`.
 
 | Pendiente | Prioridad | Sección |
 |---|---|---|
-| Fotos rotas de las 15 rutas del muro (`/placeholder.svg` no existe) | **Alta** | 26.5 |
 | Botón "Cambiar de teléfono" del segundo paso (hoy el administrador necesita un comando en el equipo) | Media | 33.9 |
 | Pasos legales operativos: precio final antes de cobrar, Tarjeta de Registro de Alojamiento, revisión con abogado | Media | 19 |
 | Probar el JSON-LD publicado y sus coordenadas | Media | 32.2 |
-| Respuestas que quedan al borrar una publicación | Media (decisión) | 22.7 |
 | Fotos que faltan o no corresponden | Media | 26.5 |
 | Lo que da el dueño para las páginas públicas: fotos de la historia y datos de los talleres (no inventar) | Futuro | 29, 24.14 |
 | Mapa ilustrado, theCrag, captcha, Google Calendar, rentas con cliente | Futuro | 30, 17, 23.1, 20, 22.11 |
-| Textos que piden traer colchoneta propia, aunque en el lugar se rentan | Futuro | 6.b.3 |
+| Textos que piden traer colchoneta propia, aunque en el lugar se rentan (siguen en `messages/*.json`; el combo con colchoneta está inactivo) | Futuro | 6.b.3 |
+| Cantidad de personas por objeto: hoy solo la carpa la tiene, fija en `RENTAL_TENT` (`lib/equipos/types.ts`) | Futuro | 43.1 |
+| Tarjeta del combo: `maxUnits` muestra el inventario total, no lo que queda por noche (la base sí lo valida al enviar) | Futuro | 43.1 |
 | Mostrar en `/equipos` los combos y los objetos nuevos (hoy "Otros" no sale) | Futuro | 6.b.2 |
 
 **10. Menores de edad.**
@@ -4294,7 +4315,7 @@ Antes de programarlas, el usuario debe decir qué quiere en cada una; no hay dis
   `public/Rutas Bendito sea.txt`. *Por decidir:* mapa tocable sobre la foto (cada ruta resaltada
   con su ficha), lista con filtros (muro y boulder) o ambos. *Cuidados:* las fotos de las 15
   rutas siguen rotas (`/placeholder.svg`, 26.5); los colores del mapa son fácil, medio, difícil
-  y proyecto, igual que `lib/muro/route-grades.ts`; respetar las secciones ocultas `muro` y
+  y proyecto, igual que `lib/grades.ts`; respetar las secciones ocultas `muro` y
   `boulder`; textos en los dos idiomas y `pnpm check:i18n`.
 - **16. Comunidad** (`app/[locale]/comunidad/page.tsx`). *Hoy:* franja verde con título, un
   párrafo y dos columnas: planes (`components/comunidad/community-feed-section.tsx`) y formulario
@@ -4508,7 +4529,7 @@ es la única tarjeta sin foto.
 | Inicio | Portada con la meseta y título abajo a la izquierda; mosaico de experiencias (deslizable en celular) que reemplaza "Lo que encontrarás"; dos fotos grandes que crecen con el cursor; dos fotos superpuestas en "Sobre el lugar" |
 | Galería | Mosaico que respeta la forma de cada foto, de a 48 con "Ver más"; vista ampliada en `gallery-lightbox.tsx` (Radix): flechas, Escape y regreso a la foto |
 | Reseñas | Una destacada y las demás en carrusel manual; conserva filtros y orden |
-| Muro | Filas con número, nombre, nivel y altura, y filtro (`muro/routes-list.tsx`, `lib/muro/route-grades.ts`) |
+| Muro | Filas con número, nombre, nivel y altura, y filtro (`muro/wall-explorer.tsx`, `lib/grades.ts`) |
 | Visita | Íconos de clima y normas numeradas con líneas finas |
 | Inicio, escalada, muro, boulder, camping, visita y equipos | Cierre con foto ancha: `components/page-closing.tsx` |
 
@@ -4543,9 +4564,9 @@ Cuando el usuario entregue una: subirla a R2, agregarla al catálogo (26.1) y ta
 | 1–15 | `/muro/MBS01` a `/muro/MBS15` | Cada ruta completa, del piso al final, al centro | Vertical 3:4 |
 | 16 | Inicio, tarjeta "Talleres" | Personas en un taller, en la mitad de arriba | Vertical 4:5 |
 
-Las 15 rutas apuntan a `/placeholder.svg` (`lib/muro/routes.ts`), un archivo que no existe: la
-página sale con la foto rota en la portada, en el detalle y en las recomendaciones. Ni la
-compilación ni las pruebas lo detectan.
+**Resuelto en la práctica (revisado 2026-12-15):** las 15 rutas siguen con `image: "/placeholder.svg…"` en
+`lib/muro/routes.ts` (el archivo no existe), pero ninguna página lo muestra: la ficha usa el topo (40.4) y no
+hay ningún `route.image` en el código. Es un campo sin uso; si se agrega una foto real por ruta, cambiarlo antes.
 
 **B. Hay foto, pero no muestra lo que dice el texto**
 
@@ -5903,8 +5924,8 @@ el sitio local usa la base real de Neon y probar el registro crearía cuentas y 
 
 ### 36.2 Documentos legales
 
-- Fecha "Última actualización: 9 de diciembre de 2026" en privacidad, términos, cookies y
-  reembolsos, y en la fecha común de respaldo (`LegalPages.common.updated`), en ES y EN.
+- Fecha "Última actualización: 9 de diciembre de 2026" en privacidad, términos, cookies (desde
+  el 2026-12-15 tiene fecha propia: la elección sobre contenido externo vence) y reembolsos, y en la fecha común de respaldo (`LegalPages.common.updated`), en ES y EN.
 - La política de privacidad entra en vigencia el 9 de diciembre de 2026 y
   `PRIVACY_POLICY_VERSION` pasó a `2026-12-09.1` (se agregó un tratamiento: el historial de
   verificación del teléfono). Las autorizaciones nuevas, incluidas las del chat, se guardan con esa
@@ -6075,28 +6096,25 @@ El correo "respondieron tu publicación" al autor sale en español e inglés a l
 (`buildReplyEmails`): las publicaciones no guardan el idioma de su autor y adivinarlo podía dejarlo
 con un mensaje ilegible.
 
-### 37.14 Pendientes
+### 37.14 Pendientes (revisado 2026-12-15)
 
-**Para el dueño del sitio (sin esto, 37.5 no protege):**
-1. En Cloudinary, cambiar el preset de subida a **Signed**, y confirmar que `CLOUDINARY_API_KEY` y
-   `CLOUDINARY_API_SECRET` están en Vercel. Probar subir una foto desde el Muro después del cambio.
-2. Migraciones 0051 (`user_preference`, sección 38) y 0052 (`security_alert`, sección 39):
-   **aplicadas en Neon el 2026-12-12** (`pnpm db:migrate`; comprobado que `app_user` ve ambas
-   tablas con RLS y la política `app_user_todo`).
-3. Orden en Cloudinary: primero las claves en Vercel y el código desplegado; después el preset en
-   Signed. Al revés, las subidas del Muro fallan.
+**Hecho:** Cloudinary con preset *Signed* y claves en Vercel (confirmado por el dueño); migraciones 0051 y 0052
+aplicadas en Neon el 2026-12-12.
 
-**Hallazgos de la revisión que no se tocaron:**
-- Reservas falsas que llenan el cupo: pendientes que ocupan cupo sin verificar el contacto, sin
-  vencimiento por defecto, sin fecha máxima de anticipación y con 10 liberaciones por hora en el cron.
-- Costo del chatbot (sin tope global, sin `max_completion_tokens`); un captcha (Turnstile) ayudaría
-  en las dos cosas.
-- `Content-Security-Policy` sin `script-src`; `sessionId` del chatbot elegido por el navegador;
-  vistas previas de Vercel con la misma base que producción.
-- Registro con teléfono: sigue revelando si un número está tomado o pendiente (37.6).
-- Un número de intruso permanece hasta 7 días o hasta que el equipo rechace la solicitud (37.7).
-- No se probó en el navegador: el campo nuevo del perfil, la subida firmada ni los correos
-  reales (la base local es la de Neon).
+**Hallazgos de la revisión que ya se resolvieron** (secciones 41 a 43): reservas pendientes con vencimiento y
+fecha máxima de anticipación (180 días, editable); `sessionId` del chat firmado por el servidor y tope de 500
+mensajes al día; el tope de equipo por noche (43).
+
+**Siguen abiertos:**
+- Costo del chatbot: no hay `max_completion_tokens` en las llamadas (solo el tope diario). Un captcha (Turnstile)
+  ayudaría aquí y en las reservas.
+- `Content-Security-Policy` sin `script-src` (`next.config.mjs` solo pone reglas que no rompen el sitio; ver sección 24).
+- Vistas previas de Vercel con la misma base que producción.
+- Registro con teléfono: sigue revelando si un número está tomado o pendiente (37.6; decisión del dueño).
+- Un número de intruso permanece hasta 7 días o hasta que el equipo rechace la solicitud (37.7;
+  `expirePendingPhoneRequests` lo libera al vencer).
+- No se probó en el navegador: el campo nuevo del perfil, la subida firmada ni los correos reales
+  (la base local es la de Neon).
 
 ## 38. Idioma guardado en la cuenta (2026-12-12, migración 0051)
 
@@ -6150,17 +6168,20 @@ Propuesta aprobada por el dueño (borrador interactivo, descartados E1, E4, E5, 
 (`lib/muro/routes.ts`, `lib/boulder/boulders.ts`) y de `messages/*.json`.
 
 ### 40.1 Una sola escala de dificultad (`lib/grades.ts`)
-- Muro: hasta 5.9 → nivel 1 (Iniciación); 5.10 → 2 (Intermedio); 5.11 → 3 (Avanzado); 5.12 → 4 (Muy avanzado);
-  5.13 o más → 5 (Élite). Boulder: V0–V1 → 1; V2–V3 → 2; V4–V5 → 3; V6–V7 → 4; V8 o más → 5.
-  Lo que no es una dificultad ("Proyecto", "Por definir") es `project` ("En apertura": crema con borde punteado).
+- Muro: hasta 5.10a → nivel 1 (Iniciación); 5.10b a 5.11d → 2 (Intermedio); 5.12 o más → 3
+  (Avanzado). Boulder: V0–V1 → 1; V2–V5 → 2; V6 o más → 3. El dueño quitó "Muy avanzado" y "Élite" (2026-12-15).
+  Lo que no es una dificultad ("Proyecto", "Por definir") es `project` ("En apertura": blanco con borde gris).
 - Una ruta con dos líneas ("5.9 / 5.11b") toma el nivel de la más difícil (`routeLevel`); un bloque, el de su
   problema más difícil (`hardestLevel`).
-- Colores: variables `--grade-1..5` y `--grade-project*` en `app/globals.css`, expuestas como `bg-grade-N`,
-  `text-grade-N-fg`, `border-grade-N`. **Aún no los confirmó el dueño.** El color nunca va solo: el chip
+- Colores: variables `--grade-1..3` y `--grade-project*` en `app/globals.css`, expuestas como `bg-grade-N`,
+  `text-grade-N-fg`, `border-grade-N`. **Son los del topo del dueño** (pedido del 2026-12-15):
+  amarillo = nivel 1, naranja = 2, rojo = 3, blanco = en apertura. Por eso 5.10a es
+  nivel 1: en el topo es "nivel fácil". `lib/grades.test.ts` falla si un nivel y su línea del topo dejan de coincidir.
+  El color nunca va solo: el chip
   repite el nivel con barras ▮ y un nombre oculto para lector de pantalla (`components/grades/grade-badge.tsx`,
-  `GradeBadge` y `GradeLegend`). Pruebas: `lib/grades.test.ts`.
-- Una ruta de la lista antigua con colores del topo original (amarillo, naranja, rojo, blanco) ya no coincide con
-  esta paleta; se acepta.
+  `GradeBadge`). Pruebas: `lib/grades.test.ts`.
+- Única excepción: la 15 (5.9 / 5.11a) tiene la línea amarilla en el topo, pero su nivel es el de la parte más difícil
+  (naranja). Los números junto al topo interactivo usan siempre el color de la foto (`topoLineColor`).
 
 ### 40.2 Piezas compartidas
 - `components/guide/tech-sheet.tsx` (`TechSheet`): ficha técnica en `<dl>`; la usan rutas y bloques.
@@ -6171,19 +6192,33 @@ Propuesta aprobada por el dueño (borrador interactivo, descartados E1, E4, E5, 
 - **Foto:** `public/topo/muro-pared.jpg` (712 × 904), recorte de la mitad derecha de `Rutas bendito sea.png`.
   Vive en `public/topo/` (**sí se sube a git**), no en R2, así que **no hace falta `pnpm media:sync`**.
   Si el dueño cambia la foto, hay que recortarla igual y volver a trazar las líneas.
-- **Líneas:** `TOPO_PATHS` guarda, por ruta, los puntos de la línea desde la base hasta la reunión, en el espacio
-  712 × 904 de la foto. **Se trazaron a ojo sobre la imagen y tienen errores de unos 10 px en algunos tramos:
-  el dueño debe revisarlas** (`pnpm dev`, abrir `/muro#topo` y tocar cada número). `topoPathData` las suaviza
-  (Catmull-Rom). `TopoPhoto` dibuja la foto, atenúa el resto y anima la línea (`.topo-draw`, se detiene con
-  `prefers-reduced-motion`).
-- **`/muro` (M1):** `app/[locale]/muro/RouteGuideSection.tsx` (cliente) tiene **dos secciones**. Arriba, el topo
-  interactivo (ancla `#topo`, la usa cada ficha): tocar una ruta en la pared o en la lista de números la marca y
-  muestra su tarjeta con enlace. **Debajo, sin cambios, la guía de siempre** (ancla `#guia-completa`): la imagen
-  PNG entera con los números y los nombres, "Ver en pantalla completa" (lightbox) y "Descargar guía". El dueño
-  pidió que se **agregara** y no que se reemplazara (2026-12-12). Los textos en inglés de esa sección ("Route Map",
-  su subtítulo y "View fullscreen") se tradujeron de nuevo desde el español porque se habían sobrescrito; revisarlos.
-- **M2/M3:** `components/muro/routes-list.tsx`: gráfica de barras por nivel (cuántas rutas hay en cada uno) que
-  filtra la lista; filas con `GradeBadge`. Conserva la `ViewTransition` del nombre (sección 31.3).
+- **Líneas:** `TOPO_PATHS` guarda, por ruta, los puntos de la línea desde la base (encima de la caja numerada) hasta la
+  reunión, en el espacio 712 × 904 de la foto. **Retrazadas el 2026-12-15 midiendo los
+  píxeles de cada línea, no a ojo.** Las rutas 4 y 5 **se cruzan** al pie: la 5 va al ancla derecha y la 4, que pasa por
+  debajo, a la izquierda (antes estaban al revés). La 7 y la 8 comparten la línea sobre la bifurcación. `TOPO_BOXES`
+  guarda el centro de cada caja numerada, que es donde se toca (`topoBase`).
+  `topoPathData` las suaviza (Catmull-Rom). `TopoPhoto` dibuja la foto, atenúa el resto y anima la línea
+  (`.topo-draw`, se detiene con `prefers-reduced-motion`).
+- **Color y contraste:** la línea de cada ruta conserva el color que tiene en el topo del dueño
+  (`TOPO_LINE_COLORS`: naranja 1, 11, 12, 13, 14 · rojo 2, 7, 8, 9 · blanco 3, 6 · amarillo 4, 5, 10, 15). Va sobre
+  un borde oscuro (16 px en total) y tiene 9 px de grosor, para que se vea sobre la roca clara. No es verde.
+- **Número y ancla:** al marcar una ruta, su caja numerada de la foto se enciende junto con la línea (mismo lugar y
+  color, `topoBox`) y arriba se dibuja el ancla como en la foto, **círculo blanco sin número con una flecha hacia abajo** (`AnchorMark`,
+  pedido del dueño, 2026-12-15).
+- **Marcas de la foto (`topoMarks`):** la 3 termina en **flecha** (no tiene ancla), la 13 lleva una **X** sobre la línea y
+  la 14 y la 15 tienen un ancla intermedia. Se vuelven a dibujar sobre la línea marcada.
+- **`/muro` — la pared y la lista juntas (`components/muro/wall-explorer.tsx`, cliente, 2026-12-15):** reemplaza el topo
+  con cuadrícula de números y a `routes-list.tsx`. Va **justo después de la portada** (ancla `#topo`, la usan las fichas
+  y el botón "Ver las rutas"). Se enciende en la pared, en este orden: la ruta bajo el mouse o con foco; si no hay, la
+  elegida; si no hay, **todas las del nivel filtrado**. En computador la pared queda fija (`sticky`) junto a la lista; en
+  celular van filtro, pared y lista, y el botón del pin lleva de la lista a la pared. `TopoPhoto` recibe `active` (una o
+  varias rutas). Conserva la `ViewTransition` del nombre (sección 31.3).
+- **Orden de la página:** portada, rutas (con aviso corto de seguridad), guía en imagen (`#guia-completa`,
+  `RouteGuideSection.tsx`, el dueño pidió conservarla), seguridad (`#seguridad`), presentación, características,
+  ubicación, publicaciones y cierre.
+- **Descargar guía:** el botón usa `GET /api/guia-rutas` (`lib/muro/guide-image.ts`), que entrega la imagen de R2 desde
+  nuestro dominio con `Content-Disposition: attachment`. **No enlazar `<a download>` directo a R2 ni a Cloudinary:** el
+  navegador ignora `download` en otro dominio y abre la imagen (bug del 2026-12-15; ni lint, ni `tsc`, ni el build lo ven).
 
 ### 40.4 Ficha de ruta (`components/muro/route-page-layout.tsx`)
 - **R1/R3:** encabezado de guía: número grande, nombre (con `ViewTransition`), chip del nivel, `TechSheet` y la
@@ -6227,12 +6262,8 @@ Propuesta aprobada por el dueño (borrador interactivo, descartados E1, E4, E5, 
   (`prices.climbing`), nunca de un texto fijo; la página sigue `force-dynamic`.
 
 ### 40.8 Pendiente / lo que debe hacer el dueño
-1. **TAREA — corregir las líneas del topo interactivo** (40.3). El dueño las revisó (2026-12-12): **a veces la
-   línea sale torcida o se parte hacia otra ruta**. Hay que volver a trazar `TOPO_PATHS` en `lib/muro/topo.ts`
-   con más puntos por ruta (sobre todo donde dos líneas se cruzan o van juntas: 7–8, 10–11, 13–15, 1–2 y 9),
-   comprobar cada una sobre la foto a tamaño completo y, si hace falta, trazarlas con una herramienta de dibujo
-   sobre `public/topo/muro-pared.jpg` en vez de a ojo. Mientras no se corrija, la página dice que son aproximadas.
-2. **Confirmar la paleta** de niveles (40.1) o pedir otra.
+1. ~~Líneas del topo interactivo~~ Retrazadas y **confirmadas por el dueño** (2026-12-15).
+2. Paleta de niveles (40.1): **hecha el 2026-12-15** con los colores del topo.
 3. Las **alturas de las chapas** son aproximadas (40.4); si tiene las reales, agregarlas al catálogo
    y cambiar `boltHeights`.
 4. Las rutas todavía no tienen foto propia (`route.image` es un relleno): la ficha usa el topo en su lugar.
@@ -6323,3 +6354,52 @@ contacto (`contact`) no cambia.
 
 ### 41.12 Para publicar
 La migración 0053 ya está aplicada en Neon; falta subir el código (lo hace el dueño).
+
+## 42. Segunda tanda de la auditoría (2026-12-14)
+
+### 42.1 Chat: conversación y consentimiento
+- El id de la conversación lo pone el servidor (`lib/chat/session.ts`). El navegador guarda un token
+  firmado (`id.firma`, HMAC con `BETTER_AUTH_SECRET`) en `sessionStorage` y lo devuelve; sin firma
+  válida empieza otra conversación. Nadie puede escribir en una conversación ajena sabiendo su id.
+- `privacy_consent` tiene índice único por (tipo, id, **propósito**, versión) y `consentInsert` usa
+  `onConflictDoNothing`. El propósito es parte de la clave: una publicación de Comunidad guarda dos
+  autorizaciones distintas.
+
+### 42.2 Respuestas de las publicaciones
+Un disparador en cada una de las cinco tablas de publicaciones (`delete_post_replies`, migración 0054)
+borra sus respuestas con ella, venga el borrado de donde venga. La misma migración borró la respuesta
+huérfana que había (decisión del dueño). **Regla:** una familia nueva de publicaciones necesita su disparador.
+
+### 42.3 Errores y nombres
+- Los formularios públicos devuelven `SubmitResult` (`validation`, `rate_limited`, `failed`); la
+  pantalla traduce. No devolver textos desde una acción.
+- `getPublicRepliesByPosts` (antes `getApproved…`): incluye las pendientes, igual que las listas (sección 7).
+
+### 42.4 Reintento de una reserva ya guardada
+Si la respuesta se perdió y la persona cambia un dato antes de reenviar, la acción contesta
+`already_submitted` en vez de un error de datos.
+
+### 42.5 Copias anteriores a 0054
+Pueden traer consentimientos repetidos, que el índice rechaza. `restoreBackup` deja el primero de cada
+uno (`asCurrentSchema`). **Regla:** una migración que añade una restricción única necesita la misma
+adaptación al restaurar; `pnpm db:restore ARCHIVO.bak` antes de migrar lo detecta.
+
+### 42.6 Para publicar
+La migración 0054 se aplica en Neon **antes** de subir el código: el código nuevo cuenta con el índice único.
+
+## 43. Tercera tanda de la auditoría (2026-12-15): equipo de los combos y respuesta de reservas
+
+### 43.1 Equipo de los combos por noche y modelo (migración 0055)
+- **Problema:** las partes de un combo que no son carpas (colchonetas…) no se apartaban por noche: dos reservas de la misma noche podían pedir la misma colchoneta.
+- **Tabla `camping_night_equipment`** (`date`, `model_key`, `booked_units`, PK `(date, model_key)`, CHECK `>= 0`, `appUserAccess()` + RLS): solo guarda lo **apartado**. El tope **no se guarda**: `camping_equipment_stock(model_key)` cuenta en vivo los objetos del modelo que no están borrados ni en mantenimiento. Agregar un objeto al inventario sube la disponibilidad solo; ponerlo en mantenimiento la baja.
+- **`model_key`** = `categoría::nombre en minúsculas y espacios simples`, igual que `modelKey()` en `lib/equipos/combos.ts` (en SQL con `[[:space:]]+`).
+- **`camping_equipment_needs(combos jsonb)`:** unidades por modelo de una reserva = suma de `cantidad de la línea × cantidad de la parte`, **juntando las líneas que comparten modelo** (arregla el caso de dos combos distintos con el mismo modelo en una misma reserva). Las carpas (`carpa`) se excluyen: siguen en `booked_tents`.
+- **`claim_camping_nights`** aparta por noche (en orden de fecha y de modelo, sin interbloqueos) y falla con `camping_equipment_exceeded`; **`change_camping_reservation`** lo devuelve al cancelar (también vale para vencidas y cancelación del visitante, que la llaman). La migración rellena las reservas activas que ya tenían noches apartadas.
+- **App:** `camping_equipment_exceeded` → `combos_unavailable` (con `fullNights` desde `lib/reservas/equipment-nights.ts`), mensaje `Reservas.form.errorCombosUnavailable` es/en y rama en `components/reservation-form.tsx`. Pruebas: `tests/reservas/combo-equipment.test.ts`.
+- **Límite conocido:** `maxUnits` de la tarjeta del combo sigue siendo el inventario total (no descuenta otras reservas); el cupo por noche lo decide la base al enviar. Observación: personas por carpa (`RENTAL_TENT.people = 2`) es una constante del código; colchoneta y combo no guardan cantidad de personas.
+
+### 43.2 Respuesta de reservas más rápida
+`submitReservationAction` espera solo el correo `pre_customer` (`sendCustomerNotice`, para saber `emailSent`); el aviso al equipo y el calendario van en `after()` (`processReservationJobsLater`). Cambiar estado y cancelar del visitante van enteros en `after()`. El reintento del admin sigue esperando. Lo que falle lo repara el cron horario (`processPendingReservationJobs`).
+
+### 43.3 Para publicar
+La migración 0055 se aplica en Neon **antes** de subir el código (el código nuevo llama a las funciones nuevas).

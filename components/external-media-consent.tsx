@@ -3,8 +3,9 @@
 import { useSyncExternalStore, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
+import { parseChoice, serializeChoice, type ExternalChoice } from "@/lib/privacy/external-choice"
 
-type Choice = "allowed" | "rejected" | null
+type Choice = ExternalChoice | null
 const STORAGE_KEY = "higueron:external-media:v1"
 const CHANGE_EVENT = "higueron:external-media-changed"
 let memoryChoice: Choice = null
@@ -13,7 +14,7 @@ function subscribe(listener: () => void) {
   window.addEventListener(CHANGE_EVENT, listener)
   const onStorage = (event: StorageEvent) => {
     if (event.key === STORAGE_KEY || event.key === null) {
-      memoryChoice = event.newValue === "allowed" || event.newValue === "rejected" ? event.newValue : null
+      memoryChoice = parseChoice(event.newValue)
       listener()
     }
   }
@@ -26,8 +27,7 @@ function subscribe(listener: () => void) {
 
 function getChoice(): Choice {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY)
-    return saved === "allowed" || saved === "rejected" ? saved : memoryChoice
+    return parseChoice(window.localStorage.getItem(STORAGE_KEY)) ?? memoryChoice
   } catch {
     return memoryChoice
   }
@@ -36,7 +36,7 @@ function getChoice(): Choice {
 function setChoice(choice: Exclude<Choice, null>) {
   memoryChoice = choice
   try {
-    window.localStorage.setItem(STORAGE_KEY, choice)
+    window.localStorage.setItem(STORAGE_KEY, serializeChoice(choice))
   } catch {
     // Keep the decision for the current tab if storage is unavailable.
   }
@@ -88,8 +88,11 @@ export function ExternalConsentBanner() {
 
   if (choice !== null) return null
 
+  // z-50, not more: it covers the chat and WhatsApp buttons because it comes after them in
+  // LayoutShell, and stays under the modals (also z-50, added at the end of <body>). Above a modal
+  // it would be visible but dead: Radix turns off the clicks of everything outside the modal.
   return (
-    <aside className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-2xl rounded-xl border border-forest/30 bg-white p-4 shadow-2xl sm:bottom-5 sm:p-5" aria-label={t("bannerTitle")}>
+    <aside className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-xl border border-forest/30 bg-white p-4 shadow-2xl sm:bottom-5 sm:p-5" aria-label={t("bannerTitle")}>
       <p className="text-sm font-semibold text-forest">{t("bannerTitle")}</p>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t("bannerDescription")}</p>
       <div className="mt-3 flex flex-wrap gap-2">

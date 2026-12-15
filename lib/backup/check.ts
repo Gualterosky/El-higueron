@@ -2,7 +2,7 @@ import path from "node:path"
 import { PGlite } from "@electric-sql/pglite"
 import { drizzle } from "drizzle-orm/pglite"
 import { migrate } from "drizzle-orm/pglite/migrator"
-import { checksum, createBackup, restoreBackup, type Backup, type Row, type RunTransaction } from "./backup"
+import { asCurrentSchema, checksum, createBackup, restoreBackup, type Backup, type Row, type RunTransaction } from "./backup"
 
 /** Only for scripts and tests: @electric-sql/pglite is a development dependency. */
 export function memoryTransaction(client: PGlite): RunTransaction {
@@ -29,8 +29,9 @@ export async function checkRestore(backup: Backup): Promise<void> {
     await restoreBackup(backup, run)
     const { tables } = await createBackup(run)
     // Newer migrations may have added tables or columns (empty or with their default) after the copy.
+    const expected = asCurrentSchema(backup.tables)
     const same = Object.fromEntries(
-      Object.entries(backup.tables).map(([name, rows]) => {
+      Object.entries(expected).map(([name, rows]) => {
         const columns = new Set(rows.flatMap((row) => Object.keys(row)))
         return [
           name,
@@ -38,9 +39,9 @@ export async function checkRestore(backup: Backup): Promise<void> {
         ]
       }),
     )
-    if (checksum(same) !== checksum(backup.tables)) {
-      const different = Object.keys(backup.tables).filter(
-        (name) => checksum({ [name]: same[name] }) !== checksum({ [name]: backup.tables[name] }),
+    if (checksum(same) !== checksum(expected)) {
+      const different = Object.keys(expected).filter(
+        (name) => checksum({ [name]: same[name] }) !== checksum({ [name]: expected[name] }),
       )
       throw new Error(`The restored data is different in: ${different.join(", ")}`)
     }

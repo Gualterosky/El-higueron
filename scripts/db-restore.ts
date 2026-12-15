@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { checksum, createBackup, decryptBackup, restoreBackup } from "../lib/backup/backup"
+import { asCurrentSchema, checksum, createBackup, decryptBackup, restoreBackup } from "../lib/backup/backup"
 import { neonTransaction } from "../lib/backup/neon"
 
 /**
@@ -44,7 +44,7 @@ async function main() {
   await restoreBackup(backup, run)
   const restored = await createBackup(run)
   const compared = Object.fromEntries(Object.keys(backup.tables).map((name) => [name, restored.tables[name]]))
-  if (restored.migration === backup.migration && checksum(compared) !== checksum(backup.tables)) {
+  if (restored.migration === backup.migration && checksum(compared) !== checksum(asCurrentSchema(backup.tables))) {
     throw new Error("The restored data is different from the copy. Do not use this database.")
   }
   console.log("Restored. Check it, and then change DATABASE_URL in Vercel.")

@@ -379,6 +379,20 @@
       "when": 1797258282324,
       "tag": "0053_anticipacion_y_contacto_pendiente",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797283982019,
+      "tag": "0054_consentimientos_y_respuestas",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797341343027,
+      "tag": "0055_equipo_de_combos_por_noche",
+      "breakpoints": true
     }
   ]
 }

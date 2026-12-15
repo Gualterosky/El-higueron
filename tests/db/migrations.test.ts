@@ -29,10 +29,13 @@ test("the migrations build the whole database from zero", async () => {
       functions.rows.map((row) => row.proname).sort(),
       [
         "account_has_active_booking",
+        "camping_equipment_needs",
+        "camping_equipment_stock",
         "cancel_camping_by_visitor",
         "change_camping_reservation",
         "claim_camping_nights",
         "delete_closed_account",
+        "delete_post_replies",
         "expire_camping_reservation",
         "rent_equipment_combo",
         "set_camping_capacity",

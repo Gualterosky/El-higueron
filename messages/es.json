@@ -1008,7 +1008,8 @@
         "routes": "rutas",
         "levels": "niveles",
         "range": "{easiest} a {hardest}"
-      }
+      },
+      "seeRoutes": "Ver las rutas"
     },
     "intro": {
       "eyebrow": "Muro de Escalada",
@@ -1034,13 +1035,21 @@
     },
     "routes": {
       "eyebrow": "Nuestras rutas",
-      "title": "Rutas de Escalada",
-      "subtitle": "Todas las rutas están equipadas con chapas ancladas.",
+      "title": "Encuentra tu ruta",
+      "subtitle": "Elige un nivel o toca un número en la pared, y verás por dónde sube. Todas las rutas están equipadas con chapas ancladas.",
       "filterLabel": "Filtrar rutas por nivel",
       "filterAll": "Todas",
       "levelLabel": "Nivel",
       "heightLabel": "Altura",
       "count": "{count, plural, one {# ruta} other {# rutas}}",
+      "filterHint": "Toca un nivel para encender sus rutas en la pared.",
+      "showOnWall": "Ver en la pared",
+      "wallAlt": "Foto del muro Bendito Sea con las líneas y los números de sus rutas",
+      "clear": "Quitar la ruta marcada",
+      "selectRoute": "Marcar la ruta {number}, {name}",
+      "seeRoute": "Ver la ruta",
+      "empty": "Elige una ruta: aquí verás su nombre, su nivel y su altura.",
+      "approx": "Las líneas son aproximadas. Guíate también por las chapas y por la guía completa.",
       "list": [
         {
           "name": "Jugo de Sangre",
@@ -1126,16 +1135,7 @@
       "fullscreen": "Ver en pantalla completa",
       "download": "Descargar guía",
       "close": "Cerrar",
-      "imageAlt": "Guía de rutas del muro Bendito Sea",
-      "hint": "Toca una ruta para marcarla en la pared.",
-      "empty": "Elige una ruta: aquí verás su nombre, su nivel y su altura.",
-      "selectRoute": "Marcar la ruta {number}, {name}",
-      "routeNumber": "Ruta {number} de {total}",
-      "seeRoute": "Ver la ruta",
-      "approx": "Las líneas son aproximadas. Guíate también por las chapas y por la guía completa.",
-      "interactiveEyebrow": "Topo interactivo",
-      "interactiveTitle": "Encuentra tu ruta",
-      "interactiveSubtitle": "Toca una ruta, en la pared o en la lista de números, y verás por dónde sube."
+      "imageAlt": "Guía de rutas del muro Bendito Sea"
     },
     "location": {
       "eyebrow": "Ubicación",
@@ -1154,7 +1154,9 @@
         "Usa casco siempre en la zona",
         "Verifica el estado de las chapas antes de asegurar",
         "Respeta las indicaciones del lugar"
-      ]
+      ],
+      "notice": "Usa casco, revisa tu equipo y comprueba que tu cuerda alcance para bajar: la ruta más alta mide {meters} m.",
+      "noticeLink": "Ver todas las recomendaciones"
     },
     "cta": {
       "title": "¿Listo para escalar Bendito Sea?",
@@ -3809,6 +3811,7 @@
       "errorInvalidPhone": "Teléfono no válido. Usa 10 dígitos (celular colombiano) o incluye el código de país con +",
       "errorTentCount": "Indica entre 1 y {max} carpa(s)",
       "errorCampingAdvance": "Reserva con al menos 24 horas de anticipación: elige una llegada desde mañana.",
+      "errorAlreadySubmitted": "Ya recibimos una solicitud enviada desde este formulario, con los datos anteriores. No la envíes de nuevo: si necesitas cambiarla, escríbenos por WhatsApp.",
       "errorTooFarAhead": "Recibimos reservas hasta con {max} días de anticipación. Para una fecha más lejana, escríbenos por WhatsApp.",
       "steps": {
         "dates": "Fechas",
@@ -3822,6 +3825,7 @@
       "comboQuantity": "Cantidad",
       "errorComboCount": "Indica entre 0 y {max}",
       "errorComboTents": "Entre carpas sueltas y combos pides {asked} carpas, y solo hay {max}. Pide menos.",
+      "errorCombosUnavailable": "No quedan suficientes equipos de los combos para estas noches: {dates}. Pide menos combos o elige otras fechas.",
       "errorCombosChanged": "Los combos cambiaron mientras completabas el formulario. Revisa la información nueva y vuelve a enviarlo.",
       "summaryCombo": "{name}: {count} × {nights} noche(s) × {price}"
     },
@@ -4450,7 +4454,7 @@
     "cookies": {
       "title": "Política de cookies",
       "description": "Qué guardamos en el navegador y cómo decides si cargar mapas, encuestas y publicaciones de terceros.",
-      "updated": "Última actualización: 9 de diciembre de 2026",
+      "updated": "Última actualización: 15 de diciembre de 2026",
       "sections": [
         {
           "heading": "Qué son y cuándo pedimos permiso",
@@ -4468,8 +4472,8 @@
             "USER_LOCALE: cookie que guarda durante un máximo de 365 días el idioma que seleccionas manualmente. No se escribe al detectar automáticamente el idioma: las rutas /es y /en fijan el idioma y, sin prefijo ni elección manual, se usa Accept-Language. La cookie NEXT_LOCALE de next-intl está desactivada.",
             "sidebar_state: cookie de preferencia de interfaz con una vigencia máxima de siete días. Solo se escribe al usar el componente de barra lateral, que no forma parte de la navegación pública actual.",
             "higueron:announcement:v1, v2, etc., en localStorage: guarda cuándo cerraste una novedad. Se consulta solo para la versión vigente; con frecuencia diaria permite volver a mostrarla después de 24 horas. Cambiar la versión o superar ese plazo no borra automáticamente las claves antiguas; con frecuencia 'siempre' no se guarda.",
-            "chat_session_id en sessionStorage: identifica la conversación del asistente desde que envías el primer mensaje autorizado. Normalmente desaparece al cerrar la pestaña o ventana, salvo que el navegador restaure la sesión.",
-            "higueron:external-media:v1 en localStorage: conserva tu elección de permitir o rechazar contenido externo hasta que la cambies o borres los datos del navegador. Si el almacenamiento está bloqueado, la elección solo dura hasta que recargues o cierres la pestaña."
+            "chat_session_token en sessionStorage: guarda una clave firmada que identifica la conversación del asistente desde que envías el primer mensaje autorizado. Normalmente desaparece al cerrar la pestaña o ventana, salvo que el navegador restaure la sesión.",
+            "higueron:external-media:v1 en localStorage: conserva tu elección de permitir o rechazar contenido externo, la fecha en que la tomaste y la versión de esta política. Vale por un máximo de 365 días, o hasta que la cambies, borres los datos del navegador o actualicemos esta política; después el aviso vuelve a preguntarte y el contenido externo queda bloqueado hasta que elijas. Si el almacenamiento está bloqueado, la elección solo dura hasta que recargues o cierres la pestaña."
           ]
         },
         {
@@ -4483,7 +4487,7 @@
         {
           "heading": "Cambiar o retirar tu elección",
           "paragraphs": [
-            "Usa los botones de preferencias de esta página para permitir o rechazar nuevas cargas. Rechazar después de haber aceptado deja de renderizar los contenidos incrustados y evita nuevas cargas desde aquí, pero no elimina cookies que un tercero ya haya escrito en tu navegador; puedes borrarlas en la configuración del navegador. Si desactivas cookies técnicas, algunas funciones, como el inicio de sesión, dejarán de funcionar."
+            "Usa los botones de preferencias de esta página para permitir o rechazar nuevas cargas. Te volveremos a preguntar cada 365 días y cada vez que cambie esta política. Rechazar después de haber aceptado deja de renderizar los contenidos incrustados y evita nuevas cargas desde aquí, pero no elimina cookies que un tercero ya haya escrito en tu navegador; puedes borrarlas en la configuración del navegador. Si desactivas cookies técnicas, algunas funciones, como el inicio de sesión, dejarán de funcionar."
           ]
         }
       ],
@@ -4931,13 +4935,9 @@
     "levels": {
       "1": "Iniciación",
       "2": "Intermedio",
-      "3": "Avanzado",
-      "4": "Muy avanzado",
-      "5": "Élite"
+      "3": "Avanzado"
     },
-    "project": "En apertura",
-    "legendLabel": "Escala de dificultad",
-    "legendHint": "Cuanto más oscuro, más difícil. Las barras repiten el nivel."
+    "project": "En apertura"
   },
   "BoulderSector": {
     "eyebrow": "El sector",

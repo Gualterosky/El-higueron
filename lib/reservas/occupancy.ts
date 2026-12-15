@@ -3,6 +3,7 @@ import { eq, inArray, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { campingNightOccupancy, siteSettings } from "@/lib/db/schema"
 import { bogotaToday } from "@/lib/date"
+import { findEquipmentFullNights } from "@/lib/reservas/equipment-nights"
 
 /** Never use cached settings for a capacity decision. */
 export async function getCampingCapacity(): Promise<number | null> {
@@ -52,4 +53,9 @@ export async function getUpcomingOccupancy(days = 14): Promise<NightOccupancy[]>
 
 export async function setCampingCapacityInDb(capacity: number | null): Promise<void> {
   await db.execute(sql`select set_camping_capacity(${capacity})`)
+}
+
+/** Nights on which the equipment of these combos no longer fits, for the message after a refusal. */
+export function getEquipmentFullNights(combos: unknown, nights: string[]): Promise<string[]> {
+  return findEquipmentFullNights(db, combos, nights)
 }

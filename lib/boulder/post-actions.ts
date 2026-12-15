@@ -23,6 +23,7 @@ import {
   refineExperiencePost,
   CATEGORY_REQUIRES_RATING,
   type PostStatus,
+  type SubmitResult,
 } from "@/lib/posts/shared"
 
 const PROBLEM_IDS = getBoulderProblemOptions().map((option) => option.value) as [string, ...string[]]
@@ -41,9 +42,9 @@ export type BoulderPostInput = z.infer<typeof submitSchema>
 
 export async function submitBoulderPostAction(
   data: BoulderPostInput
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<SubmitResult> {
   const parsed = submitSchema.safeParse(data)
-  if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (!parsed.success) return { ok: false, error: "validation" }
   if (await isRateLimited("publicacion", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   const values = experiencePostValues(parsed.data)
@@ -90,7 +91,7 @@ export async function submitBoulderPostAction(
     return { ok: true }
   } catch (error) {
     console.error("[boulder] submitBoulderPostAction failed:", error)
-    return { ok: false, error: "Error al guardar" }
+    return { ok: false, error: "failed" }
   }
 }
 

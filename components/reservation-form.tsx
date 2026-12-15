@@ -247,6 +247,9 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
       else if (result.error === "tents_unavailable") {
         setServerError(t("errorTentsUnavailable", { dates: result.fullNights?.map(isoToDmy).join(", ") || t("selectedNights") }))
       }
+      else if (result.error === "combos_unavailable") {
+        setServerError(t("errorCombosUnavailable", { dates: result.fullNights?.map(isoToDmy).join(", ") || t("selectedNights") }))
+      }
       else if (result.error === "combos_changed") {
         setServerError(t("errorCombosChanged"))
         router.refresh()
@@ -265,6 +268,7 @@ export function ReservationForm({ tent, combos, campingPricePerNight, maxPeople,
         router.refresh()
       }
       else if (result.error === "pending_exists") setServerError(t("errorPendingExists"))
+      else if (result.error === "already_submitted") setServerError(t("errorAlreadySubmitted"))
       else if (result.error === "cancelled") setServerError(t("errorPreviouslyCancelled"))
       else if (result.error === "rate_limited") setServerError(tRateLimit("form"))
       else setServerError(t("errorGeneral"))

@@ -12,7 +12,7 @@ import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
-import { isValidModeration, postIdSchema, type PostStatus } from "@/lib/posts/shared"
+import { isValidModeration, postIdSchema, type PostStatus, type SubmitResult } from "@/lib/posts/shared"
 
 /**
  * Comments about the equipment rental section: simplified compared to
@@ -32,9 +32,9 @@ export type EquipmentPostInput = z.infer<typeof submitSchema>
 
 export async function submitEquipmentPostAction(
   data: EquipmentPostInput
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<SubmitResult> {
   const parsed = submitSchema.safeParse(data)
-  if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (!parsed.success) return { ok: false, error: "validation" }
   if (await isRateLimited("publicacion", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   try {
@@ -65,7 +65,7 @@ export async function submitEquipmentPostAction(
     return { ok: true }
   } catch (error) {
     console.error("[equipos] submitEquipmentPostAction failed:", error)
-    return { ok: false, error: "Error al guardar" }
+    return { ok: false, error: "failed" }
   }
 }
 

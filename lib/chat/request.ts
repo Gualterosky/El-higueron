@@ -16,7 +16,8 @@ export type ChatRequestResult =
       locale: ChatLocale
       message: string
       history: ChatHistoryMessage[]
-      sessionId: string | null
+      /** Signed id of the conversation, as the server gave it (lib/chat/session.ts). */
+      sessionToken: string | null
     }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -57,12 +58,8 @@ export function validateChatRequest(body: unknown): ChatRequestResult {
     }
   }
 
-  const sessionId =
-    typeof body.sessionId === "string" &&
-    body.sessionId.length <= 100 &&
-    body.sessionId.trim()
-      ? body.sessionId
-      : null
+  const sessionToken =
+    typeof body.sessionToken === "string" && body.sessionToken.length <= 100 ? body.sessionToken || null : null
 
-  return { ok: true, locale, message: body.message.trim(), history, sessionId }
+  return { ok: true, locale, message: body.message.trim(), history, sessionToken }
 }

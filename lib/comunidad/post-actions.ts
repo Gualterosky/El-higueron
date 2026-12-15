@@ -14,7 +14,7 @@ import { sendPostCreatedNotifications } from "@/lib/email/post-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 import { boundedArray } from "@/lib/validation"
-import { isValidModeration, postIdSchema, type PostStatus } from "@/lib/posts/shared"
+import { isValidModeration, postIdSchema, type PostStatus, type SubmitResult } from "@/lib/posts/shared"
 import {
   communityActivitySchema,
   communityEventStatusSchema,
@@ -49,9 +49,9 @@ export type CommunityPostInput = z.infer<typeof submitSchema>
 
 export async function submitCommunityPostAction(
   data: CommunityPostInput
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<SubmitResult> {
   const parsed = submitSchema.safeParse(data)
-  if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (!parsed.success) return { ok: false, error: "validation" }
   if (await isRateLimited("publicacion", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   try {
@@ -98,7 +98,7 @@ export async function submitCommunityPostAction(
     return { ok: true }
   } catch (error) {
     console.error("[comunidad] submitCommunityPostAction failed:", error)
-    return { ok: false, error: "Error al guardar" }
+    return { ok: false, error: "failed" }
   }
 }
 

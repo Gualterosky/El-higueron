@@ -10,7 +10,7 @@ import {
   getBoulderFeed, getCampingFeed, getCommunityFeed, getEquipmentFeed, getMuroFeed,
 } from "@/lib/posts/public-feed"
 import { normalizePostCategory, type PostCategory, type PostType, type UrgencyLevel } from "@/lib/posts/shared"
-import { getApprovedRepliesByPosts } from "@/lib/replies/reply-queries"
+import { getPublicRepliesByPosts } from "@/lib/replies/reply-queries"
 import { SocialEmbed } from "@/components/muro/social-embed"
 import { PostMediaGallery } from "@/components/muro/post-media-gallery"
 import { PostRepliesSection } from "@/components/posts/post-reply-section"
@@ -27,7 +27,7 @@ type PostRequest = Pick<FeedSource, "scopeId" | "locale"> & PageRequest
 
 /** Replies of the posts on this page only, ready to hang under each one. */
 async function repliesFor(postType: PostType, rows: { id: string }[]) {
-  const replies = await getApprovedRepliesByPosts(postType, rows.map((row) => row.id))
+  const replies = await getPublicRepliesByPosts(postType, rows.map((row) => row.id))
   const byPost = Object.groupBy(replies, (reply) => reply.postId)
   return function repliesOf(postId: string) {
     return <PostRepliesSection postId={postId} postType={postType} initialReplies={byPost[postId] ?? []} />

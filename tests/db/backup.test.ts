@@ -132,6 +132,22 @@ test("a copy that carries Neon's sample table can still be restored", async () =
   await checkRestore(opened)
 })
 
+test("a copy with a consent recorded twice restores with the first one", async () => {
+  const consent = (id: string, accepted_at: string) =>
+    ({ id, subject_type: "chat", subject_id: "s1", purpose: "data_processing", policy_version: "v1", accepted_at })
+  const older: Backup = {
+    ...backup,
+    tables: { ...backup.tables, privacy_consent: [consent("b", "2026-12-02T10:00:00"), consent("a", "2026-12-01T10:00:00")] },
+  }
+  await checkRestore(older)
+
+  const target = await createMemoryDatabase()
+  await restoreBackup(older, memoryTransaction(target))
+  const { rows } = await target.query<{ id: string }>("select id from privacy_consent")
+  assert.deepEqual(rows, [{ id: "a" }])
+  await target.close()
+})
+
 test("parents go before their children", () => {
   assert.deepEqual(sortByDependency(["hijo", "padre", "solo"], [{ child: "hijo", parent: "padre" }]), ["padre", "solo", "hijo"])
   assert.throws(

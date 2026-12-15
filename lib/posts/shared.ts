@@ -9,6 +9,9 @@ import { boundedArray } from "@/lib/validation"
 
 export const POST_STATUSES = ["pending", "approved", "hidden"] as const
 
+/** Answer of the public forms: the screen translates the code. */
+export type SubmitResult = { ok: true } | { ok: false; error: "validation" | "rate_limited" | "failed" }
+
 export type PostStatus = (typeof POST_STATUSES)[number]
 
 export const postStatusSchema = z.enum(POST_STATUSES)

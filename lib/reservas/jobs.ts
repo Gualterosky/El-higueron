@@ -1,5 +1,6 @@
 import "server-only"
 import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm"
+import { after } from "next/server"
 import { db } from "@/lib/db"
 import { reservation, reservationNotification } from "@/lib/db/schema"
 import { isCalendarSyncEnabled, syncCalendarEvent } from "@/lib/calendar/google-calendar"
@@ -80,6 +81,28 @@ export async function syncReservationCalendar(id: string): Promise<void> {
         eq(reservation.calendarSyncStatus, booking.calendarSyncStatus)))
     },
   )
+}
+
+/** The email the visitor waits for ("we received your request"). Everything else of a new
+ *  booking (notice to the team, calendar) is done afterwards by processReservationJobs. */
+export async function sendCustomerNotice(reservationId: string): Promise<boolean> {
+  const id = `${reservationId}:pre_customer`
+  await sendQueuedNotification(id, reservationId)
+  const [customer] = await db.select({ status: reservationNotification.status })
+    .from(reservationNotification).where(eq(reservationNotification.id, id)).limit(1)
+  return customer?.status === "sent"
+}
+
+/** Runs the pending notifications and the calendar after the answer was sent. A failure is
+ *  retried by the hourly cron. */
+export function processReservationJobsLater(reservationId: string): void {
+  after(async () => {
+    try {
+      await processReservationJobs(reservationId)
+    } catch (error) {
+      console.error("[reservas] notification/sync failed after the answer:", reservationId, error)
+    }
+  })
 }
 
 export async function processReservationJobs(id: string): Promise<{ customerEmailSent: boolean }> {

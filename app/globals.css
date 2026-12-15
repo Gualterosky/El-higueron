@@ -48,19 +48,16 @@
   --orange-dark: oklch(0.5 0.145 47);
   --orange-light: oklch(0.82 0.13 62);
 
-  /* Difficulty ramp (system_architecture.md, section 40): lighter = easier, darker = harder.
-     Levels 1-2-3 take dark text, 4-5 white text; all pass 4.5:1. Same values in .dark. */
-  --grade-1: #cfe3b4;
+  /* Difficulty colours (system_architecture.md, section 40.1), the ones of the owner's topo:
+     yellow = easy (1), orange = medium (2), red = hard (3), white = project.
+     Levels 1-2 take dark text, 3 white text; all pass 4.5:1. Same values in .dark. */
+  --grade-1: #ffd500;
   --grade-1-fg: #1c1c1a;
-  --grade-2: #f2c46a;
+  --grade-2: #f08a24;
   --grade-2-fg: #1c1c1a;
-  --grade-3: #e07a2b;
-  --grade-3-fg: #1c1c1a;
-  --grade-4: #b13a1e;
-  --grade-4-fg: #ffffff;
-  --grade-5: #4a1416;
-  --grade-5-fg: #ffffff;
-  --grade-project: #f3ede2;
+  --grade-3: #d92d23;
+  --grade-3-fg: #ffffff;
+  --grade-project: #ffffff;
   --grade-project-fg: #3d3a34;
   --grade-project-border: #8a8578;
 
@@ -162,10 +159,6 @@
   --color-grade-2-fg: var(--grade-2-fg);
   --color-grade-3: var(--grade-3);
   --color-grade-3-fg: var(--grade-3-fg);
-  --color-grade-4: var(--grade-4);
-  --color-grade-4-fg: var(--grade-4-fg);
-  --color-grade-5: var(--grade-5);
-  --color-grade-5-fg: var(--grade-5-fg);
   --color-grade-project: var(--grade-project);
   --color-grade-project-fg: var(--grade-project-fg);
   --color-grade-project-border: var(--grade-project-border);

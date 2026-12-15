@@ -6,7 +6,7 @@ import {
   validateChatRequest,
 } from "@/lib/chat/request"
 
-const valid = { message: " Hola ", privacyConsent: true, locale: "en", sessionId: "session-123" }
+const valid = { message: " Hola ", privacyConsent: true, locale: "en", sessionToken: "session-123" }
 
 test("a missing or malformed message never reports an API key error", () => {
   assert.deepEqual(validateChatRequest(null), {
@@ -46,12 +46,12 @@ test("malformed history entries cannot crash the chat or inject system roles", (
 test("history and session ids are bounded before they reach providers or the database", () => {
   const result = validateChatRequest({
     ...valid,
-    sessionId: "x".repeat(101),
+    sessionToken: "x".repeat(101),
     history: Array.from({ length: 30 }, (_, n) => ({ role: "user", content: `question ${n}` })),
   })
   assert.equal(result.ok, true)
   if (!result.ok) return
-  assert.equal(result.sessionId, null)
+  assert.equal(result.sessionToken, null)
   assert.equal(result.history.length, MAX_HISTORY_MESSAGES)
   assert.equal(result.history[0].content, "question 10")
 })

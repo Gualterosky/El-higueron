@@ -18,7 +18,7 @@ import { upsertContactFromSubmission } from "@/lib/contacts/upsert"
 import { sendReplyApprovedNotification, sendReplyCreatedNotifications } from "@/lib/email/reply-notifications"
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
-import { isValidModeration, postIdSchema, postTypeSchema, type PostStatus, type PostType } from "@/lib/posts/shared"
+import { isValidModeration, postIdSchema, postTypeSchema, type PostStatus, type PostType, type SubmitResult } from "@/lib/posts/shared"
 
 const submitSchema = z.object({
   postType: postTypeSchema,
@@ -54,14 +54,14 @@ export type ReplyInput = z.infer<typeof submitSchema>
 
 export async function submitReplyAction(
   data: ReplyInput
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<SubmitResult> {
   const parsed = submitSchema.safeParse(data)
-  if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (!parsed.success) return { ok: false, error: "validation" }
   if (await isRateLimited("respuesta", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   try {
     if (!(await isReplyablePost(parsed.data.postType, parsed.data.postId))) {
-      return { ok: false, error: "Datos inválidos" }
+      return { ok: false, error: "validation" }
     }
 
     const contactId = await upsertContactFromSubmission({
@@ -92,7 +92,7 @@ export async function submitReplyAction(
     return { ok: true }
   } catch (error) {
     console.error("[replies] submitReplyAction failed:", error)
-    return { ok: false, error: "Error al guardar" }
+    return { ok: false, error: "failed" }
   }
 }
 

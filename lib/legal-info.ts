@@ -17,9 +17,9 @@ export const LEGAL_INFO = {
   email: "kevinleonardogm01@gmail.com",
 } as const
 
-/** Date of the last change to the four legal documents. lib/legal-info.test.ts checks that
- *  the pages and the chatbot's knowledge base show it. */
-export const LEGAL_DOCS_UPDATED = "2026-12-09"
+/** Date of the last change to any of the four legal documents. lib/legal-info.test.ts checks
+ *  that the pages and the chatbot's knowledge base show it. */
+export const LEGAL_DOCS_UPDATED = "2026-12-15"
 
 /** WhatsApp chat with the phone above, optionally with a first message already written. */
 export function whatsappUrl(message?: string): string {

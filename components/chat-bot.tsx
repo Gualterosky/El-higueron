@@ -32,19 +32,24 @@ interface Message {
 }
 
 const AUTO_OPEN_HASH = "gaque"
-const SESSION_STORAGE_KEY = "chat_session_id"
+/** The server's signed token of this conversation (lib/chat/session.ts). */
+const SESSION_STORAGE_KEY = "chat_session_token"
 
 const SUGGESTION_ICONS = [Tent, CalendarCheck, Mountain, MapPin]
 
-function getOrCreateSessionId(): string {
+function readSessionToken(): string | null {
   try {
-    const existing = sessionStorage.getItem(SESSION_STORAGE_KEY)
-    if (existing) return existing
-    const id = crypto.randomUUID()
-    sessionStorage.setItem(SESSION_STORAGE_KEY, id)
-    return id
+    return sessionStorage.getItem(SESSION_STORAGE_KEY)
   } catch {
-    return crypto.randomUUID()
+    return null
+  }
+}
+
+function saveSessionToken(token: string): void {
+  try {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, token)
+  } catch {
+    // Blocked storage: the conversation continues while the page stays open.
   }
 }
 
@@ -58,7 +63,7 @@ export function ChatBot() {
   const [isLoading, setIsLoading] = useState(false)
   const [privacyConsent, setPrivacyConsent] = useState(false)
   const [consentError, setConsentError] = useState<string | null>(null)
-  const sessionIdRef = useRef<string | null>(null)
+  const sessionTokenRef = useRef<string | null>(null)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -128,7 +133,7 @@ export function ChatBot() {
       return
     }
     setConsentError(null)
-    sessionIdRef.current ??= getOrCreateSessionId()
+    sessionTokenRef.current ??= readSessionToken()
 
     const userMessage = input.trim()
     setInput("")
@@ -150,13 +155,17 @@ export function ChatBot() {
             .slice(-MAX_HISTORY_MESSAGES)
             .map(({ role, parts }) => ({ role, parts: [{ text: parts[0]?.text.slice(0, MAX_MESSAGE_LENGTH) ?? "" }] })),
           locale,
-          sessionId: sessionIdRef.current,
+          sessionToken: sessionTokenRef.current,
           privacyConsent,
         }),
       })
 
       const data = await response.json()
       if (response.ok && data.text) {
+        if (typeof data.sessionToken === "string") {
+          sessionTokenRef.current = data.sessionToken
+          saveSessionToken(data.sessionToken)
+        }
         const cards: ChatCard[] = Array.isArray(data.cards)
           ? data.cards.filter(
               (card: Partial<ChatCard>) =>

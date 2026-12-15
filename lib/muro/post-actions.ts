@@ -23,6 +23,7 @@ import {
   refineExperiencePost,
   CATEGORY_REQUIRES_RATING,
   type PostStatus,
+  type SubmitResult,
 } from "@/lib/posts/shared"
 
 const ROUTE_IDS = getMuroRouteOptions().map((option) => option.value) as [string, ...string[]]
@@ -41,9 +42,9 @@ export type ClimbPostInput = z.infer<typeof submitSchema>
 
 export async function submitClimbPostAction(
   data: ClimbPostInput
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<SubmitResult> {
   const parsed = submitSchema.safeParse(data)
-  if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  if (!parsed.success) return { ok: false, error: "validation" }
   if (await isRateLimited("publicacion", [parsed.data.contactInfo])) return { ok: false, error: "rate_limited" }
 
   const values = experiencePostValues(parsed.data)
@@ -87,7 +88,7 @@ export async function submitClimbPostAction(
     return { ok: true }
   } catch (error) {
     console.error("[muro] submitClimbPostAction failed:", error)
-    return { ok: false, error: "Error al guardar" }
+    return { ok: false, error: "failed" }
   }
 }
 

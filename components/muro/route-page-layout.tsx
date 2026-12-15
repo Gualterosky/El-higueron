@@ -104,8 +104,7 @@ export async function RoutePageLayout({ routeId, locale }: Props) {
             <figure className="mx-auto w-full max-w-sm lg:max-w-none">
               <TopoPhoto
                 alt={t("topo.alt", { name: routeName })}
-                activeId={routeId}
-                activeNumber={route.number}
+                active={[{ id: routeId, number: route.number }]}
                 priority
               />
               <figcaption className="mt-3 text-xs leading-relaxed text-muted-foreground">

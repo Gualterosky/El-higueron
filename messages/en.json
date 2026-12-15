@@ -1008,7 +1008,8 @@
         "routes": "routes",
         "levels": "grades",
         "range": "{easiest} to {hardest}"
-      }
+      },
+      "seeRoutes": "See the routes"
     },
     "intro": {
       "eyebrow": "Climbing Wall",
@@ -1034,13 +1035,21 @@
     },
     "routes": {
       "eyebrow": "Our Routes",
-      "title": "Climbing Routes",
-      "subtitle": "All routes are equipped with bolted anchors.",
+      "title": "Find your route",
+      "subtitle": "Pick a level or touch a number on the wall, and you will see where it goes. All routes are equipped with bolted anchors.",
       "filterLabel": "Filter routes by grade",
       "filterAll": "All",
       "levelLabel": "Grade",
       "heightLabel": "Height",
       "count": "{count, plural, one {# route} other {# routes}}",
+      "filterHint": "Touch a level to light up its routes on the wall.",
+      "showOnWall": "Show on the wall",
+      "wallAlt": "Photo of the Bendito Sea wall with the lines and numbers of its routes",
+      "clear": "Remove the marked route",
+      "selectRoute": "Mark route {number}, {name}",
+      "seeRoute": "See the route",
+      "empty": "Pick a route: here you will see its name, level and height.",
+      "approx": "The lines are approximate. Also follow the bolts and the full guide.",
       "list": [
         {
           "name": "Jugo de Sangre",
@@ -1126,16 +1135,7 @@
       "fullscreen": "View fullscreen",
       "download": "Download guide",
       "close": "Close",
-      "imageAlt": "Route guide for the Bendito Sea wall",
-      "hint": "Touch a route to mark it on the wall.",
-      "empty": "Pick a route: here you will see its name, level and height.",
-      "selectRoute": "Mark route {number}, {name}",
-      "routeNumber": "Route {number} of {total}",
-      "seeRoute": "See the route",
-      "approx": "The lines are approximate. Also follow the bolts and the full guide.",
-      "interactiveEyebrow": "Interactive topo",
-      "interactiveTitle": "Find your route",
-      "interactiveSubtitle": "Touch a route, on the wall or in the list of numbers, and you will see where it goes."
+      "imageAlt": "Route guide for the Bendito Sea wall"
     },
     "location": {
       "eyebrow": "Location",
@@ -1154,7 +1154,9 @@
         "Always wear a helmet in the area",
         "Check the condition of the bolts before clipping",
         "Respect the site guidelines"
-      ]
+      ],
+      "notice": "Wear a helmet, check your gear and make sure your rope is long enough to come down: the tallest route is {meters} m.",
+      "noticeLink": "See all the recommendations"
     },
     "cta": {
       "title": "Ready to climb Bendito Sea?",
@@ -3809,6 +3811,7 @@
       "errorInvalidPhone": "Invalid phone. Use 10 digits (Colombian mobile) or include the country code with +",
       "errorTentCount": "Enter between 1 and {max} tent(s)",
       "errorCampingAdvance": "Book at least 24 hours in advance: choose an arrival from tomorrow on.",
+      "errorAlreadySubmitted": "We already received a request sent from this form, with the earlier details. Do not send it again: if you need to change it, write to us on WhatsApp.",
       "errorTooFarAhead": "We take bookings up to {max} days ahead. For a later date, write to us on WhatsApp.",
       "steps": {
         "dates": "Dates",
@@ -3822,6 +3825,7 @@
       "comboQuantity": "Quantity",
       "errorComboCount": "Enter between 0 and {max}",
       "errorComboTents": "Between single tents and combos you ask for {asked} tents, and there are only {max}. Ask for fewer.",
+      "errorCombosUnavailable": "There is not enough combo equipment left for these nights: {dates}. Ask for fewer combos or choose other dates.",
       "errorCombosChanged": "The combos changed while you filled in the form. Check the new information and send it again.",
       "summaryCombo": "{name}: {count} × {nights} night(s) × {price}"
     },
@@ -4450,7 +4454,7 @@
     "cookies": {
       "title": "Cookie Policy",
       "description": "What your browser stores and how you decide whether to load maps, surveys, and third-party posts.",
-      "updated": "Last updated: December 9, 2026",
+      "updated": "Last updated: December 15, 2026",
       "sections": [
         {
           "heading": "What they are and when we ask",
@@ -4468,8 +4472,8 @@
             "USER_LOCALE:a cookie that keeps your manually selected language for up to 365 days. It is not set by automatic language detection: /es and /en URLs determine the language; without a prefix or manual choice, Accept-Language is used. next-intl's NEXT_LOCALE cookie is disabled.",
             "sidebar_state: an interface preference cookie with a maximum lifetime of seven days. It is written only when the sidebar component is used; that component is not part of the current public navigation.",
             "higueron:announcement:v1, v2, etc., in localStorage: records when you dismiss an announcement. Only the current version is consulted; the daily setting may show it again after 24 hours. A new version or elapsed time does not automatically erase old keys; the 'always' setting does not store one.",
-            "chat_session_id in sessionStorage: identifies the assistant conversation from your first authorized message. It normally disappears when you close the tab or window, unless the browser restores the session.",
-            "higueron:external-media:v1 in localStorage: keeps your choice to allow or reject external content until you change it or clear browser data. If storage is blocked, your choice lasts only until you reload or close the tab."
+            "chat_session_token in sessionStorage: keeps a signed key that identifies the assistant conversation from your first authorized message. It normally disappears when you close the tab or window, unless the browser restores the session.",
+            "higueron:external-media:v1 in localStorage: keeps your choice to allow or reject external content, the date you made it, and the version of this policy. It is valid for up to 365 days, or until you change it, clear browser data, or we update this policy; after that the notice asks you again and external content stays blocked until you choose. If storage is blocked, your choice lasts only until you reload or close the tab."
           ]
         },
         {
@@ -4483,7 +4487,7 @@
         {
           "heading": "Changing or withdrawing your choice",
           "paragraphs": [
-            "Use the preference buttons on this page to allow or reject new external loads. Rejecting after you have accepted stops embedded content from rendering here and prevents new loads initiated by this site, but it does not delete cookies a third party has already set in your browser; you can clear them in browser settings. Disabling technical cookies can prevent features such as signing in from working."
+            "Use the preference buttons on this page to allow or reject new external loads. We will ask you again every 365 days and whenever this policy changes. Rejecting after you have accepted stops embedded content from rendering here and prevents new loads initiated by this site, but it does not delete cookies a third party has already set in your browser; you can clear them in browser settings. Disabling technical cookies can prevent features such as signing in from working."
           ]
         }
       ],
@@ -4931,13 +4935,9 @@
     "levels": {
       "1": "Beginner",
       "2": "Intermediate",
-      "3": "Advanced",
-      "4": "Very advanced",
-      "5": "Elite"
+      "3": "Advanced"
     },
-    "project": "Being opened",
-    "legendLabel": "Difficulty scale",
-    "legendHint": "The darker, the harder. The bars repeat the level."
+    "project": "Being opened"
   },
   "BoulderSector": {
     "eyebrow": "The sector",

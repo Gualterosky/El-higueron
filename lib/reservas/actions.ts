@@ -15,9 +15,9 @@ import { MAX_COMBO_LINES, type ReservationComboLine } from "@/lib/reservas/types
 import { consentInsert } from "@/lib/privacy/consent"
 import { isRateLimited } from "@/lib/rate-limit/guard"
 import { isCalendarSyncEnabled } from "@/lib/calendar/google-calendar"
-import { processReservationJobs } from "@/lib/reservas/jobs"
+import { processReservationJobs, processReservationJobsLater, sendCustomerNotice } from "@/lib/reservas/jobs"
 import { bogotaToday, isoDateSchema } from "@/lib/date"
-import { getCampingCapacity, getNightOccupancy } from "@/lib/reservas/occupancy"
+import { getCampingCapacity, getEquipmentFullNights, getNightOccupancy } from "@/lib/reservas/occupancy"
 import { getBookingRules } from "@/lib/reservas/rules"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
 import { cancelOwnReservation } from "@/lib/reservas/release"
@@ -102,9 +102,11 @@ export type SubmitReservationResult =
   | {
     ok: false
     error:
-      | "validation" | "price_changed" | "unavailable" | "tents_unavailable" | "cancelled" | "rate_limited" | "failed"
+      | "validation" | "price_changed" | "unavailable" | "tents_unavailable" | "combos_unavailable" | "cancelled" | "rate_limited" | "failed"
       // A combo was turned off, changed its price or has fewer items than asked for.
       | "combos_changed"
+      // This form already saved a request, with other data: the answer was lost on the way.
+      | "already_submitted"
       // Web limits (section 32.4): longer stays, bigger groups and a second request go by WhatsApp.
       | "too_many_nights" | "too_many_people" | "pending_exists" | "too_far_ahead"
     fullNights?: string[]
@@ -140,7 +142,7 @@ export async function submitReservationAction(
       comboKey(saved.combos ?? []) !== comboKey(data.combos) ||
       saved.entryPricePerPersonNight !== data.quotedCampingPricePerNight ||
       saved.notes !== (data.notes || null)) {
-      return { ok: false, error: "validation" }
+      return { ok: false, error: "already_submitted" }
     }
     if (saved.status === "cancelled") return { ok: false, error: "cancelled" }
     const [notice] = await db.select({ status: reservationNotification.status })
@@ -285,13 +287,15 @@ export async function submitReservationAction(
     ])
 
     refresh()
-    // External services cannot roll back a committed Neon reservation.
+    // External services cannot roll back a committed Neon reservation. The visitor waits only
+    // for their own email; the notice to the team and the calendar go after the answer.
     let emailSent = false
     try {
-      emailSent = (await processReservationJobs(id)).customerEmailSent
+      emailSent = await sendCustomerNotice(id)
     } catch (jobError) {
-      console.error("[reservas] notification/sync failed after commit:", jobError)
+      console.error("[reservas] customer email failed after commit:", jobError)
     }
+    processReservationJobsLater(id)
     return { ok: true, id, emailSent }
   } catch (error) {
     console.error("[reservas] submitReservationAction failed:", error)
@@ -335,6 +339,14 @@ export async function submitReservationAction(
         return { ok: false, error: "tents_unavailable" }
       }
     }
+    if (hasDatabaseError(error, "camping_equipment_exceeded")) {
+      // The equipment of the combos (mattresses…) is held per night and model: 0055.
+      try {
+        return { ok: false, error: "combos_unavailable", fullNights: await getEquipmentFullNights(comboLines, bookingNights) }
+      } catch {
+        return { ok: false, error: "combos_unavailable" }
+      }
+    }
     return { ok: false, error: "failed" }
   }
 }
@@ -361,11 +373,7 @@ export async function updateReservationStatusAction(
     `)
     if (!result.rows[0]?.changed) return { ok: false, error: "invalid_transition" }
     refresh()
-    try {
-      await processReservationJobs(id)
-    } catch (jobError) {
-      console.error("[reservas] status changed but notifications failed:", jobError)
-    }
+    processReservationJobsLater(id)
     return { ok: true }
   } catch (error) {
     console.error("[reservas] updateReservationStatusAction failed:", error)
@@ -388,11 +396,7 @@ export async function cancelMyReservationAction(id: string): Promise<CancelMyRes
     const done = await cancelOwnReservation({ db }, { reservationId: id, userId: session.user.id })
     if (!done) return { ok: false, error: "not_cancellable" }
     refresh()
-    try {
-      await processReservationJobs(id)
-    } catch (jobError) {
-      console.error("[reservas] cancelled by the visitor but notifications failed:", jobError)
-    }
+    processReservationJobsLater(id)
     return { ok: true }
   } catch (error) {
     console.error("[reservas] cancelMyReservationAction failed:", error)

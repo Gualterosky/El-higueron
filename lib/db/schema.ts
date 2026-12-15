@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm"
+﻿import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
@@ -10,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  primaryKey,
   uniqueIndex,
 } from "drizzle-orm/pg-core"
 import { DEFAULT_OPENING_HOURS, DEFAULT_SEASON, DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
@@ -17,7 +18,7 @@ import type { ReservationComboLine } from "@/lib/reservas/types"
 
 /**
  * Better Auth core tables + app roles.
- * Flow: edit schema → pnpm db:generate → pnpm db:migrate (or pnpm db:push while prototyping)
+ * Flow: edit schema â†’ pnpm db:generate â†’ pnpm db:migrate (or pnpm db:push while prototyping)
  *
  * EVERY table ends with `appUserAccess()` and `.enableRLS()`; tests/db/security.test.ts fails
  * without them. Without the policy the site (app_user) sees the table empty.
@@ -168,7 +169,7 @@ export const privacyConsent = pgTable("privacy_consent", {
   policyVersion: text("policy_version").notNull(),
   acceptedAt: timestamp("accepted_at").notNull().defaultNow(),
 }, (table) => [
-  index("privacy_consent_subject_idx").on(table.subjectType, table.subjectId),
+  uniqueIndex("privacy_consent_once_idx").on(table.subjectType, table.subjectId, table.purpose, table.policyVersion),
   appUserAccess(),
 ]).enableRLS()
 
@@ -470,6 +471,21 @@ export const campingNightOccupancy = pgTable("camping_night_occupancy", {
   appUserAccess(),
 ]).enableRLS()
 
+/** Parts of the combos (not tents: those count in booked_tents) held per night and model by
+ *  pending/confirmed bookings (migration 0055). The limit is never stored: it is the number of
+ *  items of that model in the inventory that are not in maintenance, read when the booking is made,
+ *  so adding an item raises it by itself. model_key is "category::name" in lower case. */
+export const campingNightEquipment = pgTable("camping_night_equipment", {
+  date: text("date").notNull(),
+  modelKey: text("model_key").notNull(),
+  bookedUnits: integer("booked_units").notNull().default(0),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.date, table.modelKey] }),
+  check("camping_night_equipment_nonnegative", sql`${table.bookedUnits} >= 0`),
+  appUserAccess(),
+]).enableRLS()
+
 export const reservationStatusHistory = pgTable("reservation_status_history", {
   id: text("id").primaryKey(),
   reservationId: text("reservation_id").notNull().references(() => reservation.id),
@@ -533,7 +549,7 @@ export const boulderPost = pgTable("boulder_post", {
   // Legacy single-problem fields, kept for backward compatibility with rows
   // created before the multi-select selector (2026-09). Before that change
   // these were free-text (visitor-typed), so old rows can't reliably be
-  // mapped back to a BOULDERS id — see system_architecture.md. New rows
+  // mapped back to a BOULDERS id â€” see system_architecture.md. New rows
   // mirror problemIds[0]'s base boulder id / problem id, or "" when the post
   // was submitted from /boulder without tagging any problem.
   boulderName: text("boulder_name").notNull(),
@@ -581,7 +597,7 @@ export const postReply = pgTable("post_reply", {
 
 /** Comments/reviews about the equipment rental section as a whole (not tied to
  *  a single catalog item). Simplified compared to climbPost/campingPost/
- *  boulderPost: no visit date, category, urgency or media — just a name,
+ *  boulderPost: no visit date, category, urgency or media â€” just a name,
  *  star rating and comment, same as a plain review. */
 export const equipmentPost = pgTable("equipment_post", {
   id: text("id").primaryKey(),
@@ -599,12 +615,12 @@ export const equipmentPost = pgTable("equipment_post", {
 
 /** A single physical piece of rentable equipment (new item-level inventory,
  *  added 2026-11 as the replacement for the legacy catalog model below).
- *  Each row is one real object — e.g. one helmet, one pair of shoes — with its
- *  own sequential code ("001", "002", …), category and current status. */
+ *  Each row is one real object â€” e.g. one helmet, one pair of shoes â€” with its
+ *  own sequential code ("001", "002", â€¦), category and current status. */
 export const equipmentItem = pgTable("equipment_item", {
   id: text("id").primaryKey(),
   // Raw integer sequence. The user-facing code is derived as
-  // String(seq).padStart(3, "0") → "001", "002", … (never edited manually).
+  // String(seq).padStart(3, "0") â†’ "001", "002", â€¦ (never edited manually).
   seq: integer("seq").notNull().unique(),
   name: text("name").notNull(),
   category: text("category").notNull().default("otros"), // "arnes" | "gatos" | "crashpad" | "casco" | "botas" | "carpa" | "otros"
@@ -616,7 +632,7 @@ export const equipmentItem = pgTable("equipment_item", {
   // Free notes to keep in mind about the item (e.g. a tent's measurements for the
   // mattress). Only shown in the admin/staff panel; null = no notes.
   details: text("details"),
-  // "disponible" | "rentado" | "mantenimiento" — kept in sync by the rental actions.
+  // "disponible" | "rentado" | "mantenimiento" â€” kept in sync by the rental actions.
   status: text("status").notNull().default("disponible"),
   // Set when an item with rental history is deleted: it leaves the inventory and
   // the public site, but its rentals keep existing. null = in the inventory.
@@ -749,7 +765,7 @@ export const visitorEntry = pgTable("visitor_entry", {
   appUserAccess(),
 ]).enableRLS()
 
-/** Maintenance log ("Bitácora") of the climbing wall: one entry per change made
+/** Maintenance log ("BitÃ¡cora") of the climbing wall: one entry per change made
  *  to the bolts (chapas) of a route. Admin-only; see lib/muro/bitacora. */
 export const wallMaintenanceLog = pgTable("wall_maintenance_log", {
   id: text("id").primaryKey(),
@@ -771,7 +787,7 @@ export const wallMaintenanceLog = pgTable("wall_maintenance_log", {
   appUserAccess(),
 ]).enableRLS()
 
-/** A professional guide or agency shown in the "Guías Profesionales" section
+/** A professional guide or agency shown in the "GuÃ­as Profesionales" section
  *  of /escalada. Managed from the admin/staff panel; ordered by `position`. */
 export const guide = pgTable("guide", {
   id: text("id").primaryKey(),
@@ -787,7 +803,7 @@ export const guide = pgTable("guide", {
   appUserAccess(),
 ]).enableRLS()
 
-/** One extra/contact link per guide (Instagram, website, Facebook, …).
+/** One extra/contact link per guide (Instagram, website, Facebook, â€¦).
  *  A guide can have several links, ordered by `position`. */
 export const guideLink = pgTable("guide_link", {
   id: text("id").primaryKey(),
@@ -807,14 +823,14 @@ export const guideLink = pgTable("guide_link", {
 /** Community matchmaking post: a visitor announces a future plan (climbing,
  *  bouldering, hiking, camping...) so others can find them and coordinate.
  *  Unlike climbPost/campingPost/boulderPost (reviews of a past visit), this is
- *  a single unified table across activities (see system_architecture.md) —
+ *  a single unified table across activities (see system_architecture.md) â€”
  *  the plan is always in the future, not a review of something already done.
  *  Replies use the existing `postReply` table with postType = "comunidad". */
 export const communityPost = pgTable("community_post", {
   id: text("id").primaryKey(),
   authorName: text("author_name").notNull(),
   // Shown publicly (unlike other post families) so other visitors can
-  // coordinate directly — see system_architecture.md for the privacy trade-off.
+  // coordinate directly â€” see system_architecture.md for the privacy trade-off.
   // Hidden once the plan is cancelled or its date has passed, and blanked ("") by the
   // hourly cron 30 days after that date (lib/comunidad/cleanup.ts).
   contactInfo: text("contact_info").notNull(),
@@ -828,7 +844,7 @@ export const communityPost = pgTable("community_post", {
   locationText: text("location_text").notNull().default(""),
   // "principiante" | "intermedio" | "avanzado" | "cualquiera"
   level: text("level"),
-  // Free-text grade range (e.g. "5.10-5.12", "V3-V5") — scales differ per discipline.
+  // Free-text grade range (e.g. "5.10-5.12", "V3-V5") â€” scales differ per discipline.
   gradeDetail: text("grade_detail"),
   // Dynamic per-activity logistics indicators (see lib/comunidad/shared.ts
   // ACTIVITY_LOGISTICS_TAGS), e.g. "tengo_cuerda", "busco_transporte".
@@ -836,7 +852,7 @@ export const communityPost = pgTable("community_post", {
   maxParticipants: integer("max_participants"),
   notes: text("notes"),
   status: text("status").notNull().default("pending"), // moderation: "pending" | "approved" | "hidden"
-  // "open" | "cancelled" — manually set; "expired" is derived from eventDate,
+  // "open" | "cancelled" â€” manually set; "expired" is derived from eventDate,
   // never stored (see lib/comunidad/shared.ts::getCommunityDisplayStatus).
   eventStatus: text("event_status").notNull().default("open"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server"
-import OpenAI from "openai"
+import type OpenAI from "openai"
 import fs from "fs"
 import path from "path"
 import esMessages from "@/messages/es.json"
@@ -20,6 +20,7 @@ import {
   MAX_CHAT_CARDS,
   resolveChatCards,
 } from "@/lib/chat/interactive-content"
+import { CHAT_MODEL, getOpenAiClient } from "@/lib/chat/openai"
 import { MAX_BODY_BYTES, validateChatRequest } from "@/lib/chat/request"
 import type { ChatCard } from "@/lib/chat/types"
 import { formatTime, type HiddenSections, type OpeningHours, type SitePrices } from "@/lib/site-settings/types"
@@ -112,21 +113,6 @@ e invita al usuario a contactar por WhatsApp: ${LEGAL_INFO.phone}.
   }
 
   return `${languageRule}\n${rateRule}\n${hoursRule}\n${contentRules}\n\n${knowledge}\n\n${factsRule}\n${climbingFacts}`
-}
-
-// Reuse a single OpenAI client across requests instead of constructing one each time.
-let openaiClient: OpenAI | null = null
-
-const CHAT_MODEL = "gpt-6-luna"
-
-function getOpenAiClient(): OpenAI | null {
-  if (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY.trim() === "") {
-    return null
-  }
-  if (!openaiClient) {
-    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-  }
-  return openaiClient
 }
 
 /**

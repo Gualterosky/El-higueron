@@ -2046,7 +2046,9 @@
       "wallLog": "Wall Log",
       "chatbot": "Chatbot",
       "errors": "Errors",
-      "verifications": "Verifications"
+      "verifications": "Verifications",
+      "betaWeather": "Weather and sky",
+      "betaGaque": "Mr. Gaque with AI"
     },
     "adminNav": {
       "dashboard": "Panel home",
@@ -2060,7 +2062,8 @@
         "operations": "Operations",
         "community": "Community",
         "people": "People",
-        "site": "Site and communication"
+        "site": "Site and communication",
+        "beta": "Beta"
       }
     },
     "home": {
@@ -2068,7 +2071,8 @@
         "operations": "Reservations, inventory, and work on site.",
         "community": "Posts, conversations, and reviews.",
         "people": "Accounts and contacts for our visitors.",
-        "site": "What visitors see and hear about on the site."
+        "site": "What visitors see and hear about on the site.",
+        "beta": "Pages being tested. Nobody else sees them."
       },
       "categories": {
         "users": {
@@ -2126,6 +2130,14 @@
         "verifications": {
           "title": "Number verification",
           "description": "Compare WhatsApp messages with the codes and verify the numbers."
+        },
+        "betaWeather": {
+          "title": "Weather and sky at El Higuerón",
+          "description": "Forecast, moon and sky with fixed rules, no AI."
+        },
+        "betaGaque": {
+          "title": "Mr. Gaque: weather and sky with AI",
+          "description": "Plans, explanations and drafts written by AI."
         }
       }
     },
@@ -3490,6 +3502,543 @@
         "administrador": "Administrator",
         "staff": "Team",
         "visitante": "Visitor"
+      }
+    },
+    "beta": {
+      "badge": "Beta: only administrators see it",
+      "weather": {
+        "title": "Weather and sky at <brand>El Higuerón</brand>",
+        "lead": "Test page without artificial intelligence: fixed rules over the forecast, and a moon calculated by the site.",
+        "tabs": {
+          "sky": "Weather and sky",
+          "calendar": "Book by the moon",
+          "team": "For the team",
+          "previews": "Previews"
+        },
+        "tabsLabel": "Parts of the page",
+        "heroTitle": "What can I do this weekend?",
+        "heroAlt": "The El Higuerón mesa in the late afternoon",
+        "choose": "Choose what you want to do",
+        "chooseDay": "Choose the day",
+        "disclaimer": "A guide, not a guarantee: mountain weather changes fast.",
+        "nightOf": "The night of {day}",
+        "moonLit": "{percent}% lit",
+        "eveningTitle": "After sunset",
+        "dawnTitle": "Before dawn",
+        "packTitle": "What to pack for {day}",
+        "packText": "The list changes with the forecast of the day you choose.",
+        "packLink": "See rental gear",
+        "rockTitle": "How could the rock be?",
+        "rockText": "Based on the rain expected that day and the day before. It does not know how much it rained yesterday and does not replace looking at the rock.",
+        "eventsTitle": "Sky calendar",
+        "eventsText": "Dates to plan months ahead. The moon is already known; the clouds, only a few days before."
+      },
+      "source": {
+        "checked": "Forecast checked on {date}",
+        "refreshing": "A newer one is on its way: it shows the next time you open the page.",
+        "old": "MET Norway did not answer just now: this is the last one saved.",
+        "credit": "Based on data from MET Norway",
+        "memory": "Migration 0056 is not applied yet: the page works, but the forecast and texts are kept only in the server's memory and are lost when it restarts.",
+        "none": "There is no saved forecast and MET Norway did not answer. Try again in a few minutes."
+      },
+      "activities": {
+        "climb": "Climbing",
+        "camp": "Camping",
+        "stars": "Stargazing",
+        "dayWalk": "Walking by day",
+        "nightWalk": "Walking at night"
+      },
+      "ratings": {
+        "ideal": "Ideal",
+        "ok": "Acceptable",
+        "poor": "Not recommended",
+        "past": "Already over"
+      },
+      "reasons": {
+        "climbWet": "{rain} mm of rain during the day: the rock may be wet.",
+        "climbDrizzle": "Possible drizzle during the day ({rain} mm).",
+        "climbDry": "Hardly any rain. Wind up to {wind} km/h.",
+        "campRain": "Rainy night ({nightRain} mm). Down to {min} °C.",
+        "campDrizzle": "It may drizzle at night ({nightRain} mm). Down to {min} °C.",
+        "campCold": "Mostly dry but cold night: down to {min} °C.",
+        "campDry": "Mostly dry night. Down to {min} °C.",
+        "starsCloudy": "Very cloudy night sky: {clouds}% clouds.",
+        "starsMoon": "There may be clear spells ({clouds}% clouds), but moonlight hides the faint stars.",
+        "starsPartly": "There may be clear spells: {clouds}% clouds and little moon.",
+        "starsClear": "Few clouds expected ({clouds}%) and little moon after sunset.",
+        "walkRain": "Heavy rain during the day ({rain} mm).",
+        "walkDrizzle": "Light rain ({rain} mm): bring a raincoat and mind the mud.",
+        "walkDry": "Little rain and a high of {max} °C.",
+        "nightWalkRain": "Possible rain at night: poor visibility.",
+        "nightWalkCloudy": "Clouds or fog at night ({clouds}%): poor visibility.",
+        "nightWalkMoon": "Moonlight {moon}. Bring a headlamp.",
+        "nightWalkDark": "Little moonlight: a headlamp is a must."
+      },
+      "facts": {
+        "temperature": "Temperature",
+        "min": "Low",
+        "rainDay": "Daytime rain",
+        "rainNight": "Rain at night",
+        "clouds": "Evening clouds",
+        "wind": "Top wind",
+        "moon": "Moon",
+        "date": "Date",
+        "unknown": "Not known yet"
+      },
+      "moon": {
+        "new": "New moon",
+        "waxingCrescent": "Waxing crescent",
+        "firstQuarter": "First quarter",
+        "waxingGibbous": "Waxing gibbous",
+        "almostFull": "Almost full",
+        "full": "Full moon",
+        "waningGibbous": "Waning gibbous",
+        "lastQuarter": "Last quarter",
+        "waningCrescent": "Waning crescent"
+      },
+      "moonHours": {
+        "all": "all night",
+        "none": "only by day",
+        "until": "until {time}",
+        "from": "from {time}",
+        "between": "from {from} to {to}"
+      },
+      "summaries": {
+        "heavyRain": "Rainy day.",
+        "lightRain": "Clouds and light rain during the day.",
+        "dryCloudyNight": "Little rain by day and a very cloudy night.",
+        "dryClearEvening": "Little rain by day and clear spells in the evening.",
+        "tonightCloudy": "Only the night is left, very cloudy.",
+        "tonightClear": "Only the night is left, with clear spells."
+      },
+      "night": {
+        "cloudy": "A very cloudy sky is expected. A better night for the campfire than for stargazing.",
+        "fullMoon": "The moon is so bright that fewer stars show, but it is a good night to see the landscape lit up. Evening clouds: {clouds}%.",
+        "someMoon": "There may be clear spells between 7 and 10 p.m. The moon is up {moon} and hides the faintest stars.",
+        "dark": "With {clouds}% clouds and little moonlight after sunset, there is a chance to see stars.",
+        "darkBar": "Dark sky, from {from} to {to}",
+        "moonBar": "Moon in the sky, {hours}",
+        "noPlanets": "No planet visible to the naked eye at that time.",
+        "planet": "{name}, {place}"
+      },
+      "planets": {
+        "Mercury": "Mercury",
+        "Venus": "Venus",
+        "Mars": "Mars",
+        "Jupiter": "Jupiter",
+        "Saturn": "Saturn"
+      },
+      "directions": {
+        "north": "the north",
+        "northeast": "the northeast",
+        "east": "the east",
+        "southeast": "the southeast",
+        "south": "the south",
+        "southwest": "the southwest",
+        "west": "the west",
+        "northwest": "the northwest"
+      },
+      "place": {
+        "overhead": "almost overhead",
+        "high": "very high, towards {direction}",
+        "middle": "halfway up, towards {direction}",
+        "low": "low, towards {direction}"
+      },
+      "packing": {
+        "sleepingBag": {
+          "title": "Warm sleeping bag",
+          "why": "The night drops to {min} °C."
+        },
+        "layers": {
+          "title": "Layered clothing",
+          "why": "From {max} °C by day to {min} °C at night.",
+          "whyNight": "The night drops to {min} °C."
+        },
+        "headlamp": {
+          "title": "Headlamp",
+          "why": "The moon is in the sky {moon}.",
+          "whyFull": "Even with a full moon, for the forest."
+        },
+        "raincoat": {
+          "title": "Raincoat and dry bag",
+          "why": "{rain} mm of rain expected."
+        },
+        "lightRaincoat": {
+          "title": "Light raincoat",
+          "why": "Little rain is expected, but the weather changes."
+        },
+        "sunscreen": {
+          "title": "Sunscreen",
+          "why": "At 3,050 m the sun burns even when it is cold."
+        },
+        "binoculars": {
+          "title": "Binoculars",
+          "why": "For the clear spells in the evening."
+        },
+        "boardGames": {
+          "title": "Board games",
+          "why": "Cloudy night: a quiet plan at camp."
+        }
+      },
+      "rock": {
+        "payandesuno": {
+          "name": "Payandesuno",
+          "note": "Overhanging: it stays dry most of the time. Rain added up: {rain} mm."
+        },
+        "benditoSea": {
+          "name": "Bendito Sea",
+          "note": "The last section may stay wet after rain."
+        },
+        "others": {
+          "name": "The other routes",
+          "note": "The team still has to say which ones dry first."
+        },
+        "states": {
+          "dry": "Most likely dry",
+          "check": "Check the top",
+          "unknown": "No data"
+        }
+      },
+      "tips": {
+        "rain": "It may rain: bring a raincoat and check the tent's rainfly.",
+        "cold": "Bring a very warm sleeping bag: it will be a cold night.",
+        "good": "Bring warm clothes and a light raincoat."
+      },
+      "events": {
+        "fullMoon": {
+          "title": "Full moon",
+          "text": "On {day}. It rises at {rise}, close to sunset."
+        },
+        "fullMoonSaturday": {
+          "title": "Full moon on a Saturday",
+          "text": "It rises at {rise}. A good date for a moonlit night with a campfire."
+        },
+        "newMoonSaturday": {
+          "title": "New moon on a Saturday",
+          "text": "Dark from start to end: a good date for star photography if it is clear."
+        },
+        "etaAquariids": {
+          "title": "Eta Aquariid meteors"
+        },
+        "perseids": {
+          "title": "Perseid meteors"
+        },
+        "orionids": {
+          "title": "Orionid meteors"
+        },
+        "geminids": {
+          "title": "Geminid meteors"
+        },
+        "showers": {
+          "dark": "Before dawn after {day}. The moon hardly gets in the way ({percent}%): a good date if it is clear.",
+          "bright": "Before dawn after {day}. The moon is {percent}% lit: better once it sets."
+        },
+        "lunarPartial": {
+          "title": "Partial lunar eclipse",
+          "text": "On {day}, at its peak at {time}. No equipment needed."
+        },
+        "lunarTotal": {
+          "title": "Total lunar eclipse",
+          "text": "On {day}, at its peak at {time}. No equipment needed."
+        },
+        "solarPartial": {
+          "title": "Partial solar eclipse",
+          "text": "On {day}, at its peak at {time}. The moon covers {covered}%. Only with a certified filter."
+        },
+        "solarBig": {
+          "title": "Great solar eclipse",
+          "text": "On {day}, at its peak at {time}. The moon covers {covered}%. Only with a certified filter."
+        }
+      },
+      "headline": {
+        "good": "{day} looks good for {activities}.",
+        "mixed": "{day} is the most favorable of the coming days, though with some clouds, cold or rain."
+      },
+      "calendar": {
+        "title": "Choose your camping night",
+        "text": "You will see the weather of the coming days and, always, the moon. The drawing is the phase; the number, the expected low.",
+        "weekdays": {
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri",
+          "sat": "Sat",
+          "sun": "Sun"
+        },
+        "hasForecast": "Forecast available",
+        "noForecastKind": "The forecast arrives about 9 days before",
+        "noForecast": "Look again a few days before to know about rain and clouds.",
+        "min": "Down to",
+        "rain": "Rain at night",
+        "bright": "Bright night: it helps to see the way.",
+        "medium": "The moon lights part of the night.",
+        "dark": "Dark night: good for stars if it is clear.",
+        "book": "Go to the booking form",
+        "note": "This is a test: the chosen date does not reach the form yet."
+      },
+      "team": {
+        "title": "Coming camping nights",
+        "text": "People with a pending or confirmed booking, without names, next to the weather of that night.",
+        "empty": "There are no nights with bookings in the days of the forecast.",
+        "night": "Night",
+        "people": "People",
+        "min": "Low",
+        "rain": "Rain",
+        "prepareTitle": "What to get ready",
+        "prepare": {
+          "rain": "Check the rainflies of the rental tents.",
+          "cold": "Cold night: offer warmer sleeping bags.",
+          "fullMoon": "Full moon, in the sky {moon}. Headlamps for the trail.",
+          "campfire": "Dry firewood and the campfire area ready. Moon {moon}.",
+          "normal": "Dry firewood under cover and headlamps."
+        },
+        "observeTitle": "How was the night of {day}?",
+        "observeText": "One tap a day is enough to know how often the forecast is right here.",
+        "observations": {
+          "rain": "It rained",
+          "dry": "It did not rain",
+          "fog": "There was fog",
+          "stars": "Stars were visible",
+          "wind": "Strong wind",
+          "wetRock": "Wet rock"
+        },
+        "save": "Save",
+        "saved": "Saved",
+        "saveError": "It could not be saved. Is migration 0056 applied?",
+        "hits": "{total, plural, =0 {No nights to compare yet} one {Right about rain on {hits} of 1 night} other {Right about rain on {hits} of {total} nights}}",
+        "hitsText": "Compares whether rain was expected at night and whether it did rain, over the last 10 days. A day's forecast is saved only if somebody opens the page that day.",
+        "hit": "Right",
+        "miss": "Wrong",
+        "pending": "Something missing"
+      },
+      "homeBand": {
+        "title": "How it would look on the home page",
+        "heading": "This weekend's weather",
+        "button": "See weather and sky",
+        "atNight": "{min} at night",
+        "check": "Check before you come"
+      },
+      "emailPreview": {
+        "title": "How the email before the visit would look",
+        "text": "It changes with the day chosen in “Weather and sky”. It is not sent to anyone.",
+        "subject": "Your camping night is {day}: this is the weather",
+        "hello": "Hello. We expect you on {day}. This is what the forecast says today.",
+        "day": "Day",
+        "night": "Night",
+        "moon": "Moon",
+        "bring": "Don't forget",
+        "footer": "Forecast by MET Norway: a guide, not a guarantee."
+      },
+      "gaque": {
+        "title": "Mr. Gaque: weather and sky with AI",
+        "lead": "Test page with artificial intelligence: the site calculates the data and Mr. Gaque explains it. Nothing is sent, booked or published from here.",
+        "tabs": {
+          "plan": "Make a plan",
+          "explain": "Explained for you",
+          "booking": "Book by talking",
+          "night": "Night guide",
+          "photo": "Photo of a plant",
+          "team": "Team summary",
+          "posts": "Ideas to post",
+          "questions": "What people ask"
+        },
+        "counter": "{used} of {limit} answers today",
+        "counterUnknown": "Limit: {limit} answers a day",
+        "cost": "This answer cost about US${usd} ({input} tokens read and {output} written).",
+        "free": "This text was already written for this forecast: it cost US$0.",
+        "writing": "Mr. Gaque is writing…",
+        "noKey": "OPENAI_API_KEY is missing on the server. The data shows, but Mr. Gaque cannot write.",
+        "errors": {
+          "unauthorized": "Your session ended or has no permission. Sign in again.",
+          "validation": "Check the text: it must have between 3 and 500 characters.",
+          "no_key": "The OpenAI key is missing on the server.",
+          "daily_limit": "No more answers today. The limit protects the OpenAI balance.",
+          "no_forecast": "There is no forecast right now. Try again in a few minutes.",
+          "failed": "Mr. Gaque could not answer. Try again.",
+          "connection": "No connection with the server. Try again."
+        }
+      },
+      "plan": {
+        "title": "Tell Mr. Gaque your plan",
+        "text": "Say who is coming and what you like. He checks the weather, the moon and the routes, and suggests what to do and when.",
+        "label": "Your plan, in your own words",
+        "placeholder": "We are four friends and want to climb and camp on the weekend",
+        "submit": "Make my plan",
+        "ideas": {
+          "first": {
+            "name": "First time climbing",
+            "text": "It is our first time climbing. There are two of us and we want to go on Saturday."
+          },
+          "family": {
+            "name": "Family camping",
+            "text": "We are coming with two kids and want a quiet camping night."
+          },
+          "stars": {
+            "name": "Photograph stars",
+            "text": "I want to photograph stars. Which date works for me?"
+          },
+          "moon": {
+            "name": "Full moon walk",
+            "text": "We want to walk at night with a full moon."
+          }
+        },
+        "basis": "What it is based on",
+        "planB": "Plan B",
+        "book": "Go and book camping",
+        "offTopic": "Mr. Gaque only helps with plans at El Higuerón. Tell him who is coming and what you want to do.",
+        "note": "Plan written by AI. It can be wrong: confirm the weather before you come."
+      },
+      "explain": {
+        "title": "The forecast, explained for you",
+        "text": "The forecast is the same for everyone. What changes is what matters to you.",
+        "day": "Day",
+        "audience": "How are you coming?",
+        "audiences": {
+          "kids": "I'm bringing kids",
+          "climb": "I'm going to climb",
+          "photo": "I like photography",
+          "firstCamp": "I have never camped"
+        },
+        "submit": "Explain this day",
+        "empty": "Choose a day and ask for the explanation. It is written once for the four people and stays saved until the forecast changes.",
+        "data": "Data used: {rain} mm of daytime rain, high of {max}° and low of {min}°, wind of {wind} km/h, {clouds}% evening clouds, moon {moon}%.",
+        "dataNight": "Data used: {rain} mm of rain at night, low of {min}°, {clouds}% evening clouds, moon {moon}%."
+      },
+      "booking": {
+        "title": "Book by talking",
+        "text": "Mr. Gaque understands the request and prepares it. Dates, places and price are checked by the site, not by the AI.",
+        "label": "Write as you would to a person",
+        "placeholder": "Book me Saturday for 2 people, with a tent",
+        "send": "Send to Mr. Gaque",
+        "restart": "Start again",
+        "cardTitle": "Your camping request",
+        "ready": "Ready to review. In this test it is not sent: the real request is made in the form.",
+        "openForm": "Open the form",
+        "privacy": "Don't write names, phones or emails: they are not needed here.",
+        "arrival": "Arrival",
+        "departure": "Departure",
+        "people": "People",
+        "tents": "Rental tents",
+        "weather": "Weather",
+        "total": "Estimated total",
+        "weatherValue": "{min} °C and {rain} mm at night",
+        "totalNoTent": "{price} plus the tent (price not set)",
+        "missing": "Missing",
+        "issues": {
+          "pastDate": "Arrival must be tomorrow or later.",
+          "tooFar": "The website takes bookings up to {days} days ahead.",
+          "nights": "The website takes 1 to {nights} nights.",
+          "people": "That group is bigger than one night's capacity: arrange it on WhatsApp.",
+          "tents": "There are not that many tents to rent.",
+          "full": "No places left for that group: {days}."
+        },
+        "ask": {
+          "arrivalDate": "Which day do you arrive?",
+          "nights": "How many nights are you staying?",
+          "people": "How many people are coming?",
+          "tents": "How many tents do you want to rent? If you bring your own, write zero.",
+          "review": "There is something to correct: see it on the card.",
+          "ready": "All the details are there: check them on the card."
+        }
+      },
+      "guide": {
+        "title": "Night guide",
+        "text": "To use outside, in the dark. The site calculates where the planets are, and it works without AI.",
+        "improve": "Let Mr. Gaque tell it",
+        "redLight": "Red light",
+        "normalLight": "Normal light",
+        "listen": "Listen aloud",
+        "stop": "Stop the voice",
+        "previous": "Previous",
+        "next": "Next",
+        "position": "{current} of {total}",
+        "nightOf": "{day}, at night",
+        "drawing": "Drawing of the sky: {items}",
+        "emptySky": "a sky with few stars",
+        "facing": "Facing {direction}",
+        "anywhere": "Any direction",
+        "cloudy": {
+          "title": "Very cloudy sky",
+          "text": "{clouds}% clouds are expected. Look for gaps between the clouds and, if they don't open, enjoy the campfire and put it out completely."
+        },
+        "evening": {
+          "title": "Start with {planets}",
+          "text": "{planets}. Planets shine without twinkling; stars do twinkle."
+        },
+        "moon": {
+          "title": "The shadows of the moon",
+          "text": "It is {percent}% lit and is up {hours}. Look at the line between the bright and the dark part: craters show best there."
+        },
+        "dark": {
+          "title": "Let your eyes get used to it",
+          "text": "There is no moon at this hour. Spend about 20 minutes without looking at white screens and you will see many more stars."
+        },
+        "dawn": {
+          "title": "If you get up early: {planets}",
+          "text": "{planets}. It depends on the clouds opening."
+        }
+      },
+      "photo": {
+        "title": "Which plant is it?",
+        "text": "Take or choose a photo of a leaf. It is made smaller on your device before it is sent, and the site does not save it.",
+        "choose": "Choose a photo",
+        "another": "Try another photo",
+        "alt": "Chosen photo",
+        "privacy": "The photo goes to OpenAI to recognize the plant. Keep people out of it.",
+        "warning": "It can be wrong. Look at it without picking it and do not taste any plant.",
+        "confidence": {
+          "high": "Fairly sure",
+          "medium": "Could be",
+          "low": "Not very sure"
+        },
+        "notPlant": "It does not look like a plant",
+        "unknown": "It is not recognized",
+        "unreadable": "That file could not be read as a photo. Try a JPG or PNG."
+      },
+      "briefing": {
+        "title": "Good morning, team",
+        "text": "Joins the forecast with the booked nights. The AI only gets how many people there are each night, never who they are.",
+        "submit": "Write today's summary",
+        "today": "For today",
+        "messagesTitle": "Messages ready to review",
+        "messagesText": "Nothing leaves from here: copy them and send them yourself if they look right.",
+        "noMessages": "There is nothing to tell those who already booked.",
+        "for": "{people, plural, one {For 1 person camping} other {For the {people} people camping}} on {day}",
+        "shorter": "Make it shorter",
+        "longer": "Make it longer",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyError": "It could not be copied. Select the text by hand."
+      },
+      "occasions": {
+        "title": "Ideas to post",
+        "text": "The site finds the occasion and Mr. Gaque writes the draft. You correct it and publish it.",
+        "none": "There is no special occasion for now.",
+        "submit": "Write the draft",
+        "another": "Another version",
+        "whyNow": "Why now",
+        "confirm": "You still have to confirm",
+        "dryWeekend": {
+          "name": "Mostly dry weekend",
+          "why": "No heavy rain expected on {day}: high of {max} °C and low of {min} °C"
+        },
+        "fullMoon": {
+          "name": "Full moon",
+          "why": "{day}"
+        },
+        "event": {
+          "name": "Full moon event",
+          "why": "{day}: full moon on a weekend"
+        }
+      },
+      "questions": {
+        "title": "What people ask in the chat",
+        "text": "Groups recent messages without showing who wrote them. Emails and phones are removed before they go to the AI.",
+        "submit": "Group the questions",
+        "counted": "{total, plural, =0 {No messages in the last {days} days} one {1 message from the last {days} days} other {{total} messages from the last {days} days}}",
+        "ideas": "What I would do with this",
+        "noGroups": "There are not enough similar questions to group."
       }
     }
   },

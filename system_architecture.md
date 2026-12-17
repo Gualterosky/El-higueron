@@ -95,7 +95,8 @@ lib/
   rate-limit/               Límite de envíos: rules.ts (puro), store.ts (Neon), guard.ts (sección 23)
   posts/shared.ts           Vocabulario y validación compartida entre las 3 familias de posts
   site-settings*.ts         Modo mantenimiento, secciones ocultas, tarifas de ingreso y temporada
-  chat/                     Server actions/queries del historial del chatbot
+  chat/                     Server actions/queries del historial del chatbot; openai.ts (cliente único de OpenAI)
+  clima/                    Beta: pronóstico bajo demanda, luna, reglas y textos con IA (sección 44)
   eventos/                  Sistema de eventos configurable para /evento
   email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts, reply-notifications.ts y reservation-notifications.ts
   storage/upload-image.ts   Subida de imágenes única (equipos, guías, novedades); solo servidor
@@ -182,6 +183,8 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `wallMaintenanceLog` | Bitácora de mantenimiento del muro (cambios en chapas por ruta) | `routeId` referencia lógica a `MURO_ROUTES`; `createdByUserId` → `user.id` (set null); ver sección 18 |
 | `errorEvent` | Errores inesperados, sin datos privados (sección 24.5) | `fingerprint` identifica el tipo de error; `hits` cuenta cuántas veces pasó |
 | `rateLimit` | Contador de envíos (sección 23) | `key` es un hash: nunca guarda IP, correo ni teléfono; las filas vencidas se borran solas |
+| `weatherCache` | Última copia del pronóstico y textos de IA compartidos (sección 44.2) | PK `key` (`forecast` o `ai:…`); `version` = de qué pronóstico salió; `lockedUntil` deja pasar a una sola consulta |
+| `weatherNight` | Pronóstico de cada noche y lo que vio el equipo (sección 44.5) | PK `date`; sin datos de personas |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
 | `visitorEntry` | Un grupo que llegó al parque ("Ingresos", sección 6.c): actividad, personas, cuántos escalaron, día y hora de entrada, salida y noches (camping), tarifa del momento, total según tarifa y precio pagado | `activity` (`escalada`\|`boulder`\|`camping`, validado en la app); `registeredByUserId → user.id` (set null); CHECK `people > 0` y `climbers` entre 0 y `people`; índice por `entry_date` |
 | `equipmentCombo` | Combo de equipos (sección 6.b.3): nombre, precio del combo por día, foto, detalles, `active`, `showInReservations`, `deletedAt` | CHECK `price >= 0`. Con rentas se oculta (`deletedAt`); sin rentas se borra |
@@ -261,12 +264,12 @@ Hay **dos capas independientes** y ambas son necesarias:
   enlace distinto a `/admin`.
 - `components/panel/admin-navigation.ts` es la fuente única de destinos y
   agrupaciones: Operación (reservas, equipos, guías, bitácora), Comunidad
-  (publicaciones, comunidad, reseñas), Personas (usuarios, contactos) y Sitio
-  y comunicación (contenido, chatbot, errores). Lo consumen tanto el menú lateral
+  (publicaciones, comunidad, reseñas), Personas (usuarios, contactos), Sitio
+  y comunicación (contenido, chatbot, errores) y Beta (páginas en prueba, sección 44). Lo consumen tanto el menú lateral
   (menú `Sheet` en móvil) como `components/admin/admin-home-panel.tsx`; no
   mantener una segunda lista de enlaces en la portada. La ruta legacy
   `/admin/configuracion` sigue redirigiendo a `/admin/contenido`.
-- La portada `/admin` es un directorio de las 12 secciones, sin contadores ni
+- La portada `/admin` es un directorio de todas las secciones, sin contadores ni
   consultas nuevas. Las traducciones de navegación y descripciones viven en
   `messages/{es,en}.json` (`Panel.adminNav`, `Panel.home`).
 - **Marco compartido (2026-12-02):** `components/panel/panel-frame.tsx` dibuja el
@@ -1536,6 +1539,9 @@ actualiza la documentación, no la lógica de negocio:
 | Mostrar u ocultar historia, talleres o evento | Panel > Contenido > Secciones del sitio (columnas `hide_*`, migración `0033`) — sección 26.10 |
 | Mostrar u ocultar El Lugar, Tarifas, Nuestro logo o Formulario | Panel > Contenido > Secciones del sitio (migración `0034`) — sección 26.11 |
 | Agregar un interruptor de página | `CONTENT_SECTIONS`, `SECTION_COLUMN` y `OPTIONAL_SECTION_GROUPS` — sección 26.11, regla 2 |
+| Cambiar las reglas del clima (qué es ideal, aceptable o poco recomendable) | `lib/clima/ratings.ts` (`LIMITS`) — sección 44.4 |
+| Cambiar cada cuánto se consulta el clima | `lib/clima/refresh.ts` (`FRESH_MS`, `SHOWABLE_MS`) — sección 44.2 |
+| Cambiar lo que Mr. Gaque sabe, escribe o gasta en la página Beta | `lib/clima/ai/prompts.ts`, `tasks.ts` y `limit.ts` — sección 44.6 |
 | Cambiar el horario del parque | Panel > Contenido > Horario del parque (`OpeningHours`, migración `0035`) — sección 26.13 |
 | Abrir el chat de Mr. Gaque desde un botón | `OpenChatButton` (`components/chat/open-chat-button.tsx`) — sección 26.13 |
 | Mapa de Google Maps del lugar | `SiteMap` y `MAPS_URL` en `components/content/site-map.tsx` — sección 26.13 |
@@ -6403,3 +6409,66 @@ La migración 0054 se aplica en Neon **antes** de subir el código: el código n
 
 ### 43.3 Para publicar
 La migración 0055 se aplica en Neon **antes** de subir el código (el código nuevo llama a las funciones nuevas).
+
+## 44. Páginas Beta del panel: clima y cielo, sin IA y con IA (2026-12-16, migración 0056)
+
+### 44.1 Qué son
+Dos páginas de prueba, **independientes** y solo para `administrador`, en el grupo `beta` de `ADMIN_NAV_GROUPS`:
+
+| Página | Ruta | Qué hace |
+|---|---|---|
+| Clima y cielo en El Higuerón | `/admin/beta/clima-y-cielo` | Todo con reglas fijas, **sin IA**: días por actividad, noche, qué empacar, roca, calendario del cielo, calendario de camping con luna, equipo y vistas previas |
+| Mr. Gaque: clima y cielo con IA | `/admin/beta/mr-gaque-clima` | Planes, explicación por visitante, reserva hablando, guía de la noche, foto de planta, resumen del equipo, borradores para publicar y preguntas del chat |
+
+Sirven para comparar cuál conviene abrir al público. Se puede borrar una sin tocar la otra: comparten solo el pronóstico, las reglas y `components/admin/beta/beta-parts.tsx`. No están en el sitemap (`/admin` ya está en `PRIVATE_PATHS`).
+
+### 44.2 El pronóstico, bajo demanda (`met.ts`, `refresh.ts`, `store.ts`, `forecast.ts`)
+Fuente: **MET Norway** (Locationforecast 2.0), gratis, sin llave, licencia CC BY 4.0. **El crédito en pantalla es obligatorio** (`SourceNote`). Pide que el sitio se identifique: `MET_USER_AGENT` (ver `.env.example`); vacío usa un nombre genérico. **Antes de abrirla al público hay que ponerle un contacto público.**
+
+No hay tarea programada. Todo pasa cuando alguien abre una de las dos páginas:
+
+1. Copia de menos de 3 h (o hasta el `Expires` de MET, si es más tarde) → se muestra y no se consulta nada.
+2. Copia de 3 a 12 h → se muestra de una vez y se renueva después de responder (`after()`).
+3. Más de 12 h, o ninguna → la visita espera la consulta (máximo 10 s).
+4. MET falla → se muestra la última copia con su hora y nadie insiste durante 5 minutos.
+
+Una sola consulta aunque entren muchas personas a la vez: `claim()` es un `INSERT … ON CONFLICT DO UPDATE … WHERE` atómico. Se guarda solo lo que se usa, no la respuesta completa.
+
+**Sin la migración 0056** las páginas funcionan con memoria del servidor (`memoryStore`) y lo avisan en pantalla; la observación del equipo no se puede guardar.
+
+### 44.3 Días y cielo (`days.ts`, `astro.ts`)
+- Hora de Colombia. La noche (6 p. m. a 6 a. m.) pertenece a la fecha en que empieza.
+- La luna, los planetas y los eclipses se **calculan** en el servidor con `astronomy-engine` (MIT): sin API y para cualquier fecha. Las nubes y la lluvia, solo unos 9 días.
+
+### 44.4 Reglas (`ratings.ts`)
+`LIMITS` tiene los umbrales de "Ideal", "Aceptable" y "Poco recomendable" (que no significa cerrado). Son **propuestas** y el equipo debe confirmarlas. Solo Payandesuno y Bendito Sea tienen nota de secado; de las demás rutas falta el dato.
+Los textos salen terminados del servidor (`view.ts`, `gaque-view.ts`, namespace `Panel.beta`); `tidyTexts` evita "a. m..".
+
+### 44.5 ¿Cuánto acierta?
+Cada pronóstico nuevo guarda el de esa noche en `weather_night` y el equipo marca cómo estuvo. Se compara solo la lluvia, y solo si alguien marcó "Llovió" o "No llovió".
+
+### 44.6 La IA (`lib/clima/ai/`, `beta-actions.ts`)
+**Abrir la página no llama a la IA**: solo los botones. Regla: los números los pone el sitio y la IA solo escribe.
+
+| Herramienta | ¿Se reutiliza? | Qué decide el sitio |
+|---|---|---|
+| Plan | No, cada pregunta es propia | Los datos de "En qué se basó"; una fecha que no existe se ignora |
+| Explicación (4 visitantes en una llamada) | Sí, por día, idioma y pronóstico | Los datos usados |
+| Reserva hablando | No | Fechas, cupo, precio, qué falta y si está lista (`booking.ts`). **No envía ni guarda** |
+| Guía de la noche | Sí, por noche | Planetas, horas y pasos; funciona sin IA |
+| Foto de planta | No | Se achica a 512 px en el navegador (también quita la ubicación); no se guarda |
+| Resumen del equipo | Sí, hasta que cambien el pronóstico o las reservas | Cuántas personas por noche |
+| Borradores para publicar | Sí, 24 h; "Otra versión" pide uno nuevo | La ocasión |
+| Preguntas del chat | Sí, hasta que lleguen mensajes | El conteo de cada grupo |
+
+- **Gasto:** máximo `DAILY_AI_CALLS` = 150 llamadas al día entre todos (tabla `rate_limit`; aquí sí cuentan los administradores) y un máximo de tokens por respuesta. Sin base de datos no hay conteo y, por eso, tampoco llamada. Es aparte del tope de 500 mensajes del chat público. Pantalla muestra el costo de cada respuesta con los precios de `ask.ts` (actualizar si cambian).
+- **Privacidad:** a la IA le llegan cuántas personas acampan, nunca quiénes. Los textos escritos y los mensajes del chat pasan por `redactText`. **Antes de abrirla al público:** límite por persona y política de privacidad (fotos y textos van a OpenAI).
+- **Seguridad:** cada acción empieza con `getAdminSession()`. Los textos de las personas van marcados como datos, no como órdenes. La IA no tiene herramientas: no puede enviar, reservar ni publicar.
+- **Observado en pruebas reales:** la IA decía "la solicitud quedó armada" con datos por pedir. Por eso esa frase la agrega el sitio (`booking.ask.*`).
+
+### 44.7 Borrador: lo que falta
+- El aviso por correo "Avísame cuando esté bueno", el correo antes de la visita y la banda del inicio son **solo ideas o vistas previas**: necesitan autorización de las personas y, para el primero, una lista de suscritos.
+- La fecha elegida en el calendario con luna no pasa al formulario de reservas.
+
+### 44.8 Pruebas y publicación
+`tests/clima/`: reloj propio para el pronóstico bajo demanda, base en memoria, textos es/en completos, reserva y preguntas a la IA. La migración 0056 se aplica en Neon **antes** de subir el código.

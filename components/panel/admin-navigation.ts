@@ -3,6 +3,7 @@ import {
   BotMessageSquare,
   CalendarDays,
   ClipboardList,
+  CloudMoon,
   DoorOpen,
   Compass,
   Contact,
@@ -11,6 +12,7 @@ import {
   Package,
   PanelsTopLeft,
   ShieldAlert,
+  Sparkles,
   Star,
   UserRound,
   Users,
@@ -61,6 +63,14 @@ export const ADMIN_NAV_GROUPS = [
       { href: "/admin/contenido", labelKey: "content", icon: PanelsTopLeft },
       { href: "/admin/chatbot", labelKey: "chatbot", icon: BotMessageSquare },
       { href: "/admin/errores", labelKey: "errors", icon: ShieldAlert },
+    ],
+  },
+  // Pages being tested, not linked from the public site (system_architecture.md, section 44).
+  {
+    key: "beta",
+    items: [
+      { href: "/admin/beta/clima-y-cielo", labelKey: "betaWeather", icon: CloudMoon },
+      { href: "/admin/beta/mr-gaque-clima", labelKey: "betaGaque", icon: Sparkles },
     ],
   },
 ] as const

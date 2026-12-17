@@ -55,6 +55,8 @@ export default async function AdminLayout({ children, params }: Props) {
       content: t("nav.content"),
       chatbot: t("nav.chatbot"),
       errors: withPendingCount(t("nav.errors"), alerts),
+      betaWeather: t("nav.betaWeather"),
+      betaGaque: t("nav.betaGaque"),
     },
   }
 

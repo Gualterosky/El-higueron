@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { DEFAULT_OPENING_HOURS, DEFAULT_SEASON, DEFAULT_SITE_PRICES } from "@/lib/site-settings/types"
 import type { ReservationComboLine } from "@/lib/reservas/types"
+import type { SavedNight } from "@/lib/clima/types"
 
 /**
  * Better Auth core tables + app roles.
@@ -898,6 +899,32 @@ export const errorEvent = pgTable("error_event", {
   index("error_event_last_seen_at_idx").on(table.lastSeenAt),
   appUserAccess(),
 ]).enableRLS()
+
+/**
+ * Beta weather pages (migration 0056, section 44): the last forecast (key "forecast") and the
+ * AI texts everybody shares, each one made from the forecast named in `version`. Nothing here
+ * is personal. `locked_until` lets only one visit at a time ask MET Norway.
+ */
+export const weatherCache = pgTable("weather_cache", {
+  key: text("key").primaryKey(),
+  data: jsonb("data"),
+  version: text("version"),
+  lastModified: text("last_modified"),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+}, (table) => [
+  index("weather_cache_expires_at_idx").on(table.expiresAt),
+  appUserAccess(),
+]).enableRLS()
+
+/** One row per night: what the forecast said that day and what the team saw the next morning. */
+export const weatherNight = pgTable("weather_night", {
+  date: text("date").primaryKey(), // ISO date where the night starts
+  forecast: jsonb("forecast").$type<SavedNight>(),
+  observed: text("observed").array(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, () => [appUserAccess()]).enableRLS()
 
 export type ErrorEventRow = typeof errorEvent.$inferSelect
 export type User = typeof user.$inferSelect

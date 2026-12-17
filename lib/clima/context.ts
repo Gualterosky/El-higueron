@@ -17,7 +17,7 @@ export type WeatherContext = {
   f: Format
 }
 
-/** What the two Beta pages and their actions share. null = there is no forecast at all. */
+/** What the Beta pages and their actions share. null = there is no forecast at all. */
 export async function getWeatherContext(requested: string): Promise<WeatherContext | null> {
   const locale = requested === "en" ? "en" : "es"
   const [state, t] = await Promise.all([getForecast(), getTranslations({ locale, namespace: "Panel.beta" })])

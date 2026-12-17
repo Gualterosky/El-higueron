@@ -67,6 +67,19 @@ export function GaqueStatus({ error, pending, meta }: { error: ToolError | null;
   )
 }
 
+/** Answers used today, and the warning when the server cannot ask for more. */
+export function GaqueCounter({ used, limit, hasKey }: { used: number | null; limit: number; hasKey: boolean }) {
+  const t = useTranslations("Panel.beta.gaque")
+  return (
+    <>
+      <p className="font-semibold text-forest tabular-nums">
+        {used === null ? t("counterUnknown", { limit }) : t("counter", { used, limit })}
+      </p>
+      {!hasKey && <p className="rounded-lg bg-[#ffd9a8] px-4 py-3 text-[#3d1d00]">{t("noKey")}</p>}
+    </>
+  )
+}
+
 /** Something Mr. Gaque says, with his logo. */
 export function GaqueSays({ children, className }: { children: React.ReactNode; className?: string }) {
   return (

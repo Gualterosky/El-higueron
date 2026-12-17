@@ -6,8 +6,10 @@ import {
   comboListPrice,
   comboPartImages,
   comboPartLabel,
+  comboPartPrices,
   comboTentsPerUnit,
   itemMatchesPart,
+  partListPrice,
   splitComboPrice,
   validateComboDefinition,
 } from "./combos"
@@ -79,6 +81,45 @@ test("units, tents and normal price of a combo", () => {
   assert.equal(comboTentsPerUnit([{ ...tent, quantity: 2 }, mattress]), 2)
   assert.equal(comboListPrice([tent, mattress], items), 52000)
   assert.equal(comboListPrice([tent, { ...mattress, modelName: "Otro" }], items), null)
+})
+
+test("the normal price of a part is the lowest one of its model", () => {
+  const items = [
+    { category: "carpa", name: "Simond MT500", price: 40000 },
+    { category: "carpa", name: "simond mt500", price: 37000 },
+    { category: "otros", name: "Colchón inflable", price: null },
+  ]
+  assert.equal(partListPrice(tent, items), 37000)
+  assert.equal(partListPrice(mattress, items), null)
+})
+
+test("the saving of the combo is spread over every part and adds up to its price", () => {
+  const parts = [
+    { quantity: 1, listPrice: 37000 },
+    { quantity: 1, listPrice: 15000 },
+    { quantity: 1, listPrice: 5000 },
+  ]
+  assert.deepEqual(comboPartPrices(52000, parts), [
+    { normal: 37000, inCombo: 34000 },
+    { normal: 15000, inCombo: 13500 },
+    { normal: 5000, inCombo: 4500 },
+  ])
+  // Any price: the total is exact and no part is dearer than alone or below zero.
+  for (const price of [0, 1, 333, 20001, 49999, 56501, 56999]) {
+    const shown = comboPartPrices(price, [...parts, { quantity: 3, listPrice: 1100 }])
+    assert.equal(shown.reduce((sum, part) => sum + (part.inCombo ?? part.normal ?? 0), 0), price)
+    assert.ok(shown.every((part) => part.inCombo == null || (part.inCombo >= 0 && part.inCombo < part.normal!)))
+  }
+})
+
+test("without a real saving, or without every price, no discount is shown", () => {
+  const parts = [{ quantity: 2, listPrice: 10000 }, { quantity: 1, listPrice: 5000 }]
+  assert.deepEqual(comboPartPrices(25000, parts), [{ normal: 20000, inCombo: null }, { normal: 5000, inCombo: null }])
+  assert.deepEqual(comboPartPrices(30000, parts)[0], { normal: 20000, inCombo: null })
+  assert.deepEqual(comboPartPrices(1000, [{ quantity: 1, listPrice: 5000 }, { quantity: 1, listPrice: null }]), [
+    { normal: 5000, inCombo: null },
+    { normal: null, inCombo: null },
+  ])
 })
 
 test("part labels skip the word 'Otros'", () => {

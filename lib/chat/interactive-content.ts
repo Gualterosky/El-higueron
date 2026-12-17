@@ -5,9 +5,12 @@ import { BOULDERS } from "@/lib/boulder/boulders"
 import { getTheCragAreaUrl } from "@/lib/thecrag"
 import { photoUrl } from "@/lib/media/photos"
 import {
-  EQUIPMENT_CATEGORY_IMAGES,
-  PUBLIC_EQUIPMENT_CATEGORIES,
-} from "@/lib/equipos/category-images"
+  DEFAULT_EQUIPMENT_CATEGORIES,
+  OTHER_CATEGORY,
+  categoryName,
+  type EquipmentCategory,
+} from "@/lib/equipos/categories"
+import { EQUIPMENT_CATEGORY_IMAGES } from "@/lib/equipos/category-images"
 import type { ContentSection, HiddenSections } from "@/lib/site-settings/types"
 import type { ChatCard, ChatLocale } from "./types"
 
@@ -85,18 +88,6 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
       kind: "boulder",
       title: str(meta?.name) ?? boulder.id,
       hint: [boulder.id, ...problemNames].join(" · "),
-    })
-  }
-
-  for (const category of PUBLIC_EQUIPMENT_CATEGORIES) {
-    entries.push({
-      id: `equipo-${category}`,
-      section: "equipos",
-      href: "/equipos",
-      imageUrl: EQUIPMENT_CATEGORY_IMAGES[category],
-      kind: "equipos",
-      title: str(at(msgs.Equipos.categories, category)) ?? category,
-      hint: null,
     })
   }
 
@@ -212,13 +203,28 @@ function buildCatalog(locale: ChatLocale): CatalogEntry[] {
 
 const catalogCache = new Map<ChatLocale, CatalogEntry[]>()
 
-export function getChatCardsCatalog(locale: ChatLocale): CatalogEntry[] {
+/** Everything but the equipment is fixed; the categories are edited from the panel. */
+export function getChatCardsCatalog(
+  locale: ChatLocale,
+  categories: readonly EquipmentCategory[] = DEFAULT_EQUIPMENT_CATEGORIES,
+): CatalogEntry[] {
   let catalog = catalogCache.get(locale)
   if (!catalog) {
     catalog = buildCatalog(locale)
     catalogCache.set(locale, catalog)
   }
-  return catalog
+  const equipment = categories
+    .filter((category) => category.id !== OTHER_CATEGORY)
+    .map((category): CatalogEntry => ({
+      id: `equipo-${category.id}`,
+      section: "equipos",
+      href: "/equipos",
+      imageUrl: EQUIPMENT_CATEGORY_IMAGES[category.id] ?? null,
+      kind: "equipos",
+      title: categoryName(categories, category.id, locale),
+      hint: null,
+    }))
+  return [...catalog, ...equipment]
 }
 
 /** Up-to-date route facts for the answer prompt. The legacy memory file has
@@ -269,8 +275,9 @@ function ctaLabelFor(kind: CardKind, msgs: Messages): string {
 export function buildCardsCatalogPrompt(
   locale: ChatLocale,
   hiddenSections?: HiddenSections,
+  categories?: readonly EquipmentCategory[],
 ): string {
-  return getChatCardsCatalog(locale)
+  return getChatCardsCatalog(locale, categories)
     .filter((entry) => !entry.section || !hiddenSections?.[entry.section])
     .map((entry) => `- ${entry.id}: ${entry.title}${entry.hint ? ` (${entry.hint})` : ""}`)
     .join("\n")
@@ -282,11 +289,12 @@ export function resolveChatCards(
   cardIds: unknown,
   locale: ChatLocale,
   hiddenSections?: HiddenSections,
+  categories?: readonly EquipmentCategory[],
 ): ChatCard[] {
   if (!Array.isArray(cardIds)) return []
 
   const msgs: Messages = locale === "en" ? enMessages : esMessages
-  const byId = new Map(getChatCardsCatalog(locale).map((entry) => [entry.id, entry]))
+  const byId = new Map(getChatCardsCatalog(locale, categories).map((entry) => [entry.id, entry]))
   const seenIds = new Set<string>()
   const seenHrefs = new Set<string>()
   const cards: ChatCard[] = []

@@ -1,5 +1,4 @@
 import type { EquipmentItemRentalRow, EquipmentItemRow } from "@/lib/equipos/item-queries"
-import { EQUIPMENT_ITEM_CATEGORIES, isEquipmentItemCategory } from "@/lib/equipos/types"
 import { toBogotaDate } from "@/lib/date"
 
 export type RentalStatusFilter = "all" | "active" | "returned"
@@ -158,10 +157,6 @@ function listContinuousMonths(startMonth: string, endMonth: string): string[] {
   return months
 }
 
-function normalizeCategory(category: string): string {
-  return isEquipmentItemCategory(category) ? category : "otros"
-}
-
 export function filterEquipmentRentals(
   rentals: EquipmentItemRentalRow[],
   filters: EquipmentRentalFilters,
@@ -172,7 +167,7 @@ export function filterEquipmentRentals(
   return rentals.filter((rental) => {
     if (dateFrom && rental.rentedAt < dateFrom) return false
     if (dateTo && rental.rentedAt > dateTo) return false
-    if (categorySet && !categorySet.has(normalizeCategory(rental.itemCategory))) return false
+    if (categorySet && !categorySet.has(rental.itemCategory)) return false
     if (itemId !== "all" && rental.itemId !== itemId) return false
     if (status === "active" && rental.returnedAt !== null) return false
     if (status === "returned" && rental.returnedAt === null) return false
@@ -231,7 +226,7 @@ export function computeEquipmentRentalAnalytics(
   const itemFilter = filters.itemId ?? "all"
 
   const matchingItems = items.filter((item) => {
-    if (categorySet && !categorySet.has(normalizeCategory(item.category))) {
+    if (categorySet && !categorySet.has(item.category)) {
       return false
     }
     if (itemFilter !== "all" && item.id !== itemFilter) return false
@@ -299,7 +294,7 @@ export function computeEquipmentRentalAnalytics(
       bucket.rentals += 1
       bucket.estimatedRevenue += rental.itemPrice ?? 0
       bucket.itemIds.add(rental.itemId)
-      const cat = normalizeCategory(rental.itemCategory)
+      const cat = rental.itemCategory
       bucket.byCategory[cat] = (bucket.byCategory[cat] ?? 0) + 1
     }
 
@@ -394,32 +389,26 @@ export function computeEquipmentRentalAnalytics(
 
   // Category stats
   const catStatsMap = new Map<string, CategoryRentalStat>()
-  for (const cat of EQUIPMENT_ITEM_CATEGORIES) {
-    catStatsMap.set(cat, {
-      category: cat,
-      itemCount: 0,
-      rentals: 0,
-      sharePct: 0,
-      estimatedRevenue: 0,
-      avgRentalsPerItem: 0,
-    })
+  const categoryStat = (category: string) => {
+    let entry = catStatsMap.get(category)
+    if (!entry) {
+      entry = { category, itemCount: 0, rentals: 0, sharePct: 0, estimatedRevenue: 0, avgRentalsPerItem: 0 }
+      catStatsMap.set(category, entry)
+    }
+    return entry
   }
 
   for (const item of matchingItems) {
-    const cat = normalizeCategory(item.category)
-    const entry = catStatsMap.get(cat)!
-    entry.itemCount += 1
+    categoryStat(item.category).itemCount += 1
   }
 
   for (const rental of filteredRentals) {
-    const cat = normalizeCategory(rental.itemCategory)
-    const entry = catStatsMap.get(cat)!
+    const entry = categoryStat(rental.itemCategory)
     entry.rentals += 1
     entry.estimatedRevenue += rental.itemPrice ?? 0
   }
 
   const byCategory = Array.from(catStatsMap.values())
-    .filter((entry) => entry.itemCount > 0 || entry.rentals > 0)
     .map((entry) => ({
       ...entry,
       sharePct: totalRentals > 0 ? (entry.rentals / totalRentals) * 100 : 0,
@@ -435,7 +424,7 @@ export function computeEquipmentRentalAnalytics(
       itemId: item.id,
       code: item.code,
       name: item.name,
-      category: normalizeCategory(item.category),
+      category: item.category,
       talla: item.talla,
       price: item.price,
       imageUrl: item.imageUrl,

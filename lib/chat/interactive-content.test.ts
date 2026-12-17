@@ -56,6 +56,18 @@ test("boulder and equipment cards resolve localized titles, ctas and real images
   assert.ok(casco.imageUrl?.includes("Equipos"))
 })
 
+test("equipment cards use the categories of the panel", () => {
+  const categories = [
+    { id: "casco", name: "Cascos", nameEn: "", hasSizes: false },
+    { id: "a1b2", name: "Colchonetas", nameEn: "Mats", hasSizes: false },
+    { id: "otros", name: "Otros", nameEn: "Other", hasSizes: false },
+  ]
+  assert.equal(resolveChatCards(["equipo-casco"], "en", undefined, categories)[0].title, "Cascos")
+  assert.equal(resolveChatCards(["equipo-a1b2"], "en", undefined, categories)[0].title, "Mats")
+  assert.deepEqual(resolveChatCards(["equipo-otros"], "es", undefined, categories), [])
+  assert.match(buildCardsCatalogPrompt("es", undefined, categories), /equipo-a1b2: Colchonetas/)
+})
+
 test("selection is tolerant: unknown ids are dropped, ids dedupe by href, cap applies", () => {
   const cards = resolveChatCards(
     ["route-MBS09", "route-mbs09", "not-an-id", "equipo-casco", "sec-equipos", "sec-camping"],

@@ -1,22 +1,9 @@
 import { R2_BASE_URL } from "@/lib/media/r2-url"
 
-/** Categorías mostradas en el catálogo público de /equipos, en orden.
- *  "otros" se omite a propósito. Compartidas con el chatbot
- *  (lib/chat/interactive-content.ts) para que sus tarjetas no diverjan del
- *  catálogo real. */
-export const PUBLIC_EQUIPMENT_CATEGORIES = [
-  "casco",
-  "arnes",
-  "crashpad",
-  "gatos",
-  "botas",
-  "carpa",
-] as const
-
-export type PublicEquipmentCategory = (typeof PUBLIC_EQUIPMENT_CATEGORIES)[number]
-
-/** Imagen representativa por categoría (R2), la misma que muestra /equipos. */
-export const EQUIPMENT_CATEGORY_IMAGES: Record<PublicEquipmentCategory, string | null> = {
+/** Imagen fija por categoría (R2): la usan el inicio y el chatbot. En /equipos solo
+ *  la muestran los pies de gato y las categorías cuyos objetos no tienen foto. Las
+ *  categorías agregadas desde el panel no tienen. */
+export const EQUIPMENT_CATEGORY_IMAGES: Record<string, string | undefined> = {
   casco: `${R2_BASE_URL}/Equipos/Casco%201.png`,
   arnes: `${R2_BASE_URL}/Equipos/arnes-black-diamond-azul-1793726151946.jpg`,
   crashpad: `${R2_BASE_URL}/Equipos/crashpad-grande-doble-1793726205684.jpg`,

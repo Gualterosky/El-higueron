@@ -32,7 +32,7 @@ import { OBSERVATIONS } from "./types"
 import { dayFacts, teamNights, type Fact, type ForecastDay } from "./view"
 
 /**
- * Actions of the two Beta pages (section 44). Each one checks that an administrator is asking:
+ * Actions of the Beta pages (section 44). Each one checks that an administrator is asking:
  * they are public addresses even if the page is not. None of them sends a message, makes a
  * booking or publishes anything.
  */

@@ -5,7 +5,7 @@ import { runAction } from "@/lib/client/run-action"
 import { bogotaToday } from "@/lib/date"
 import { useTranslations } from "next-intl"
 import { useRouter } from "@/i18n/navigation"
-import { Layers, Loader2, Package, Pencil, Plus, RotateCcw, Trash2, Wrench, X } from "lucide-react"
+import { Layers, Loader2, Package, Pencil, Plus, RotateCcw, Settings2, Trash2, Wrench, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -51,6 +51,11 @@ import {
   EquipmentItemFilters,
   useEquipmentItemFilters,
 } from "@/components/admin/equipment-item-filters"
+import { EquipmentCategoriesDialog } from "@/components/admin/equipment-categories"
+import {
+  EquipmentCategoriesProvider,
+  useEquipmentCategories,
+} from "@/components/admin/equipment-categories-context"
 import { EquipmentDataDashboard } from "@/components/admin/equipment-data-dashboard"
 import {
   COP,
@@ -81,26 +86,26 @@ import {
   type EquipmentItemInput,
   type ItemActionError,
 } from "@/lib/equipos/item-actions"
+import { OTHER_CATEGORY, type EquipmentCategory } from "@/lib/equipos/categories"
 import type { EquipmentItemRow, EquipmentItemRentalRow } from "@/lib/equipos/item-queries"
 import {
   COMBO_CATEGORY,
-  EQUIPMENT_ITEM_CATEGORIES,
-  EQUIPMENT_PANEL_CATEGORIES,
   ITEM_DETAILS_MAX_LENGTH,
-  isEquipmentItemCategory,
   isEquipmentItemStatus,
 } from "@/lib/equipos/types"
 
 type Props = {
+  categories: EquipmentCategory[]
   initialItems: EquipmentItemRow[]
   initialRentals: EquipmentItemRentalRow[]
   initialCombos: EquipmentComboRow[]
 }
 
-export function AdminEquipmentPanel({ initialItems, initialRentals, initialCombos }: Props) {
+export function AdminEquipmentPanel({ categories, initialItems, initialRentals, initialCombos }: Props) {
   const t = useTranslations("Panel.equipment")
 
   return (
+    <EquipmentCategoriesProvider categories={categories}>
     <div className="space-y-6">
       <div className="space-y-1">
         <h2 className="text-2xl font-semibold text-forest">{t("title")}</h2>
@@ -129,14 +134,11 @@ export function AdminEquipmentPanel({ initialItems, initialRentals, initialCombo
         </TabsContent>
       </Tabs>
     </div>
+    </EquipmentCategoriesProvider>
   )
 }
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
-
-function categoryLabelKey(category: string): string {
-  return isEquipmentItemCategory(category) ? category : "otros"
-}
 
 /** Combina "Categoría + Nombre" para mostrar el nombre visible de un objeto
  *  (ej. "Gatos Sportiva Nago"). Si el nombre está vacío, deja solo la categoría. */
@@ -196,11 +198,13 @@ function InventoryTab({
   combos: EquipmentComboRow[]
 }) {
   const t = useTranslations("Panel.equipment")
+  const { categoryLabel } = useEquipmentCategories()
   const router = useRouter()
   const partLabel = usePartLabel()
   const [createOpen, setCreateOpen] = useState(false)
   const [comboCreateOpen, setComboCreateOpen] = useState(false)
   const [rentalOpen, setRentalOpen] = useState(false)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [editItem, setEditItem] = useState<EquipmentItemRow | null>(null)
   const [deleteItem, setDeleteItem] = useState<EquipmentItemRow | null>(null)
   const [editCombo, setEditCombo] = useState<EquipmentComboRow | null>(null)
@@ -252,7 +256,19 @@ function InventoryTab({
       </div>
 
       <div className="space-y-3">
-      <h3 className="text-lg font-medium text-forest">{t("inventoryStatus")}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-medium text-forest">{t("inventoryStatus")}</h3>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => setCategoriesOpen(true)}
+          className="gap-1.5 text-muted-foreground"
+        >
+          <Settings2 className="h-3.5 w-3.5" />
+          {t("categoryManager.open")}
+        </Button>
+      </div>
       {items.length === 0 && combos.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center text-sm text-muted-foreground">
           {t("noItems")}
@@ -286,7 +302,7 @@ function InventoryTab({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-muted-foreground">#{item.code}</span>
-                    <p className="font-medium text-foreground">{combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name)}</p>
+                    <p className="font-medium text-foreground">{combinedName(categoryLabel(item.category), item.name)}</p>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {item.talla && <span>{t("tallaLabel")}: {item.talla}</span>}
@@ -339,6 +355,10 @@ function InventoryTab({
         </div>
       )}
       </div>
+
+      {categoriesOpen && (
+        <EquipmentCategoriesDialog items={items} onClose={() => setCategoriesOpen(false)} />
+      )}
 
       {rentalOpen && (
         <RegisterRentalDialog
@@ -459,9 +479,8 @@ function ItemFormDialog({
   const t = useTranslations("Panel.equipment")
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
-  const [category, setCategory] = useState<EquipmentItemInput["category"]>(
-    (item?.category as EquipmentItemInput["category"]) ?? "otros",
-  )
+  const { categoryLabel, hasSizes, options } = useEquipmentCategories()
+  const [category, setCategory] = useState(item?.category ?? OTHER_CATEGORY)
   const [imageUrl, setImageUrl] = useState(item?.imageUrl ?? "")
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -570,23 +589,23 @@ function ItemFormDialog({
               value={category}
               onValueChange={(v) => {
                 if (v === COMBO_CATEGORY) onChooseCombo?.()
-                else setCategory(v as EquipmentItemInput["category"])
+                else setCategory(v)
               }}
             >
               <SelectTrigger id="it-category" className="h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(onChooseCombo ? EQUIPMENT_PANEL_CATEGORIES : EQUIPMENT_ITEM_CATEGORIES).map((cat) => (
+                {options(Boolean(onChooseCombo)).map((cat) => (
                   <SelectItem key={cat} value={cat}>
-                    {t(`categories.${cat}`)}
+                    {categoryLabel(cat)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {(category === "gatos" || category === "botas") && (
+          {hasSizes(category) && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="it-talla">{t("form.talla")}</Label>
               <Input id="it-talla" name="talla" defaultValue={item?.talla ?? ""} className="h-10" />
@@ -700,6 +719,7 @@ function DeleteItemDialog({
   onDeleted: () => void
 }) {
   const t = useTranslations("Panel.equipment")
+  const { categoryLabel } = useEquipmentCategories()
   const isRented = item.status === "rentado"
   const [step, setStep] = useState(1)
   const [confirmCode, setConfirmCode] = useState("")
@@ -743,7 +763,7 @@ function DeleteItemDialog({
               ? t("errors.rented")
               : step === 1
                 ? t("deleteItemConfirmStep1", {
-                    name: combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name),
+                    name: combinedName(categoryLabel(item.category), item.name),
                     code: item.code,
                   })
                 : t("deleteItemConfirmStep2", { code: item.code })}
@@ -847,6 +867,7 @@ function ActiveRentalsTable({
   onChanged: () => void
 }) {
   const t = useTranslations("Panel.equipment")
+  const { categoryLabel } = useEquipmentCategories()
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border/60">
@@ -879,7 +900,7 @@ function ActiveRentalsTable({
                     )}
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">{combinedName(t(`categories.${categoryLabelKey(rental.itemCategory)}`), rental.itemName)}</p>
+                    <p className="font-medium text-foreground">{combinedName(categoryLabel(rental.itemCategory), rental.itemName)}</p>
                     <p className="text-xs text-muted-foreground">
                       #{rental.itemCode}
                       {rental.itemTalla ? ` · ${t("tallaLabel")}: ${rental.itemTalla}` : ""}
@@ -944,6 +965,7 @@ function RentalRowActions({
   onChanged: () => void
 }) {
   const t = useTranslations("Panel.equipment")
+  const { categoryLabel } = useEquipmentCategories()
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [isPending, startTransition] = useTransition()
   const comboRentalId = rental.comboRentalId
@@ -1052,7 +1074,7 @@ function RentalRowActions({
                   })
                 : t("cancelRentalConfirmBody", {
                     name: combinedName(
-                      t(`categories.${categoryLabelKey(rental.itemCategory)}`),
+                      categoryLabel(rental.itemCategory),
                       rental.itemName,
                     ),
                     code: rental.itemCode,
@@ -1093,6 +1115,7 @@ function RegisterRentalDialog({
   onCreated: () => void
 }) {
   const t = useTranslations("Panel.equipment")
+  const { categoryLabel } = useEquipmentCategories()
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const available = items.filter((item) => item.status === "disponible")
@@ -1232,7 +1255,7 @@ function RegisterRentalDialog({
                             #{item.code}
                           </span>
                           <span className="block font-medium text-foreground">
-                            {combinedName(t(`categories.${categoryLabelKey(item.category)}`), item.name)}
+                            {combinedName(categoryLabel(item.category), item.name)}
                           </span>
                           {item.talla ? (
                             <span className="block text-xs text-muted-foreground">
@@ -1249,7 +1272,7 @@ function RegisterRentalDialog({
                   {selectedItem
                     ? t("search.selected", {
                         item: `#${selectedItem.code} ${combinedName(
-                          t(`categories.${categoryLabelKey(selectedItem.category)}`),
+                          categoryLabel(selectedItem.category),
                           selectedItem.name,
                         )}${selectedItem.talla ? ` · ${t("tallaLabel")} ${selectedItem.talla}` : ""}`,
                       })
@@ -1299,6 +1322,7 @@ function RegisterRentalDialog({
 
 function HistoryTab({ rentals }: { rentals: EquipmentItemRentalRow[] }) {
   const t = useTranslations("Panel.equipment")
+  const { categoryLabel } = useEquipmentCategories()
 
   const grouped = new Map<string, EquipmentItemRentalRow[]>()
   for (const rental of rentals) {
@@ -1345,7 +1369,7 @@ function HistoryTab({ rentals }: { rentals: EquipmentItemRentalRow[] }) {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-muted-foreground">#{rental.itemCode}</span>
-                      <p className="font-medium text-foreground">{combinedName(t(`categories.${categoryLabelKey(rental.itemCategory)}`), rental.itemName)}</p>
+                      <p className="font-medium text-foreground">{combinedName(categoryLabel(rental.itemCategory), rental.itemName)}</p>
                     </div>
                     {rental.itemTalla ? (
                       <p className="mt-0.5 text-xs text-muted-foreground">

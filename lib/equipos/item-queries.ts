@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, isNotNull, isNull, max, min } from "drizzle-orm"
+import { and, asc, desc, eq, isNotNull, isNull, max, min, ne } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { equipmentComboRental, equipmentItem, equipmentItemRental } from "@/lib/db/schema"
+import type { PublicEquipmentItem } from "@/lib/equipos/public-catalog"
 import { formatEquipmentItemCode } from "@/lib/equipos/types"
 
 export type EquipmentItemRow = {
@@ -68,7 +69,7 @@ export type EquipmentCategoryPriceRange = {
 }
 
 /** Precio mínimo/máximo por categoría (solo items con precio definido).
- *  Se usa en la página pública para mostrar el rango "min - max". */
+ *  Se usa en /tarifas para mostrar el rango "min - max". */
 export async function getEquipmentCategoryPriceRanges(): Promise<Map<string, EquipmentCategoryPriceRange>> {
   const rows = await db
     .select({
@@ -121,23 +122,20 @@ export async function getCampingTentInfo(): Promise<CampingTentInfo | null> {
   }
 }
 
-export type AvailableEquipmentItem = {
-  category: string
-  name: string
-  talla: string | null
-}
-
-/** Items currently available to rent (status = "disponible"), for the public
- *  catalog page. Rented / maintenance items are excluded. */
-export async function getAvailableEquipmentItems(): Promise<AvailableEquipmentItem[]> {
+/** Inventory for the public catalog page (buildPublicCatalog): without deleted items,
+ *  items in maintenance, or the private notes. */
+export async function getPublicEquipmentItems(): Promise<PublicEquipmentItem[]> {
   return db
     .select({
       category: equipmentItem.category,
       name: equipmentItem.name,
       talla: equipmentItem.talla,
+      price: equipmentItem.price,
+      imageUrl: equipmentItem.imageUrl,
+      status: equipmentItem.status,
     })
     .from(equipmentItem)
-    .where(and(eq(equipmentItem.status, "disponible"), isNull(equipmentItem.deletedAt)))
+    .where(and(ne(equipmentItem.status, "mantenimiento"), isNull(equipmentItem.deletedAt)))
     .orderBy(asc(equipmentItem.seq))
 }
 

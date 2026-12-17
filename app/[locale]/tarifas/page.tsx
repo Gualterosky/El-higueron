@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
 import { assertSectionVisible, getSiteSettings } from "@/lib/site-settings"
 import { getCampingTentInfo, getEquipmentCategoryPriceRanges } from "@/lib/equipos/item-queries"
-import { PUBLIC_EQUIPMENT_CATEGORIES } from "@/lib/equipos/category-images"
+import { OTHER_CATEGORY, categoryName } from "@/lib/equipos/categories"
+import { getEquipmentCategories } from "@/lib/equipos/category-queries"
 import { formatCop } from "@/lib/reservas/pricing"
 import { MountainSilhouette } from "@/components/mountain-silhouette"
 import { cn } from "@/lib/utils"
@@ -42,9 +43,9 @@ export default async function TarifasPage({ params }: Props) {
   setRequestLocale(locale)
   await assertSectionVisible("tarifas", locale)
   const priceLocale = locale === "en" ? "en" : "es"
-  const [t, tEquipos, settings, tent, ranges] = await Promise.all([
+  const [t, categories, settings, tent, ranges] = await Promise.all([
     getTranslations("Tarifas"),
-    getTranslations("Equipos"),
+    getEquipmentCategories(),
     getSiteSettings(),
     getCampingTentInfo(),
     getEquipmentCategoryPriceRanges().catch((error: unknown) => {
@@ -56,13 +57,13 @@ export default async function TarifasPage({ params }: Props) {
   const cop = (value: number) => formatCop(value, priceLocale)
   const parking = { car: settings.prices.parkingCar, motorcycle: settings.prices.parkingMotorcycle }
 
-  const equipmentLines: Line[] = PUBLIC_EQUIPMENT_CATEGORIES.flatMap((category) => {
-    const range = ranges.get(category)
+  const equipmentLines: Line[] = categories.flatMap(({ id }) => {
+    const range = id === OTHER_CATEGORY ? undefined : ranges.get(id)
     if (!range) return []
     const price = range.minPrice === range.maxPrice
       ? t("equipos.perDay", { price: cop(range.minPrice) })
       : t("equipos.rangePerDay", { min: cop(range.minPrice), max: cop(range.maxPrice) })
-    return [{ key: category, text: `${tEquipos(`categories.${category}`)}: ${price}`, included: true }]
+    return [{ key: id, text: `${categoryName(categories, id, locale)}: ${price}`, included: true }]
   })
   const lowest = [...ranges.values()].reduce<number | null>(
     (low, range) => (low == null || range.minPrice < low ? range.minPrice : low),

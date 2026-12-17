@@ -15,6 +15,8 @@ import { SeasonNotice } from "@/components/content/season-notice"
 import type { PhotoName } from "@/lib/media/photos"
 import { LEGAL_INFO } from "@/lib/legal-info"
 import { VENTANA_DE_LA_LUNA_URL } from "@/lib/recommendations"
+import { categoryName } from "@/lib/equipos/categories"
+import { getEquipmentCategories } from "@/lib/equipos/category-queries"
 import { EQUIPMENT_CATEGORY_IMAGES } from "@/lib/equipos/category-images"
 import { cn } from "@/lib/utils"
 
@@ -48,8 +50,7 @@ export default async function HomePage({
   setRequestLocale(locale)
   const t = await getTranslations('Home')
   const tLegal = await getTranslations('Legal')
-  const tEquipos = await getTranslations('Equipos')
-  const hidden = await getHiddenSections()
+  const [hidden, categories] = await Promise.all([getHiddenSections(), getEquipmentCategories()])
 
   const allExperiences: Experience[] = [
     { key: "escalada", photo: "climberYellow", tag: t('experiences.escalada.tag'), href: "/escalada" },
@@ -375,7 +376,7 @@ export default async function HomePage({
                         ) : null}
                       </div>
                       <div className="flex items-baseline justify-between gap-2 border-t border-forest/10 px-4 py-3">
-                        <span className="font-title text-lg text-forest">{tEquipos(`categories.${category}`)}</span>
+                        <span className="font-title text-lg text-forest">{categoryName(categories, category, locale)}</span>
                         <span className="hidden text-xs text-muted-foreground sm:inline">{t('equipment.perDay')}</span>
                       </div>
                     </Link>

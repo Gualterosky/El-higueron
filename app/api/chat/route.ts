@@ -20,6 +20,7 @@ import {
   MAX_CHAT_CARDS,
   resolveChatCards,
 } from "@/lib/chat/interactive-content"
+import { getEquipmentCategories } from "@/lib/equipos/category-queries"
 import { CHAT_MODEL, getOpenAiClient } from "@/lib/chat/openai"
 import { MAX_BODY_BYTES, validateChatRequest } from "@/lib/chat/request"
 import type { ChatCard } from "@/lib/chat/types"
@@ -133,6 +134,7 @@ async function selectChatCards(opts: {
   try {
     const { openai, locale, hiddenSections, userMessage, history } = opts
     const isEn = locale === "en"
+    const categories = await getEquipmentCategories()
     const system = isEn
       ? `You are a visual card picker for the Camping El Higuerón website chatbot. Given the conversation, choose up to ${MAX_CHAT_CARDS} cards whose button leads to the matching page.
 Rules:
@@ -141,7 +143,7 @@ Rules:
 - Cards listed here are the only public pages available; hidden sections are already omitted.
 
 Cards (id — what it links to):
-${buildCardsCatalogPrompt("en", hiddenSections)}`
+${buildCardsCatalogPrompt("en", hiddenSections, categories)}`
       : `Eres un selector de tarjetas visuales para el chatbot del sitio de Camping El Higuerón. Dada la conversación, elige hasta ${MAX_CHAT_CARDS} tarjetas cuyo botón lleve a la página correspondiente.
 Reglas:
 - Solo ids de la lista de abajo; una ficha concreta (route-*, boulder-*, equipo-*) tiene prioridad sobre su sección genérica.
@@ -149,7 +151,7 @@ Reglas:
 - Las tarjetas listadas son las únicas páginas públicas disponibles; las secciones ocultas ya están omitidas.
 
 Tarjetas (id — qué enlaza):
-${buildCardsCatalogPrompt("es", hiddenSections)}`
+${buildCardsCatalogPrompt("es", hiddenSections, categories)}`
 
     const completion = await openai.chat.completions.create(
       {
@@ -186,7 +188,7 @@ ${buildCardsCatalogPrompt("es", hiddenSections)}`
 
     const raw = completion.choices[0]?.message?.content || "{}"
     const parsed = JSON.parse(raw) as { cardIds?: unknown }
-    return resolveChatCards(parsed.cardIds, locale, hiddenSections)
+    return resolveChatCards(parsed.cardIds, locale, hiddenSections, categories)
   } catch (error) {
     console.warn("Chat card selection failed:", error)
     return []

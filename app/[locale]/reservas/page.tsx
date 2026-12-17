@@ -6,7 +6,8 @@ import { formatTime } from "@/lib/site-settings/types"
 import { getCampingTentInfo } from "@/lib/equipos/item-queries"
 import { getReservableCombos } from "@/lib/equipos/combo-queries"
 import { comboPartLabel } from "@/lib/equipos/combos"
-import { isEquipmentItemCategory } from "@/lib/equipos/types"
+import { categoryName } from "@/lib/equipos/categories"
+import { getEquipmentCategories } from "@/lib/equipos/category-queries"
 import { MAX_PEOPLE, formatCop } from "@/lib/reservas/pricing"
 import { getBookingRules } from "@/lib/reservas/rules"
 import { db } from "@/lib/db"
@@ -47,9 +48,9 @@ export default async function ReservasPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   await assertSectionVisible("reservas", locale)
-  const [t, tCategories, tent, settings, rules, reservableCombos] = await Promise.all([
+  const [t, categories, tent, settings, rules, reservableCombos] = await Promise.all([
     getTranslations("Reservas"),
-    getTranslations("Panel.equipment.categories"),
+    getEquipmentCategories(),
     getCampingTentInfo(),
     getSiteSettings(),
     getBookingRules({ db }),
@@ -68,8 +69,8 @@ export default async function ReservasPage({ params }: Props) {
     details: combo.details,
     contents: combo.parts
       .map((part) => {
-        const category = isEquipmentItemCategory(part.category) ? part.category : "otros"
-        return `${part.quantity} × ${comboPartLabel(tCategories(category), part.category, part.modelName)}`
+        const label = categoryName(categories, part.category, locale)
+        return `${part.quantity} × ${comboPartLabel(label, part.category, part.modelName)}`
       })
       .join(" + "),
   }))

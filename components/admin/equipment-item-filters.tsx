@@ -20,23 +20,18 @@ import {
   tallaOptions,
   type EquipmentItemFilters as Filters,
 } from "@/lib/equipos/search"
-import {
-  EQUIPMENT_ITEM_CATEGORIES,
-  EQUIPMENT_ITEM_STATUSES,
-  EQUIPMENT_PANEL_CATEGORIES,
-} from "@/lib/equipos/types"
+import { EQUIPMENT_ITEM_STATUSES } from "@/lib/equipos/types"
+import { useEquipmentCategories } from "@/components/admin/equipment-categories-context"
 
 /** State + result of the search box and filters of an equipment list. */
 export function useEquipmentItemFilters(items: EquipmentItemRow[]) {
-  const t = useTranslations("Panel.equipment")
+  const { categoryLabel } = useEquipmentCategories()
   const [filters, setFilters] = useState<Filters>(EMPTY_ITEM_FILTERS)
 
   const sizes = tallaOptions(items, filters.category)
   // A size that does not exist in the chosen category is ignored.
   const effective = sizes.includes(filters.talla) ? filters : { ...filters, talla: "all" }
-  const filtered = filterEquipmentItems(items, effective, (category) =>
-    t(`categories.${category}` as Parameters<typeof t>[0]),
-  )
+  const filtered = filterEquipmentItems(items, effective, categoryLabel)
 
   return { filters: effective, setFilters, sizes, filtered, total: items.length }
 }
@@ -53,6 +48,7 @@ export function EquipmentItemFilters({
   includeCombo?: boolean
 }) {
   const t = useTranslations("Panel.equipment")
+  const { categoryLabel, options } = useEquipmentCategories()
   const searchId = useId()
   const { filters, setFilters, sizes, filtered, total } = state
 
@@ -92,9 +88,9 @@ export function EquipmentItemFilters({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("search.allCategories")}</SelectItem>
-            {(includeCombo ? EQUIPMENT_PANEL_CATEGORIES : EQUIPMENT_ITEM_CATEGORIES).map((category) => (
+            {options(includeCombo).map((category) => (
               <SelectItem key={category} value={category}>
-                {t(`categories.${category}`)}
+                {categoryLabel(category)}
               </SelectItem>
             ))}
           </SelectContent>

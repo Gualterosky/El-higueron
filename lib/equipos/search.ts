@@ -1,5 +1,3 @@
-import { isEquipmentItemCategory } from "@/lib/equipos/types"
-
 /** Search and filters of the equipment lists in the panel (pure, client-safe). */
 
 export type EquipmentItemFilters = {
@@ -37,15 +35,11 @@ function normalize(value: string): string {
     .trim()
 }
 
-function categoryOf(item: FilterableItem): string {
-  return isEquipmentItemCategory(item.category) ? item.category : "otros"
-}
-
 /** Sizes of the items in `category` ("all" = every item), in natural order (9, 10, 40.5). */
 export function tallaOptions(items: FilterableItem[], category: string): string[] {
   const sizes = new Set<string>()
   for (const item of items) {
-    if (category !== "all" && categoryOf(item) !== category) continue
+    if (category !== "all" && item.category !== category) continue
     if (item.talla) sizes.add(item.talla)
   }
   return [...sizes].sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
@@ -60,12 +54,11 @@ export function filterEquipmentItems<T extends FilterableItem>(
   const words = normalize(filters.query).split(/\s+/).filter(Boolean)
 
   return items.filter((item) => {
-    const category = categoryOf(item)
-    if (filters.category !== "all" && category !== filters.category) return false
+    if (filters.category !== "all" && item.category !== filters.category) return false
     if (filters.talla !== "all" && item.talla !== filters.talla) return false
     if (filters.status !== "all" && item.status !== filters.status) return false
 
-    const text = normalize([categoryLabel(category), item.name, item.talla ?? ""].join(" "))
+    const text = normalize([categoryLabel(item.category), item.name, item.talla ?? ""].join(" "))
     return words.every((word) =>
       word.startsWith("#")
         ? item.code.includes(word.slice(1))

@@ -1,6 +1,7 @@
 import type { ReservationRow } from "@/lib/reservas/queries"
 import { calcReservationTotals } from "@/lib/reservas/pricing"
 import type { NightOccupancy } from "@/lib/reservas/occupancy"
+import { getEquipmentCategories } from "@/lib/equipos/category-queries"
 import type { EmailLocale } from "./templates"
 import { getAdminNotificationEmail, getReservationEmailFrom, getSiteUrl, sendEmail } from "./resend"
 import {
@@ -46,6 +47,7 @@ export async function sendReservationNotification(
     entryPricePerPersonNight,
     tentPricePerNight: booking.tentPricePerNight,
     combos: booking.combos ?? [],
+    categories: booking.combos?.length ? await getEquipmentCategories() : undefined,
     notes: booking.notes,
     totals: calcReservationTotals({
       people: booking.numberOfPeople, nights: booking.nights, tents: booking.tentCount,

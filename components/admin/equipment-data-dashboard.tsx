@@ -61,11 +61,8 @@ import {
   type RentalStatusFilter,
 } from "@/lib/equipos/analytics"
 import type { EquipmentItemRentalRow, EquipmentItemRow } from "@/lib/equipos/item-queries"
-import {
-  EQUIPMENT_ITEM_CATEGORIES,
-  isEquipmentItemCategory,
-  isEquipmentItemStatus,
-} from "@/lib/equipos/types"
+import { useEquipmentCategories } from "@/components/admin/equipment-categories-context"
+import { isEquipmentItemStatus } from "@/lib/equipos/types"
 
 type Props = {
   items: EquipmentItemRow[]
@@ -88,15 +85,14 @@ const CATEGORY_COLORS: Record<string, string> = {
   otros: "#8d99ae",
 }
 
+/** Colors of the categories added from the panel, in turn. */
+const ADDED_CATEGORY_COLORS = ["#6d597a", "#b56576", "#457b9d", "#bc6c25", "#6a994e", "#9a8c98"]
+
 const PRICE_FORMATTER = new Intl.NumberFormat("es-CO", {
   style: "currency",
   currency: "COP",
   maximumFractionDigits: 0,
 })
-
-function categoryKey(category: string): string {
-  return isEquipmentItemCategory(category) ? category : "otros"
-}
 
 function combinedName(categoryLabel: string, name: string): string {
   const trimmed = name.trim()
@@ -147,7 +143,14 @@ function escapeCsvCell(value: string | number): string {
 export function EquipmentDataDashboard({ items, rentals }: Props) {
   const t = useTranslations("Panel.equipment")
   const td = useTranslations("Panel.equipment.data")
+  const { categories, categoryLabel } = useEquipmentCategories()
   const locale = useLocale()
+  const categoryColor = (id: string) =>
+    CATEGORY_COLORS[id] ??
+    ADDED_CATEGORY_COLORS[
+      Math.max(0, categories.filter((category) => !CATEGORY_COLORS[category.id]).findIndex((category) => category.id === id)) %
+        ADDED_CATEGORY_COLORS.length
+    ]
 
   const [preset, setPreset] = useState<DateSelection>("all")
   const [dateFrom, setDateFrom] = useState("")
@@ -162,7 +165,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
   const selectableItems = useMemo(() => {
     if (selectedCategories.length === 0) return items
     const allowed = new Set(selectedCategories)
-    return items.filter((item) => allowed.has(categoryKey(item.category)))
+    return items.filter((item) => allowed.has(item.category))
   }, [items, selectedCategories])
 
   const effectiveItemFilter = useMemo(() => {
@@ -200,7 +203,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
     setSelectedCategories(next)
     if (next.length > 0 && itemFilter !== "all") {
       const selected = items.find((i) => i.id === itemFilter)
-      if (!selected || !next.includes(categoryKey(selected.category))) {
+      if (!selected || !next.includes(selected.category)) {
         setItemFilter("all")
       }
     }
@@ -216,10 +219,10 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
   const categoryButtonLabel = useMemo(() => {
     if (selectedCategories.length === 0) return td("filters.allCategories")
     if (selectedCategories.length <= 2) {
-      return selectedCategories.map((cat) => t(`categories.${categoryKey(cat)}`)).join(", ")
+      return selectedCategories.map((cat) => categoryLabel(cat)).join(", ")
     }
     return td("filters.selectedCategoriesCount", { count: selectedCategories.length })
-  }, [selectedCategories, t, td])
+  }, [selectedCategories, categoryLabel, td])
 
   const handleResetFilters = () => {
     setPreset("all")
@@ -248,12 +251,12 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
           rentals: entry.rentals,
           estimatedRevenue: entry.estimatedRevenue,
         }
-        for (const cat of EQUIPMENT_ITEM_CATEGORIES) {
-          row[cat] = entry.byCategory[cat] ?? 0
+        for (const { id } of categories) {
+          row[id] = entry.byCategory[id] ?? 0
         }
         return row
       }),
-    [analytics.monthlySeries, locale],
+    [analytics.monthlySeries, categories, locale],
   )
 
   const activeChartCategories = useMemo(
@@ -265,12 +268,12 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
     () =>
       analytics.byCategory.map((entry) => ({
         category: entry.category,
-        label: t(`categories.${categoryKey(entry.category)}`),
+        label: categoryLabel(entry.category),
         rentals: entry.rentals,
         estimatedRevenue: entry.estimatedRevenue,
         avgPerItem: Number(entry.avgRentalsPerItem.toFixed(2)),
       })),
-    [analytics.byCategory, t],
+    [analytics.byCategory, categoryLabel],
   )
 
   const weekdayLabels = useMemo(() => {
@@ -325,9 +328,9 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
   }
 
   const categorySeriesConfig: ChartConfig = Object.fromEntries(
-    EQUIPMENT_ITEM_CATEGORIES.map((cat) => [
+    categories.map(({ id: cat }) => [
       cat,
-      { label: t(`categories.${cat}`), color: CATEGORY_COLORS[cat] ?? "#2f4a3c" },
+      { label: categoryLabel(cat), color: categoryColor(cat) },
     ]),
   )
 
@@ -351,7 +354,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
     })
     const rows = sortedItems.map((item) => [
       `#${item.code}`,
-      t(`categories.${categoryKey(item.category)}`),
+      categoryLabel(item.category),
       item.name,
       item.talla ?? "",
       t(`status.${isEquipmentItemStatus(item.status) ? item.status : "disponible"}`),
@@ -469,7 +472,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                   </button>
                   <div className="my-1 border-t border-border/60" />
                   <div className="space-y-0.5">
-                    {EQUIPMENT_ITEM_CATEGORIES.map((cat) => {
+                    {categories.map(({ id: cat }) => {
                       const checked = selectedCategories.includes(cat)
                       return (
                         <button
@@ -481,9 +484,9 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                           <Checkbox checked={checked} tabIndex={-1} aria-hidden />
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: CATEGORY_COLORS[cat] ?? "#2f4a3c" }}
+                            style={{ backgroundColor: categoryColor(cat) }}
                           />
-                          <span className="truncate">{t(`categories.${cat}`)}</span>
+                          <span className="truncate">{categoryLabel(cat)}</span>
                         </button>
                       )
                     })}
@@ -510,7 +513,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                         />
                         <span className="truncate">
                           #{item.code} ·{" "}
-                          {combinedName(t(`categories.${categoryKey(item.category)}`), item.name)}
+                          {combinedName(categoryLabel(item.category), item.name)}
                           {item.talla ? ` (${item.talla})` : ""}
                         </span>
                       </div>
@@ -558,13 +561,13 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                 <Badge key={cat} variant="secondary" className="gap-1 pr-1">
                   <span
                     className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: CATEGORY_COLORS[cat] ?? "#2f4a3c" }}
+                    style={{ backgroundColor: categoryColor(cat) }}
                   />
-                  <span>{t(`categories.${categoryKey(cat)}`)}</span>
+                  <span>{categoryLabel(cat)}</span>
                   <button
                     type="button"
                     onClick={() => toggleCategory(cat)}
-                    aria-label={t(`categories.${categoryKey(cat)}`)}
+                    aria-label={categoryLabel(cat)}
                     className="rounded-full p-0.5 hover:bg-black/10"
                   >
                     <X className="h-3 w-3" />
@@ -748,7 +751,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                       rentals: analytics.bestMonth.rentals,
                       items: analytics.bestMonth.uniqueItems,
                       category: analytics.bestMonth.topCategory
-                        ? t(`categories.${categoryKey(analytics.bestMonth.topCategory)}`)
+                        ? categoryLabel(analytics.bestMonth.topCategory)
                         : "—",
                     })}
                   </p>
@@ -870,7 +873,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                       key={cat}
                       dataKey={cat}
                       stackId="cat"
-                      fill={CATEGORY_COLORS[cat] ?? "#2f4a3c"}
+                      fill={categoryColor(cat)}
                       radius={[2, 2, 0, 0]}
                     />
                   ))}
@@ -979,7 +982,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                         </TableCell>
                         <TableCell>
                           {m.topCategory
-                            ? t(`categories.${categoryKey(m.topCategory)}`)
+                            ? categoryLabel(m.topCategory)
                             : "—"}
                         </TableCell>
                         <TableCell className="text-right">
@@ -1075,7 +1078,7 @@ export function EquipmentDataDashboard({ items, rentals }: Props) {
                             <div className="min-w-0">
                               <p className="font-medium text-foreground">
                                 {combinedName(
-                                  t(`categories.${categoryKey(item.category)}`),
+                                  categoryLabel(item.category),
                                   item.name,
                                 )}
                               </p>
@@ -1172,6 +1175,7 @@ function ItemRankingCard({
 }) {
   const t = useTranslations("Panel.equipment")
   const td = useTranslations("Panel.equipment.data")
+  const { categoryLabel } = useEquipmentCategories()
 
   return (
     <Card>
@@ -1197,7 +1201,7 @@ function ItemRankingCard({
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="font-mono text-xs text-muted-foreground">#{item.code}</span>
                         <span className="truncate text-sm font-medium text-foreground">
-                          {combinedName(t(`categories.${categoryKey(item.category)}`), item.name)}
+                          {combinedName(categoryLabel(item.category), item.name)}
                         </span>
                         {item.talla && (
                           <span className="text-xs text-muted-foreground">({item.talla})</span>

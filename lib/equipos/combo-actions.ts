@@ -11,7 +11,7 @@ import { bogotaToday, isoDateSchema } from "@/lib/date"
 import { getModeratorSession } from "@/lib/auth/guards"
 import { deleteImageIfUnused } from "@/lib/storage/unused-images"
 import { hasDatabaseError } from "@/lib/reservas/db-errors"
-import { EQUIPMENT_ITEM_CATEGORIES, ITEM_DETAILS_MAX_LENGTH } from "@/lib/equipos/types"
+import { ITEM_DETAILS_MAX_LENGTH } from "@/lib/equipos/types"
 import {
   COMBO_MAX_PARTS,
   COMBO_MAX_QUANTITY,
@@ -51,7 +51,8 @@ const comboSchema = z.object({
   parts: z
     .array(
       z.object({
-        category: z.enum(EQUIPMENT_ITEM_CATEGORIES),
+        // parseCombo checks that the model (category + name) is in the inventory.
+        category: z.string().trim().min(1).max(60),
         modelName: z.string().trim().min(1).max(80),
         quantity: z.number().int().min(1).max(COMBO_MAX_QUANTITY),
         unitPrice: z.number().int().min(0).max(MAX_PRICE),

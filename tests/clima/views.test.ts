@@ -74,6 +74,8 @@ describe("texts of the pages, in both languages", () => {
       assert.ok(view.events.length > 5)
       assert.ok(view.weekend.length === 3)
       assert.ok(gaqueDays(days, t, locale).every(({ steps }) => steps.length >= 1))
+      // The page that joins both moves everything with one chosen day.
+      assert.deepEqual(gaqueDays(days, t, locale).map(({ date }) => date), view.days.map(({ date }) => date))
       const texts = JSON.stringify([view, gaqueDays(days, t, locale), findOccasions(days, TODAY, t, f)])
       assert.doesNotMatch(texts, /Panel\.beta|undefined|NaN|\{\w+\}|m\.\./)
     })
@@ -94,12 +96,30 @@ describe("texts of the pages, in both languages", () => {
     })
   }
 
-  it("the menu and the home of the panel have a name for both pages", () => {
+  it("the menu and the home of the panel have a name for every page", () => {
     const beta = ADMIN_NAV_GROUPS.find(({ key }) => key === "beta")
-    assert.deepEqual(beta?.items.map(({ href }) => href), ["/admin/beta/clima-y-cielo", "/admin/beta/mr-gaque-clima"])
+    assert.deepEqual(beta?.items.map(({ href }) => href), [
+      "/admin/beta/clima-y-cielo",
+      "/admin/beta/mr-gaque-clima",
+      "/admin/beta/clima-con-mr-gaque",
+      "/admin/beta/libreta",
+      "/admin/beta/beta-en-la-linea",
+      "/admin/beta/quien-va",
+      "/admin/beta/arma-tu-plan",
+      "/admin/beta/bono-de-regalo",
+      "/admin/beta/pase-de-llegada",
+      "/admin/beta/cupos-de-carro",
+      "/admin/beta/calendario-de-cupos",
+      "/admin/beta/mingas",
+      "/admin/beta/plan-familiar",
+      "/admin/beta/cotizador-de-grupos",
+      "/admin/beta/cerca-de-aqui",
+      "/admin/beta/caminatas-cortas",
+      "/admin/beta/pasaporte-de-noches",
+    ])
     for (const { Panel } of [es, en]) {
       assert.ok(Panel.adminNav.groups.beta && Panel.home.groups.beta)
-      for (const key of ["betaWeather", "betaGaque"] as const) {
+      for (const key of ["betaWeather", "betaGaque", "betaFull", "betaLogbook", "betaTips", "betaWho", "betaPlan", "betaGift", "betaPass", "betaParking", "betaCalendar", "betaMinga", "betaFamily", "betaGroup", "betaNearby", "betaTrails", "betaPassport"] as const) {
         assert.ok(Panel.nav[key] && Panel.home.categories[key].title && Panel.home.categories[key].description)
       }
     }

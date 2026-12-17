@@ -1,3 +1,4 @@
+import Image from "next/image"
 import { Layers } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -13,12 +14,15 @@ export function ComboImage({
   alt = "",
   className,
   iconClassName = "h-6 w-6",
+  sizes,
 }: {
   imageUrl: string | null
   partImages: string[]
   alt?: string
   className?: string
   iconClassName?: string
+  /** For large boxes: serves the pictures resized by next/image at this width. */
+  sizes?: string
 }) {
   const images = imageUrl ? [imageUrl] : partImages.slice(0, 4)
 
@@ -40,21 +44,25 @@ export function ComboImage({
           )}
           aria-hidden
         >
-          {images.map((src, index) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={src}
-              src={src}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className={cn(
-                "h-full w-full min-h-0 object-cover",
-                // With three pictures the first one takes the whole left column.
-                images.length === 3 && index === 0 && "row-span-2",
-              )}
-            />
-          ))}
+          {images.map((src, index) => {
+            // With three pictures the first one takes the whole left column.
+            const span = images.length === 3 && index === 0 && "row-span-2"
+            return sizes ? (
+              <span key={src} className={cn("relative min-h-0", span)}>
+                <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
+              </span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={src}
+                src={src}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={cn("h-full w-full min-h-0 object-cover", span)}
+              />
+            )
+          })}
         </span>
       )}
     </span>

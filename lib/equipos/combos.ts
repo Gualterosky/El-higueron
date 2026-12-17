@@ -125,9 +125,22 @@ export function comboAvailableUnits(
 }
 
 /**
- * Normal price of one unit of the combo: each part at the price of its model. The
- * model price is the lowest one among its items (like the tent price in the camping
- * form). Null when a model has no price.
+ * Normal price of one unit of a part: the lowest one among the items of its model
+ * (like the tent price in the camping form). Null when none has a price.
+ */
+export function partListPrice(
+  part: Pick<ComboPartInput, "category" | "modelName">,
+  items: { category: string; name: string; price: number | null }[],
+): number | null {
+  const prices = items.flatMap((item) =>
+    item.price != null && itemMatchesPart(item, part) ? [item.price] : [],
+  )
+  return prices.length > 0 ? Math.min(...prices) : null
+}
+
+/**
+ * Normal price of one unit of the combo: each part at the price of its model
+ * (partListPrice). Null when a model has no price.
  */
 export function comboListPrice(
   parts: Pick<ComboPartInput, "category" | "modelName" | "quantity">[],
@@ -135,13 +148,46 @@ export function comboListPrice(
 ): number | null {
   let total = 0
   for (const part of parts) {
-    const prices = items
-      .filter((item) => itemMatchesPart(item, part) && item.price != null)
-      .map((item) => item.price as number)
-    if (prices.length === 0) return null
-    total += part.quantity * Math.min(...prices)
+    const price = partListPrice(part, items)
+    if (price == null) return null
+    total += part.quantity * price
   }
   return total
+}
+
+/** The saving of each part is shown in steps of this many pesos, so prices look clean. */
+const SAVING_STEP = 500
+
+/**
+ * Prices the public card shows next to each part (all its units together): the normal one
+ * and, when the combo is cheaper, the one inside the combo. The real saving (normal total
+ * minus combo price) is spread over the parts in proportion to their normal price, so the
+ * amounts always add up to the combo price. This is only how the discount is presented:
+ * the share each item gets in the accounts is still `unitPrice`, set in the panel.
+ */
+export function comboPartPrices(
+  comboPrice: number,
+  parts: { quantity: number; listPrice: number | null }[],
+): { normal: number | null; inCombo: number | null }[] {
+  const normals = parts.map((part) => (part.listPrice == null ? null : part.quantity * part.listPrice))
+  const total = normals.reduce<number>((sum, normal) => sum + (normal ?? 0), 0)
+  const saving = total - comboPrice
+  if (normals.includes(null) || saving <= 0) return normals.map((normal) => ({ normal, inCombo: null }))
+
+  const exact = normals.map((normal) => (saving * (normal ?? 0)) / total)
+  const savings = exact.map((value) => Math.floor(value / SAVING_STEP) * SAVING_STEP)
+  let left = saving - savings.reduce((sum, value) => sum + value, 0)
+  // What is left goes step by step to the parts that lost most in the rounding.
+  const order = exact.map((_, index) => index).sort((a, b) => exact[b] - savings[b] - (exact[a] - savings[a]))
+  for (const index of order) {
+    const step = Math.min(SAVING_STEP, left, (normals[index] ?? 0) - savings[index])
+    savings[index] += step
+    left -= step
+  }
+  return normals.map((normal, index) => ({
+    normal,
+    inCombo: normal != null && savings[index] > 0 ? normal - savings[index] : null,
+  }))
 }
 
 /** Most pictures in the mosaic a combo shows when it has no picture of its own. */

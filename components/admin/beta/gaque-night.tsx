@@ -23,11 +23,15 @@ const LIGHT = {
   red: { box: "bg-[#150303] text-[#ff7a6b]", soft: "text-[#ff7a6b]", button: "border-[#a13a2e]", sky: "#0c0101", ink: "#ff7a6b", line: "#4a1410" },
 } as const
 
-export function GaqueNight({ days }: { days: GaqueDay[] }) {
+/** `date` is for a page that already has its own way of choosing the day. */
+export function GaqueNight({ days, date: fixedDate }: { days: GaqueDay[]; date?: string }) {
   const t = useTranslations("Panel.beta.guide")
   const locale = useLocale()
-  const [date, setDate] = useState(days[0].date)
-  const [position, setPosition] = useState(0)
+  const [ownDate, setDate] = useState(days[0].date)
+  const date = fixedDate ?? ownDate
+  // The step belongs to its night: another night starts from the beginning.
+  const [place, setPlace] = useState({ date, position: 0 })
+  const position = place.date === date ? place.position : 0
   const [red, setRed] = useState(false)
   const [texts, setTexts] = useState<Record<string, string[]>>({})
   const gaque = useGaque<string[]>()
@@ -41,7 +45,7 @@ export function GaqueNight({ days }: { days: GaqueDay[] }) {
 
   function go(next: number) {
     voice.stop()
-    setPosition(next)
+    setPlace({ date, position: next })
   }
 
   async function improve() {
@@ -52,20 +56,22 @@ export function GaqueNight({ days }: { days: GaqueDay[] }) {
 
   return (
     <Tool title={t("title")} text={t("text")}>
-      <div className="flex flex-wrap gap-2.5">
-        {days.map((item) => (
-          <Choice
-            key={item.date}
-            active={item.date === date}
-            onClick={() => {
-              go(0)
-              setDate(item.date)
-            }}
-          >
-            {item.short}
-          </Choice>
-        ))}
-      </div>
+      {!fixedDate && (
+        <div className="flex flex-wrap gap-2.5">
+          {days.map((item) => (
+            <Choice
+              key={item.date}
+              active={item.date === date}
+              onClick={() => {
+                voice.stop()
+                setDate(item.date)
+              }}
+            >
+              {item.short}
+            </Choice>
+          ))}
+        </div>
+      )}
 
       <div className={cn("max-w-3xl rounded-2xl p-5 sm:p-8", look.box)}>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -127,13 +133,18 @@ function SkyDrawing({ step, day, look }: { step: NightStep; day: GaqueDay; look:
 /** A browser does not gain or lose its voice while the page is open. */
 const noChanges = () => () => {}
 
+/** For whoever changes the night or hides the guide from outside; the button notices by itself. */
+export function stopVoice() {
+  window.speechSynthesis?.cancel()
+}
+
 /** Voice of the browser itself: free and works without sending the text anywhere. */
 function useVoice(locale: string) {
   const available = useSyncExternalStore(noChanges, () => "speechSynthesis" in window, () => false)
   const [speaking, setSpeaking] = useState(false)
 
   // Leaving the tab stops the voice.
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+  useEffect(() => stopVoice, [])
 
   function speak(text: string) {
     window.speechSynthesis.cancel()
@@ -147,7 +158,7 @@ function useVoice(locale: string) {
   }
 
   function stop() {
-    window.speechSynthesis?.cancel()
+    stopVoice()
     setSpeaking(false)
   }
 

@@ -624,8 +624,9 @@ export const equipmentItem = pgTable("equipment_item", {
   // String(seq).padStart(3, "0") â†’ "001", "002", â€¦ (never edited manually).
   seq: integer("seq").notNull().unique(),
   name: text("name").notNull(),
-  category: text("category").notNull().default("otros"), // "arnes" | "gatos" | "crashpad" | "casco" | "botas" | "carpa" | "otros"
-  // Only used when category = "gatos" (climbing shoe size) or "botas" (boot size); null otherwise.
+  // Id of a category: a default one (lib/equipos/categories.ts) or a row of equipment_category.
+  category: text("category").notNull().default("otros"),
+  // Only used in categories with sizes (climbing shoes, boots...); null otherwise.
   talla: text("talla"),
   // Rental price per day in COP; nullable = price not defined yet.
   price: integer("price"),
@@ -643,6 +644,25 @@ export const equipmentItem = pgTable("equipment_item", {
 }, (table) => [
   index("equipment_item_status_idx").on(table.status),
   index("equipment_item_category_idx").on(table.category),
+  appUserAccess(),
+]).enableRLS()
+
+/**
+ * Equipment categories edited from the panel. The default ones live in
+ * lib/equipos/categories.ts and only have a row here (same id) after being edited; the
+ * other rows are the categories added by the team. Items and combos store the id, so a
+ * new name shows everywhere. See system_architecture.md section 6.b.4.
+ */
+export const equipmentCategory = pgTable("equipment_category", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  // English name; "" = the Spanish one is shown.
+  nameEn: text("name_en").notNull().default(""),
+  // Its items have a size ("talla").
+  hasSizes: boolean("has_sizes").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, () => [
   appUserAccess(),
 ]).enableRLS()
 
@@ -923,6 +943,179 @@ export const weatherNight = pgTable("weather_night", {
   date: text("date").primaryKey(), // ISO date where the night starts
   forecast: jsonb("forecast").$type<SavedNight>(),
   observed: text("observed").array(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, () => [appUserAccess()]).enableRLS()
+
+/**
+ * Beta ideas of the panel (section 45). Libreta de escalada: the lines of the wall a person marked
+ * as done or as a project. `route_id` is a line, "MBS07" or "MBS14-5.9" (getMuroRouteOptions).
+ */
+export const betaClimbLog = pgTable("beta_climb_log", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  routeId: text("route_id").notNull(),
+  status: text("status").notNull(), // "done" | "project"
+  doneOn: text("done_on"), // ISO date, only when status is "done"
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.routeId] }),
+  appUserAccess(),
+]).enableRLS()
+
+/** Beta sobre la línea: a tip placed on a point of a route. `position` goes from 0 (foot) to 100 (anchor). */
+export const betaRouteTip = pgTable("beta_route_tip", {
+  id: text("id").primaryKey(),
+  routeId: text("route_id").notNull(), // the route, "MBS07" (never the sub-level)
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // "tip" | "safety"
+  position: integer("position").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("beta_route_tip_route_id_idx").on(table.routeId),
+  appUserAccess(),
+]).enableRLS()
+
+/**
+ * ¿Quién va?: someone asks to join a plan of Comunidad. The contact of the plan is shown to that
+ * person only when the request is "accepted". Until plans have an owner account, the team answers.
+ */
+export const communityJoin = pgTable("community_join", {
+  postId: text("post_id").notNull().references(() => communityPost.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("pending"), // "pending" | "accepted" | "declined"
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  answeredAt: timestamp("answered_at", { withTimezone: true }),
+}, (table) => [
+  primaryKey({ columns: [table.postId, table.userId] }),
+  appUserAccess(),
+]).enableRLS()
+
+/**
+ * Bono de regalo: a day of climbing or camping nights paid in advance. `amount` is fixed when the
+ * voucher is made. The team confirms the payment ("paid") and later marks it used ("redeemed").
+ */
+export const giftVoucher = pgTable("gift_voucher", {
+  code: text("code").primaryKey(),
+  kind: text("kind").notNull(), // "climb_day" | "camping_night"
+  people: integer("people").notNull(),
+  nights: integer("nights").notNull(),
+  amount: integer("amount").notNull(), // COP
+  recipientName: text("recipient_name").notNull(),
+  message: text("message").notNull().default(""),
+  status: text("status").notNull().default("pending"), // "pending" | "paid" | "redeemed" | "cancelled"
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+}, (table) => [
+  index("gift_voucher_status_idx").on(table.status),
+  appUserAccess(),
+]).enableRLS()
+
+/**
+ * Pase de llegada (Beta, section 45): the trip, an emergency contact and the acceptance of the
+ * terms, made before arriving. At the entrance the team checks it in and a `visitor_entry` is
+ * created from it. The emergency contact is personal data: only the owner and the team see it.
+ */
+export const arrivalPass = pgTable("arrival_pass", {
+  code: text("code").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  activity: text("activity").notNull(), // "escalada" | "boulder" | "camping"
+  people: integer("people").notNull(),
+  climbers: integer("climbers").notNull(),
+  nights: integer("nights").notNull(),
+  arrivalDate: text("arrival_date").notNull(), // ISO date
+  emergencyName: text("emergency_name").notNull(),
+  emergencyPhone: text("emergency_phone").notNull(),
+  rulesAcceptedAt: timestamp("rules_accepted_at", { withTimezone: true }).notNull(),
+  status: text("status").notNull().default("issued"), // "issued" | "used" | "cancelled"
+  entryId: text("entry_id").references(() => visitorEntry.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+}, (table) => [
+  index("arrival_pass_user_id_idx").on(table.userId),
+  index("arrival_pass_arrival_date_idx").on(table.arrivalDate),
+  appUserAccess(),
+]).enableRLS()
+
+/** A number or a short text the Beta pages keep (section 45.10). Today only "parking_capacity". */
+export const betaSetting = pgTable("beta_setting", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, () => [appUserAccess()]).enableRLS()
+
+/** Cupos de carro (logística): a vehicle the team expects in the parking lot on one day. */
+export const betaParkingVehicle = pgTable("beta_parking_vehicle", {
+  id: text("id").primaryKey(),
+  date: text("date").notNull(), // ISO date
+  kind: text("kind").notNull(), // "car" | "motorcycle"
+  label: text("label").notNull(), // who it is for: a group or a name; never a plate
+  notes: text("notes").notNull().default(""),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("beta_parking_vehicle_date_idx").on(table.date),
+  appUserAccess(),
+]).enableRLS()
+
+/** Mingas del lugar: a work day of volunteers. */
+export const betaMinga = pgTable("beta_minga", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  notes: text("notes").notNull().default(""),
+  mingaDate: text("minga_date").notNull(), // ISO date
+  startTime: text("start_time").notNull(), // "HH:MM"
+  hours: integer("hours").notNull(),
+  capacity: integer("capacity").notNull(),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("beta_minga_date_idx").on(table.mingaDate),
+  appUserAccess(),
+]).enableRLS()
+
+/** Someone signed up to a minga. `attended` is marked by the team afterwards and is what counts as hours. */
+export const betaMingaJoin = pgTable("beta_minga_join", {
+  mingaId: text("minga_id").notNull().references(() => betaMinga.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  attended: boolean("attended").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.mingaId, table.userId] }),
+  index("beta_minga_join_user_id_idx").on(table.userId),
+  appUserAccess(),
+]).enableRLS()
+
+/** Cerca de aquí: a place around the park that is worth telling visitors about. */
+export const betaNearbyPlace = pgTable("beta_nearby_place", {
+  id: text("id").primaryKey(),
+  category: text("category").notNull(), // "eat" | "shop" | "transport" | "health" | "sleep" | "other"
+  name: text("name").notNull(),
+  note: text("note").notNull().default(""),
+  minutes: integer("minutes"), // minutes by car from the park, null = unknown
+  contact: text("contact").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, () => [appUserAccess()]).enableRLS()
+
+/** Caminatas cortas: a walk with its route. `points` are [lat, lon, elevation] of a GPS track, at most 200. */
+export const betaShortTrail = pgTable("beta_short_trail", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  difficulty: text("difficulty").notNull(), // "easy" | "medium" | "hard"
+  notes: text("notes").notNull().default(""),
+  points: jsonb("points").$type<number[][]>().notNull().default([]),
+  distanceM: integer("distance_m").notNull(),
+  gainM: integer("gain_m").notNull(),
+  minutes: integer("minutes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, () => [appUserAccess()]).enableRLS()
+
+/** Plan familiar: what the team answers to the questions of parents. `key` is one of lib/beta/family.ts. */
+export const betaFamilyAnswer = pgTable("beta_family_answer", {
+  key: text("key").primaryKey(),
+  answer: text("answer").notNull(),
+  updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, () => [appUserAccess()]).enableRLS()
 

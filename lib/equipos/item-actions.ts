@@ -10,7 +10,8 @@ import { equipmentItem, equipmentItemRental } from "@/lib/db/schema"
 import { bogotaToday, isoDateSchema } from "@/lib/date"
 import { getModeratorSession } from "@/lib/auth/guards"
 import { deleteImageIfUnused } from "@/lib/storage/unused-images"
-import { EQUIPMENT_ITEM_CATEGORIES, ITEM_DETAILS_MAX_LENGTH } from "@/lib/equipos/types"
+import { ITEM_DETAILS_MAX_LENGTH } from "@/lib/equipos/types"
+import { getEquipmentCategories } from "@/lib/equipos/category-queries"
 import { normalizeModelName } from "@/lib/equipos/combos"
 
 /**
@@ -44,7 +45,8 @@ function revalidateEquipmentPaths() {
 
 const itemSchema = z.object({
   name: z.string().trim().min(2).max(80),
-  category: z.enum(EQUIPMENT_ITEM_CATEGORIES),
+  // Must also be one of getEquipmentCategories(); see parseItem.
+  category: z.string().trim().min(1).max(60),
   seq: z.number().int().min(1).max(1_000_000).optional().nullable(),
   talla: z.string().trim().max(40).optional().nullable(),
   price: z.number().int().min(0).max(100_000_000).optional().nullable(),
@@ -55,9 +57,13 @@ const itemSchema = z.object({
 
 export type EquipmentItemInput = z.infer<typeof itemSchema>
 
-/** Talla only makes sense for climbing shoes ("gatos") and boots ("botas"); drop it otherwise. */
-function normalizeTalla(category: EquipmentItemInput["category"], talla: string | null | undefined) {
-  return category === "gatos" || category === "botas" ? (talla?.trim() || null) : null
+/** Checks the input and its category. The size is dropped in categories without sizes. */
+async function parseItem(input: EquipmentItemInput): Promise<EquipmentItemInput | null> {
+  const parsed = itemSchema.safeParse(input)
+  if (!parsed.success) return null
+  const category = (await getEquipmentCategories()).find(({ id }) => id === parsed.data.category)
+  if (!category) return null
+  return { ...parsed.data, talla: category.hasSizes ? parsed.data.talla || null : null }
 }
 
 /** Deleted items that keep their rental history also keep their code. */
@@ -85,11 +91,10 @@ export async function createEquipmentItemAction(
 ): Promise<EquipmentItemActionResult> {
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
-  const parsed = itemSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, error: "validation" }
-  const data = parsed.data
-
   try {
+    const data = await parseItem(input)
+    if (!data) return { ok: false, error: "validation" }
+
     let seq = data.seq
     if (seq == null) {
       const [row] = await db.select({ value: max(equipmentItem.seq) }).from(equipmentItem)
@@ -105,7 +110,7 @@ export async function createEquipmentItemAction(
       seq,
       name: data.name,
       category: data.category,
-      talla: normalizeTalla(data.category, data.talla),
+      talla: data.talla ?? null,
       price: data.price ?? null,
       imageUrl: data.imageUrl || null,
       details: data.details || null,
@@ -126,11 +131,10 @@ export async function updateEquipmentItemAction(
 ): Promise<ItemSimpleActionResult> {
   if (!(await getModeratorSession())) return { ok: false, error: "unauthorized" }
 
-  const parsed = itemSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, error: "validation" }
-  const data = parsed.data
-
   try {
+    const data = await parseItem(input)
+    if (!data) return { ok: false, error: "validation" }
+
     const [current] = await db
       .select({
         seq: equipmentItem.seq,
@@ -182,7 +186,7 @@ export async function updateEquipmentItemAction(
           seq,
           name: data.name,
           category: data.category,
-          talla: normalizeTalla(data.category, data.talla),
+          talla: data.talla ?? null,
           price: data.price ?? null,
           imageUrl: data.imageUrl || null,
           details: data.details || null,

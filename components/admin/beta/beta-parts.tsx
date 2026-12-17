@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import type { Rating } from "@/lib/clima/types"
 import type { Fact, MoonView, WeatherIconName } from "@/lib/clima/view"
 
-/** Pieces shared by the two Beta pages (system_architecture.md, section 44). */
+/** Pieces shared by the Beta pages (system_architecture.md, section 44). */
 
 export const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-orange focus-visible:ring-offset-2"
 export const PRIMARY = cn("inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-orange px-5 text-base font-semibold text-white motion-safe:transition-colors hover:bg-orange-dark disabled:cursor-not-allowed disabled:opacity-60", FOCUS)
@@ -110,10 +110,19 @@ export function BetaHeader({ title, lead, children }: { title: React.ReactNode; 
   )
 }
 
-/** Tabs that wrap on a phone instead of hiding behind a scroll. */
-export function BetaTabs({ label, tabs, defaultTab }: { label: string; defaultTab: string; tabs: { key: string; name: string; content: React.ReactNode }[] }) {
+/**
+ * Tabs that wrap on a phone instead of hiding behind a scroll. With `keep`, changing the tab does
+ * not erase what was written or answered in the others.
+ */
+export function BetaTabs({ label, tabs, defaultTab, keep = false, onChange }: {
+  label: string
+  defaultTab: string
+  tabs: { key: string; name: string; content: React.ReactNode }[]
+  keep?: boolean
+  onChange?: () => void
+}) {
   return (
-    <Tabs defaultValue={defaultTab} className="gap-8">
+    <Tabs defaultValue={defaultTab} onValueChange={onChange} className="gap-8">
       <TabsList aria-label={label} className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
         {tabs.map(({ key, name }) => (
           <TabsTrigger
@@ -126,7 +135,7 @@ export function BetaTabs({ label, tabs, defaultTab }: { label: string; defaultTa
         ))}
       </TabsList>
       {tabs.map(({ key, content }) => (
-        <TabsContent key={key} value={key}>{content}</TabsContent>
+        <TabsContent key={key} value={key} {...(keep && { forceMount: true, className: "data-[state=inactive]:hidden" })}>{content}</TabsContent>
       ))}
     </Tabs>
   )

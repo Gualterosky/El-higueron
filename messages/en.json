@@ -575,6 +575,17 @@
     "itemsLabel": "Available now",
     "moreItems": "+{count} more",
     "noAvailability": "No availability",
+    "empty": "There is no gear to rent right now.",
+    "combos": {
+      "title": "Combos",
+      "subtitle": "Several items together in a single rental.",
+      "includes": "Includes",
+      "separately": "Separately",
+      "inCombo": "As a combo",
+      "normalPrice": "Normal price:",
+      "comboPrice": "Price in the combo:",
+      "savings": "You save {amount} per day"
+    },
     "pricePerDay": "{price} / day",
     "priceRange": "{min} - {max} / day",
     "posts": {
@@ -582,15 +593,6 @@
       "title": "What the community says",
       "subtitle": "Comments from visitors who have rented gear with us. Share your experience.",
       "formTitle": "Share your experience"
-    },
-    "categories": {
-      "casco": "Helmet",
-      "arnes": "Harness",
-      "crashpad": "Crashpad",
-      "gatos": "Climbing shoes",
-      "botas": "Boots",
-      "carpa": "Camping tents",
-      "otros": "Other"
     },
     "notes": {
       "title": "Important information",
@@ -2048,7 +2050,22 @@
       "errors": "Errors",
       "verifications": "Verifications",
       "betaWeather": "Weather and sky",
-      "betaGaque": "Mr. Gaque with AI"
+      "betaGaque": "Mr. Gaque with AI",
+      "betaFull": "Weather with Mr. Gaque",
+      "betaLogbook": "Climbing logbook",
+      "betaTips": "Beta on the line",
+      "betaWho": "Who is going?",
+      "betaPlan": "Plan your visit",
+      "betaGift": "Gift voucher",
+      "betaPass": "Arrival pass",
+      "betaParking": "Parking spots",
+      "betaCalendar": "Spots calendar",
+      "betaMinga": "Work days",
+      "betaFamily": "Family plan",
+      "betaGroup": "Group quote",
+      "betaNearby": "Nearby",
+      "betaTrails": "Short walks",
+      "betaPassport": "Night passport"
     },
     "adminNav": {
       "dashboard": "Panel home",
@@ -2138,6 +2155,66 @@
         "betaGaque": {
           "title": "Mr. Gaque: weather and sky with AI",
           "description": "Plans, explanations and drafts written by AI."
+        },
+        "betaFull": {
+          "title": "Weather and sky with Mr. Gaque",
+          "description": "Both pages in one: forecast, moon and AI tools."
+        },
+        "betaLogbook": {
+          "title": "Climbing logbook",
+          "description": "Mark the routes you did and watch them light up on the wall."
+        },
+        "betaTips": {
+          "title": "Beta on the line",
+          "description": "Tips placed on the exact spot of each route."
+        },
+        "betaWho": {
+          "title": "Who is going?",
+          "description": "The Community plans by day and who joins."
+        },
+        "betaPlan": {
+          "title": "Plan your visit",
+          "description": "Work out the total, each person's share and what to bring."
+        },
+        "betaGift": {
+          "title": "Gift voucher",
+          "description": "A day of climbing or nights of camping to give as a gift."
+        },
+        "betaPass": {
+          "title": "Arrival pass",
+          "description": "Details, emergency contact and QR before arriving; the team registers the entry."
+        },
+        "betaParking": {
+          "title": "Parking spots",
+          "description": "How many cars fit each day and which ones arrive."
+        },
+        "betaCalendar": {
+          "title": "Spots calendar",
+          "description": "The next camping nights, with who arrives and who leaves."
+        },
+        "betaMinga": {
+          "title": "Work days",
+          "description": "Volunteer days and each volunteer's hours."
+        },
+        "betaFamily": {
+          "title": "Family plan",
+          "description": "What to bring by age and the answers for parents."
+        },
+        "betaGroup": {
+          "title": "Group quote",
+          "description": "Estimate for schools, companies and celebrations."
+        },
+        "betaNearby": {
+          "title": "Nearby",
+          "description": "Where to eat, shop and get around the park."
+        },
+        "betaTrails": {
+          "title": "Short walks",
+          "description": "Routes with map, profile and time, from a GPX file."
+        },
+        "betaPassport": {
+          "title": "Night passport",
+          "description": "Each account's camping nights, as stamps and levels."
         }
       }
     },
@@ -2492,15 +2569,39 @@
       "noHistory": "No rentals registered yet.",
       "tallaLabel": "Size",
       "pricePerDay": "{price} / day",
-      "categories": {
-        "arnes": "Harness",
-        "gatos": "Climbing shoes",
-        "crashpad": "Crashpad",
-        "casco": "Helmet",
-        "botas": "Boots",
-        "carpa": "Camping tent",
-        "otros": "Other",
-        "combo": "Combo"
+      "categoryManager": {
+        "open": "Categories",
+        "intro": "The names show in the panel and on the public pages.",
+        "add": "Add category",
+        "edit": "Edit category",
+        "delete": "Delete category",
+        "editNamed": "Edit the category {name}",
+        "deleteNamed": "Delete the category {name}",
+        "addDescription": "You can then choose it when you add or edit an item.",
+        "editDescription": "The new name will show on every item, combo and rental of this category.",
+        "name": "Name",
+        "namePlaceholder": "E.g. Colchonetas",
+        "nameEn": "English name (optional)",
+        "nameEnHint": "If you leave it empty, the Spanish name is shown in English.",
+        "hasSizes": "Its items have a size",
+        "hasSizesHint": "Like climbing shoes and boots: the size is asked for and the public page shows the available sizes.",
+        "withSizes": "With sizes",
+        "notPublic": "Not shown on the public page",
+        "english": "In English: {name}",
+        "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+        "createSuccess": "Category added.",
+        "updateSuccess": "Category updated.",
+        "deleteSuccess": "Category deleted.",
+        "deleteConfirm": "Delete the category “{name}”? It is only possible if no item or combo uses it.",
+        "errors": {
+          "unauthorized": "You do not have permission to do this.",
+          "validation": "Check the data you entered.",
+          "name_taken": "There is already a category with that name.",
+          "not_found": "The category was not found.",
+          "in_use": "Some items, past rentals or combos use this category, so it cannot be deleted.",
+          "failed": "Something went wrong. Try again.",
+          "connection": "Could not reach the server. Check your internet and reload the page to see whether the change was saved."
+        }
       },
       "columns": {
         "equipment": "Item",
@@ -2701,7 +2802,7 @@
         "missing": "{amount} still to assign.",
         "over": "{amount} too much: lower an amount.",
         "active": "Active",
-        "activeHint": "It can be rented from the panel.",
+        "activeHint": "It can be rented from the panel and appears on the public gear page.",
         "showInReservations": "Show in camping bookings",
         "showInReservationsHint": "It appears in the booking form while it is active.",
         "inactive": "Inactive",
@@ -3859,6 +3960,31 @@
           "connection": "No connection with the server. Try again."
         }
       },
+      "full": {
+        "title": "Weather and sky with Mr. Gaque",
+        "lead": "Test page that joins the other two. Choose a day and the weather, the moon, the packing list and what Mr. Gaque tells you change with it. Nothing is sent, booked or published from here.",
+        "tabsLabel": "Parts of the page",
+        "tabs": {
+          "visit": "Your visit",
+          "book": "Book by the moon",
+          "team": "For the team",
+          "previews": "Previews"
+        },
+        "makePlan": "Make my plan",
+        "seeWeek": "See the days",
+        "index": "Go to a part",
+        "parts": {
+          "week": "The days",
+          "explain": "Explained for you",
+          "plan": "Make a plan",
+          "night": "The night and the moon",
+          "guide": "Night guide",
+          "pack": "What to pack",
+          "rock": "The rock",
+          "events": "Sky calendar",
+          "photo": "What plant is it?"
+        }
+      },
       "plan": {
         "title": "Tell Mr. Gaque your plan",
         "text": "Say who is coming and what you like. He checks the weather, the moon and the routes, and suggests what to do and when.",
@@ -3866,6 +3992,10 @@
         "placeholder": "We are four friends and want to climb and camp on the weekend",
         "submit": "Make my plan",
         "ideas": {
+          "day": {
+            "name": "A plan for {day}",
+            "text": "We want to go on {day}. What do you recommend for that day and that night?"
+          },
           "first": {
             "name": "First time climbing",
             "text": "It is our first time climbing. There are two of us and we want to go on Saturday."
@@ -4039,6 +4169,566 @@
         "counted": "{total, plural, =0 {No messages in the last {days} days} one {1 message from the last {days} days} other {{total} messages from the last {days} days}}",
         "ideas": "What I would do with this",
         "noGroups": "There are not enough similar questions to group."
+      },
+      "ideas": {
+        "common": {
+          "noData": "This page's data could not be read. Most likely migrations 0058, 0059 and 0060 are not applied to the database yet (pnpm db:migrate).",
+          "errors": {
+            "unauthorized": "Only an administrator can do this.",
+            "validation": "Check the data: something is not valid.",
+            "not_found": "It no longer exists: someone else may have changed it.",
+            "conflict": "That step is no longer possible in the current state.",
+            "failed": "It could not be saved. Try again.",
+            "connection": "There is no connection to the server. Check your internet and try again."
+          },
+          "weekdays": {
+            "sun": "Sun",
+            "mon": "Mon",
+            "tue": "Tue",
+            "wed": "Wed",
+            "thu": "Thu",
+            "fri": "Fri",
+            "sat": "Sat"
+          }
+        },
+        "libreta": {
+          "title": "Climbing logbook",
+          "lead": "Each person marks the lines of the wall they did or have as a project. They light up on the photo and add meters and stamps. This is a preview: the logbook you see is only yours.",
+          "photoAlt": "Photo of the wall with the marked routes lit up",
+          "photoLit": "{count, plural, one {# route lit up} other {# routes lit up}} on the wall.",
+          "photoEmpty": "Mark a line and it lights up on the wall.",
+          "stats": {
+            "done": "Lines done",
+            "meters": "Meters",
+            "metersValue": "{meters} m",
+            "hardest": "Hardest grade",
+            "projects": "Projects"
+          },
+          "linesTitle": "The lines of the wall",
+          "openRoute": "Not freed yet",
+          "didIt": "Did it",
+          "project": "Project",
+          "note": "Routes 14 and 15 have two lines and each one counts on its own. A route that is still a project of the team cannot be marked as done. Meters come from the height of each route; routes without a height add nothing.",
+          "stampsTitle": "Stamps",
+          "earned": "Earned!",
+          "stamps": {
+            "first": {
+              "name": "First line",
+              "hint": "Mark your first line as done."
+            },
+            "five": {
+              "name": "Five lines",
+              "hint": "Do five lines of the wall."
+            },
+            "ten": {
+              "name": "Ten lines",
+              "hint": "Do ten lines of the wall."
+            },
+            "meters100": {
+              "name": "100 meters",
+              "hint": "Add up 100 meters across your lines."
+            },
+            "easyAll": {
+              "name": "All the easy ones",
+              "hint": "Do every line of the easy level."
+            },
+            "hard": {
+              "name": "Hard level",
+              "hint": "Do a line of the hard level (5.12 and up)."
+            },
+            "twoLines": {
+              "name": "Both lines",
+              "hint": "Do both lines of route 14 or 15."
+            }
+          }
+        },
+        "tips": {
+          "title": "Beta on the line",
+          "lead": "The tips of each route are placed on the point of the line where they help. On-sight mode hides them so you climb knowing nothing, but keeps the safety ones.",
+          "photoAlt": "Photo of the wall with the line of route {number} and its tips",
+          "markerLabel": "Tip {number}",
+          "legend": "Green circle: tip. Red circle with “!”: safety. The dashed circle shows where the new one will go.",
+          "routeTitle": "Choose the route",
+          "anchors": "{count} anchors",
+          "listTitle": "Tips for this route",
+          "onsightOn": "On-sight: on",
+          "onsightOff": "Climb on-sight",
+          "onsightNote": "{count, plural, =0 {This route has no hidden tips.} one {# tip is hidden.} other {# tips are hidden.}} Safety tips stay visible.",
+          "empty": "There are no tips on this route yet.",
+          "kinds": {
+            "tip": "Tip",
+            "safety": "Safety"
+          },
+          "zones": {
+            "low": "At the foot of the route",
+            "mid": "Halfway up",
+            "high": "Near the anchor"
+          },
+          "you": "you",
+          "delete": "Delete this tip",
+          "formTitle": "New tip for route {number}",
+          "kindLabel": "What it is",
+          "positionLabel": "Where it goes on the line",
+          "foot": "Ground",
+          "anchor": "Anchor",
+          "bodyLabel": "What do you want to say",
+          "bodyPlaceholder": "For example: the start is better on the right.",
+          "submit": "Put it on the line"
+        },
+        "who": {
+          "title": "Who is going?",
+          "lead": "The approved Community plans, by day. Whoever wants to go asks to join and only sees the plan's contact once accepted. While plans have no owner account, the team answers the requests.",
+          "tabsLabel": "Parts of the page",
+          "tabs": {
+            "days": "By day",
+            "requests": "Requests ({count})"
+          },
+          "empty": "There are no open plans right now.",
+          "today": "today",
+          "weekdays": {
+            "sun": "Sunday",
+            "mon": "Monday",
+            "tue": "Tuesday",
+            "wed": "Wednesday",
+            "thu": "Thursday",
+            "fri": "Friday",
+            "sat": "Saturday"
+          },
+          "activities": {
+            "escalada_deportiva": "Sport climbing",
+            "boulder": "Bouldering",
+            "senderismo": "Hiking",
+            "camping": "Camping",
+            "otro": "Other plan"
+          },
+          "levels": {
+            "principiante": "Beginner",
+            "intermedio": "Intermediate",
+            "avanzado": "Advanced",
+            "cualquiera": "Any level"
+          },
+          "planName": "{activity} by {author}, {date}",
+          "requestsText": "Whoever asks to join shows up here. When you accept, that person sees the plan's contact, and only if whoever posted it agreed to share it.",
+          "noRequests": "There are no requests to answer.",
+          "asks": "{name} wants to join",
+          "accept": "Accept",
+          "decline": "Decline",
+          "joined": "{count, plural, =0 {Nobody has joined} one {# person joined} other {# people joined}}",
+          "spots": "{joined} joined · {left, plural, one {# spot} other {# spots}} left",
+          "full": "Full",
+          "join": "Join",
+          "sent": "Request sent",
+          "cancel": "Cancel",
+          "accepted": "You were accepted. Contact of the plan:",
+          "noContact": "Whoever posted the plan did not share a contact.",
+          "declined": "It was not possible to add you to this plan."
+        },
+        "plan": {
+          "title": "Plan your visit",
+          "lead": "Work out what the visit costs with the prices of the panel, what each person pays and what to bring. It saves nothing and books nothing: it helps you decide before booking.",
+          "kindLabel": "Type of visit",
+          "kindDay": "Only the day (climbing)",
+          "kindCamping": "With camping",
+          "people": "People",
+          "nights": "Nights",
+          "tents": "Rental tents",
+          "cars": "Cars",
+          "motorcycles": "Motorcycles",
+          "tentsNoPrice": "The inventory has no price for the tent yet.",
+          "tentsHint": "{price} per night · {available, plural, one {# tent} other {# tents}} available",
+          "parkingHint": "{price} for the whole stay",
+          "tentsOver": "You ask for more tents than the inventory has ({available}). Talk to the team before counting on them.",
+          "bringTitle": "What to bring",
+          "bringNote": "General suggestions to tick off while you pack. They are not rules of the place.",
+          "bring": {
+            "id": "ID document",
+            "payment": "Cash or Bre-B to pay on arrival",
+            "water": "Water",
+            "sun": "Sunscreen and a cap",
+            "layers": "Jacket or rain shell, in case the weather changes",
+            "warm": "Warm clothes for the night",
+            "light": "Flashlight or headlamp",
+            "tent": "A tent, or rent one in Equipment",
+            "climbing": "Climbing shoes, harness and helmet, or rent them in Equipment"
+          },
+          "totalTitle": "What it costs",
+          "lines": {
+            "camping": "Camping: {people, plural, one {# person} other {# people}} × {nights, plural, one {# night} other {# nights}}",
+            "day": "Climbing: {people, plural, one {# person} other {# people}}, one day",
+            "tents": "Tents: {count} × {nights, plural, one {# night} other {# nights}}",
+            "parking": "Parking"
+          },
+          "total": "Total",
+          "each": "Each of {people, plural, one {# person} other {# people}}",
+          "tentsNoPriceTotal": "The tents are not in the total: the inventory has no price for them.",
+          "campingNote": "Camping includes climbing. Parking is paid once for the whole stay.",
+          "dayNote": "One-day climbing entry per person. Parking is paid once.",
+          "copy": "Copy summary",
+          "copied": "Copied",
+          "summary": {
+            "camping": "Camping plan: {people} people, {nights} nights.",
+            "day": "One-day climbing plan: {people} people.",
+            "total": "Total {total}; {each} per person."
+          }
+        },
+        "gift": {
+          "title": "Gift voucher",
+          "lead": "A day of climbing or nights of camping paid in advance. The team confirms the payment, the voucher is ready to give and it is marked as used on arrival. Each code works only once.",
+          "tabsLabel": "Parts of the page",
+          "tabs": {
+            "make": "Make a voucher",
+            "list": "Vouchers ({count})"
+          },
+          "kindLabel": "What is given",
+          "kindDay": "A day of climbing",
+          "kindCamping": "Nights of camping",
+          "kinds": {
+            "climb_day": "A day of climbing for {people, plural, one {# person} other {# people}}",
+            "camping_night": "{nights, plural, one {# night} other {# nights}} of camping for {people, plural, one {# person} other {# people}}"
+          },
+          "people": "People",
+          "nights": "Nights",
+          "recipient": "Who it is for",
+          "message": "Message (optional)",
+          "amount": "Amount",
+          "amountNote": "The amount is fixed with today's prices. How long a voucher is valid and how it is paid is the owner's decision: this beta sets no expiry date.",
+          "create": "Make voucher",
+          "created": "Voucher made: {code}. It stays pending until you confirm the payment.",
+          "preview": "How it would look",
+          "brand": "El Higuerón",
+          "forName": "For {name}",
+          "namePlaceholder": "whoever receives it",
+          "redeemLabel": "Redeem by code",
+          "redeem": "Redeem",
+          "redeemed": "Done: {code} is marked as used.",
+          "empty": "There are no vouchers yet.",
+          "copyCode": "Copy the code",
+          "status": {
+            "pending": "Waiting for payment",
+            "paid": "Paid",
+            "redeemed": "Used",
+            "cancelled": "Cancelled"
+          },
+          "moves": {
+            "pending": "Pending",
+            "paid": "Confirm payment",
+            "redeemed": "Mark as used",
+            "cancelled": "Cancel"
+          },
+          "madeBy": "Made by {name} on {date}"
+        },
+        "pass": {
+          "title": "Arrival pass",
+          "lead": "Before coming, the group leaves its trip and an emergency contact, accepts the terms and gets a code with a QR. At the entrance the team scans or types it and the visit is registered in Entries with the price of the day.",
+          "tabsLabel": "Parts of the page",
+          "tabs": {
+            "mine": "My pass",
+            "gate": "At the entrance ({count})"
+          },
+          "formTitle": "Make a pass",
+          "activityLabel": "What they will do",
+          "activities": {
+            "escalada": "Climbing",
+            "boulder": "Bouldering",
+            "camping": "Camping"
+          },
+          "people": "People",
+          "arrival": "Arrival day",
+          "nights": "Nights",
+          "climbers": "How many climb?",
+          "climbersHint": "Camping includes climbing: this is only for the statistics.",
+          "emergencyTitle": "Emergency contact",
+          "emergencyText": "Someone who is not coming with you. Only the team sees it at the entrance, to use it in an emergency.",
+          "emergencyName": "Name",
+          "emergencyPhone": "Phone",
+          "basicsTitle": "The basics",
+          "basics": {
+            "payment": "Payment is made on arrival, in cash or with Bre-B.",
+            "pets": "Pets come with their owner and under control; on a leash at the reception.",
+            "hours": "Hours: Monday to Friday {weekdays}; Saturdays, Sundays and holidays {weekends}."
+          },
+          "terms": "I read and accept the <link>terms and conditions</link> and I know the team will see my emergency contact on arrival.",
+          "total": "To pay on arrival",
+          "create": "Make pass",
+          "created": "Pass made: {code}. Show it at the entrance.",
+          "myTitle": "My passes",
+          "noPasses": "There are no passes yet.",
+          "status": {
+            "issued": "Ready",
+            "used": "Used",
+            "cancelled": "Cancelled"
+          },
+          "qrLabel": "QR code of pass {code}",
+          "qrHint": "At the entrance the QR is scanned or the code is typed.",
+          "cancel": "Cancel pass",
+          "forDate": "Arrival: {date}",
+          "tripCamping": "{people, plural, one {# person} other {# people}}, camping {nights, plural, one {# night} other {# nights}}",
+          "tripDay": "{people, plural, one {# person} other {# people}}, {activity}",
+          "codeLabel": "Pass code",
+          "search": "Search",
+          "detailLabel": "Pass {code}",
+          "owner": "Pass of {name}",
+          "otherDay": "This pass is for {date}, not for today.",
+          "amountLabel": "Charged (by the price: {total})",
+          "register": "Register entry",
+          "registered": "Entry registered in Entries.",
+          "alreadyUsed": "This pass was already used.",
+          "wasCancelled": "This pass was cancelled.",
+          "todayTitle": "Today's passes",
+          "noToday": "There are no passes for today.",
+          "open": "Open"
+        },
+        "parking": {
+          "title": "Parking spots",
+          "lead": "For the team's logistics: how many cars fit in the parking lot and which ones you expect each day. Write down the cars confirmed by booking or WhatsApp; the board warns you if you go over.",
+          "daysLabel": "Day",
+          "carsShort": "{count, plural, one {# car} other {# cars}}",
+          "noCapacity": "You have not said how many cars fit yet. Write it below, in “Cars that fit”.",
+          "over": "{count, plural, one {Over by # car} other {Over by # cars}}",
+          "free": "{free, plural, one {# spot free} other {# spots free}} of {capacity}",
+          "empty": "No vehicles written down for this day.",
+          "kinds": {
+            "car": "Car",
+            "motorcycle": "Motorcycle"
+          },
+          "remove": "Remove {label}",
+          "addTitle": "Write down a vehicle for {date}",
+          "kindLabel": "Type of vehicle",
+          "label": "Under the name of",
+          "notes": "Note (optional)",
+          "noPlates": "Do not keep plates: the group's name is enough. Motorcycles do not take a car spot.",
+          "add": "Write down vehicle",
+          "capacityLabel": "Cars that fit",
+          "saveCapacity": "Save",
+          "capacityHint": "It is data of this test page: it does not change bookings or prices."
+        },
+        "calendar": {
+          "title": "Spots calendar",
+          "lead": "The next 60 camping nights, with what is already booked. Tap a day to see who arrives, who leaves and who sleeps, and how many cars you expect.",
+          "gridTitle": "Camping nights",
+          "noCapacity": "The camping has no capacity per night set, so how full it is cannot be known. It is set in the site settings.",
+          "cellLabel": "{date}: {booked} people booked, {level}",
+          "levels": {
+            "unknown": "no capacity set",
+            "free": "room left",
+            "few": "few left",
+            "almost": "almost full",
+            "full": "full"
+          },
+          "fullShort": "full",
+          "gridHint": "The number is what is left free that night. Pending and confirmed bookings count; the departure day is not a night.",
+          "booked": "People booked",
+          "remaining": "Free places",
+          "tentsHeld": "Tents held",
+          "carsExpected": "Cars expected",
+          "parkingLeft": "{count, plural, one {# spot left} other {# spots left}}",
+          "arriving": "Arriving ({count})",
+          "leaving": "Leaving ({count})",
+          "sleeping": "Sleeping ({count})",
+          "nobody": "Nobody.",
+          "people": "{count, plural, one {# person} other {# people}}",
+          "tents": "{count, plural, one {# tent} other {# tents}}",
+          "status": {
+            "confirmed": "confirmed",
+            "pending": "pending"
+          }
+        },
+        "minga": {
+          "title": "Work days",
+          "lead": "Volunteer work days: clearing a trail, planting, fixing. People sign up and the team marks who came; only those hours add up. What is given in return is your decision: the page gives nothing away.",
+          "hoursShort": "{count, plural, one {# hour} other {# hours}}",
+          "spots": "{left, plural, =0 {no places} one {# place free} other {# places free}} of {capacity}",
+          "leave": "Leave",
+          "full": "Full",
+          "join": "Sign up",
+          "delete": "Delete",
+          "signedUp": "Signed up ({count}): mark who came",
+          "came": "Came",
+          "markCame": "Mark as came",
+          "upcoming": "Upcoming work days",
+          "none": "There are no upcoming work days. Create the first one below.",
+          "newTitle": "Create a work day",
+          "titleLabel": "What will be done",
+          "date": "Date",
+          "time": "Time",
+          "hours": "Hours",
+          "capacity": "Places",
+          "notes": "What to bring or details (optional)",
+          "create": "Create work day",
+          "boardTitle": "Each volunteer's hours",
+          "boardText": "Only work days where the team marked the person as came add up.",
+          "boardEmpty": "No hours written down yet.",
+          "boardRow": "{hours} h in {mingas, plural, one {# work day} other {# work days}}",
+          "past": "Past work days"
+        },
+        "family": {
+          "title": "Family plan",
+          "lead": "For those who come with children: what to bring by age and the answers to what parents ask most. Only you know the answers; until you write them, the page says they are missing.",
+          "answerLabel": "Answer to: {question}",
+          "save": "Save",
+          "cancel": "Cancel",
+          "missing": "The answer is missing.",
+          "edit": "Edit answer",
+          "write": "Write answer",
+          "questions": {
+            "walk": "How far is the walk from the parking lot to the tent?",
+            "bathroom": "Is there a bathroom near the tents?",
+            "slope": "Are there steep areas to watch with children?",
+            "stroller": "Can a stroller get in?",
+            "fire": "Where is the campfire and who looks after it?"
+          },
+          "agesTitle": "Which ages are coming?",
+          "agesLabel": "Children's ages",
+          "ages": {
+            "baby": "0 to 3 years",
+            "kids": "4 to 8 years",
+            "preteens": "9 to 13 years",
+            "teens": "14 years or more"
+          },
+          "bringTitle": "What to bring",
+          "bring": {
+            "water": "Water and food for the whole day",
+            "diapers": "Diapers and wipes",
+            "blanket": "An extra blanket for the cold night",
+            "ground": "Something so they do not sit on damp ground",
+            "spare": "An extra change of clothes: grass and mud",
+            "sun": "Cap and sunscreen",
+            "snacks": "Their bottle and snacks",
+            "shoes": "Sneakers or boots with good grip",
+            "rain": "Their own rain jacket",
+            "light": "A flashlight for each one",
+            "id": "ID and an emergency contact",
+            "warm": "A warm layer for the night"
+          },
+          "bringHint": "General suggestions, not rules of the place.",
+          "answersTitle": "What parents ask",
+          "answersText": "Write each answer once; it will read the same for everyone."
+        },
+        "group": {
+          "title": "Quote for groups and celebrations",
+          "lead": "For schools, companies and birthdays: the estimate starts from the panel's prices. Extras and discount are typed by you, because they are your decisions; the page has none built in. At the end you copy the request ready for WhatsApp.",
+          "occasionLabel": "What they celebrate",
+          "occasions": {
+            "birthday": "Birthday",
+            "company": "Company or team",
+            "school": "School or university",
+            "reunion": "Farewell or reunion"
+          },
+          "people": "People",
+          "nights": "Nights",
+          "nightsHint": "0 = only a day of climbing.",
+          "discount": "Discount (%)",
+          "discountHint": "From 0 to {max}.",
+          "extrasTitle": "Extras",
+          "extrasText": "Services you offer besides the entry. Give each a name and a price; tick “Per person” if it is charged to each one.",
+          "extraName": "Extra {index}",
+          "extraPrice": "Price (COP)",
+          "perPerson": "Per person",
+          "removeExtra": "Remove",
+          "addExtra": "Add an extra",
+          "quoteTitle": "Estimate",
+          "entryCamping": "Camping, {people} × {nights, plural, one {# night} other {# nights}}",
+          "entryDay": "Climbing, {people} × 1 day",
+          "discountLine": "Discount",
+          "total": "Total",
+          "quoteHint": "Estimate with the panel's prices. The team confirms the final price.",
+          "copy": "Copy request",
+          "copied": "Copied",
+          "request": {
+            "hello": "Hello, I would like a quote for a visit to El Higuerón.",
+            "occasion": "Occasion: {occasion}",
+            "people": "People: {count}",
+            "nights": "Nights: {count}",
+            "dayOnly": "Only the day",
+            "extra": "Extra: {name}",
+            "estimate": "Estimate from the page: {total}"
+          }
+        },
+        "nearby": {
+          "title": "Nearby",
+          "lead": "What is around the park: where to eat, shop, get around and what to do in an emergency. You write each place; the page has no made-up ones. Ask each business for permission before publishing it.",
+          "filterLabel": "Type of place",
+          "all": "All ({count})",
+          "categories": {
+            "eat": "Eat",
+            "shop": "Groceries",
+            "transport": "Transport",
+            "health": "Health",
+            "sleep": "Sleep",
+            "other": "Other"
+          },
+          "empty": "There are no places yet. Add the first one below.",
+          "emptyFilter": "There are no places of this type.",
+          "minutes": "{count} min by car",
+          "delete": "Delete",
+          "addTitle": "Add a place",
+          "categoryLabel": "Type of place",
+          "name": "Name",
+          "minutesLabel": "Minutes by car (optional)",
+          "note": "What it offers (optional)",
+          "contact": "Phone or social account (optional)",
+          "permission": "Only write down places whose owner allowed you to publish them.",
+          "add": "Add place"
+        },
+        "trails": {
+          "title": "Short walks with a map",
+          "lead": "Routes for those who do not come to climb. Load the GPX file of each walk (recorded by a watch or a hiking app) and the page draws the map and the profile, and measures distance, climbing and time. There are no example routes: only the ones you load are shown.",
+          "noTrack": "This route has no track.",
+          "profileLabel": "Profile of ups and downs",
+          "min": "{count} min",
+          "hourMin": "{hours} h {minutes} min",
+          "empty": "There are no walks yet. Load the first one below.",
+          "listLabel": "Walks",
+          "mapLabel": "Schematic map of {name}",
+          "time": "Time",
+          "distance": "Distance",
+          "km": "{value} km",
+          "gain": "Climbing",
+          "meters": "{count} m",
+          "difficultyLabel": "Difficulty",
+          "difficulty": {
+            "easy": "Easy",
+            "medium": "Medium",
+            "hard": "Demanding"
+          },
+          "delete": "Delete walk",
+          "addTitle": "Load a walk",
+          "addText": "The file is not uploaded whole: the browser reads it and sends only about 150 points of the route.",
+          "name": "Name",
+          "file": "GPX file",
+          "notes": "What to bring or see (optional)",
+          "problem": {
+            "empty": "I did not find a route in that file. It must be a GPX with route or track points.",
+            "noElevation": "The file has no height on all its points: the climbing may come out as zero."
+          },
+          "measured": "{km} km · {gain} m climbing · estimated time {minutes}",
+          "previewLabel": "Preview of the route",
+          "minutesLabel": "Real time (minutes, optional)",
+          "minutesHint": "If left empty the estimate is used: 4 km/h plus 10 min for every 100 m of climbing.",
+          "add": "Save walk"
+        },
+        "passport": {
+          "title": "Night passport",
+          "lead": "Each camping night already lived becomes a stamp in the account's passport, and the stamps raise the level. The page only counts: what each level earns is your decision.",
+          "levels": {
+            "first": "First night",
+            "repeat": "Returning",
+            "resident": "Resident",
+            "neighbor": "Neighbor"
+          },
+          "noLevel": "No level yet",
+          "toNext": "{missing, plural, one {# night} other {# nights}} to go for “{level}”",
+          "mineTitle": "My passport",
+          "night": "Night {number}",
+          "stamped": "stamped",
+          "pending": "not stamped",
+          "count": "{count, plural, one {# night counted} other {# nights counted}}",
+          "rule": "Camping stays with a confirmed booking and a departure date already past count, tied to the account through its contact. Stays made without an account do not add up.",
+          "boardTitle": "Accounts with the most nights",
+          "boardText": "So the team can see who comes back. At most 100 accounts.",
+          "boardEmpty": "No account has finished stays yet.",
+          "boardRow": "{nights, plural, one {# night} other {# nights}} in {stays, plural, one {# stay} other {# stays}}"
+        }
       }
     }
   },

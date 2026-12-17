@@ -61,7 +61,8 @@ import {
   modelKey,
   splitComboPrice,
 } from "@/lib/equipos/combos"
-import { ITEM_DETAILS_MAX_LENGTH, isEquipmentItemCategory } from "@/lib/equipos/types"
+import { useEquipmentCategories } from "@/components/admin/equipment-categories-context"
+import { ITEM_DETAILS_MAX_LENGTH } from "@/lib/equipos/types"
 import { cn } from "@/lib/utils"
 
 /**
@@ -78,15 +79,10 @@ export const COP = new Intl.NumberFormat("es-CO", {
 
 type Translate = ReturnType<typeof useTranslations<"Panel.equipment">>
 
-function categoryKey(category: string): string {
-  return isEquipmentItemCategory(category) ? category : "otros"
-}
-
 /** "Carpa de acampar Simond MT500"; items of "otros" show only their name. */
 export function usePartLabel() {
-  const t = useTranslations("Panel.equipment")
-  return (category: string, name: string) =>
-    comboPartLabel(t(`categories.${categoryKey(category)}`), category, name)
+  const { categoryLabel } = useEquipmentCategories()
+  return (category: string, name: string) => comboPartLabel(categoryLabel(category), category, name)
 }
 
 /** Message of a combo action error; the combo-specific ones have their own texts. */
@@ -443,7 +439,7 @@ export function ComboFormDialog({
       showInReservations,
       // A model no longer in the inventory is sent as it was; the server refuses it.
       parts: parsedParts.map((part) => ({
-        category: part.category as EquipmentComboInput["parts"][number]["category"],
+        category: part.category,
         modelName: part.modelName,
         quantity: part.quantity,
         unitPrice: part.unitPrice,

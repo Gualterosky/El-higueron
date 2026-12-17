@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import type { GaqueDay, OccasionId } from "@/lib/clima/gaque-view"
 import { BetaHeader, BetaTabs, SourceNote, type SourceInfo } from "./beta-parts"
 import { GaqueNight, GaquePhoto } from "./gaque-night"
-import { GaqueContext } from "./gaque-parts"
+import { GaqueContext, GaqueCounter } from "./gaque-parts"
 import { GaqueBriefing, GaquePosts, GaqueQuestions } from "./gaque-team"
 import { GaqueBooking, GaqueExplain, GaquePlan } from "./gaque-visitor"
 
@@ -31,10 +31,7 @@ export function GaquePanel({ days, occasions, source, used: initialUsed, limit, 
     <GaqueContext.Provider value={context}>
       <div className="space-y-8">
         <BetaHeader title={t("title")} lead={t("lead")}>
-          <p className="font-semibold text-forest tabular-nums">
-            {used === null ? t("counterUnknown", { limit }) : t("counter", { used, limit })}
-          </p>
-          {!hasKey && <p className="rounded-lg bg-[#ffd9a8] px-4 py-3 text-[#3d1d00]">{t("noKey")}</p>}
+          <GaqueCounter used={used} limit={limit} hasKey={hasKey} />
           <SourceNote source={source} />
         </BetaHeader>
         <BetaTabs

@@ -18,6 +18,7 @@
 - Fotos y diseño de las páginas públicas: 26. Letras del sitio: "Tipografías del sitio".
 - Sitemap, robots y la regla para cada página nueva: 28.
 - Borradores y páginas con interruptor (historia, talleres, evento): sección 9; historia en 29; mapa ilustrado (plan) en 30; theCrag (enlaces hechos, resto ideas) en 17.
+- Páginas Beta del panel (solo administradores): clima y cielo, 44; libreta, consejos en la línea, ¿quién va?, plan y bono, 45.
 - Auditorías anteriores (historial): 2.1 (2026-09-06), 13 (2026-09-15), 14 (2026-09-18), 22 (2026-12-02).
 
 ---
@@ -97,6 +98,7 @@ lib/
   site-settings*.ts         Modo mantenimiento, secciones ocultas, tarifas de ingreso y temporada
   chat/                     Server actions/queries del historial del chatbot; openai.ts (cliente único de OpenAI)
   clima/                    Beta: pronóstico bajo demanda, luna, reglas y textos con IA (sección 44)
+  beta/                     Beta: libreta, consejos, ¿quién va?, plan, bono, pase y ocho ideas más (sección 45)
   eventos/                  Sistema de eventos configurable para /evento
   email/                    Resend: resend.ts, templates.ts (HTML puro es/en), labels.ts, post-notifications.ts, reply-notifications.ts y reservation-notifications.ts
   storage/upload-image.ts   Subida de imágenes única (equipos, guías, novedades); solo servidor
@@ -185,8 +187,17 @@ generado con `crypto.randomUUID()`), no hay `serial`.
 | `rateLimit` | Contador de envíos (sección 23) | `key` es un hash: nunca guarda IP, correo ni teléfono; las filas vencidas se borran solas |
 | `weatherCache` | Última copia del pronóstico y textos de IA compartidos (sección 44.2) | PK `key` (`forecast` o `ai:…`); `version` = de qué pronóstico salió; `lockedUntil` deja pasar a una sola consulta |
 | `weatherNight` | Pronóstico de cada noche y lo que vio el equipo (sección 44.5) | PK `date`; sin datos de personas |
+| `betaClimbLog` | Libreta de escalada (Beta, sección 45, migración 0058): líneas del muro que una cuenta marcó como hechas o como proyecto | PK `(user_id, route_id)`; `route_id` es una línea (`MBS07` o `MBS14-5.9`, como `getMuroRouteOptions`); FK `userId → user.id` (cascade) |
+| `betaRouteTip` | Beta sobre la línea (sección 45): un consejo puesto en un punto de la ruta | `kind` (`tip`\|`safety`), `position` 0–100 (suelo a reunión, medido sobre la línea del topo); FK `userId → user.id` (cascade: no queda ni el nombre de quien cerró su cuenta); índice por `route_id` |
+| `communityJoin` | ¿Quién va? (sección 45): quien pide sumarse a un plan de Comunidad | PK `(post_id, user_id)`; `status` (`pending`\|`accepted`\|`declined`); FK a `community_post` y `user` (cascade) |
+| `betaSetting`, `betaParkingVehicle` | Cupos de carro (Beta, 45.10, migración 0060): capacidad del parqueadero y vehículos esperados por día | `beta_setting` PK `key`; `beta_parking_vehicle` PK `id`, índice por `date` |
+| `betaMinga`, `betaMingaJoin` | Mingas del lugar (Beta, 45.10): jornadas de voluntarios y quién se anotó | `beta_minga_join` PK (`minga_id`, `user_id`), FK en cascada; `attended` lo marca el equipo |
+| `betaNearbyPlace`, `betaShortTrail`, `betaFamilyAnswer` | Cerca de aquí, Caminatas cortas (puntos GPS en `jsonb`) y respuestas del Plan familiar (Beta, 45.10) | PK `id`, `id` y `key` |
+| `arrivalPass` | Pase de llegada (Beta, sección 45.9, migración 0059): viaje, contacto de emergencia y aceptación de términos hechos antes de llegar | PK `code` (`PAS-XXXX-XXXX`); `status` (`issued`\|`used`\|`cancelled`); FK `userId → user.id` (cascade) y `entryId → visitor_entry.id` (set null); índices por `user_id` y `arrival_date` |
+| `giftVoucher` | Bono de regalo (sección 45): día de escalada o noches de camping pagados de antemano | PK `code` (`HIG-XXXX-XXXX`); `kind` (`climb_day`\|`camping_night`), `amount` fijado al crear, `status` (`pending`→`paid`→`redeemed`, o `cancelled`); `createdBy → user.id` (set null); índice por `status` |
 | `guideLink` | Botón extra por guía (Instagram, web, Facebook…) | FK `guideId → guide.id` (cascade); `icon` (`instagram`\|`facebook`\|`youtube`\|`tiktok`\|`linkedin`\|`web`\|`mail`\|`other`), `position` ordena los botones |
 | `visitorEntry` | Un grupo que llegó al parque ("Ingresos", sección 6.c): actividad, personas, cuántos escalaron, día y hora de entrada, salida y noches (camping), tarifa del momento, total según tarifa y precio pagado | `activity` (`escalada`\|`boulder`\|`camping`, validado en la app); `registeredByUserId → user.id` (set null); CHECK `people > 0` y `climbers` entre 0 y `people`; índice por `entry_date` |
+| `equipmentCategory` | Categoría de equipos editada o agregada desde el panel (sección 6.b.4, migración 0057): nombre, nombre en inglés y si sus objetos tienen talla | PK `id`, el mismo texto que guardan `equipment_item.category` y `equipment_combo_part.category` (referencia lógica, sin FK). Las categorías que trae el sitio solo tienen fila después de editarlas |
 | `equipmentCombo` | Combo de equipos (sección 6.b.3): nombre, precio del combo por día, foto, detalles, `active`, `showInReservations`, `deletedAt` | CHECK `price >= 0`. Con rentas se oculta (`deletedAt`); sin rentas se borra |
 | `equipmentComboPart` | Una parte del combo: un **modelo** (categoría + nombre) × cantidad, con el precio por unidad que le toca | FK `comboId → equipment_combo.id` (cascade); CHECK `quantity` 1–10 y `unit_price >= 0`. No apunta a un objeto: el modelo se compara normalizado (6.b.3) |
 | `equipmentComboRental` | Una renta de combo: agrupa las rentas de sus objetos | FK `comboId → equipment_combo.id` (set null); `price` = suma de las partes; `registeredByUserId → user.id` (set null). Las filas de `equipment_item_rental` lo apuntan con `combo_rental_id` (cascade) |
@@ -898,8 +909,8 @@ crear se autoasigna `max+1`) y su estado propio.
 **Esquema nuevo (`lib/db/schema.ts`):**
 - `equipmentItem` (tabla `equipment_item`): un objeto físico. `seq` entero
   único (el ID visible es `String(seq).padStart(3, "0")` → `001`, `002`, …),
-  `name`, `category` (`arnes|gatos|crashpad|casco|botas|carpa|otros`), `talla`
-  (solo cuando `category = "gatos"` o `"botas"`), `price` (entero, COP por día, nullable —
+  `name`, `category` (el `id` de una categoría, 6.b.4), `talla`
+  (solo en categorías con tallas), `price` (entero, COP por día, nullable —
   precio no definido aún), `imageUrl`, `status`
   (`disponible|rentado|mantenimiento`). El `status` se mantiene en sync desde
   las acciones de renta/devolución/mantenimiento.
@@ -952,7 +963,7 @@ renta" (acción diaria, verde sólido) y el pequeño "Agregar objeto" (verde cla
 uso raro, para no confundirlos); luego "Rentas activas" (marcar devuelto /
 cancelar) y "Estado del inventario", donde cada objeto se pone en
 mantenimiento/disponible, se edita o se elimina (doble confirmación). La key
-`Panel.equipment.tabs.rentals` se eliminó. Las otras pestañas: Historial (agrupado por
+`Panel.equipment.tabs.rentals` se eliminó. El botón pequeño "Categorías" junto a "Estado del inventario" abre los ajustes de 6.b.4. Las otras pestañas: Historial (agrupado por
 día con foto y detalles) y Datos (`components/admin/equipment-data-dashboard.tsx` +
 `lib/equipos/analytics.ts`, dashboard analítico con filtros por fecha/múltiples categorías/equipo/estado,
 KPIs, evolución histórica mensual, comparativa por categoría y día de semana,
@@ -970,28 +981,30 @@ categoría duplicado que tenían antes.
 
 ### 6.b.2 Página pública `/equipos` (reescrita 2026-11)
 
-La página pública ya no lee el catálogo legacy. Renderiza **una tarjeta por
-categoría** (orden fijo `casco, arnes, crashpad, gatos, botas, carpa`; `otros`
-se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
-(constantes `PUBLIC_EQUIPMENT_CATEGORIES` y `CATEGORY_IMAGES`).
+La página pública ya no lee el catálogo legacy. Desde 2026-12-17 las tarjetas salen
+del inventario del panel: `getPublicEquipmentItems()` (`lib/equipos/item-queries.ts`)
+lee los objetos y `buildPublicCatalog()` (`lib/equipos/public-catalog.ts`, función
+pura, pruebas en `public-catalog.test.ts`) arma **una tarjeta por categoría que tenga
+al menos un objeto fuera de mantenimiento**. Una categoría sin objetos, o con todos en
+mantenimiento, no aparece. Los nombres y el orden son los de `getEquipmentCategories()`
+(6.b.4), así que una categoría agregada en el panel sale sola. `otros` no se muestra
+(decisión del dueño), salvo como parte de un combo.
 
-- Imagen representativa por categoría (URLs públicas de R2):
-  - `casco` → `Equipos/Casco 1.png`
-  - `arnes` → `Equipos/arnes-black-diamond-azul-1793726151946.jpg` (arnés azul)
-  - `crashpad` → `Equipos/crashpad-grande-doble-1793726205684.jpg` (Crashpad Grande Doble)
-  - `gatos` → `Equipos/Gatos Full.png`
-  - `carpa` → `Equipos/carpa-simond-mt500-1793733232477.jpg`
-  - `botas` → `Equipos/1000279163-1794342223883.jpg` (botas de caucho Titan)
+- Imagen de cada tarjeta: **al azar en cada visita** entre las fotos de los objetos
+  disponibles; si ninguno tiene foto, entre las de los rentados; si tampoco, la foto
+  fija de `EQUIPMENT_CATEGORY_IMAGES`. Nunca la de un objeto en mantenimiento.
+  **`gatos` siempre usa su foto fija** (`Equipos/Gatos Full.png`). El inicio y el
+  chatbot siguen usando las fotos fijas.
 - Disponibilidad por categoría (2026-11): se listan **solo los objetos con
-  `status = "disponible"`** (los rentados/en mantenimiento no se muestran):
-  - Categorías normales (`casco`, `arnes`, `crashpad`, `carpa`): se muestran
+  `status = "disponible"`**; si todos están rentados, la tarjeta dice "Sin disponibilidad":
+  - Categorías sin tallas (`casco`, `arnes`, `crashpad`, `carpa`): se muestran
     los **nombres** de los objetos disponibles.
-  - `gatos` y `botas`: en vez de nombres se muestran las **tallas disponibles
+  - Categorías con tallas (`gatos`, `botas` y las que se marquen) con al menos una talla
+    escrita: en vez de nombres se muestran las **tallas disponibles
     con su cantidad**; las tallas `"ID-…"` (tallas únicas) se agrupan como
     `"Talla única ×N"` (`Equipos.uniqueSizeCount`).
   - Si una categoría no tiene objetos disponibles se muestra
     `Equipos.noAvailability` ("Sin disponibilidad").
-  - Se alimenta de `getAvailableEquipmentItems()` (`lib/equipos/item-queries.ts`).
 - Rediseño de tarjetas (2026-11): la UI de cada categoría vive en
   `components/equipos/equipment-category-card.tsx` (server component sin
   estado). Imagen 4:3 con zoom en hover, badge superpuesto de disponibilidad
@@ -1004,9 +1017,23 @@ se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
   `Equipos.availableCount`, `sizesLabel`, `itemsLabel`, `moreItems` (es/en).
 - Precio por categoría (2026-11): se muestra el **rango "mín - máx"** de los
   items con precio definido, o **un solo precio** si todos coinciden
-  (`Equipos.priceRange` / `Equipos.pricePerDay`). Se calcula con
-  `getEquipmentCategoryPriceRanges()`; si ningún item de la categoría tiene
-  precio, no se muestra precio.
+  (`Equipos.priceRange` / `Equipos.pricePerDay`). Lo calcula `buildPublicCatalog()` sin
+  los objetos en mantenimiento; si ninguno tiene precio, no se muestra precio.
+  `getEquipmentCategoryPriceRanges()` quedó solo para `/tarifas`.
+- **Combos** (2026-12-17): debajo de las categorías, una tarjeta por combo
+  (`components/equipos/equipment-combo-card.tsx`) con foto, lo que incluye, precio y, si
+  sale más barato, el precio por separado y el ahorro. Cada objeto muestra su precio
+  normal (`partListPrice`, el del inventario) tachado y su precio en el combo. Este último
+  lo calcula `comboPartPrices` (`lib/equipos/combos.ts`): reparte el **ahorro real** del
+  combo entre todas las partes según su precio normal, en pasos de $500, y la suma da
+  exactamente el precio del combo. Es solo presentación: lo que le toca a cada objeto en
+  las cuentas sigue siendo `unit_price`, el del panel, y puede ser distinto. Los precios
+  normales son los reales: no se escriben precios de referencia a mano, para que el
+  ahorro anunciado siempre sea cierto. `getPublicCombos()` devuelve los
+  que están `active`, sin borrar y que se pueden armar sin contar objetos en
+  mantenimiento. No depende de `showInReservations`. La disponibilidad
+  (`availableNow`) cuenta solo objetos `disponible`. Los `details` del combo no se
+  muestran aquí. Sin combos, la sección no aparece.
 - "Gatos Full.png" se movió de la raíz de `public/` a `public/media/Equipos/`
   y se subió a R2 con `pnpm media:sync` (la carpeta `public/media/` es una
   copia local gitignored; R2 es la fuente de verdad, ver sección 15).
@@ -1024,21 +1051,6 @@ se omite del sitio público), definido en `app/[locale]/equipos/page.tsx`
 - Los comentarios de la página (`equipmentPost` + `postReply` con
   `postType = "equipos"`) no cambian: siguen en `lib/equipos/post-actions.ts`
   y `getEquipmentFeed` (`lib/posts/public-feed.ts`) y son independientes del inventario.
-- **PARA MÁS ADELANTE (pedido por el dueño el 2026-12-07; no empezar sin que lo pida):
-  mostrar en `/equipos` los combos y los objetos nuevos.**
-  - **Combos (6.b.3):** hoy no salen en la página pública. Idea: una tarjeta por combo
-    activo (nombre, foto, partes, precio del combo, precio por separado y ahorro), con
-    disponibilidad según `comboAvailableUnits`. Falta decidir si basta `active` o si
-    hace falta un tercer interruptor "Mostrar en la página pública" aparte de
-    `showInReservations`.
-  - **Objetos nuevos:** la página solo muestra las categorías fijas de
-    `PUBLIC_EQUIPMENT_CATEGORIES` y **omite "Otros"**, así que lo que se agrega ahí
-    (por ejemplo, colchonetas) no aparece. Hay que decidir cómo mostrarlo: una
-    tarjeta "Otros", o una tarjeta por modelo con su foto (hoy la imagen es fija por
-    categoría en `CATEGORY_IMAGES`).
-  - Al hacerlo, revisar `getAvailableEquipmentItems()` y
-    `getEquipmentCategoryPriceRanges()`, las keys `Equipos.*` (es/en) y los datos del
-    chatbot si describen el equipo que se renta.
 
 ### 6.b.3 Combos de equipos (añadido 2026-12-07, migración 0042)
 
@@ -1046,7 +1058,7 @@ Un **combo** junta dos o más unidades de equipo a un precio menor que por
 separado (ej. carpa + colchoneta). Decisiones del dueño:
 
 - Se llama **combo**. En el panel aparece como una categoría más ("Combo", en
-  `EQUIPMENT_PANEL_CATEGORIES`, antes de "Otros"), pero **no se guarda en
+  `useEquipmentCategories().options(true)`, antes de "Otros"), pero **no se guarda en
   `equipment_item.category`**: elegirla en "Agregar objeto" abre el formulario de
   combo. No se agregaron categorías de objetos (la colchoneta va en "Otros").
 - No hay combos ni precios cargados de fábrica: los crea el dueño desde el panel.
@@ -1059,6 +1071,8 @@ separado (ej. carpa + colchoneta). Decisiones del dueño:
   se puede cambiar el monto de cada objeto.
 - El formulario de reserva de camping ofrece un combo **solo si** está `active` y
   `showInReservations` (dos interruptores en la tarjeta del combo).
+- **`active`** es el interruptor general: apagado, el combo no se puede rentar desde el
+  panel, no sale en `/equipos` ni en reservas, y conserva sus datos y su historial.
 
 **Modelo (comparación).** `normalizeModelName` (trim, espacios colapsados,
 minúsculas) y `modelKey(categoria, nombre)` en `lib/equipos/combos.ts`. Si se cambia
@@ -1090,7 +1104,8 @@ tiene foto propia). El mosaico no se guarda: cambia solo si cambian las fotos de
 los objetos.
 
 **Lecturas** (`lib/equipos/combo-queries.ts`): `getAllEquipmentCombos()` (panel,
-sin borrados, con partes y número de rentas) y `getReservableCombos()` (reservas:
+sin borrados, con partes y número de rentas), `getPublicCombos()` (`/equipos`, ver
+6.b.2) y `getReservableCombos()` (reservas:
 activos, visibles en reservas, sin borrar, con `maxUnits` > 0 contando objetos sin
 borrar y fuera de mantenimiento, `listPrice`, `tentsPerUnit` y `partImages`).
 
@@ -1136,8 +1151,8 @@ la parte del precio que le tocó.
 
 **Reservas de camping:**
 - `/reservas` lee `getReservableCombos()` (si falla, sigue sin combos) y arma en el
-  servidor el texto de contenido (`Panel.equipment.categories`, porque el formulario
-  público solo usa `Reservas`).
+  servidor el texto de contenido (con `categoryName`, porque el formulario público
+  no carga las categorías).
 - El formulario permite pedir cantidad por combo (hasta `maxUnits`) y lo suma al
   total por noche (`calcReservationTotals({ combos })`).
 - `submitReservationAction` vuelve a leer los combos: si uno ya no se ofrece, cambió
@@ -1168,6 +1183,42 @@ la parte del precio que le tocó.
   o nada, cancelación y carpas por noche).
 
 ---
+
+### 6.b.4 Categorías de equipos editables (añadido 2026-12-17, migración 0057)
+
+En **Equipos > Inventario**, el botón pequeño **Categorías** (junto a "Estado del
+inventario") abre una ventana donde el equipo (admin y staff) cambia el nombre de cualquier
+categoría y agrega nuevas. Antes eran listas fijas en el código.
+
+- **El `id` nunca cambia; solo el nombre.** Objetos, partes de combo, historial, analítica
+  y las funciones SQL guardan el `id`. Por eso un nombre nuevo se ve en todas partes sin
+  tocar otras filas. Las agregadas usan un UUID.
+- **Las que trae el sitio** están en `DEFAULT_EQUIPMENT_CATEGORIES`
+  (`lib/equipos/categories.ts`): `casco, arnes, crashpad, gatos, botas, carpa, otros`. Se
+  pueden renombrar, no borrar, porque algunas tienen reglas propias: `carpa` cuenta como
+  carpa de camping en las reservas, `gatos` usa una foto fija y `otros` no es pública.
+  Esas reglas dependen del `id` y siguen iguales aunque cambie el nombre.
+- **Lectura:** `getEquipmentCategories()` (`category-queries.ts`) une las filas con las del
+  código (`mergeCategories`: primero las del sitio, luego las agregadas, `otros` al final).
+  Si la tabla no se puede leer (por ejemplo, sin la 0057), usa las del código y el sitio
+  sigue funcionando (si la tabla no existe solo deja un aviso en la consola; otro fallo sí
+  sale como error); en ese caso agregar o renombrar responde "Ocurrió un error".
+- **Nombre:** español obligatorio e inglés opcional (vacío = se muestra el español). Lo da
+  `categoryName()`; en el panel, `useEquipmentCategories()` (contexto de React). Ya no hay
+  nombres de categorías en `messages`. Lo usan el panel, `/equipos`, `/tarifas`,
+  `/reservas`, el inicio, el chatbot y el correo de la reserva.
+- **Tallas:** `hasSizes` decide si el formulario pide la talla y si `/equipos` muestra
+  tallas. Al guardar un objeto en una categoría sin tallas, su talla se borra.
+- **Acciones** (`category-actions.ts`, con `getModeratorSession()`): crear, editar y borrar.
+  No se repite un nombre (sin contar tildes ni mayúsculas) ni se usa "Combo". Borrar solo
+  funciona en las agregadas y si ningún objeto (tampoco los eliminados con historial) ni
+  combo la usa; la condición va en el mismo `DELETE` (`categoryUnused`).
+- **Caché:** `getEquipmentCategories()` usa la etiqueta `equipment-categories` (41.6). Las
+  acciones hacen `updateTag`, que también renueva el inicio, la única página con estos
+  nombres que se guarda como HTML estático.
+- Pruebas: `lib/equipos/categories.test.ts` y `tests/equipos/categories.test.ts`.
+- La migración 0057 solo crea la tabla `equipment_category`, vacía. Se aplica en Neon antes
+  de subir el código.
 
 ## 6.c Flujo de datos — Ingresos de visitantes (añadido 2026-12-06)
 
@@ -1340,7 +1391,7 @@ json_schema y ejecutada en paralelo con la respuesta principal); todo se
 resuelve en el servidor contra el catálogo curado
 `lib/chat/interactive-content.ts`, que deriva nombres reales de
 `MURO_ROUTES`/`BOULDERS` + `messages/*.json` (`MuroRoute`, `BoulderRoute`,
-`Equipos.categories`, `Nav`/`Footer`) y fotos ya publicadas en R2:
+`Nav`/`Footer`), de las categorías de equipos (6.b.4) y fotos ya publicadas en R2:
 
 - `route-mbsXX` → `/muro/MBSXX-H` (15 fichas; `getMuroRoutePath`, sección 17.0.1). Las rutas no tienen foto propia
   (`MURO_ROUTES[].image` sigue siendo placeholder): usan una foto del sector
@@ -1348,8 +1399,9 @@ resuelve en el servidor contra el catálogo curado
 - `boulder-bldrXX` → `/boulder/BLDRXX` (4 bloques, con su imagen real). Los
   nombres de problemas (Mi Primer Pegue, Sálgale, etc.) también aparecen en el
   listado del modelo para que "¿cómo es el problema X?" resuelva a su bloque.
-- `equipo-<cat>` → `/equipos` (casco, arnés, crashpad, gatos, botas, carpa;
-  imágenes compartidas con la página vía `lib/equipos/category-images.ts`).
+- `equipo-<cat>` → `/equipos` (todas las categorías menos `otros`, con su nombre actual;
+  imágenes compartidas con la página vía `lib/equipos/category-images.ts`, las agregadas
+  van sin foto).
 - `sec-*` → secciones públicas (escalada, muro, boulder, camping, equipos,
   reservas, visita, galeria, comunidad, guías `/escalada#guias-profesionales`,
   contacto, el-lugar). /historia, /talleres y /evento no tienen tarjeta.
@@ -1504,9 +1556,10 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar el pop-up de noticias/novedades | `lib/announcement/types.ts` (forma y reglas de visibilidad) + `lib/announcement/queries.ts` (lectura cacheada y guardado) + `lib/announcement/actions.ts` (Server Actions admin, incluida la subida de imagen) + `components/announcement-modal.tsx` (UI pública) + `components/admin/admin-announcement-section.tsx` (panel) |
 | Cambiar el esquema de la base de datos | `lib/db/schema.ts` → `pnpm db:generate` → `pnpm db:migrate` |
 | Cambiar el registro, historial o análisis de ingresos de visitantes | `lib/ingresos/types.ts` (actividades/límites) + `lib/ingresos/pricing.ts` (cobro) + `lib/ingresos/actions.ts` (mutaciones: admin+staff, borrar solo admin) + `lib/ingresos/queries.ts` + `lib/ingresos/analytics.ts` + `lib/colombia-holidays.ts` + `components/admin/admin-visitors-panel.tsx` + `components/admin/visitors-data-dashboard.tsx` — ver sección 6.c |
-| Cambiar el inventario, rentas o analítica de equipos (nuevo modelo) | `lib/equipos/types.ts` (categorías/estados) + `lib/equipos/item-actions.ts` (mutaciones, solo admin+staff) + `lib/equipos/item-queries.ts` (lecturas) + `lib/equipos/analytics.ts` (métricas) + `components/admin/admin-equipment-panel.tsx` + `components/admin/equipment-data-dashboard.tsx` |
+| Cambiar el inventario, rentas o analítica de equipos (nuevo modelo) | `lib/equipos/types.ts` (estados) + `lib/equipos/item-actions.ts` (mutaciones, solo admin+staff) + `lib/equipos/item-queries.ts` (lecturas) + `lib/equipos/analytics.ts` (métricas) + `components/admin/admin-equipment-panel.tsx` + `components/admin/equipment-data-dashboard.tsx` |
+| Cambiar las categorías de equipos (nombres, agregar, tallas) | Desde el panel, Equipos > Inventario > botón Categorías. Código: `lib/equipos/categories.ts` (las que trae el sitio y reglas puras) + `lib/equipos/category-queries.ts` + `lib/equipos/category-actions.ts` (admin+staff) + `components/admin/equipment-categories.tsx` y `equipment-categories-context.tsx` — ver sección 6.b.4 |
 | Cambiar los combos de equipos (definición, renta, reservas) | `lib/equipos/combos.ts` (reglas puras: modelo, validación, reparto, disponibilidad) + `lib/equipos/combo-actions.ts` (mutaciones admin+staff) + `lib/equipos/combo-queries.ts` (panel y reservas) + función SQL `rent_equipment_combo` (migración 0042) + `components/admin/equipment-combos.tsx` (UI) + `lib/reservas/actions.ts` (combos en la reserva) — ver sección 6.b.3 |
-| Cambiar el catálogo público de `/equipos` (categorías, imágenes, "pendiente") | `app/[locale]/equipos/page.tsx` (constantes `PUBLIC_EQUIPMENT_CATEGORIES` y `CATEGORY_IMAGES`) + `components/equipos/equipment-category-card.tsx` (UI de la tarjeta) + `messages/{es,en}.json` (`Equipos.*`) |
+| Cambiar el catálogo público de `/equipos` (categorías, imágenes, combos) | `lib/equipos/public-catalog.ts` (qué categorías salen, foto y precio) + `lib/equipos/category-images.ts` (fotos fijas) + `getPublicCombos()` en `lib/equipos/combo-queries.ts` + `components/equipos/equipment-category-card.tsx` y `equipment-combo-card.tsx` (tarjetas) + `app/[locale]/equipos/page.tsx` + `messages/{es,en}.json` (`Equipos.*`) |
 | Cambiar las guías/agencias de la sección "Guías Profesionales" de `/escalada` | `lib/guias/types.ts` (íconos de botón extra + `formatWhatsappUrl`) + `lib/guias/actions.ts` (mutaciones admin+staff, subida de logo a R2) + `lib/guias/queries.ts` (lecturas) + `components/admin/admin-guides-panel.tsx` (panel) + `components/guias/professional-guides.tsx` (sección pública) |
 | Ver/modificar contactos acumulados y su vínculo con cuentas | `lib/contacts/*` (normalización, upsert, link, queries) + `components/admin/admin-contacts-panel.tsx` + `scripts/backfill-contacts.ts` |
 | Cambiar las direcciones de las rutas del muro (`-H`, QR) o la ventana theCrag / El Higuerón | `lib/muro/routes.ts` (`getMuroRoutePath`, `parseMuroRouteSlug`) + `app/[locale]/muro/[routeSlug]/page.tsx` + `components/muro/route-qr-choice.tsx` — sección 17.0.1 |
@@ -1542,6 +1595,15 @@ actualiza la documentación, no la lógica de negocio:
 | Cambiar las reglas del clima (qué es ideal, aceptable o poco recomendable) | `lib/clima/ratings.ts` (`LIMITS`) — sección 44.4 |
 | Cambiar cada cuánto se consulta el clima | `lib/clima/refresh.ts` (`FRESH_MS`, `SHOWABLE_MS`) — sección 44.2 |
 | Cambiar lo que Mr. Gaque sabe, escribe o gasta en la página Beta | `lib/clima/ai/prompts.ts`, `tasks.ts` y `limit.ts` — sección 44.6 |
+| Cambiar los sellos, los metros o qué líneas se pueden marcar en la Libreta | `lib/beta/libreta.ts` — sección 45 |
+| Cambiar cómo se coloca un consejo sobre la línea de una ruta | `lib/beta/line-position.ts` — sección 45 |
+| Cambiar el cálculo de "Arma tu plan" o su lista de qué llevar | `lib/beta/plan.ts` — sección 45 |
+| Cambiar el código, el valor o los pasos de un bono de regalo | `lib/beta/voucher.ts` y `lib/beta/actions.ts` — sección 45 |
+| Cambiar qué pide el Pase de llegada o cómo se registra el ingreso | `lib/beta/pass.ts` y `lib/beta/pass-actions.ts` — sección 45.9 |
+| Cambiar los cupos de carro, los colores del calendario de cupos o las reglas de las noches | `lib/beta/logistics.ts` — sección 45.10 |
+| Cambiar la lectura del GPX, las medidas o el tiempo de una caminata | `lib/beta/trail.ts` — sección 45.10 |
+| Cambiar el cotizador de grupos, la lista familiar o los niveles del pasaporte | `lib/beta/content.ts` — sección 45.10 |
+| Cambiar las horas de una minga | `lib/beta/minga.ts` y `lib/beta/content-actions.ts` — sección 45.10 |
 | Cambiar el horario del parque | Panel > Contenido > Horario del parque (`OpeningHours`, migración `0035`) — sección 26.13 |
 | Abrir el chat de Mr. Gaque desde un botón | `OpenChatButton` (`components/chat/open-chat-button.tsx`) — sección 26.13 |
 | Mapa de Google Maps del lugar | `SiteMap` y `MAPS_URL` en `components/content/site-map.tsx` — sección 26.13 |
@@ -4213,7 +4275,6 @@ datos del panel y de `messages/*.json`.
 | Textos que piden traer colchoneta propia, aunque en el lugar se rentan (siguen en `messages/*.json`; el combo con colchoneta está inactivo) | Futuro | 6.b.3 |
 | Cantidad de personas por objeto: hoy solo la carpa la tiene, fija en `RENTAL_TENT` (`lib/equipos/types.ts`) | Futuro | 43.1 |
 | Tarjeta del combo: `maxUnits` muestra el inventario total, no lo que queda por noche (la base sí lo valida al enviar) | Futuro | 43.1 |
-| Mostrar en `/equipos` los combos y los objetos nuevos (hoy "Otros" no sale) | Futuro | 6.b.2 |
 
 **10. Menores de edad.**
 - *Hoy:* el registro no pide la edad y la política no dice si un menor puede crear una
@@ -6319,8 +6380,8 @@ Se valida en el formulario, en zod, en la acción y en la función SQL.
 - **Regla:** un filtro nuevo en una lista pública se hace en la consulta, no en el navegador.
 
 ### 41.6 Caché
-Ya no se usa `revalidatePath("/", "layout")`. Solo hay tres cachés de datos, con etiqueta:
-`site-settings`, `site-announcement` y `public-reviews`; las demás páginas con datos se generan en cada
+Ya no se usa `revalidatePath("/", "layout")`. Solo hay cuatro cachés de datos, con etiqueta:
+`site-settings`, `site-announcement`, `public-reviews` y `equipment-categories` (6.b.4); las demás páginas con datos se generan en cada
 visita. Una acción que cambia una publicación hace `updateTag("public-reviews")`; las demás, `refresh()`.
 El cron usa `revalidateTag`.
 **Regla:** si una página estática o un `unstable_cache` nuevo lee otra tabla, necesita su propia etiqueta y
@@ -6413,19 +6474,20 @@ La migración 0055 se aplica en Neon **antes** de subir el código (el código n
 ## 44. Páginas Beta del panel: clima y cielo, sin IA y con IA (2026-12-16, migración 0056)
 
 ### 44.1 Qué son
-Dos páginas de prueba, **independientes** y solo para `administrador`, en el grupo `beta` de `ADMIN_NAV_GROUPS`:
+Tres páginas de prueba, solo para `administrador`, en el grupo `beta` de `ADMIN_NAV_GROUPS`:
 
 | Página | Ruta | Qué hace |
 |---|---|---|
 | Clima y cielo en El Higuerón | `/admin/beta/clima-y-cielo` | Todo con reglas fijas, **sin IA**: días por actividad, noche, qué empacar, roca, calendario del cielo, calendario de camping con luna, equipo y vistas previas |
 | Mr. Gaque: clima y cielo con IA | `/admin/beta/mr-gaque-clima` | Planes, explicación por visitante, reserva hablando, guía de la noche, foto de planta, resumen del equipo, borradores para publicar y preguntas del chat |
+| Clima y cielo con Mr. Gaque (2026-12-17) | `/admin/beta/clima-con-mr-gaque` | Todo lo de las otras dos, unido por un solo día elegido (sección 44.9) |
 
-Sirven para comparar cuál conviene abrir al público. Se puede borrar una sin tocar la otra: comparten solo el pronóstico, las reglas y `components/admin/beta/beta-parts.tsx`. No están en el sitemap (`/admin` ya está en `PRIVATE_PATHS`).
+Sirven para comparar cuál conviene abrir al público. Las dos primeras son independientes entre sí; la tercera usa las piezas de ambas, así que antes de borrar una hay que mirar qué importa `full-panel.tsx`. No están en el sitemap (`/admin` ya está en `PRIVATE_PATHS`).
 
 ### 44.2 El pronóstico, bajo demanda (`met.ts`, `refresh.ts`, `store.ts`, `forecast.ts`)
 Fuente: **MET Norway** (Locationforecast 2.0), gratis, sin llave, licencia CC BY 4.0. **El crédito en pantalla es obligatorio** (`SourceNote`). Pide que el sitio se identifique: `MET_USER_AGENT` (ver `.env.example`); vacío usa un nombre genérico. **Antes de abrirla al público hay que ponerle un contacto público.**
 
-No hay tarea programada. Todo pasa cuando alguien abre una de las dos páginas:
+No hay tarea programada. Todo pasa cuando alguien abre una de estas páginas:
 
 1. Copia de menos de 3 h (o hasta el `Expires` de MET, si es más tarde) → se muestra y no se consulta nada.
 2. Copia de 3 a 12 h → se muestra de una vez y se renueva después de responder (`after()`).
@@ -6472,3 +6534,105 @@ Cada pronóstico nuevo guarda el de esa noche en `weather_night` y el equipo mar
 
 ### 44.8 Pruebas y publicación
 `tests/clima/`: reloj propio para el pronóstico bajo demanda, base en memoria, textos es/en completos, reserva y preguntas a la IA. La migración 0056 se aplica en Neon **antes** de subir el código.
+
+### 44.9 La página que une las dos (2026-12-17)
+`components/admin/beta/full-panel.tsx`. **No repite código:** monta las mismas piezas, así que un cambio en una pieza se ve en las páginas que la usan.
+
+- **Un día mueve todo:** `dayIndex` cambia las notas, la explicación, la noche y la luna, la guía, el equipaje, la roca, la idea "Un plan para el sábado 19" y el correo de muestra. `GaqueExplain` y `GaqueNight` reciben `date` y esconden sus propios botones de día. `view.days` y `gaqueDays` deben tener los mismos días y en el mismo orden (hay prueba). El calendario con luna tiene su propia fecha, porque llega a 28 días.
+- **Pestañas:** Tu visita (una página larga con índice), Reservar con la luna (calendario y reserva hablando), Para el equipo y Vistas previas. `BetaTabs` con `keep` conserva lo escrito y lo respondido al cambiar de pestaña: así no se paga dos veces.
+- **Piezas compartidas:** `weather-sections.tsx` (partes sin IA) y `lib/clima/team.ts` (datos del equipo).
+- **Mismo gasto:** abrirla no llama a la IA y usa el mismo límite de 150. Los textos compartidos ya escritos en la página de Mr. Gaque salen aquí gratis, y al revés.
+
+---
+
+## 45. Ideas Beta del panel: libreta, consejos en la línea, ¿quién va?, plan y bono (2026-12-17, migración 0058)
+
+### 45.1 Qué son
+Catorce páginas de prueba más (seis aquí, ocho en 45.10) en el grupo `beta` de `ADMIN_NAV_GROUPS`, junto a las tres del clima (sección 44). **Solo `administrador`**; no están en el menú público ni en el sitemap (`/admin` ya está en `PRIVATE_PATHS`). Salieron de la lluvia de ideas del 2026-12-17: el dueño marcó "Me gusta" a cinco y "Tal vez" al Pase de llegada, y pidió construir también las de "Tal vez" porque esta zona es de pruebas (sección 45.9). "Hoy en El Higuerón" y "Guía viva del bosque" se descartaron.
+
+| Página | Ruta | Datos | Archivos |
+|---|---|---|---|
+| Libreta de escalada | `/admin/beta/libreta` | `beta_climb_log` | `lib/beta/libreta.ts`, `components/admin/beta/libreta-panel.tsx` |
+| Beta sobre la línea | `/admin/beta/beta-en-la-linea` | `beta_route_tip` | `lib/beta/line-position.ts`, `tips-panel.tsx` |
+| ¿Quién va? | `/admin/beta/quien-va` | `community_post` (lee) y `community_join` | `who-goes-panel.tsx` |
+| Arma tu plan | `/admin/beta/arma-tu-plan` | ninguna: precios del panel y carpas del inventario | `lib/beta/plan.ts`, `plan-panel.tsx` |
+| Bono de regalo | `/admin/beta/bono-de-regalo` | `gift_voucher` | `lib/beta/voucher.ts`, `gift-panel.tsx` |
+| Pase de llegada | `/admin/beta/pase-de-llegada` | `arrival_pass` (migración 0059); crea filas en `visitor_entry` | `lib/beta/pass.ts`, `pass-actions.ts`, `pass-panel.tsx` |
+
+Compartido: `lib/beta/queries.ts` (lecturas), `lib/beta/actions.ts` (Server Actions), `lib/beta/dates.ts` (día de la semana sin `Intl`, por la hidratación) y `components/admin/beta/idea-parts.tsx` (cabecera, aviso, errores y `useIdeaAction`). Textos: `Panel.beta.ideas.*` en es/en y `Panel.nav` / `Panel.home.categories` (`betaLogbook`, `betaTips`, `betaWho`, `betaPlan`, `betaGift`).
+
+### 45.2 Reglas comunes
+- **Cada acción empieza con `getAdminSession()`** (`guarded` en `actions.ts`): las acciones son direcciones públicas aunque la página no lo sea. Los datos se validan con zod y los valores que llegan del navegador (ruta, posición, estado) se comprueban otra vez en el servidor.
+- **La migración 0058 va en Neon antes de subir el código.** Si falta, las páginas no fallan: `readBeta` captura el error y muestran un aviso (`NoIdeaData`). "Arma tu plan" no necesita tablas.
+- **Los cambios llegan por `refresh()`**: los paneles leen sus datos de las props y no guardan copias locales.
+- **Privacidad:** las tres tablas con cuenta (`beta_climb_log`, `beta_route_tip`, `community_join`) se borran en cascada al cerrar la cuenta. Un consejo muestra el nombre de la cuenta al equipo; no se guarda copia del nombre.
+
+### 45.3 Libreta de escalada
+- Una **línea** es una ruta, o cada una de las dos líneas de la 14 y la 15 (`MBS14-5.9`). Los metros salen de `height`: `"8-16m"` da 8 m a la primera línea y 16 m a la segunda. Una ruta sin altura no suma metros.
+- **Una ruta que aún es "Proyecto" del equipo (hoy la 3 y la 6) no se puede marcar como hecha**, solo como proyecto propio (`canMark`).
+- Sellos (`STAMPS`): primera línea, cinco, diez, 100 m, todo lo fácil (nivel 1 de `lib/grades.ts`), nivel difícil (5.12 en adelante) y las dos líneas de una ruta. Todo sale de los datos de `MURO_ROUTES`; nada está inventado. Cambiar un sello es tocar `logStats`.
+- La foto es el mismo `TopoPhoto` del muro; se encienden las rutas con alguna línea marcada.
+
+### 45.4 Beta sobre la línea
+- `position` va de 0 (suelo) a 100 (reunión) **medido sobre los puntos trazados de `TOPO_PATHS`**, no sobre la altura. `pointAtProgress` lo convierte en un punto de la foto de 712 × 904 px; los marcadores se ubican con porcentajes, así siguen en su sitio a cualquier tamaño. La línea dibujada es una curva suave por los mismos puntos, por eso un marcador puede quedar a unos píxeles del trazo.
+- Dos tipos: `tip` (consejo) y `safety` (seguridad). **"Escalar a vista" oculta los consejos pero nunca los de seguridad** (`visibleTips`).
+- Cualquier administrador puede borrar cualquier consejo (la página sirve para revisar qué escribiría la gente). **Antes de abrirlo al público falta moderación** (estado `pending`/`approved` como en las publicaciones) y límite de envíos por persona.
+
+### 45.5 ¿Quién va?
+- Lee los planes de Comunidad aprobados, abiertos y de hoy en adelante (hasta 60), agrupados por día. Pedir sumarse crea una fila `pending` en `community_join`.
+- **El contacto del plan solo viaja a quien fue aceptado**, y solo si el plan tiene `publicContactConsentAt` (el autor aceptó compartirlo) y un contacto escrito. Con esto no se usa el botón "Ver contacto" público de la sección 37.11.
+- **Borrador: los planes no tienen cuenta dueña.** `community_post` guarda nombre y contacto, no `user_id`; por eso las solicitudes las responde el equipo (pestaña "Solicitudes"). **Para abrirlo al público hace falta ligar cada plan a una cuenta** (o a un contacto verificado), avisar al autor de cada solicitud y decidir si el cupo (`maxParticipants`) cuenta a quien lo publicó.
+
+### 45.6 Arma tu plan
+- Día solo: `personas × tarifa de escalada`. Con camping: `personas × noches × tarifa de camping` (incluye la escalada). Carpas: `carpas × noches × precio` (precio más bajo del inventario, `getCampingTentInfo`; si no hay precio, no entran al total y la pantalla lo dice). Parqueadero: carros y motos **una sola vez por toda la estadía**. Por persona = total ÷ personas **redondeado hacia arriba**, para que la suma de todos cubra el total.
+- Todos los números pasan por `normalizePlan` (1 a 50 personas, 0 a 30 noches, carpas, carros y motos no pasan de las personas).
+- "Qué llevar" son **sugerencias generales** (lo único del lugar que cita es el pago al llegar en efectivo o Bre-B, sección 26.12). No agregar reglas del sitio ahí sin confirmarlas con el dueño. No guarda ni reserva nada; los combos de equipos no entran (pendiente).
+
+### 45.7 Bono de regalo
+- Código `HIG-XXXX-XXXX` con un alfabeto sin 0, O, 1, I ni L, de `crypto.getRandomValues` sin sesgo. `normalizeCode` acepta minúsculas, espacios y guiones al digitarlo.
+- **El valor se fija al crear**, con los precios de ese día (`voucherAmount`).
+- Pasos permitidos (`canMoveVoucher`): `pending → paid | cancelled` y `paid → redeemed | cancelled`. Lo usado o anulado no vuelve. Cada cambio hace `UPDATE … WHERE status = <el que se leyó>`: dos personas que pulsen a la vez no pueden ganar las dos (un código solo se canjea una vez). "Canjear por código" escribe el código que muestra la persona en la entrada.
+- **No hay cobro dentro del sitio**: el equipo confirma el pago a mano. No se inventó una llave de Bre-B ni un texto de pago.
+- **Decisiones del dueño que faltan:** cuánto tiempo vale un bono (hoy no vence), si se puede cambiar por otra fecha o devolver, cómo se paga y quién puede comprarlo. Esas condiciones deben ir también en los términos y condiciones (sección 19) antes de ofrecerlo al público.
+
+### 45.8 Pruebas y publicación
+`tests/beta/ideas.test.ts` cubre las reglas puras: líneas y metros, sellos, posición sobre la línea, cálculo del plan, código y pasos del bono. `tests/db/security.test.ts` comprueba RLS y política de las cuatro tablas nuevas. El texto del menú se revisa en `tests/clima/views.test.ts`.
+
+**Para publicar:** aplicar `drizzle/0058_ideas_beta_del_panel.sql`, `drizzle/0059_pase_de_llegada_beta.sql` y `drizzle/0060_ocho_ideas_beta_del_panel.sql` en Neon (`pnpm db:migrate`) y después subir el código. No hay variables nuevas.
+
+### 45.9 Pase de llegada (2026-12-17, migración 0059)
+Flujo: la persona hace un pase (actividad, personas, día, noches, contacto de emergencia y acepta los términos) → recibe un código `PAS-XXXX-XXXX` con QR → en la entrada el equipo lo escanea o lo escribe → "Registrar ingreso" crea la fila en `visitor_entry` con la fecha y hora de ese momento y la tarifa del día (`calcVisitorTotal`, `unitPriceFor`; reglas de la sección 6.c). Datos: tabla `arrival_pass` (FK a `user` en cascada y a `visitor_entry`; `entry_id` guarda el ingreso creado).
+
+- **El QR trae la dirección de la pestaña "En la entrada" con `?codigo=…`**: la cámara del celular del equipo la abre ya con el pase. El QR se dibuja en el navegador con `uqr` (ya estaba para el segundo paso); el código es el mismo aunque cambie el dominio.
+- **Un código no se registra dos veces:** el pase se reclama con `UPDATE … WHERE status = 'issued'` antes de crear el ingreso; si crear el ingreso falla, vuelve a `issued`.
+- **Cobro:** el campo "Cobrado" parte de lo que dice la tarifa y el equipo lo cambia si cobró otra cosa; `null` = pagó la tarifa. El pago sigue siendo al llegar (efectivo o Bre-B); el sitio no cobra.
+- **"Lo básico"** solo cita lo ya documentado: pago al llegar, mascotas con su dueño y correa en la recepción (sección 26.12) y el horario del panel. **No se inventaron normas.** La aceptación enlaza los términos y condiciones y se guarda como `rules_accepted_at`.
+- **Contacto de emergencia (dato personal):** solo lo escribe la persona y solo lo ve el equipo en la entrada (`lookupPassAction`, `getTodayPasses`). Se borra al cerrar la cuenta. **Pendiente antes de abrirlo al público:** borrarlo pasados unos días de la estadía (hoy se queda), nombrarlo en la política de privacidad (sección 19) y permitir pases a nombre de quien no tiene cuenta. En esta beta solo un administrador puede hacer un pase y registrar el ingreso; para el equipo (`staff`) hay que abrir `checkInPassAction`.
+- **Puntos por decidir con el dueño:** si un pase llegado otro día se acepta (hoy solo avisa "este pase es para el …" y deja registrar), y si el pase se liga a una reserva de camping (sección 6.c, pendiente).
+
+### 45.10 Ocho ideas más (2026-12-17, migración 0060)
+Segunda lluvia de ideas, sin centrarse en escalada. El dueño pidió **construirlas todas**, solo para `administrador` y en el grupo `beta`; aclaró que **Cupos de carro y Calendario de cupos son herramientas de logística del equipo**, no páginas para el visitante. Rutas, tablas y código:
+
+| Idea | Ruta (`/admin/beta/…`) | Datos | Código |
+|---|---|---|---|
+| Cupos de carro | `cupos-de-carro` | `beta_parking_vehicle`, `beta_setting` (clave `parking_capacity`) | `lib/beta/logistics.ts`, `ops-actions.ts`, `parking-panel.tsx` |
+| Calendario de cupos | `calendario-de-cupos` | lee `camping_night_occupancy`, `reservation` y `beta_parking_vehicle` | `lib/beta/ops-queries.ts` (`getCalendar`), `calendar-panel.tsx` |
+| Mingas del lugar | `mingas` | `beta_minga`, `beta_minga_join` | `lib/beta/minga.ts`, `content-actions.ts`, `minga-panel.tsx` |
+| Plan familiar | `plan-familiar` | `beta_family_answer` | `lib/beta/content.ts`, `family-panel.tsx` |
+| Cotizador de grupos | `cotizador-de-grupos` | ninguna: precios del panel; los extras se escriben en la página y no se guardan | `lib/beta/content.ts` (`calcGroupQuote`), `group-panel.tsx` |
+| Cerca de aquí | `cerca-de-aqui` | `beta_nearby_place` | `lib/beta/content.ts`, `nearby-panel.tsx` |
+| Caminatas cortas | `caminatas-cortas` | `beta_short_trail` (puntos del GPX en `jsonb`) | `lib/beta/trail.ts`, `trails-panel.tsx` |
+| Pasaporte de noches | `pasaporte-de-noches` | ninguna propia: lee `reservation` → `contact.user_id` | `lib/beta/ops-queries.ts` (`getPassportBoard`), `passport-panel.tsx` |
+
+Lecturas: `lib/beta/ops-queries.ts` (parqueadero, calendario, pasaporte) y `lib/beta/content-queries.ts` (mingas, lugares, caminatas, respuestas). Acciones: `ops-actions.ts` y `content-actions.ts`; todas pasan por `guarded` (`lib/beta/guard.ts`). Textos en `Panel.beta.ideas.{parking,calendar,minga,family,group,nearby,trails,passport}` y `Panel.beta.ideas.common.weekdays`.
+
+- **Nada inventado:** no hay lugares, senderos, respuestas ni precios de ejemplo. Cerca de aquí y Caminatas muestran solo lo que el equipo carga; Plan familiar dice "Falta la respuesta" hasta que se escribe; los extras y el descuento del cotizador los escribe quien cotiza. La lista de "qué llevar" son sugerencias generales, no normas del lugar.
+- **Cupos de carro:** solo los carros ocupan lugar; las motos se anotan aparte. Pasarse de la capacidad **se permite** y el tablero lo avisa. No se guardan placas. La capacidad (`beta_setting`) es de esta beta: **no** cambia reservas ni tarifas.
+- **Calendario de cupos:** muestra 60 noches con el cupo real del camping (`getNightOccupancy`, el mismo de las reservas); si el cupo por noche no está definido en los ajustes lo avisa. Quién llega/sale/duerme sale de reservas `pending` y `confirmed` de camping (el día de salida no es noche).
+- **Mingas:** anotarse toma el lugar primero y cuenta después; si se pasó del cupo devuelve el lugar (`conflict`). Solo suman las horas de quien el equipo marcó como "llegó". La página no entrega ninguna recompensa. Hoy solo administradores se anotan; abrirla a visitantes requiere decidir recompensa y quién confirma la asistencia.
+- **Caminatas cortas:** el navegador lee el GPX y envía a lo sumo 150 puntos (la acción acepta 2 a 200 y los valida con `validPoints`); la distancia, el desnivel (ignora variaciones menores a 3 m) y el tiempo (4 km/h + 10 min por 100 m, redondeado a 5 min; el equipo puede escribir el real) se **recalculan en el servidor**. El mapa es esquemático, sin mapa base.
+- **Pasaporte de noches:** cuenta estadías de camping `confirmed` con fecha de salida ya pasada, ligadas a la cuenta por `reservation.contact_id → contact.user_id`. Las estadías de quien reservó sin cuenta no suman. Niveles fijos en `PASSPORT_LEVELS` (1, 3, 6 y 10 noches); qué gana cada uno está **por decidir**.
+- **Pendientes antes de abrir alguna al público:** permiso de cada negocio de "Cerca de aquí"; privacidad del ranking del pasaporte y de las horas de mingas (hoy solo lo ve el administrador); revisar el texto del plan familiar con quien conoce los senderos.
+- **Etiquetas del menú lateral (bug corregido 2026-12-17):** el menú lee `translations.nav`, un `Record<string, string>` armado a mano en `app/[locale]/admin/layout.tsx`. Una clave que falte compila y deja el enlace **sin texto**; faltaban las de las 14 páginas Beta de las secciones 45 y 45.10 (solo estaban las tres del clima). Al agregar un ítem a `ADMIN_NAV_GROUPS` hay que agregarlo también en ese layout; `tests/panel/admin-nav-labels.test.ts` falla si falta alguno.
+- **Pruebas:** `tests/beta/ops-content.test.ts` (reglas puras: cupos, fechas, GPX, cotización, niveles). RLS y política de las tablas nuevas las cubre `tests/db/security.test.ts`.
+- **Para publicar:** aplicar `drizzle/0060_ocho_ideas_beta_del_panel.sql` (`pnpm db:migrate`); no hay variables nuevas.

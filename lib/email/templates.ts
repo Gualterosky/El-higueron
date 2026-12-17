@@ -7,6 +7,7 @@
 
 import { formatCop, type ReservationTotals } from "@/lib/reservas/pricing"
 import { RENTAL_TENT } from "@/lib/equipos/types"
+import { DEFAULT_EQUIPMENT_CATEGORIES, categoryName, type EquipmentCategory } from "@/lib/equipos/categories"
 import { comboPartLabel } from "@/lib/equipos/combos"
 import type { ReservationComboLine } from "@/lib/reservas/types"
 import esMessages from "@/messages/es.json"
@@ -391,6 +392,8 @@ export type ReservationEmailData = {
   tentPricePerNight: number | null
   /** Combos asked for, as copied when the request was sent (section 6.b.3). */
   combos?: ReservationComboLine[]
+  /** Equipment categories with their current names; the default ones when missing. */
+  categories?: readonly EquipmentCategory[]
   notes: string | null
   totals: ReservationTotals
   occupancy?: { date: string; booked: number; capacity: number | null; remaining: number | null }[]
@@ -427,10 +430,10 @@ function reservationRows(d: ReservationEmailData) {
           : `${d.tents} (${tbc})`,
     })
   }
-  const categories = (l === "en" ? enMessages : esMessages).Panel.equipment.categories as Record<string, string>
+  const categories = d.categories ?? DEFAULT_EQUIPMENT_CATEGORIES
   for (const combo of d.combos ?? []) {
     const contents = combo.parts
-      .map((part) => `${part.quantity} × ${comboPartLabel(categories[part.category] ?? categories.otros, part.category, part.name)}`)
+      .map((part) => `${part.quantity} × ${comboPartLabel(categoryName(categories, part.category, l), part.category, part.name)}`)
       .join(" + ")
     rows.push({
       label: `${pick(l, "Combo", "Combo")} ${combo.name} (${contents})`,

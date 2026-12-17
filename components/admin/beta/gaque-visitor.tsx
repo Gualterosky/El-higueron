@@ -15,7 +15,8 @@ import { FIELD, GaqueSays, GaqueStatus, useGaque } from "./gaque-parts"
 
 const IDEAS = ["first", "family", "stars", "moon"] as const
 
-export function GaquePlan() {
+/** `day` adds an idea with the day chosen in the page: "sábado 19". */
+export function GaquePlan({ day }: { day?: string }) {
   const t = useTranslations("Panel.beta.plan")
   const locale = useLocale()
   const id = useId()
@@ -37,6 +38,7 @@ export function GaquePlan() {
           <textarea id={id} rows={3} maxLength={500} required minLength={3} value={text} placeholder={t("placeholder")} onChange={(event) => setText(event.target.value)} className={FIELD} />
         </div>
         <div className="flex flex-wrap gap-2.5">
+          {day && <button type="button" onClick={() => setText(t("ideas.day.text", { day }))} className={SECONDARY}>{t("ideas.day.name", { day })}</button>}
           {IDEAS.map((idea) => (
             <button key={idea} type="button" onClick={() => setText(t(`ideas.${idea}.text`))} className={SECONDARY}>{t(`ideas.${idea}.name`)}</button>
           ))}
@@ -82,10 +84,12 @@ export function GaquePlan() {
 
 const AUDIENCE_KEYS: Audience[] = ["kids", "climb", "photo", "firstCamp"]
 
-export function GaqueExplain({ days }: { days: GaqueDay[] }) {
+/** `date` is for a page that already has its own way of choosing the day. */
+export function GaqueExplain({ days, date: fixedDate }: { days: GaqueDay[]; date?: string }) {
   const t = useTranslations("Panel.beta.explain")
   const locale = useLocale()
-  const [date, setDate] = useState(days[0].date)
+  const [ownDate, setDate] = useState(days[0].date)
+  const date = fixedDate ?? ownDate
   const [audience, setAudience] = useState<Audience>("kids")
   // The answer brings the four texts, so changing the person asks nothing again.
   const [texts, setTexts] = useState<Record<string, Record<Audience, string>>>({})
@@ -100,9 +104,11 @@ export function GaqueExplain({ days }: { days: GaqueDay[] }) {
 
   return (
     <Tool title={t("title")} text={t("text")}>
-      <div role="group" aria-label={t("day")} className="flex flex-wrap gap-2.5">
-        {days.map((item) => <Choice key={item.date} active={item.date === date} onClick={() => setDate(item.date)}>{item.short}</Choice>)}
-      </div>
+      {!fixedDate && (
+        <div role="group" aria-label={t("day")} className="flex flex-wrap gap-2.5">
+          {days.map((item) => <Choice key={item.date} active={item.date === date} onClick={() => setDate(item.date)}>{item.short}</Choice>)}
+        </div>
+      )}
       <div>
         <p className="mb-2.5 font-semibold">{t("audience")}</p>
         <div className="flex flex-wrap gap-2.5">

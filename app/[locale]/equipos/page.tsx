@@ -7,25 +7,23 @@ import { TarifasLink } from "@/components/content/tarifas-link"
 import { Button } from "@/components/ui/button"
 import { assertSectionVisible } from "@/lib/site-settings"
 import { whatsappUrl } from "@/lib/legal-info"
-import {
-  getAvailableEquipmentItems,
-  getEquipmentCategoryPriceRanges,
-  type AvailableEquipmentItem,
-} from "@/lib/equipos/item-queries"
-import {
-  EQUIPMENT_CATEGORY_IMAGES,
-  PUBLIC_EQUIPMENT_CATEGORIES,
-} from "@/lib/equipos/category-images"
+import { categoryName } from "@/lib/equipos/categories"
+import { getEquipmentCategories } from "@/lib/equipos/category-queries"
+import { getPublicCombos } from "@/lib/equipos/combo-queries"
+import { comboPartLabel, comboPartPrices } from "@/lib/equipos/combos"
+import { getPublicEquipmentItems } from "@/lib/equipos/item-queries"
+import { buildPublicCatalog } from "@/lib/equipos/public-catalog"
 import {
   EquipmentCategoryCard,
   type EquipmentCardItem,
   type EquipmentCardSize,
 } from "@/components/equipos/equipment-category-card"
+import { EquipmentComboCard } from "@/components/equipos/equipment-combo-card"
 import { EquipmentComments } from "@/components/equipos/equipment-comments"
 import { EquipmentPostForm } from "@/components/equipos/equipment-post-form"
 import { R2_BASE_URL } from "@/lib/media/r2-url"
 import { SitePhoto } from "@/components/media/site-photo"
-import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
+import { CLOSING_OUTLINE_BUTTON, PageClosing } from "@/components/page-closing"
 
 type Props = {
   params: Promise<{ locale: string }>
@@ -51,11 +49,12 @@ function compareSizesDesc(a: string, b: string): number {
 /** null when the database fails: saying "0 available" would be false. */
 async function loadInventory() {
   try {
-    const [priceRanges, availableItems] = await Promise.all([
-      getEquipmentCategoryPriceRanges(),
-      getAvailableEquipmentItems(),
+    const [items, combos, allCategories] = await Promise.all([
+      getPublicEquipmentItems(),
+      getPublicCombos(),
+      getEquipmentCategories(),
     ])
-    return { priceRanges, availableItems }
+    return { categories: buildPublicCatalog(items, allCategories), combos, allCategories }
   } catch (error) {
     unstable_rethrow(error)
     console.error("[equipos] the inventory could not be loaded:", error)
@@ -74,13 +73,6 @@ export default async function EquiposPage({ params }: Props) {
   ])
 
   const importantNotes = t.raw("notes.items") as string[]
-
-  const availableByCategory = new Map<string, AvailableEquipmentItem[]>()
-  for (const item of inventory?.availableItems ?? []) {
-    const list = availableByCategory.get(item.category) ?? []
-    list.push(item)
-    availableByCategory.set(item.category, list)
-  }
 
   return (
     <div className="flex flex-col">
@@ -137,17 +129,18 @@ export default async function EquiposPage({ params }: Props) {
             <p role="status" className="text-center text-muted-foreground">
               {tError("inventoryUnavailable")}
             </p>
+          ) : inventory.categories.length === 0 && inventory.combos.length === 0 ? (
+            <p className="text-center text-muted-foreground">{t("empty")}</p>
           ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {PUBLIC_EQUIPMENT_CATEGORIES.map((category) => {
-              const items = availableByCategory.get(category) ?? []
-              const priceRange = inventory.priceRanges.get(category)
-              const isSized = category === "gatos" || category === "botas"
+            {inventory.categories.map(({ category, available: items, imageUrl, price }) => {
+              // Without any size written down, the names say more than an empty list of sizes.
+              const isSized = category.hasSizes && items.some((item) => item.talla?.trim())
 
               let sizes: EquipmentCardSize[] | undefined
               let uniqueCount = 0
               let groupedItems: EquipmentCardItem[] = []
-              let totalAvailable = items.length
+              const totalAvailable = items.length
 
               if (isSized) {
                 const counts = new Map<string, number>()
@@ -159,27 +152,26 @@ export default async function EquiposPage({ params }: Props) {
                 }
                 sizes = [...counts].map(([size, count]) => ({ size, count }))
                 sizes.sort((a, b) => compareSizesDesc(a.size, b.size))
-                totalAvailable = uniqueCount + sizes.reduce((sum, s) => sum + s.count, 0)
               } else {
                 const counts = new Map<string, number>()
                 for (const item of items) counts.set(item.name, (counts.get(item.name) ?? 0) + 1)
                 groupedItems = [...counts].map(([name, count]) => ({ name, count }))
               }
 
-              const priceText = priceRange
-                ? priceRange.minPrice === priceRange.maxPrice
-                  ? t("pricePerDay", { price: CURRENCY_FORMATTER.format(priceRange.minPrice) })
+              const priceText = price
+                ? price.min === price.max
+                  ? t("pricePerDay", { price: CURRENCY_FORMATTER.format(price.min) })
                   : t("priceRange", {
-                      min: CURRENCY_FORMATTER.format(priceRange.minPrice),
-                      max: CURRENCY_FORMATTER.format(priceRange.maxPrice),
+                      min: CURRENCY_FORMATTER.format(price.min),
+                      max: CURRENCY_FORMATTER.format(price.max),
                     })
                 : null
 
               return (
                 <EquipmentCategoryCard
-                  key={category}
-                  name={t(`categories.${category}`)}
-                  imageUrl={EQUIPMENT_CATEGORY_IMAGES[category]}
+                  key={category.id}
+                  name={categoryName(inventory.allCategories, category.id, locale)}
+                  imageUrl={imageUrl}
                   totalAvailable={totalAvailable}
                   sizes={sizes}
                   uniqueCount={uniqueCount}
@@ -198,6 +190,71 @@ export default async function EquiposPage({ params }: Props) {
             })}
           </div>
           )}
+
+          {inventory && inventory.combos.length > 0 ? (
+            <div className="mt-16">
+              <div className="reveal mb-12 text-center">
+                <h2 className="mb-4 text-3xl font-bold text-forest md:text-4xl">{t("combos.title")}</h2>
+                <p className="mx-auto max-w-2xl text-muted-foreground">{t("combos.subtitle")}</p>
+              </div>
+              {/* Centered, because there are usually fewer combos than columns. */}
+              <div className="flex flex-wrap justify-center gap-6 *:w-full sm:*:w-[calc(50%-0.75rem)] lg:*:w-[calc((100%-3rem)/3)]">
+                {inventory.combos.map((combo) => {
+                  const prices = comboPartPrices(
+                    combo.price,
+                    combo.parts.map((part, index) => ({ quantity: part.quantity, listPrice: combo.partListPrices[index] })),
+                  )
+                  return (
+                  <EquipmentComboCard
+                    key={combo.id}
+                    name={combo.name}
+                    imageUrl={combo.imageUrl}
+                    partImages={combo.partImages}
+                    available={combo.availableNow > 0}
+                    parts={combo.parts.map((part, index) => {
+                      const label = comboPartLabel(
+                        categoryName(inventory.allCategories, part.category, locale),
+                        part.category,
+                        part.modelName,
+                      )
+                      const { normal, inCombo } = prices[index]
+                      return {
+                        id: part.id,
+                        text: `${part.quantity} × ${label}`,
+                        normal: normal == null ? null : CURRENCY_FORMATTER.format(normal),
+                        inCombo: inCombo == null ? null : CURRENCY_FORMATTER.format(inCombo),
+                      }
+                    })}
+                    priceText={t("pricePerDay", { price: CURRENCY_FORMATTER.format(combo.price) })}
+                    savings={
+                      combo.listPrice != null && combo.listPrice > combo.price
+                        ? {
+                            separately: CURRENCY_FORMATTER.format(combo.listPrice),
+                            combo: CURRENCY_FORMATTER.format(combo.price),
+                            amount: t("combos.savings", {
+                              amount: CURRENCY_FORMATTER.format(combo.listPrice - combo.price),
+                            }),
+                          }
+                        : null
+                    }
+                    labels={{
+                      availability:
+                        combo.availableNow > 0
+                          ? t("availableCount", { count: combo.availableNow })
+                          : t("noAvailability"),
+                      includes: t("combos.includes"),
+                      separately: t("combos.separately"),
+                      inCombo: t("combos.inCombo"),
+                      normalPrice: t("combos.normalPrice"),
+                      comboPrice: t("combos.comboPrice"),
+                    }}
+                  />
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-10 text-center">
             <TarifasLink />
           </div>

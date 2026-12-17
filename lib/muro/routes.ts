@@ -247,7 +247,7 @@ export function getRouteSubLevel(value: string): string | null {
 }
 
 /** Grade like "5.10c" as a number that sorts: 5.9 < 5.10a < 5.10b < … < 5.13a. null if it has none. */
-function gradeRank(level: string): number | null {
+export function gradeRank(level: string): number | null {
   const match = /^5\.(\d+)([a-d])?$/.exec(level.trim())
   if (!match) return null
   return Number(match[1]) * 10 + (match[2] ? match[2].charCodeAt(0) - 96 : 0)

@@ -1,6 +1,6 @@
 import Image from "next/image"
 import { Package } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { AvailabilityBadge } from "@/components/equipos/availability-badge"
 
 export type EquipmentCardSize = { size: string; count: number }
 export type EquipmentCardItem = { name: string; count: number }
@@ -57,18 +57,10 @@ export function EquipmentCategoryCard({
           </div>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/25 to-transparent" />
-        <span
-          className={cn(
-            "absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm",
-            hasAvailability ? "bg-forest/90 text-white" : "bg-white/90 text-muted-foreground",
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn("h-1.5 w-1.5 rounded-full", hasAvailability ? "bg-emerald-300" : "bg-muted-foreground/50")}
-          />
-          {hasAvailability ? labels.available : labels.noAvailability}
-        </span>
+        <AvailabilityBadge
+          available={hasAvailability}
+          label={hasAvailability ? labels.available : labels.noAvailability}
+        />
       </div>
 
       <div className="flex flex-1 flex-col gap-4 p-5">

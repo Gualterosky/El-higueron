@@ -61,7 +61,7 @@ export type CalendarCell = {
 
 export type EventView = { date: string; number: number; month: string; title: string; text: string }
 
-/** One date of the forecast with its sky: the base of both pages. */
+/** One date of the forecast with its sky: the base of every Beta page. */
 export type ForecastDay = { summary: DaySummary; sky: NightSky }
 
 export function forecastDays(forecast: Forecast, now: Date = new Date()): ForecastDay[] {

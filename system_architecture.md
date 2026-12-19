@@ -16,6 +16,7 @@
 - Tarifas y parqueadero editables: 6.1. Reservas: 6 y 20. Usuarios: 5, 12 y 27. Publicaciones: 7.
 - Límite de envíos: 23. Verificación del correo: 25. Contraseña, sesiones y cierre de cuenta: 27.
 - Fotos y diseño de las páginas públicas: 26. Letras del sitio: "Tipografías del sitio".
+- Colores y diseño que cambian con la temporada del logo (plan, sin hacer): 46.
 - Sitemap, robots y la regla para cada página nueva: 28.
 - Borradores y páginas con interruptor (historia, talleres, evento): sección 9; historia en 29; mapa ilustrado (plan) en 30; theCrag (enlaces hechos, resto ideas) en 17.
 - Páginas Beta del panel (solo administradores): clima y cielo, 44; libreta, consejos en la línea, ¿quién va?, plan y bono, 45.
@@ -304,6 +305,8 @@ Hay **dos capas independientes** y ambas son necesarias:
 El administrador elige el logo en `/admin/contenido`. Se guarda en
 `site_settings.season` (texto, migración `0027`, valor inicial `invierno`).
 El logo se explica a los visitantes en `/nuestro-logo` (26.10, 26.11); lo que falta, en 24.14, punto 7.
+Hoy la temporada solo cambia el logo; el plan para que cambien también los colores y el diseño
+del sitio está en la sección 46 (sin hacer).
 
 | Temporada | Logo | Buen momento | Menos recomendable |
 |---|---|---|---|
@@ -4194,6 +4197,7 @@ otras secciones los citan.
 | 20 | Revisar por qué el **aviso de cookies y contenido de terceros** vuelve a salir | Media | Desarrollo + usuario |
 | 21 | Página para **quien ya hizo una reserva**, con todos los enlaces que necesita | Media | Usuario decide + desarrollo |
 | 40 | **Confirmar las líneas del topo interactivo** del muro, ya corregidas el 2026-12-15 (sección 40.3 y 40.8) | Media | Dueño |
+| 46 | **Colores y diseño según la temporada**: que el sitio entero cambie con el logo verde o amarillo, no solo el logo (plan completo en la sección 46) | Por definir | Usuario decide + desarrollo (fotos de temporada seca: dueño) |
 
 Terminadas (se quitaron de la tabla):
 - **Tarea 1, verificar el teléfono:** hecha el 2026-12-08 por WhatsApp; desde el 2026-12-09 el
@@ -6636,3 +6640,175 @@ Lecturas: `lib/beta/ops-queries.ts` (parqueadero, calendario, pasaporte) y `lib/
 - **Etiquetas del menú lateral (bug corregido 2026-12-17):** el menú lee `translations.nav`, un `Record<string, string>` armado a mano en `app/[locale]/admin/layout.tsx`. Una clave que falte compila y deja el enlace **sin texto**; faltaban las de las 14 páginas Beta de las secciones 45 y 45.10 (solo estaban las tres del clima). Al agregar un ítem a `ADMIN_NAV_GROUPS` hay que agregarlo también en ese layout; `tests/panel/admin-nav-labels.test.ts` falla si falta alguno.
 - **Pruebas:** `tests/beta/ops-content.test.ts` (reglas puras: cupos, fechas, GPX, cotización, niveles). RLS y política de las tablas nuevas las cubre `tests/db/security.test.ts`.
 - **Para publicar:** aplicar `drizzle/0060_ocho_ideas_beta_del_panel.sql` (`pnpm db:migrate`); no hay variables nuevas.
+
+## 46. Diseño según la temporada (PLAN, NO implementado — 2026-12-19)
+
+**Decisión del usuario (2026-12-19):** quiere que al cambiar la temporada cambien también los
+colores y el diseño del sitio, no solo el logo. Aprobó el plan y pidió guardarlo para hacerlo más
+adelante. **No empezar sin que el usuario lo pida.** Tarea 46 de la lista 24.13.
+
+### 46.1 Qué se quiere
+
+Hoy la temporada (sección 4.2) solo cambia el logo y el ícono de la pestaña. Los colores del
+sitio son siempre verdes, beige y naranja, aunque el logo sea amarillo. La idea: **un solo
+interruptor** (el mismo selector de temporada de `/admin/contenido`) cambia logo, colores, fotos y
+detalles de diseño. No se agrega otro dato en la base ni otro botón: todo sale de
+`site_settings.season`.
+
+### 46.2 Colores de los logos (sacados de los SVG)
+
+Leídos de `public/logos/logo-verde.svg` y `logo-amarillo.svg` (2026-12-19). Son la base de las
+dos paletas; si cambia un logo, volver a leerlos.
+
+| Logo | Colores (de oscuro a claro) |
+|---|---|
+| Verde (`invierno`) | `#004512` (verde profundo), `#156010` (verde medio), `#479917` (verde hoja, brillante) |
+| Amarillo (`verano`) | `#3F2204` (café oscuro), `#6B2F05` (café), `#963A00` (óxido), `#D17F12` (ocre), `#E8A02A` (ámbar), `#FABF00` (dorado) |
+
+### 46.3 Paletas propuestas
+
+Se mostraron al usuario en una vista previa (navbar, franja con montañas, título, texto, dos
+botones, aviso de temporada y pie). Valores de partida; se pueden ajustar al implementar.
+
+| Papel | Invierno (verde, lluvias) | Verano (amarillo, seca) |
+|---|---|---|
+| Navbar y pie (fondo oscuro) | `#004512` | `#3F2204` |
+| Títulos y color de marca sobre claro (hoy `--forest`) | `#004512` / `#156010` | `#6B2F05` |
+| Botón secundario, bordes de marca, enlaces | `#156010` | `#963A00` |
+| Franja o bloque de color (portada, secciones) | `#156010` | `#D17F12` |
+| Acento brillante (adornos, íconos, montaña lejana) | `#479917` | `#FABF00` |
+| Fondo de la página (hoy `--background`) | `#F4F7EF` (crema con tinte verde) | `#FBF5E6` (arena) |
+| Bloques suaves (hoy `--beige`) | `#E3EBD8` (salvia) | `#F3E2BC` (paja) |
+| Texto principal | `#1F2A1C` | `#2E1A06` |
+| Texto secundario | `#4A5A45` | `#6A4A2A` |
+| Botón principal (CTA) | naranja actual (`--orange`, ≈ `#C2571B`) con letra blanca | **dorado `#FABF00` con letra `#3F2204`** |
+| Texto claro sobre el pie | `#CFE3C0` | `#F3D9A4` |
+
+**Contrastes calculados (texto normal necesita 4,5:1):**
+- `#156010` sobre `#F4F7EF` ≈ 7:1. Blanco sobre `#004512` ≈ 11:1.
+- `#6B2F05` sobre `#FBF5E6` ≈ 9,6:1. Blanco sobre `#963A00` ≈ 7,3:1.
+- `#3F2204` sobre `#FABF00` ≈ 8,7:1 (por eso el botón dorado lleva letra café, no blanca).
+- **Prohibido como color de texto sobre fondo claro:** `#479917` (≈ 3,6:1), `#FABF00`, `#E8A02A`
+  y `#D17F12`. Solo sirven de relleno, adorno o texto sobre los fondos oscuros.
+
+### 46.4 Cómo funcionaría (mecanismo)
+
+```
+/admin/contenido (selector de temporada, ya existe)
+   ▼
+site_settings.season ── getSiteSettings() (ya existe, sección 4.2)
+   ▼
+app/[locale]/layout.tsx → <html data-season={settings.season}>   ← NUEVO
+   ▼
+app/globals.css
+   :root, [data-season="invierno"] { --forest: …; --beige: …; … }
+   [data-season="verano"]          { --forest: …; --beige: …; … }
+   ▼
+Todas las clases bg-forest, text-beige, border-orange, bg-primary… cambian solas
+```
+
+- **Por qué alcanza con eso:** el sitio casi no usa colores sueltos; usa sus propios nombres, que
+  leen variables CSS de `globals.css` (`@theme inline`). Conteo del 2026-12-19 en `app/`,
+  `components/` y `lib/`: `forest` 826 usos en 163 archivos, `beige` 192 en 87, `orange` 210
+  en 78, `primary` 16 en 7. Al cambiar el valor de la variable cambian todos sin tocar esos
+  archivos.
+- **Sin parpadeo:** el atributo se pone en el servidor (el layout ya lee `settings.season`
+  para `SeasonProvider`). La página llega pintada con la temporada correcta; no carga en verde para
+  luego pasar a amarillo. No usar JavaScript del navegador para esto.
+- **Caché:** `setSeason` ya llama `updateTag`; el layout se regenera y el atributo cambia con el
+  logo. No hace falta nada nuevo.
+- **Variables que cambian por temporada:** `--background`, `--foreground`, `--card-foreground`,
+  `--popover-foreground`, `--primary`, `--primary-foreground`, `--secondary`, `--muted`,
+  `--muted-foreground`, `--accent`, `--border`, `--input`, `--ring`, `--forest`,
+  `--forest-light`, `--beige`, `--beige-dark`, `--stone`, `--orange`, `--orange-dark`,
+  `--orange-light`, `--chart-*` y `--sidebar-*`.
+- **Variables que NO cambian:** `--grade-*` (dificultad del topo, sección 40.1: tienen
+  significado), `--color-whatsapp*` (marca de WhatsApp), `--destructive` (errores) y `--radius`.
+- **Modo oscuro:** `globals.css` tiene un bloque `.dark`, pero hoy ningún código pone la clase
+  `dark` en la página. Si algún día se activa, cada temporada necesita también su versión oscura
+  (`.dark[data-season="verano"]`).
+- **Vista previa sin cambiar el sitio:** como las variables se heredan, un
+  `<div data-season="verano">` dentro de cualquier página pinta su contenido con la otra
+  temporada. Se usa en la fase 3.
+
+### 46.5 Fases
+
+**Fase 1: los colores siguen a la temporada.** Cambia la mayor parte del sitio con pocos archivos.
+1. `app/globals.css`: bloques `[data-season="invierno"]` (igual a los valores de hoy en `:root`, o
+   ajustados a los colores del logo verde, 46.3) y `[data-season="verano"]`.
+2. `app/[locale]/layout.tsx`: `data-season={settings.season}` en `<html>`. Leer siempre con
+   `toSeason` (sección 4.2).
+3. `app/layout.tsx`: `themeColor` está fijo en `#2d5a3d` (color de la barra del navegador en el
+   celular). Pasarlo a `generateViewport` según la temporada (`#004512` / `#3F2204`).
+4. `components/mountain-silhouette.tsx`: la variante `footer` usa dos colores fijos
+   (`#c5d3bd` y `#4f7f5b`); pasarlos a variables de temporada. La variante `hero` ya usa
+   `text-background` y sigue sola.
+5. Prueba nueva (por ejemplo `tests/site-settings/season-palette.test.ts`): que cada temporada
+   defina todas las variables de 46.4 y que los pares texto/fondo pasen 4,5:1.
+6. **Contribución del usuario (modo aprendizaje):** dejar que él escriba en `globals.css` los
+   valores de verano. Es la decisión de diseño más visible.
+
+**Fase 2: limpiar colores escritos a mano** (no cambiarían solos). Revisarlos uno por uno:
+- `components/chat-bot.tsx`: 22 clases `emerald`/`green` de Tailwind y el degradado verde de
+  las burbujas del usuario (`.chat-markdown-user` y `thead th` con `rgb(16 185 129 …)` en
+  `globals.css`). Pasar a `forest`/`primary`.
+- Colores sueltos en componentes públicos: `components/historia/mountain-diagram.tsx` (9),
+  `components/boulder/boulder-sector.tsx` (9). Decidir cuáles son marca (pasan a variables) y
+  cuáles dibujan algo real (se quedan).
+- `.timeline::before` en `globals.css` (`oklch(0.62 0.03 150 / 0.4)`, línea de la historia).
+- **Se quedan como están:** colores del topo (`lib/muro/topo.ts`, `components/muro/topo-photo.tsx`),
+  íconos de marcas de guías (`lib/guias/icons.tsx`), correos (`lib/email/*template*.ts`: muchos
+  clientes no aplican estilos dinámicos; quedan con el verde de siempre), páginas Beta del clima
+  (`components/admin/beta/*`), y los `amber`/`yellow` del panel, cuenta y publicaciones
+  (`admin-posts-panel`, `phone-verification-notice`, `staff-*`…): son avisos de "pendiente", no
+  marca.
+
+**Fase 3: vista previa en el panel.** En `components/admin/admin-season-section.tsx`, junto al
+selector, una muestra de la otra temporada (logo, botones, tarjeta) envuelta en
+`<div data-season="…">`, para ver el cambio antes de aplicarlo al público. Sigue la costumbre del
+dueño de probar primero solo con administradores. Opcional: un enlace que muestre una página
+completa con la otra temporada solo para administradores (por ejemplo con una cookie), sin tocar
+`site_settings`.
+
+**Fase 4: diseño, más allá del color.**
+- **Fotos por temporada:** la portada (`components/home/home-scenes.tsx`, sección 26.8) y las
+  fotos grandes de visita, camping y el-lugar, con versiones de temporada seca en verano. En el
+  catálogo `lib/media/photos.ts` (sección 26.1) cada foto tendría una variante opcional de
+  verano; si falta, se usa la de siempre. Cada foto nueva lleva su descripción en `Photos`
+  (es y en). **Depende de que el dueño entregue fotos de temporada seca** (mismas reglas de
+  26.x: JPG, sin textos ni filtros, 2000 px o más).
+- **Un detalle visual discreto:** niebla o lluvia en invierno, sol o estrellas en verano, en el
+  aviso de temporada (`components/content/season-notice.tsx`) y quizá en la silueta de montañas.
+  Con `prefers-reduced-motion` respetado, como el resto de animaciones.
+- Los textos de temporada ya existen (`Season.*`, secciones 7 y 26.10); no hace falta escribir
+  nuevos para esta fase salvo los del detalle visual.
+
+**Fase 5: documentación.** Actualizar la sección 4.2 (la temporada ya no es solo el logo) y
+crear una sección "Colores del sitio" con reglas como las de "Tipografías del sitio": qué
+variable usar para cada cosa, qué colores no sirven como texto, y que ningún componente nuevo use
+colores sueltos de marca. Mencionarlo también en `AGENTS.md`.
+
+### 46.6 Decisiones (recomendación dada al usuario; confirmar al empezar)
+
+1. **Botón principal en verano:** recomendado **dorado `#FABF00` con letra `#3F2204`** (se siente
+   soleado y tiene buen contraste). Alternativa más sobria: óxido `#963A00` con letra blanca.
+2. **Paneles `/admin`, `/staff` y `/cuenta`:** recomendado que **también cambien**. Usan las
+   mismas variables y no cuesta nada extra. Si se quisiera dejarlos fijos, poner `data-season`
+   solo en el contenedor público (`LayoutShell`) en vez de en `<html>`.
+3. **Nombres de los colores:** con la fase 1, `bg-forest` seguiría llamándose "bosque" aunque en
+   verano sea café. Recomendado dejar los nombres por ahora y, cuando el diseño esté aprobado,
+   renombrar con un reemplazo automático a nombres por función (por ejemplo `brand`,
+   `brand-light`, `sand`, `cta`). Es un cambio grande (≈ 1.200 usos) pero mecánico; correr
+   `pnpm lint`, `pnpm test` y `pnpm build` después.
+
+### 46.7 Cuidados
+
+- La temporada orienta, no cambia reglas: igual que en 24.14 punto 7, no bloquear ni cambiar
+  reservas ni precios por la temporada. Esto es solo apariencia.
+- Revisar el contraste en las páginas con foto: los textos sobre fotos usan `bg-forest/35` y
+  similares (sección 26); con café y dorado el velo cambia de tono y hay que mirarlo con fotos reales.
+- La imagen para compartir enlaces (sección 31.1) ya usa el logo de la temporada; si se quiere que
+  sus colores también cambien, está en el mismo lugar (`SEASON_ICON_FILES`).
+- `app/icon.svg` sigue prohibido (sección 4.2): la pestaña dejaría de cambiar.
+- Probar las dos temporadas en celular y escritorio antes de publicar: inicio, visita, camping,
+  muro, boulder, reservas, ingreso, chatbot, pie y panel.
